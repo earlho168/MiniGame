@@ -1,0 +1,1242 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>極簡數獨 Sudoku</title>
+<style>
+  :root {
+    --bg-color: #f4f6f9;
+    --board-bg: #ffffff;
+    --border-light: #d1d9e6;
+    --border-dark: #2c3e50;
+    --cell-selected: #bbdefb;
+    --cell-related: #e8f1fa;
+    --cell-same-num: #c8e6c9;
+    --text-fixed: #1a252f;
+    --text-user: #1976d2;
+    --text-error: #d32f2f;
+    --bg-error: #ffebee;
+    --note-color: #607d8b;
+    --primary: #1976d2;
+    --primary-hover: #1565c0;
+  }
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    margin: 0;
+    padding: 16px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background-color: var(--bg-color);
+    color: var(--text-fixed);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+  }
+
+  .header {
+    width: 100%;
+    max-width: 460px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--border-dark);
+  }
+
+  .status-bar {
+    width: 100%;
+    max-width: 460px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: #546e7a;
+  }
+
+  .timer-box {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .icon-pill-btn {
+    background: #fff;
+    border: 1px solid #cfd8dc;
+    border-radius: 6px;
+    padding: 3px 8px;
+    font-size: 0.85rem;
+    cursor: pointer;
+    color: #455a64;
+    font-weight: 600;
+    transition: all 0.12s;
+  }
+
+  .icon-pill-btn:hover { background: #eceff1; }
+  .icon-pill-btn.muted {
+    color: #90a4ae;
+    background: #f8fafc;
+  }
+
+  .difficulty-group {
+    display: flex;
+    gap: 6px;
+  }
+
+  .diff-btn {
+    padding: 5px 12px;
+    border: 1px solid #cfd8dc;
+    background: #fff;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #455a64;
+    transition: all 0.15s;
+  }
+
+  .diff-btn.active {
+    background: var(--primary);
+    color: #fff;
+    border-color: var(--primary);
+  }
+
+  .board-wrapper {
+    position: relative;
+    width: 100%;
+    max-width: 460px;
+    aspect-ratio: 1 / 1;
+  }
+
+  /* 數獨棋盤 */
+  .board {
+    width: 100%;
+    height: 100%;
+    display: grid;
+    grid-template-columns: repeat(9, 1fr);
+    grid-template-rows: repeat(9, 1fr);
+    background: var(--board-bg);
+    border: 3px solid var(--border-dark);
+    border-radius: 6px;
+    overflow: hidden;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
+  }
+
+  /* 暫停遮罩 */
+  .pause-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(255, 255, 255, 0.96);
+    border: 3px solid var(--border-dark);
+    border-radius: 6px;
+    display: none;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    z-index: 20;
+    gap: 14px;
+  }
+
+  .pause-overlay p {
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: var(--border-dark);
+    margin: 0;
+  }
+
+  .cell {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    border-right: 1px solid var(--border-light);
+    border-bottom: 1px solid var(--border-light);
+    font-size: clamp(1.2rem, 5vw, 1.75rem);
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.08s;
+  }
+
+  /* 九宮格粗框線 */
+  .cell:nth-child(3n) {
+    border-right: 2px solid var(--border-dark);
+  }
+  .cell:nth-child(9n) {
+    border-right: none;
+  }
+  .cell.border-bottom-thick {
+    border-bottom: 2px solid var(--border-dark);
+  }
+
+  /* 狀態樣式 */
+  .cell.related { background-color: var(--cell-related); }
+  .cell.same-num { background-color: var(--cell-same-num); }
+  .cell.selected { background-color: var(--cell-selected) !important; }
+  .cell.error {
+    color: var(--text-error) !important;
+    background-color: var(--bg-error) !important;
+  }
+
+  .cell.fixed { color: var(--text-fixed); }
+  .cell.user-input { color: var(--text-user); }
+
+  /* 鉛筆筆記 3x3 網格 */
+  .notes-grid {
+    width: 100%;
+    height: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(3, 1fr);
+    padding: 2px;
+    pointer-events: none;
+  }
+
+  .note-item {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: clamp(0.55rem, 2.1vw, 0.72rem);
+    line-height: 1;
+    color: var(--note-color);
+    font-weight: 600;
+  }
+
+  /* 工具列 */
+  .controls {
+    width: 100%;
+    max-width: 460px;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+    margin-top: 16px;
+  }
+
+  .tool-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 4px;
+    background: #fff;
+    border: 1px solid #cfd8dc;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #37474f;
+    transition: all 0.15s;
+    position: relative;
+  }
+
+  .tool-btn:hover { background: #eceff1; }
+  .tool-btn:active { transform: scale(0.97); }
+
+  .tool-btn.active {
+    background: #e3f2fd;
+    border-color: var(--primary);
+    color: var(--primary);
+  }
+
+  .tool-icon {
+    font-size: 1.15rem;
+    margin-bottom: 3px;
+  }
+
+  .badge {
+    position: absolute;
+    top: 4px;
+    right: 5px;
+    font-size: 0.62rem;
+    padding: 1px 4px;
+    border-radius: 10px;
+    background: #90a4ae;
+    color: #fff;
+  }
+  .tool-btn.active .badge { background: var(--primary); }
+
+  /* 數字鍵盤 */
+  .numpad {
+    width: 100%;
+    max-width: 460px;
+    display: grid;
+    grid-template-columns: repeat(9, 1fr);
+    gap: 6px;
+    margin-top: 12px;
+  }
+
+  .num-btn {
+    aspect-ratio: 1 / 1.25;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    background: #fff;
+    border: 1px solid #cfd8dc;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: var(--primary);
+    box-shadow: 0 2px 4px rgba(0,0,0,0.04);
+    transition: all 0.1s;
+  }
+
+  .num-btn:hover { background: #e3f2fd; }
+  .num-btn:active { transform: scale(0.95); }
+  .num-btn.completed {
+    opacity: 0.35;
+    pointer-events: none;
+  }
+
+  .num-count {
+    font-size: 0.65rem;
+    color: #78909c;
+    font-weight: 500;
+    margin-top: 2px;
+  }
+
+  .save-hint {
+    margin-top: 12px;
+    font-size: 0.78rem;
+    color: #78909c;
+    text-align: center;
+  }
+
+  /* 勝利彈窗 */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.5);
+    display: none;
+    justify-content: center;
+    align-items: center;
+    z-index: 100;
+  }
+
+  .modal {
+    background: #fff;
+    padding: 28px 32px;
+    border-radius: 12px;
+    text-align: center;
+    max-width: 340px;
+    width: 90%;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+  }
+
+  .modal h2 { margin-top: 0; color: var(--primary); }
+  .modal p { color: #546e7a; margin-bottom: 20px; line-height: 1.5; }
+  .modal-btn {
+    background: var(--primary);
+    color: #fff;
+    border: none;
+    padding: 10px 24px;
+    font-size: 1rem;
+    font-weight: 600;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  .modal-btn:hover { background: var(--primary-hover); }
+
+  /* 載入遮罩 */
+  #loading {
+    position: fixed;
+    inset: 0;
+    background: rgba(255,255,255,0.85);
+    display: none;
+    justify-content: center;
+    align-items: center;
+    font-weight: 700;
+    color: var(--primary);
+    z-index: 50;
+  }
+</style>
+</head>
+<body>
+
+  <div class="header">
+    <h1>數獨 Sudoku</h1>
+    <div class="difficulty-group" id="difficultyGroup">
+      <button class="diff-btn active" data-diff="easy">簡單</button>
+      <button class="diff-btn" data-diff="medium">中等</button>
+      <button class="diff-btn" data-diff="hard">困難</button>
+    </div>
+  </div>
+
+  <div class="status-bar">
+    <span id="mistakeText">錯誤：0 / 3</span>
+    <div class="timer-box">
+      <span id="timerText">00:00</span>
+      <button class="icon-pill-btn" id="btnSound" title="開啟/關閉音效 (M)">🔊 音效</button>
+      <button class="icon-pill-btn" id="btnPause">⏸ 暫停</button>
+    </div>
+  </div>
+
+  <div class="board-wrapper">
+    <div class="board" id="board"></div>
+    <div class="pause-overlay" id="pauseOverlay">
+      <p>⏸ 遊戲已暫停（進度已自動保存）</p>
+      <button class="modal-btn" id="btnResume">繼續遊戲</button>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="tool-btn" id="btnUndo" title="復原上一步 (Ctrl+Z)">
+      <span class="tool-icon">↩️</span>
+      <span>復原</span>
+    </button>
+    <button class="tool-btn" id="btnErase" title="清除格子 (Backspace)">
+      <span class="tool-icon">🧹</span>
+      <span>擦除</span>
+    </button>
+    <button class="tool-btn" id="btnNote" title="切換鉛筆筆記 (N)">
+      <span class="badge" id="noteBadge">OFF</span>
+      <span class="tool-icon">✏️</span>
+      <span>筆記</span>
+    </button>
+    <button class="tool-btn" id="btnHint" title="填入一格正確答案">
+      <span class="badge" id="hintBadge">3</span>
+      <span class="tool-icon">💡</span>
+      <span>提示</span>
+    </button>
+    <button class="tool-btn" id="btnNew" title="開一局新題目">
+      <span class="tool-icon">🔄</span>
+      <span>新局</span>
+    </button>
+  </div>
+
+  <div class="numpad" id="numpad"></div>
+  <div class="save-hint">💾 進度與計時自動儲存於本機瀏覽器，關閉分頁後重開可無縫接續</div>
+
+  <div class="modal-overlay" id="modalOverlay">
+    <div class="modal">
+      <h2 id="modalTitle">恭喜過關！</h2>
+      <p id="modalMsg">你成功解開了這道數獨謎題！</p>
+      <button class="modal-btn" id="btnNewGameModal">再來一局</button>
+    </div>
+  </div>
+
+  <div id="loading">正在生成唯一解盤面...</div>
+
+<script>
+const STORAGE_KEY = 'sudoku_saved_state_v2';
+const SOUND_PREF_KEY = 'sudoku_sound_enabled_v1';
+
+/**
+ * 輕量化 Web Audio API 音效合成器（無需外部音檔）
+ */
+class SoundFX {
+  constructor() {
+    this.ctx = null;
+    const saved = localStorage.getItem(SOUND_PREF_KEY);
+    this.enabled = saved === null ? true : saved === 'true';
+  }
+
+  ensureContext() {
+    if (!this.ctx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx) this.ctx = new AudioCtx();
+    }
+    if (this.ctx && this.ctx.state === 'suspended') {
+      this.ctx.resume();
+    }
+  }
+
+  toggle() {
+    this.enabled = !this.enabled;
+    localStorage.setItem(SOUND_PREF_KEY, String(this.enabled));
+    if (this.enabled) {
+      this.ensureContext();
+      this.playTone(660, 0.07, 'sine', 0.12);
+    }
+    return this.enabled;
+  }
+
+  playTone(freq, duration, type = 'sine', volume = 0.15, delay = 0) {
+    if (!this.enabled) return;
+    this.ensureContext();
+    if (!this.ctx) return;
+
+    const now = this.ctx.currentTime + delay;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.exponentialRampToValueAtTime(volume, now + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+
+    osc.start(now);
+    osc.stop(now + duration + 0.02);
+  }
+
+  // 點選格子 / 切換按鍵的輕微木質滴答聲
+  click() {
+    this.playTone(520, 0.04, 'triangle', 0.08);
+  }
+
+  // 鉛筆筆記沙沙聲
+  note() {
+    this.playTone(880, 0.045, 'sine', 0.08);
+  }
+
+  // 擦除 / 復原聲
+  erase() {
+    this.playTone(340, 0.07, 'sine', 0.1);
+  }
+
+  // 填入正確數字（清脆雙音上揚）
+  correct() {
+    this.playTone(587.33, 0.09, 'sine', 0.14, 0);     // D5
+    this.playTone(880.00, 0.14, 'sine', 0.14, 0.06);  // A5
+  }
+
+  // 完成某個數字的全部 9 格（小和弦）
+  numComplete() {
+    this.playTone(523.25, 0.10, 'triangle', 0.15, 0);    // C5
+    this.playTone(659.25, 0.10, 'triangle', 0.15, 0.06); // E5
+    this.playTone(783.99, 0.18, 'triangle', 0.15, 0.12); // G5
+  }
+
+  // 輸入錯誤（低沉雙震動音）
+  error() {
+    this.playTone(175, 0.14, 'sawtooth', 0.12, 0);
+    this.playTone(145, 0.18, 'sawtooth', 0.12, 0.09);
+  }
+
+  // 使用提示（柔和鈴聲）
+  hint() {
+    this.playTone(783.99, 0.10, 'sine', 0.14, 0);
+    this.playTone(1046.50, 0.18, 'sine', 0.14, 0.07);
+  }
+
+  // 過關勝利旋律
+  win() {
+    const notes = [523.25, 659.25, 783.99, 1046.50];
+    notes.forEach((freq, idx) => {
+      this.playTone(freq, idx === 3 ? 0.35 : 0.12, 'triangle', 0.18, idx * 0.1);
+    });
+  }
+
+  // 挑戰失敗
+  lose() {
+    const notes = [330, 293.66, 261.63, 220];
+    notes.forEach((freq, idx) => {
+      this.playTone(freq, 0.18, 'sawtooth', 0.11, idx * 0.13);
+    });
+  }
+}
+
+class SudokuGame {
+  constructor() {
+    this.difficulty = 'easy';
+    this.cluesMap = { easy: 42, medium: 33, hard: 26 };
+    
+    this.board = [];
+    this.solution = [];
+    this.selected = null;
+    this.noteMode = false;
+    this.history = [];
+    this.mistakes = 0;
+    this.maxMistakes = 3;
+    this.hintsLeft = 3;
+    this.seconds = 0;
+    this.timerInterval = null;
+    this.isGameOver = false;
+    this.isPaused = false;
+    this.sfx = new SoundFX();
+
+    this.initDOM();
+    this.updateSoundUI();
+    this.bindEvents();
+
+    if (!this.loadGame()) {
+      this.startNewGame();
+    }
+  }
+
+  initDOM() {
+    const boardEl = document.getElementById('board');
+    boardEl.innerHTML = '';
+    for (let r = 0; r < 9; r++) {
+      for (let c = 0; c < 9; c++) {
+        const cell = document.createElement('div');
+        cell.className = 'cell';
+        if (r === 2 || r === 5) cell.classList.add('border-bottom-thick');
+        cell.dataset.r = r;
+        cell.dataset.c = c;
+        cell.addEventListener('click', () => this.selectCell(r, c, true));
+        boardEl.appendChild(cell);
+      }
+    }
+
+    const numpadEl = document.getElementById('numpad');
+    numpadEl.innerHTML = '';
+    for (let n = 1; n <= 9; n++) {
+      const btn = document.createElement('button');
+      btn.className = 'num-btn';
+      btn.dataset.num = n;
+      btn.innerHTML = `<span>${n}</span><span class="num-count" id="count-${n}">9</span>`;
+      btn.addEventListener('click', () => this.inputNumber(n));
+      numpadEl.appendChild(btn);
+    }
+  }
+
+  bindEvents() {
+    document.querySelectorAll('.diff-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        const nextDiff = e.target.dataset.diff;
+        if (nextDiff === this.difficulty && !this.isGameOver) return;
+        this.sfx.click();
+        this.setDifficultyUI(nextDiff);
+        this.difficulty = nextDiff;
+        this.startNewGame();
+      });
+    });
+
+    document.getElementById('btnSound').addEventListener('click', () => {
+      this.sfx.toggle();
+      this.updateSoundUI();
+    });
+
+    document.getElementById('btnUndo').addEventListener('click', () => this.undo());
+    document.getElementById('btnErase').addEventListener('click', () => this.eraseCell());
+    document.getElementById('btnNote').addEventListener('click', () => this.toggleNoteMode());
+    document.getElementById('btnHint').addEventListener('click', () => this.useHint());
+    document.getElementById('btnNew').addEventListener('click', () => {
+      this.sfx.click();
+      this.startNewGame();
+    });
+    document.getElementById('btnPause').addEventListener('click', () => {
+      this.sfx.click();
+      this.togglePause(true);
+    });
+    document.getElementById('btnResume').addEventListener('click', () => {
+      this.sfx.click();
+      this.togglePause(false);
+    });
+
+    document.getElementById('btnNewGameModal').addEventListener('click', () => {
+      this.sfx.click();
+      document.getElementById('modalOverlay').style.display = 'none';
+      this.startNewGame();
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && !this.isGameOver) {
+        this.saveGame();
+      }
+    });
+    window.addEventListener('beforeunload', () => {
+      if (!this.isGameOver) this.saveGame();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key.toLowerCase() === 'm') {
+        this.sfx.toggle();
+        this.updateSoundUI();
+        return;
+      }
+      if (this.isGameOver || this.isPaused) return;
+      if (e.key >= '1' && e.key <= '9') {
+        this.inputNumber(parseInt(e.key, 10));
+      } else if (e.key === 'Backspace' || e.key === 'Delete' || e.key === '0') {
+        this.eraseCell();
+      } else if (e.key.toLowerCase() === 'n') {
+        this.toggleNoteMode();
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+        e.preventDefault();
+        this.undo();
+      } else if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+        e.preventDefault();
+        this.moveSelection(e.key);
+      }
+    });
+  }
+
+  updateSoundUI() {
+    const btn = document.getElementById('btnSound');
+    if (this.sfx.enabled) {
+      btn.textContent = '🔊 音效';
+      btn.classList.remove('muted');
+    } else {
+      btn.textContent = '🔇 靜音';
+      btn.classList.add('muted');
+    }
+  }
+
+  setDifficultyUI(diff) {
+    document.querySelectorAll('.diff-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.diff === diff);
+    });
+  }
+
+  togglePause(pauseState) {
+    if (this.isGameOver) return;
+    this.isPaused = pauseState;
+    document.getElementById('pauseOverlay').style.display = this.isPaused ? 'flex' : 'none';
+    document.getElementById('btnPause').textContent = this.isPaused ? '▶ 繼續' : '⏸ 暫停';
+    this.saveGame();
+  }
+
+  // ==========================================
+  // 本地存檔與讀取 (LocalStorage)
+  // ==========================================
+  saveGame() {
+    try {
+      if (this.isGameOver) {
+        localStorage.removeItem(STORAGE_KEY);
+        return;
+      }
+      const serializedBoard = this.board.map(row =>
+        row.map(cell => ({
+          value: cell.value,
+          isFixed: cell.isFixed,
+          notes: Array.from(cell.notes),
+          isError: cell.isError
+        }))
+      );
+      const state = {
+        difficulty: this.difficulty,
+        board: serializedBoard,
+        solution: this.solution,
+        selected: this.selected,
+        mistakes: this.mistakes,
+        hintsLeft: this.hintsLeft,
+        seconds: this.seconds
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (e) {}
+  }
+
+  loadGame() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return false;
+      const state = JSON.parse(raw);
+      if (!state || !state.board || !state.solution) return false;
+
+      this.difficulty = state.difficulty || 'easy';
+      this.setDifficultyUI(this.difficulty);
+      this.solution = state.solution;
+      this.board = state.board.map(row =>
+        row.map(cell => ({
+          value: cell.value,
+          isFixed: cell.isFixed,
+          notes: new Set(cell.notes || []),
+          isError: cell.isError
+        }))
+      );
+      this.selected = state.selected || { r: 4, c: 4 };
+      this.mistakes = state.mistakes || 0;
+      this.hintsLeft = state.hintsLeft ?? 3;
+      this.seconds = state.seconds || 0;
+      this.history = [];
+      this.isGameOver = false;
+      this.isPaused = false;
+
+      this.updateToolUI();
+      this.startTimer();
+      this.render();
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  // ==========================================
+  // 1. 數獨生成與唯一解驗證演算法
+  // ==========================================
+  startNewGame() {
+    document.getElementById('loading').style.display = 'flex';
+    document.getElementById('pauseOverlay').style.display = 'none';
+    this.isPaused = false;
+    document.getElementById('btnPause').textContent = '⏸ 暫停';
+
+    setTimeout(() => {
+      const { puzzle, solution } = this.generateUniqueSudoku(this.cluesMap[this.difficulty]);
+      this.solution = solution;
+      this.board = Array.from({ length: 9 }, (_, r) =>
+        Array.from({ length: 9 }, (_, c) => ({
+          value: puzzle[r][c],
+          isFixed: puzzle[r][c] !== 0,
+          notes: new Set(),
+          isError: false
+        }))
+      );
+
+      this.selected = { r: 4, c: 4 };
+      this.history = [];
+      this.mistakes = 0;
+      this.hintsLeft = 3;
+      this.seconds = 0;
+      this.isGameOver = false;
+      this.noteMode = false;
+
+      this.updateToolUI();
+      this.startTimer();
+      this.render();
+      this.saveGame();
+      document.getElementById('loading').style.display = 'none';
+    }, 30);
+  }
+
+  generateUniqueSudoku(targetClues) {
+    const grid = Array.from({ length: 9 }, () => Array(9).fill(0));
+    for (let box = 0; box < 9; box += 3) {
+      const nums = this.shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+      let idx = 0;
+      for (let r = 0; r < 3; r++) {
+        for (let c = 0; c < 3; c++) {
+          grid[box + r][box + c] = nums[idx++];
+        }
+      }
+    }
+
+    this.solveGrid(grid);
+    const solution = grid.map(row => [...row]);
+
+    const puzzle = grid.map(row => [...row]);
+    const positions = [];
+    for (let r = 0; r < 9; r++) {
+      for (let c = 0; c < 9; c++) positions.push([r, c]);
+    }
+    this.shuffle(positions);
+
+    let currentClues = 81;
+    for (const [r, c] of positions) {
+      if (currentClues <= targetClues) break;
+
+      const backup = puzzle[r][c];
+      puzzle[r][c] = 0;
+
+      const copyForCheck = puzzle.map(row => [...row]);
+      if (this.countSolutions(copyForCheck, 2) !== 1) {
+        puzzle[r][c] = backup;
+      } else {
+        currentClues--;
+      }
+    }
+
+    return { puzzle, solution };
+  }
+
+  isValidPlacement(grid, row, col, num) {
+    const startR = Math.floor(row / 3) * 3;
+    const startC = Math.floor(col / 3) * 3;
+    for (let i = 0; i < 9; i++) {
+      if (grid[row][i] === num) return false;
+      if (grid[i][col] === num) return false;
+      if (grid[startR + Math.floor(i / 3)][startC + (i % 3)] === num) return false;
+    }
+    return true;
+  }
+
+  solveGrid(grid) {
+    for (let r = 0; r < 9; r++) {
+      for (let c = 0; c < 9; c++) {
+        if (grid[r][c] === 0) {
+          const nums = this.shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+          for (const num of nums) {
+            if (this.isValidPlacement(grid, r, c, num)) {
+              grid[r][c] = num;
+              if (this.solveGrid(grid)) return true;
+              grid[r][c] = 0;
+            }
+          }
+          return false;
+        }
+      }
+    }
+    return true;
+  }
+
+  countSolutions(grid, limit = 2) {
+    let minOptions = 10;
+    let bestCell = null;
+
+    for (let r = 0; r < 9; r++) {
+      for (let c = 0; c < 9; c++) {
+        if (grid[r][c] === 0) {
+          let options = 0;
+          for (let num = 1; num <= 9; num++) {
+            if (this.isValidPlacement(grid, r, c, num)) options++;
+          }
+          if (options === 0) return 0;
+          if (options < minOptions) {
+            minOptions = options;
+            bestCell = [r, c];
+          }
+        }
+      }
+    }
+
+    if (!bestCell) return 1;
+
+    const [r, c] = bestCell;
+    let count = 0;
+    for (let num = 1; num <= 9; num++) {
+      if (this.isValidPlacement(grid, r, c, num)) {
+        grid[r][c] = num;
+        count += this.countSolutions(grid, limit);
+        grid[r][c] = 0;
+        if (count >= limit) return count;
+      }
+    }
+    return count;
+  }
+
+  shuffle(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
+  // ==========================================
+  // 2. 玩家操作、鉛筆筆記與高亮互動
+  // ==========================================
+  selectCell(r, c, playAudio = false) {
+    if (this.isPaused) return;
+    if (playAudio && (!this.selected || this.selected.r !== r || this.selected.c !== c)) {
+      this.sfx.click();
+    }
+    this.selected = { r, c };
+    this.render();
+  }
+
+  moveSelection(key) {
+    if (!this.selected) {
+      this.selected = { r: 0, c: 0 };
+    } else {
+      let { r, c } = this.selected;
+      if (key === 'ArrowUp') r = (r + 8) % 9;
+      if (key === 'ArrowDown') r = (r + 1) % 9;
+      if (key === 'ArrowLeft') c = (c + 8) % 9;
+      if (key === 'ArrowRight') c = (c + 1) % 9;
+      this.selected = { r, c };
+    }
+    this.sfx.click();
+    this.render();
+  }
+
+  toggleNoteMode() {
+    if (this.isPaused) return;
+    this.noteMode = !this.noteMode;
+    this.sfx.click();
+    this.updateToolUI();
+  }
+
+  saveSnapshot() {
+    const snapshot = this.board.map(row =>
+      row.map(cell => ({
+        value: cell.value,
+        isFixed: cell.isFixed,
+        notes: new Set(cell.notes),
+        isError: cell.isError
+      }))
+    );
+    this.history.push(snapshot);
+    if (this.history.length > 50) this.history.shift();
+  }
+
+  undo() {
+    if (this.isGameOver || this.isPaused || this.history.length === 0) return;
+    this.board = this.history.pop();
+    this.sfx.erase();
+    this.render();
+    this.saveGame();
+  }
+
+  isNumberCompleted(num) {
+    let count = 0;
+    for (let r = 0; r < 9; r++) {
+      for (let c = 0; c < 9; c++) {
+        if (this.board[r][c].value === num && !this.board[r][c].isError) count++;
+      }
+    }
+    return count === 9;
+  }
+
+  inputNumber(num) {
+    if (this.isGameOver || this.isPaused || !this.selected) return;
+    const { r, c } = this.selected;
+    const cell = this.board[r][c];
+    if (cell.isFixed) return;
+
+    this.saveSnapshot();
+
+    if (this.noteMode) {
+      if (cell.value !== 0) {
+        cell.value = 0;
+        cell.isError = false;
+      }
+      if (cell.notes.has(num)) {
+        cell.notes.delete(num);
+      } else {
+        cell.notes.add(num);
+      }
+      this.sfx.note();
+    } else {
+      if (cell.value === num) {
+        cell.value = 0;
+        cell.isError = false;
+        this.sfx.erase();
+      } else {
+        cell.value = num;
+        cell.notes.clear();
+        const correct = this.solution[r][c];
+        if (num !== correct) {
+          cell.isError = true;
+          this.mistakes++;
+          this.updateToolUI();
+          if (this.mistakes >= this.maxMistakes) {
+            this.render();
+            this.endGame(false);
+            return;
+          } else {
+            this.sfx.error();
+          }
+        } else {
+          cell.isError = false;
+          this.autoClearRelatedNotes(r, c, num);
+          if (this.isNumberCompleted(num)) {
+            this.sfx.numComplete();
+          } else {
+            this.sfx.correct();
+          }
+        }
+      }
+    }
+
+    this.render();
+    this.saveGame();
+    this.checkWin();
+  }
+
+  autoClearRelatedNotes(row, col, num) {
+    const startR = Math.floor(row / 3) * 3;
+    const startC = Math.floor(col / 3) * 3;
+    for (let i = 0; i < 9; i++) {
+      this.board[row][i].notes.delete(num);
+      this.board[i][col].notes.delete(num);
+      this.board[startR + Math.floor(i / 3)][startC + (i % 3)].notes.delete(num);
+    }
+  }
+
+  eraseCell() {
+    if (this.isGameOver || this.isPaused || !this.selected) return;
+    const { r, c } = this.selected;
+    const cell = this.board[r][c];
+    if (cell.isFixed) return;
+    if (cell.value === 0 && cell.notes.size === 0) return;
+
+    this.saveSnapshot();
+    cell.value = 0;
+    cell.notes.clear();
+    cell.isError = false;
+    this.sfx.erase();
+    this.render();
+    this.saveGame();
+  }
+
+  useHint() {
+    if (this.isGameOver || this.isPaused || this.hintsLeft <= 0) return;
+    
+    let target = null;
+    if (this.selected) {
+      const { r, c } = this.selected;
+      if (!this.board[r][c].isFixed && this.board[r][c].value !== this.solution[r][c]) {
+        target = { r, c };
+      }
+    }
+
+    if (!target) {
+      const candidates = [];
+      for (let r = 0; r < 9; r++) {
+        for (let c = 0; c < 9; c++) {
+          if (this.board[r][c].value !== this.solution[r][c]) {
+            candidates.push({ r, c });
+          }
+        }
+      }
+      if (candidates.length === 0) return;
+      target = candidates[Math.floor(Math.random() * candidates.length)];
+    }
+
+    this.saveSnapshot();
+    const { r, c } = target;
+    const correctVal = this.solution[r][c];
+    this.board[r][c].value = correctVal;
+    this.board[r][c].notes.clear();
+    this.board[r][c].isError = false;
+    this.selected = { r, c };
+    this.hintsLeft--;
+
+    this.autoClearRelatedNotes(r, c, correctVal);
+    this.sfx.hint();
+    this.updateToolUI();
+    this.render();
+    this.saveGame();
+    this.checkWin();
+  }
+
+  checkWin() {
+    for (let r = 0; r < 9; r++) {
+      for (let c = 0; c < 9; c++) {
+        if (this.board[r][c].value !== this.solution[r][c]) return;
+      }
+    }
+    this.endGame(true);
+  }
+
+  endGame(isWin) {
+    this.isGameOver = true;
+    clearInterval(this.timerInterval);
+    localStorage.removeItem(STORAGE_KEY);
+
+    const titleEl = document.getElementById('modalTitle');
+    const msgEl = document.getElementById('modalMsg');
+
+    if (isWin) {
+      this.sfx.win();
+      titleEl.textContent = '🎉 恭喜過關！';
+      titleEl.style.color = '#1976d2';
+      msgEl.textContent = `難度：${this.getDiffLabel()} ｜ 耗時：${this.formatTime(this.seconds)}`;
+    } else {
+      this.sfx.lose();
+      titleEl.textContent = '💥 挑戰失敗';
+      titleEl.style.color = '#d32f2f';
+      msgEl.textContent = '錯誤次數已達 3 次上限，再試一次吧！';
+    }
+    document.getElementById('modalOverlay').style.display = 'flex';
+  }
+
+  getDiffLabel() {
+    return { easy: '簡單', medium: '中等', hard: '困難' }[this.difficulty];
+  }
+
+  render() {
+    const cells = document.querySelectorAll('.cell');
+    const selR = this.selected ? this.selected.r : -1;
+    const selC = this.selected ? this.selected.c : -1;
+    const selBoxR = selR >= 0 ? Math.floor(selR / 3) : -1;
+    const selBoxC = selC >= 0 ? Math.floor(selC / 3) : -1;
+    const selectedVal = (selR >= 0 && this.board[selR][selC].value !== 0)
+      ? this.board[selR][selC].value
+      : null;
+
+    const numCounts = Array(10).fill(0);
+
+    cells.forEach(cellEl => {
+      const r = parseInt(cellEl.dataset.r, 10);
+      const c = parseInt(cellEl.dataset.c, 10);
+      const data = this.board[r][c];
+
+      if (data.value !== 0 && !data.isError) {
+        numCounts[data.value]++;
+      }
+
+      cellEl.classList.remove('selected', 'related', 'same-num', 'fixed', 'user-input', 'error');
+
+      const inSameBox = Math.floor(r / 3) === selBoxR && Math.floor(c / 3) === selBoxC;
+      if (r === selR || c === selC || inSameBox) {
+        cellEl.classList.add('related');
+      }
+
+      if (selectedVal !== null && data.value === selectedVal) {
+        cellEl.classList.add('same-num');
+      }
+
+      if (r === selR && c === selC) {
+        cellEl.classList.add('selected');
+      }
+
+      if (data.value !== 0) {
+        cellEl.textContent = data.value;
+        cellEl.classList.add(data.isFixed ? 'fixed' : 'user-input');
+        if (data.isError) cellEl.classList.add('error');
+      } else if (data.notes.size > 0) {
+        let notesHTML = '<div class="notes-grid">';
+        for (let n = 1; n <= 9; n++) {
+          notesHTML += `<div class="note-item">${data.notes.has(n) ? n : ''}</div>`;
+        }
+        notesHTML += '</div>';
+        cellEl.innerHTML = notesHTML;
+      } else {
+        cellEl.textContent = '';
+      }
+    });
+
+    for (let n = 1; n <= 9; n++) {
+      const remaining = Math.max(0, 9 - numCounts[n]);
+      const countEl = document.getElementById(`count-${n}`);
+      const btnEl = countEl.parentElement;
+      countEl.textContent = remaining;
+      if (remaining === 0) {
+        btnEl.classList.add('completed');
+      } else {
+        btnEl.classList.remove('completed');
+      }
+    }
+  }
+
+  updateToolUI() {
+    document.getElementById('mistakeText').textContent = `錯誤：${this.mistakes} / ${this.maxMistakes}`;
+    document.getElementById('hintBadge').textContent = this.hintsLeft;
+
+    const noteBtn = document.getElementById('btnNote');
+    const noteBadge = document.getElementById('noteBadge');
+    if (this.noteMode) {
+      noteBtn.classList.add('active');
+      noteBadge.textContent = 'ON';
+    } else {
+      noteBtn.classList.remove('active');
+      noteBadge.textContent = 'OFF';
+    }
+  }
+
+  startTimer() {
+    clearInterval(this.timerInterval);
+    document.getElementById('timerText').textContent = this.formatTime(this.seconds);
+    this.timerInterval = setInterval(() => {
+      if (!this.isGameOver && !this.isPaused && !document.hidden) {
+        this.seconds++;
+        document.getElementById('timerText').textContent = this.formatTime(this.seconds);
+        if (this.seconds % 5 === 0) this.saveGame();
+      }
+    }, 1000);
+  }
+
+  formatTime(sec) {
+    const m = String(Math.floor(sec / 60)).padStart(2, '0');
+    const s = String(sec % 60).padStart(2, '0');
+    return `${m}:${s}`;
+  }
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  new SudokuGame();
+});
+</script>
+</body>
+</html>
