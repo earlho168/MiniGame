@@ -1,0 +1,1103 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>三消遊戲 - 特殊寶石與連鎖版</title>
+<style>
+  :root {
+    --bg-color: #181825;
+    --panel-color: #242436;
+    --board-bg: #11111b;
+    --cell-size: min(10.5vw, 56px);
+    --gap: 4px;
+  }
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--bg-color);
+    color: #f4f4f8;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+    touch-action: none;
+    overflow: hidden;
+  }
+
+  .header {
+    width: 100%;
+    max-width: calc(var(--cell-size) * 8 + var(--gap) * 9 + 16px);
+    background: var(--panel-color);
+    border-radius: 14px;
+    padding: 10px 16px;
+    margin-bottom: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  }
+
+  .stats {
+    display: flex;
+    gap: 18px;
+  }
+
+  .stat-box {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .stat-label {
+    font-size: 12px;
+    color: #a6adc8;
+  }
+
+  .stat-value {
+    font-size: 20px;
+    font-weight: 800;
+    color: #f9e2af;
+  }
+
+  .controls {
+    display: flex;
+    gap: 8px;
+  }
+
+  button {
+    background: #45475a;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.1s;
+  }
+
+  button:hover { background: #585b70; }
+  button:active { transform: scale(0.95); }
+
+  .board-wrapper {
+    position: relative;
+    background: var(--board-bg);
+    padding: 8px;
+    border-radius: 16px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+  }
+
+  /* 螢幕震動特效 */
+  .board-wrapper.shake {
+    animation: boardShake 0.28s ease-in-out;
+  }
+
+  @keyframes boardShake {
+    0%, 100% { transform: translate(0, 0); }
+    20% { transform: translate(-4px, 3px); }
+    40% { transform: translate(4px, -3px); }
+    60% { transform: translate(-3px, -2px); }
+    80% { transform: translate(3px, 2px); }
+  }
+
+  .board {
+    display: grid;
+    grid-template-columns: repeat(8, var(--cell-size));
+    grid-template-rows: repeat(8, var(--cell-size));
+    gap: var(--gap);
+    position: relative;
+  }
+
+  .cell {
+    width: var(--cell-size);
+    height: var(--cell-size);
+    background: rgba(255, 255, 255, 0.04);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    position: relative;
+  }
+
+  .candy {
+    width: 82%;
+    height: 82%;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: calc(var(--cell-size) * 0.5);
+    box-shadow: inset 0 -4px 6px rgba(0, 0, 0, 0.3), 0 3px 6px rgba(0, 0, 0, 0.35);
+    transition: transform 0.22s cubic-bezier(0.25, 0.9, 0.35, 1.15), opacity 0.18s ease;
+    position: relative;
+    will-change: transform, opacity;
+  }
+
+  /* 6 種基礎顏色 */
+  .type-0 { background: radial-gradient(circle at 30% 30%, #ff7b89, #e63946); }
+  .type-1 { background: radial-gradient(circle at 30% 30%, #ffd166, #f77f00); }
+  .type-2 { background: radial-gradient(circle at 30% 30%, #fff3b0, #e9c46a); }
+  .type-3 { background: radial-gradient(circle at 30% 30%, #80ed99, #2a9d8f); }
+  .type-4 { background: radial-gradient(circle at 30% 30%, #72efdd, #0077b6); }
+  .type-5 { background: radial-gradient(circle at 30% 30%, #e0aaff, #7b2cbf); }
+
+  /* 特殊寶石外觀 */
+  .candy.special-H::after,
+  .candy.special-V::after {
+    content: '';
+    position: absolute;
+    inset: -3px;
+    border-radius: 50%;
+    border: 2.5px dashed #ffffff;
+    box-shadow: 0 0 10px rgba(255, 255, 255, 0.85);
+    animation: spinSlow 4s linear infinite;
+  }
+
+  /* 橫向條紋標記 */
+  .candy.special-H::before {
+    content: '↔';
+    position: absolute;
+    bottom: -4px;
+    right: -4px;
+    background: #ffffff;
+    color: #11111b;
+    font-size: 11px;
+    font-weight: 900;
+    width: 17px;
+    height: 17px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.5);
+    z-index: 2;
+  }
+
+  /* 縱向條紋標記 */
+  .candy.special-V::before {
+    content: '↕';
+    position: absolute;
+    bottom: -4px;
+    right: -4px;
+    background: #ffffff;
+    color: #11111b;
+    font-size: 11px;
+    font-weight: 900;
+    width: 17px;
+    height: 17px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.5);
+    z-index: 2;
+  }
+
+  /* 包裝炸彈 (L/T型) */
+  .candy.special-W {
+    border-radius: 26%;
+    box-shadow: 0 0 0 2.5px #fff, 0 0 14px rgba(255, 215, 0, 0.9), inset 0 -4px 6px rgba(0,0,0,0.3);
+  }
+  .candy.special-W::before {
+    content: '💥';
+    position: absolute;
+    bottom: -5px;
+    right: -5px;
+    font-size: 13px;
+    z-index: 2;
+  }
+
+  /* 彩色炸彈 (5連) */
+  .candy.special-B {
+    background: conic-gradient(from 0deg, #ff595e, #ffca3a, #8ac926, #1982c4, #6a4c93, #ff595e);
+    box-shadow: 0 0 0 2.5px #ffffff, 0 0 16px rgba(255, 255, 255, 0.95);
+    animation: pulseRainbow 1.4s ease-in-out infinite;
+  }
+
+  /* 新生成特殊寶石時的誕生動畫 */
+  .candy.spawned {
+    animation: specialSpawn 0.42s cubic-bezier(0.18, 1.4, 0.4, 1);
+  }
+
+  @keyframes specialSpawn {
+    0% { transform: scale(0.2) rotate(-30deg); filter: brightness(2.5); }
+    60% { transform: scale(1.28) rotate(10deg); filter: brightness(1.6); }
+    100% { transform: scale(1) rotate(0deg); filter: brightness(1); }
+  }
+
+  @keyframes spinSlow {
+    100% { transform: rotate(360deg); }
+  }
+
+  @keyframes pulseRainbow {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.08); }
+  }
+
+  .cell.selected .candy {
+    transform: scale(1.16);
+    box-shadow: 0 0 0 3px #ffffff, 0 6px 14px rgba(255, 255, 255, 0.5);
+  }
+
+  .candy.matched {
+    transform: scale(0.1);
+    opacity: 0;
+  }
+
+  /* 特效圖層 (雷射、爆炸光圈、閃電連線) */
+  .fx-layer {
+    position: absolute;
+    inset: 8px;
+    pointer-events: none;
+    z-index: 15;
+    overflow: hidden;
+    border-radius: 10px;
+  }
+
+  .beam-h {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: calc(var(--cell-size) * 0.7);
+    background: linear-gradient(90deg, transparent, #ffffff, #72efdd, #ffffff, transparent);
+    box-shadow: 0 0 18px #72efdd, 0 0 30px #ffffff;
+    transform: translateY(-50%) scaleY(0.1);
+    animation: beamHAnim 0.34s ease-out forwards;
+  }
+
+  @keyframes beamHAnim {
+    0% { opacity: 0.4; transform: translateY(-50%) scaleY(0.1); }
+    35% { opacity: 1; transform: translateY(-50%) scaleY(1.1); }
+    100% { opacity: 0; transform: translateY(-50%) scaleY(0.1); }
+  }
+
+  .beam-v {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: calc(var(--cell-size) * 0.7);
+    background: linear-gradient(180deg, transparent, #ffffff, #ffd166, #ffffff, transparent);
+    box-shadow: 0 0 18px #ffd166, 0 0 30px #ffffff;
+    transform: translateX(-50%) scaleX(0.1);
+    animation: beamVAnim 0.34s ease-out forwards;
+  }
+
+  @keyframes beamVAnim {
+    0% { opacity: 0.4; transform: translateX(-50%) scaleX(0.1); }
+    35% { opacity: 1; transform: translateX(-50%) scaleX(1.1); }
+    100% { opacity: 0; transform: translateX(-50%) scaleX(0.1); }
+  }
+
+  .blast-wave {
+    position: absolute;
+    width: calc(var(--cell-size) * 3.1);
+    height: calc(var(--cell-size) * 3.1);
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255,255,255,0.95) 0%, rgba(255,183,3,0.75) 45%, rgba(230,57,70,0) 75%);
+    transform: translate(-50%, -50%) scale(0.2);
+    animation: blastAnim 0.38s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+
+  @keyframes blastAnim {
+    0% { opacity: 1; transform: translate(-50%, -50%) scale(0.2); }
+    60% { opacity: 0.9; transform: translate(-50%, -50%) scale(1.05); }
+    100% { opacity: 0; transform: translate(-50%, -50%) scale(1.25); }
+  }
+
+  .rainbow-flash {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle, rgba(255,255,255,0.85), rgba(160,196,255,0.3), transparent);
+    animation: flashAnim 0.4s ease-out forwards;
+  }
+
+  @keyframes flashAnim {
+    0% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+
+  .toast {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) scale(0.8);
+    background: rgba(24, 24, 37, 0.92);
+    border: 2px solid #f9e2af;
+    color: #f9e2af;
+    padding: 9px 20px;
+    border-radius: 999px;
+    font-size: 17px;
+    font-weight: 800;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s, transform 0.2s;
+    z-index: 25;
+    white-space: nowrap;
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+
+  .legend {
+    margin-top: 12px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px 14px;
+    font-size: 12px;
+    color: #bac2de;
+    max-width: calc(var(--cell-size) * 8 + var(--gap) * 9 + 16px);
+  }
+
+  .legend span {
+    background: rgba(255, 255, 255, 0.06);
+    padding: 4px 9px;
+    border-radius: 6px;
+  }
+</style>
+</head>
+<body>
+
+  <div class="header">
+    <div class="stats">
+      <div class="stat-box">
+        <span class="stat-label">分數</span>
+        <span class="stat-value" id="score">0</span>
+      </div>
+      <div class="stat-box">
+        <span class="stat-label">步數</span>
+        <span class="stat-value" id="moves">0</span>
+      </div>
+    </div>
+    <div class="controls">
+      <button id="soundBtn">音效: 開</button>
+      <button id="restartBtn">重新開始</button>
+    </div>
+  </div>
+
+  <div class="board-wrapper" id="boardWrapper">
+    <div class="board" id="board"></div>
+    <div class="fx-layer" id="fxLayer"></div>
+    <div class="toast" id="toast">Combo x2!</div>
+  </div>
+
+  <div class="legend">
+    <span><b>4連</b>：↔/↕ 整行整列雷射</span>
+    <span><b>L / T型</b>：💥 3×3 範圍炸彈</span>
+    <span><b>5連</b>：🌈 彩色炸彈 (換任一顆引爆全場同色)</span>
+  </div>
+
+<script>
+(() => {
+  const ROWS = 8;
+  const COLS = 8;
+  const TYPES = 6;
+  const ICONS = ['🍓', '🍊', '🍋', '🍏', '🫐', '🍇'];
+
+  // 特殊寶石常數：null(普通), 'H'(橫條紋), 'V'(直條紋), 'W'(包裝炸彈), 'B'(彩色炸彈)
+  let board = [];          // 存物件 { type: 0~5, special: null|'H'|'V'|'W'|'B' } 或 null
+  let selected = null;
+  let isBusy = false;
+  let score = 0;
+  let moves = 0;
+  let soundEnabled = true;
+  let pointerStart = null;
+
+  const boardWrapper = document.getElementById('boardWrapper');
+  const boardEl = document.getElementById('board');
+  const fxLayer = document.getElementById('fxLayer');
+  const scoreEl = document.getElementById('score');
+  const movesEl = document.getElementById('moves');
+  const toastEl = document.getElementById('toast');
+  const soundBtn = document.getElementById('soundBtn');
+  const restartBtn = document.getElementById('restartBtn');
+
+  // --- Web Audio 合成音效系統 ---
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  let audioCtx = null;
+
+  function ensureAudio() {
+    if (!soundEnabled) return false;
+    if (!audioCtx) audioCtx = new AudioCtx();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    return true;
+  }
+
+  function playTone(freq, duration = 0.1, type = 'sine', delay = 0, vol = 0.12) {
+    if (!ensureAudio()) return;
+    const now = audioCtx.currentTime + delay;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    gain.gain.setValueAtTime(vol, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + duration);
+  }
+
+  // 生成特殊寶石音效（上揚和弦閃耀音）
+  function playSpawnSound() {
+    if (!ensureAudio()) return;
+    const notes = [587.33, 880, 1174.66, 1567.98]; // D5, A5, D6, G6
+    notes.forEach((f, idx) => playTone(f, 0.16, 'triangle', idx * 0.045, 0.13));
+  }
+
+  // 條紋雷射音效（高頻掃頻咻聲）
+  function playLaserSound() {
+    if (!ensureAudio()) return;
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(1400, now);
+    osc.frequency.exponentialRampToValueAtTime(180, now + 0.28);
+    gain.gain.setValueAtTime(0.14, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + 0.28);
+  }
+
+  // 包裝炸彈音效（低頻重擊爆炸聲）
+  function playBombSound() {
+    if (!ensureAudio()) return;
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(160, now);
+    osc.frequency.exponentialRampToValueAtTime(32, now + 0.35);
+    gain.gain.setValueAtTime(0.28, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + 0.35);
+  }
+
+  // 彩色炸彈音效（電弧魔幻音）
+  function playRainbowSound() {
+    if (!ensureAudio()) return;
+    for (let i = 0; i < 6; i++) {
+      playTone(500 + i * 180, 0.18, 'square', i * 0.04, 0.08);
+    }
+  }
+
+  // --- 視覺特效輔助 ---
+  function triggerShake() {
+    boardWrapper.classList.remove('shake');
+    void boardWrapper.offsetWidth;
+    boardWrapper.classList.add('shake');
+  }
+
+  function getCellCenterPercent(r, c) {
+    // 計算格子中心點相對於 fxLayer 的百分比位置
+    const step = 100 / 8;
+    return {
+      x: (c + 0.5) * step,
+      y: (r + 0.5) * step
+    };
+  }
+
+  function spawnFx(type, r, c) {
+    const pos = getCellCenterPercent(r, c);
+    if (type === 'H') {
+      const beam = document.createElement('div');
+      beam.className = 'beam-h';
+      beam.style.top = `${pos.y}%`;
+      fxLayer.appendChild(beam);
+      setTimeout(() => beam.remove(), 380);
+    } else if (type === 'V') {
+      const beam = document.createElement('div');
+      beam.className = 'beam-v';
+      beam.style.left = `${pos.x}%`;
+      fxLayer.appendChild(beam);
+      setTimeout(() => beam.remove(), 380);
+    } else if (type === 'W') {
+      const wave = document.createElement('div');
+      wave.className = 'blast-wave';
+      wave.style.left = `${pos.x}%`;
+      wave.style.top = `${pos.y}%`;
+      fxLayer.appendChild(wave);
+      setTimeout(() => wave.remove(), 420);
+    } else if (type === 'B') {
+      const flash = document.createElement('div');
+      flash.className = 'rainbow-flash';
+      fxLayer.appendChild(flash);
+      setTimeout(() => flash.remove(), 420);
+    }
+  }
+
+  function showToast(text, duration = 850) {
+    toastEl.textContent = text;
+    toastEl.classList.add('show');
+    setTimeout(() => toastEl.classList.remove('show'), duration);
+  }
+
+  const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+
+  // 1. 初始化盤面（無初始三消且有解）
+  function initBoard() {
+    do {
+      board = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const forbidden = new Set();
+          if (c >= 2 && board[r][c - 1].type === board[r][c - 2].type) {
+            forbidden.add(board[r][c - 1].type);
+          }
+          if (r >= 2 && board[r - 1][c].type === board[r - 2][c].type) {
+            forbidden.add(board[r - 1][c].type);
+          }
+          const candidates = [];
+          for (let t = 0; t < TYPES; t++) {
+            if (!forbidden.has(t)) candidates.push(t);
+          }
+          const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+          board[r][c] = { type: chosen, special: null };
+        }
+      }
+    } while (!hasValidMove(board));
+  }
+
+  // 渲染盤面
+  function renderBoard(dropOffsets = null, spawnedCoords = new Set()) {
+    boardEl.innerHTML = '';
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const cell = document.createElement('div');
+        cell.className = 'cell';
+        cell.dataset.r = r;
+        cell.dataset.c = c;
+
+        if (selected && selected.r === r && selected.c === c) {
+          cell.classList.add('selected');
+        }
+
+        const item = board[r][c];
+        if (item) {
+          const candy = document.createElement('div');
+          candy.className = `candy type-${item.type}`;
+          if (item.special) {
+            candy.classList.add(`special-${item.special}`);
+          }
+          if (spawnedCoords.has(`${r},${c}`)) {
+            candy.classList.add('spawned');
+          }
+
+          // 彩色炸彈顯示彩虹星星，其餘顯示水果圖示
+          candy.textContent = item.special === 'B' ? '🌈' : ICONS[item.type];
+
+          if (dropOffsets && dropOffsets[r][c] > 0) {
+            const offsetCells = dropOffsets[r][c];
+            candy.style.transition = 'none';
+            candy.style.transform = `translateY(calc(-${offsetCells} * (var(--cell-size) + var(--gap))))`;
+            requestAnimationFrame(() => {
+              requestAnimationFrame(() => {
+                candy.style.transition = 'transform 0.28s cubic-bezier(0.22, 1, 0.36, 1)';
+                candy.style.transform = 'translateY(0)';
+              });
+            });
+          }
+          cell.appendChild(candy);
+        }
+        boardEl.appendChild(cell);
+      }
+    }
+  }
+
+  // 2. 進階連線偵測：區分水平/垂直連通塊，判定 3消、4消、L/T型5消、直線5消
+  function analyzeMatches(grid = board, swapTargets = [], swapDir = null) {
+    const hRuns = [];
+    const vRuns = [];
+
+    // 掃描水平連續（彩色炸彈 type === -1 不參與一般三消）
+    for (let r = 0; r < ROWS; r++) {
+      let c = 0;
+      while (c < COLS) {
+        const item = grid[r][c];
+        if (!item || item.type === -1) { c++; continue; }
+        let end = c + 1;
+        while (end < COLS && grid[r][end] && grid[r][end].type === item.type) end++;
+        if (end - c >= 3) {
+          const cells = [];
+          for (let k = c; k < end; k++) cells.push({ r, c: k });
+          hRuns.push({ type: item.type, cells, used: false });
+        }
+        c = end;
+      }
+    }
+
+    // 掃描垂直連續
+    for (let c = 0; c < COLS; c++) {
+      let r = 0;
+      while (r < ROWS) {
+        const item = grid[r][c];
+        if (!item || item.type === -1) { r++; continue; }
+        let end = r + 1;
+        while (end < ROWS && grid[end][c] && grid[end][c].type === item.type) end++;
+        if (end - r >= 3) {
+          const cells = [];
+          for (let k = r; k < end; k++) cells.push({ r: k, c });
+          vRuns.push({ type: item.type, cells, used: false });
+        }
+        r = end;
+      }
+    }
+
+    const groups = [];
+
+    // 檢查水平與垂直是否有交集（L型或T型）
+    for (const h of hRuns) {
+      for (const v of vRuns) {
+        if (h.used || v.used || h.type !== v.type) continue;
+        const intersect = h.cells.find(hc => v.cells.some(vc => vc.r === hc.r && vc.c === hc.c));
+        if (intersect) {
+          h.used = true;
+          v.used = true;
+          const map = new Map();
+          [...h.cells, ...v.cells].forEach(pt => map.set(`${pt.r},${pt.c}`, pt));
+          const allCells = Array.from(map.values());
+          // 若任一邊 >= 5 則優先給彩色炸彈，否則給包裝炸彈
+          const special = (h.cells.length >= 5 || v.cells.length >= 5) ? 'B' : 'W';
+          groups.push({
+            type: h.type,
+            cells: allCells,
+            special,
+            preferredPos: intersect
+          });
+        }
+      }
+    }
+
+    // 處理獨立水平連線
+    for (const h of hRuns) {
+      if (h.used) continue;
+      let special = null;
+      if (h.cells.length >= 5) special = 'B';
+      else if (h.cells.length === 4) {
+        // 橫向滑動或預設產生橫條紋，若垂直滑動湊出橫4連則給直條紋
+        special = swapDir === 'V' ? 'V' : 'H';
+      }
+      groups.push({ type: h.type, cells: h.cells, special, preferredPos: null });
+    }
+
+    // 處理獨立垂直連線
+    for (const v of vRuns) {
+      if (v.used) continue;
+      let special = null;
+      if (v.cells.length >= 5) special = 'B';
+      else if (v.cells.length === 4) {
+        special = swapDir === 'H' ? 'H' : 'V';
+      }
+      groups.push({ type: v.type, cells: v.cells, special, preferredPos: null });
+    }
+
+    // 決定每個特殊寶石的生成座標（優先放在玩家剛交換的位置）
+    const spawns = [];
+    const allMatchedMap = new Map();
+
+    for (const g of groups) {
+      g.cells.forEach(pt => allMatchedMap.set(`${pt.r},${pt.c}`, pt));
+      if (g.special) {
+        let spawnPt = g.cells.find(pt =>
+          swapTargets.some(st => st.r === pt.r && st.c === pt.c)
+        );
+        if (!spawnPt) spawnPt = g.preferredPos || g.cells[Math.floor(g.cells.length / 2)];
+        spawns.push({
+          r: spawnPt.r,
+          c: spawnPt.c,
+          type: g.special === 'B' ? -1 : g.type,
+          special: g.special
+        });
+      }
+    }
+
+    return {
+      matchedCells: Array.from(allMatchedMap.values()),
+      spawns
+    };
+  }
+
+  // 3. 遞迴計算特殊寶石連鎖引爆範圍（含防無限迴圈保護）
+  function expandSpecialTriggers(initialCoords, extraRainbowColor = null) {
+    const toDestroy = new Set();
+    const triggeredSpecials = new Set();
+    const queue = [...initialCoords];
+    const fxEvents = [];
+
+    // 若主動觸發了彩色炸彈，先把全場目標色加入待消除佇列
+    if (extraRainbowColor !== null) {
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const item = board[r][c];
+          if (item && (extraRainbowColor === 'ALL' || item.type === extraRainbowColor)) {
+            queue.push({ r, c });
+          }
+        }
+      }
+    }
+
+    while (queue.length > 0) {
+      const { r, c } = queue.shift();
+      if (r < 0 || r >= ROWS || c < 0 || c >= COLS) continue;
+      const key = `${r},${c}`;
+      toDestroy.add(key);
+
+      const item = board[r][c];
+      if (!item || !item.special || triggeredSpecials.has(key)) continue;
+
+      // 標記此特殊寶石已引爆，避免互相波及造成無窮迴圈
+      triggeredSpecials.add(key);
+      fxEvents.push({ special: item.special, r, c });
+
+      if (item.special === 'H') {
+        for (let col = 0; col < COLS; col++) queue.push({ r, c: col });
+      } else if (item.special === 'V') {
+        for (let row = 0; row < ROWS; row++) queue.push({ r: row, c });
+      } else if (item.special === 'W') {
+        for (let dr = -1; dr <= 1; dr++) {
+          for (let dc = -1; dc <= 1; dc++) {
+            queue.push({ r: r + dr, c: c + dc });
+          }
+        }
+      } else if (item.special === 'B') {
+        // 若被其他炸彈波及引爆彩色炸彈，隨機挑一種場上顏色清除
+        const targetType = Math.floor(Math.random() * TYPES);
+        for (let row = 0; row < ROWS; row++) {
+          for (let col = 0; col < COLS; col++) {
+            if (board[row][col]?.type === targetType) {
+              queue.push({ r: row, c: col });
+            }
+          }
+        }
+      }
+    }
+
+    return {
+      finalCells: Array.from(toDestroy).map(k => {
+        const [r, c] = k.split(',').map(Number);
+        return { r, c };
+      }),
+      fxEvents
+    };
+  }
+
+  // 重力掉落與頂部補齊
+  function applyGravityAndRefill() {
+    const dropOffsets = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
+    for (let c = 0; c < COLS; c++) {
+      let writeRow = ROWS - 1;
+      for (let readRow = ROWS - 1; readRow >= 0; readRow--) {
+        if (board[readRow][c] !== null) {
+          board[writeRow][c] = board[readRow][c];
+          dropOffsets[writeRow][c] = writeRow - readRow;
+          if (writeRow !== readRow) board[readRow][c] = null;
+          writeRow--;
+        }
+      }
+      const missingCount = writeRow + 1;
+      for (let r = writeRow; r >= 0; r--) {
+        board[r][c] = { type: Math.floor(Math.random() * TYPES), special: null };
+        dropOffsets[r][c] = missingCount;
+      }
+    }
+    return dropOffsets;
+  }
+
+  // 死局偵測（場上有彩色炸彈一定有解）
+  function hasValidMove(grid) {
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        if (grid[r][c]?.special === 'B') return true;
+      }
+    }
+    const clone = grid.map(row => row.map(cell => cell ? { ...cell } : null));
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        if (c + 1 < COLS) {
+          [clone[r][c], clone[r][c + 1]] = [clone[r][c + 1], clone[r][c]];
+          if (analyzeMatches(clone).matchedCells.length > 0) return true;
+          [clone[r][c], clone[r][c + 1]] = [clone[r][c + 1], clone[r][c]];
+        }
+        if (r + 1 < ROWS) {
+          [clone[r][c], clone[r + 1][c]] = [clone[r + 1][c], clone[r][c]];
+          if (analyzeMatches(clone).matchedCells.length > 0) return true;
+          [clone[r][c], clone[r + 1][c]] = [clone[r + 1][c], clone[r][c]];
+        }
+      }
+    }
+    return false;
+  }
+
+  // 死局洗牌
+  async function shuffleBoard() {
+    showToast('無可移動步數，重新洗牌！', 1100);
+    playTone(300, 0.15, 'triangle');
+    await sleep(600);
+
+    const flat = board.flat();
+    let attempts = 0;
+    do {
+      for (let i = flat.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [flat[i], flat[j]] = [flat[j], flat[i]];
+      }
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          board[r][c] = flat[r * COLS + c];
+        }
+      }
+      attempts++;
+      if (attempts > 100) {
+        initBoard();
+        break;
+      }
+    } while (analyzeMatches(board).matchedCells.length > 0 || !hasValidMove(board));
+
+    renderBoard();
+  }
+
+  // 主交換與連鎖迴圈
+  async function trySwap(r1, c1, r2, c2) {
+    if (isBusy) return;
+    isBusy = true;
+    selected = null;
+
+    const cell1 = boardEl.children[r1 * COLS + c1].querySelector('.candy');
+    const cell2 = boardEl.children[r2 * COLS + c2].querySelector('.candy');
+    const dx = c2 - c1;
+    const dy = r2 - r1;
+    const swapDir = Math.abs(dx) > 0 ? 'H' : 'V';
+
+    cell1.style.transform = `translate(calc(${dx} * (var(--cell-size) + var(--gap))), calc(${dy} * (var(--cell-size) + var(--gap))))`;
+    cell2.style.transform = `translate(calc(${-dx} * (var(--cell-size) + var(--gap))), calc(${-dy} * (var(--cell-size) + var(--gap))))`;
+    playTone(420, 0.08);
+    await sleep(220);
+
+    // 執行資料交換
+    [board[r1][c1], board[r2][c2]] = [board[r2][c2], board[r1][c1]];
+    const itemA = board[r1][c1];
+    const itemB = board[r2][c2];
+
+    // 檢查是否觸發「彩色炸彈主動交換」或「雙特殊寶石互換」
+    let directTriggerCells = [];
+    let rainbowTargetColor = null;
+
+    if (itemA.special === 'B' && itemB.special === 'B') {
+      directTriggerCells = [{ r: r1, c: c1 }, { r: r2, c: c2 }];
+      rainbowTargetColor = 'ALL';
+      showToast('雙彩虹大清場！', 1000);
+    } else if (itemA.special === 'B') {
+      directTriggerCells = [{ r: r1, c: c1 }];
+      rainbowTargetColor = itemB.type;
+    } else if (itemB.special === 'B') {
+      directTriggerCells = [{ r: r2, c: c2 }];
+      rainbowTargetColor = itemA.type;
+    } else if (itemA.special && itemB.special) {
+      // 兩顆特殊寶石直接互換（如條紋+炸彈），同時引爆兩者
+      directTriggerCells = [{ r: r1, c: c1 }, { r: r2, c: c2 }];
+    }
+
+    let analysis = analyzeMatches(board, [{ r: r1, c: c1 }, { r: r2, c: c2 }], swapDir);
+
+    // 若既無一般三消、也無特殊主動觸發 -> 無效交換退回
+    if (analysis.matchedCells.length === 0 && directTriggerCells.length === 0) {
+      [board[r1][c1], board[r2][c2]] = [board[r2][c2], board[r1][c1]];
+      cell1.style.transform = 'translate(0, 0)';
+      cell2.style.transform = 'translate(0, 0)';
+      playTone(220, 0.12, 'sawtooth');
+      await sleep(220);
+      renderBoard();
+      isBusy = false;
+      return;
+    }
+
+    moves++;
+    movesEl.textContent = moves;
+    renderBoard();
+
+    let combo = 0;
+    let firstPass = true;
+
+    while (analysis.matchedCells.length > 0 || (firstPass && directTriggerCells.length > 0)) {
+      combo++;
+      if (combo > 1) showToast(`Combo x${combo}!`);
+
+      const baseCoords = firstPass
+        ? [...analysis.matchedCells, ...directTriggerCells]
+        : analysis.matchedCells;
+      const rColor = firstPass ? rainbowTargetColor : null;
+      firstPass = false;
+
+      // 展開所有被波及的特殊寶石連鎖引爆
+      const { finalCells, fxEvents } = expandSpecialTriggers(baseCoords, rColor);
+
+      // 播放對應音效與視覺特效
+      if (fxEvents.length > 0 || rColor !== null) {
+        triggerShake();
+        if (rColor !== null || fxEvents.some(e => e.special === 'B')) {
+          playRainbowSound();
+          spawnFx('B', r1, c1);
+        }
+        if (fxEvents.some(e => e.special === 'W')) playBombSound();
+        if (fxEvents.some(e => e.special === 'H' || e.special === 'V')) playLaserSound();
+
+        fxEvents.forEach(ev => spawnFx(ev.special, ev.r, ev.c));
+      } else {
+        playTone(480 + combo * 90, 0.14, 'sine');
+      }
+
+      // 播放消除縮小動畫
+      finalCells.forEach(({ r, c }) => {
+        const candyEl = boardEl.children[r * COLS + c]?.querySelector('.candy');
+        if (candyEl) candyEl.classList.add('matched');
+      });
+
+      score += finalCells.length * 15 * combo;
+      scoreEl.textContent = score;
+      await sleep(240);
+
+      // 清空被消除的格子
+      finalCells.forEach(({ r, c }) => {
+        board[r][c] = null;
+      });
+
+      // 在指定位置生成新的特殊寶石
+      const spawnedCoords = new Set();
+      if (analysis.spawns.length > 0) {
+        playSpawnSound();
+        analysis.spawns.forEach(sp => {
+          board[sp.r][sp.c] = { type: sp.type, special: sp.special };
+          spawnedCoords.add(`${sp.r},${sp.c}`);
+        });
+      }
+
+      // 顯示生成的特殊寶石（帶彈跳發光動畫）
+      if (spawnedCoords.size > 0) {
+        renderBoard(null, spawnedCoords);
+        await sleep(220);
+      }
+
+      // 重力掉落與補齊
+      const dropOffsets = applyGravityAndRefill();
+      renderBoard(dropOffsets);
+      await sleep(300);
+
+      // 下一輪連鎖檢查
+      analysis = analyzeMatches(board);
+    }
+
+    if (!hasValidMove(board)) {
+      await shuffleBoard();
+    }
+
+    isBusy = false;
+  }
+
+  // 點擊與滑動手勢控制
+  function handleSelect(r, c) {
+    if (isBusy) return;
+    if (!selected) {
+      selected = { r, c };
+      playTone(520, 0.05);
+      renderBoard();
+      return;
+    }
+    if (selected.r === r && selected.c === c) {
+      selected = null;
+      renderBoard();
+      return;
+    }
+    const dist = Math.abs(selected.r - r) + Math.abs(selected.c - c);
+    if (dist === 1) {
+      trySwap(selected.r, selected.c, r, c);
+    } else {
+      selected = { r, c };
+      playTone(520, 0.05);
+      renderBoard();
+    }
+  }
+
+  boardEl.addEventListener('pointerdown', (e) => {
+    if (isBusy) return;
+    const cell = e.target.closest('.cell');
+    if (!cell) return;
+    pointerStart = {
+      r: Number(cell.dataset.r),
+      c: Number(cell.dataset.c),
+      x: e.clientX,
+      y: e.clientY,
+      swiped: false
+    };
+  });
+
+  boardEl.addEventListener('pointermove', (e) => {
+    if (!pointerStart || pointerStart.swiped || isBusy) return;
+    const dx = e.clientX - pointerStart.x;
+    const dy = e.clientY - pointerStart.y;
+    const threshold = 24;
+
+    if (Math.abs(dx) > threshold || Math.abs(dy) > threshold) {
+      pointerStart.swiped = true;
+      let targetR = pointerStart.r;
+      let targetC = pointerStart.c;
+
+      if (Math.abs(dx) > Math.abs(dy)) {
+        targetC += dx > 0 ? 1 : -1;
+      } else {
+        targetR += dy > 0 ? 1 : -1;
+      }
+
+      if (targetR >= 0 && targetR < ROWS && targetC >= 0 && targetC < COLS) {
+        trySwap(pointerStart.r, pointerStart.c, targetR, targetC);
+      }
+    }
+  });
+
+  boardEl.addEventListener('pointerup', () => {
+    if (!pointerStart) return;
+    if (!pointerStart.swiped) {
+      handleSelect(pointerStart.r, pointerStart.c);
+    }
+    pointerStart = null;
+  });
+
+  soundBtn.addEventListener('click', () => {
+    soundEnabled = !soundEnabled;
+    soundBtn.textContent = `音效: ${soundEnabled ? '開' : '關'}`;
+  });
+
+  restartBtn.addEventListener('click', () => {
+    if (isBusy) return;
+    score = 0;
+    moves = 0;
+    selected = null;
+    scoreEl.textContent = '0';
+    movesEl.textContent = '0';
+    initBoard();
+    renderBoard();
+  });
+
+  initBoard();
+  renderBoard();
+})();
+</script>
+</body>
+</html>
