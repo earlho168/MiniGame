@@ -1,0 +1,2222 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>小瑪莉 II 代 - 經典復刻豪華版</title>
+<style>
+  :root {
+    --wood-dark: #4e342e;
+    --wood-light: #8d6e63;
+    --metal-trim: #cfd8dc;
+    --led-red: #ff1e1e;
+    --led-bg: #180303;
+    --panel-black: #16181c;
+  }
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    font-family: 'Microsoft JhengHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #101215;
+    min-height: 100dvh;
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    overflow-x: hidden;
+  }
+
+  .sym-svg {
+    width: 82%;
+    height: 82%;
+    max-width: 38px;
+    max-height: 38px;
+    display: block;
+    filter: drop-shadow(0 1px 1px rgba(0,0,0,0.35));
+  }
+
+  .bet-icon-wrap .sym-svg {
+    width: 24px;
+    height: 24px;
+  }
+
+  .bet-key .sym-svg {
+    width: 26px;
+    height: 26px;
+  }
+
+  /* 懷舊木紋與金屬包角機台外框 */
+  .cabinet {
+    width: 100%;
+    max-width: 460px;
+    background:
+      repeating-linear-gradient(90deg, rgba(0,0,0,0.06) 0px, rgba(0,0,0,0.06) 2px, transparent 2px, transparent 7px),
+      linear-gradient(135deg, #795548 0%, #5d4037 50%, #3e2723 100%);
+    border: 3px solid #2b1b17;
+    border-radius: 12px;
+    padding: 9px 9px 13px;
+    box-shadow:
+      0 20px 50px rgba(0,0,0,0.9),
+      inset 0 2px 3px rgba(255,255,255,0.35),
+      inset 0 -3px 6px rgba(0,0,0,0.5);
+    position: relative;
+  }
+
+  @media (max-width: 480px) {
+    body {
+      align-items: stretch;
+      padding: 0;
+    }
+    .cabinet {
+      max-width: 100%;
+      min-height: 100dvh;
+      border-radius: 0;
+      border-left: none;
+      border-right: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 7px 7px env(safe-area-inset-bottom, 12px);
+    }
+  }
+
+  /* 四角金屬包角與鉚釘 */
+  .corner-bracket {
+    position: absolute;
+    width: 18px;
+    height: 18px;
+    background: linear-gradient(135deg, #eceff1, #90a4ae);
+    border: 1.5px solid #37474f;
+    z-index: 5;
+  }
+  .corner-bracket.tl { top: 0; left: 0; border-radius: 9px 0 6px 0; }
+  .corner-bracket.tr { top: 0; right: 0; border-radius: 0 9px 0 6px; }
+  .corner-bracket.bl { bottom: 0; left: 0; border-radius: 0 6px 0 9px; }
+  .corner-bracket.br { bottom: 0; right: 0; border-radius: 6px 0 9px 0; }
+
+  .header-tools {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: #ffe082;
+    text-shadow: 1px 1px 2px #000;
+    font-size: 13px;
+    font-weight: 900;
+    margin: 0 14px 5px;
+    gap: 4px;
+  }
+  .tool-actions {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .tool-link {
+    background: #261815;
+    border: 1px solid #a1887f;
+    color: #fff8e1;
+    padding: 4px 7px;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .tool-link.accent {
+    background: #3e2723;
+    border-color: #ffd54f;
+    color: #ffd54f;
+  }
+  .tool-link:active { transform: scale(0.96); }
+
+  /* 頂部深紅黑玻璃 LED 面板 */
+  .top-panel {
+    background: linear-gradient(180deg, #240707, #110202);
+    border: 2.5px solid #b0bec5;
+    border-radius: 8px;
+    padding: 5px 8px;
+    display: grid;
+    grid-template-columns: auto 1fr 1fr auto;
+    gap: 6px;
+    align-items: center;
+    margin-bottom: 6px;
+    box-shadow: inset 0 0 14px #000, 0 2px 4px rgba(0,0,0,0.6);
+  }
+
+  .pb-logo {
+    font-family: Georgia, serif;
+    font-style: italic;
+    font-weight: 900;
+    font-size: 22px;
+    color: #d4af37;
+    text-shadow: 1px 1px 0 #5d4037, 0 0 6px rgba(212, 175, 55, 0.5);
+    padding: 0 2px;
+  }
+
+  .double-in-bet-tag {
+    border: 1.5px solid #ffd54f;
+    border-radius: 4px;
+    padding: 2px 4px;
+    font-size: 8.5px;
+    font-weight: 900;
+    color: #ffd54f;
+    text-align: center;
+    line-height: 1.05;
+    background: rgba(255, 213, 79, 0.1);
+  }
+
+  .led-box { text-align: center; }
+
+  .led-label {
+    color: #d4af37;
+    font-weight: 900;
+    font-size: 11px;
+    letter-spacing: 1px;
+    margin-bottom: 2px;
+    text-shadow: 0 0 4px rgba(212, 175, 55, 0.6);
+  }
+
+  .led-display {
+    background: var(--led-bg);
+    color: var(--led-red);
+    font-family: 'Courier New', Courier, monospace;
+    font-size: clamp(22px, 6vw, 26px);
+    font-weight: 900;
+    padding: 2px 4px;
+    border: 2px solid #8d6e63;
+    border-radius: 4px;
+    text-shadow: 0 0 10px var(--led-red);
+    letter-spacing: 2px;
+  }
+
+  /* 轉盤金邊框 */
+  .board-frame {
+    background: linear-gradient(145deg, #e0c068, #9e7b2f);
+    padding: 4px;
+    border-radius: 7px;
+    border: 2px solid #3e2723;
+    box-shadow: inset 0 1px 3px rgba(255,255,255,0.6), 0 3px 6px rgba(0,0,0,0.6);
+  }
+
+  .board-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    grid-template-rows: repeat(7, minmax(0, 1fr));
+    gap: 2px;
+    background: #1a1a1a;
+    padding: 2px;
+    border-radius: 4px;
+    aspect-ratio: 1 / 1;
+  }
+
+  .cell {
+    background: linear-gradient(180deg, #ffffff, #f2efe9);
+    border-radius: 3px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    position: relative;
+    box-shadow: inset 0 0 2px rgba(0,0,0,0.25);
+    overflow: hidden;
+  }
+
+  /* 貼近中央藍框的跑馬紅燈泡 */
+  .cell .led-dot {
+    position: absolute;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #420808;
+    border: 1px solid #1a0202;
+    z-index: 4;
+  }
+  .cell[data-r="1"] .led-dot { bottom: 2px; left: 50%; transform: translateX(-50%); }
+  .cell[data-r="7"] .led-dot { top: 2px; left: 50%; transform: translateX(-50%); }
+  .cell[data-c="1"]:not([data-r="1"]):not([data-r="7"]) .led-dot { right: 2px; top: 50%; transform: translateY(-50%); }
+  .cell[data-c="7"]:not([data-r="1"]):not([data-r="7"]) .led-dot { left: 2px; top: 50%; transform: translateY(-50%); }
+
+  .cell .sub-tag {
+    position: absolute;
+    top: 1px;
+    right: 2px;
+    background: #d50000;
+    color: #fff;
+    border: 1px solid #ffea00;
+    border-radius: 3px;
+    padding: 0 2px;
+    font-size: 7.5px;
+    font-weight: 900;
+    line-height: 1.1;
+    z-index: 4;
+  }
+
+  .cell.active {
+    background: radial-gradient(circle, #fffde7, #ffe082);
+    box-shadow: 0 0 14px #ff1744, inset 0 0 8px #ff9100;
+    z-index: 3;
+  }
+  .cell.active::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border: 2.5px solid #ff1744;
+    border-radius: 3px;
+  }
+  .cell.active .led-dot {
+    background: #ff1744;
+    box-shadow: 0 0 8px #ff1744, 0 0 14px #fff;
+  }
+
+  .cell.locked-win {
+    background: radial-gradient(circle, #fff9c4, #ffd54f);
+    box-shadow: 0 0 12px #ffab00, inset 0 0 6px #ff6f00;
+    z-index: 2;
+  }
+  .cell.locked-win::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border: 2.5px solid #ff6d00;
+    border-radius: 3px;
+  }
+  .cell.locked-win .led-dot {
+    background: #ffea00;
+    box-shadow: 0 0 8px #ffea00;
+  }
+
+  .cell.train-tail {
+    background: #ffebee;
+    box-shadow: inset 0 0 8px #ff5252;
+  }
+  .cell.train-tail .led-dot {
+    background: #ff5252;
+    box-shadow: 0 0 6px #ff5252;
+  }
+
+  .cell.flash-all {
+    background: radial-gradient(circle, #ffffff, #ff8a80);
+    box-shadow: 0 0 16px #ff1744;
+  }
+  .cell.flash-all .led-dot {
+    background: #ff1744;
+    box-shadow: 0 0 10px #fff;
+  }
+
+  .cell.once-more {
+    background: linear-gradient(180deg, #fff8e1, #ffe0b2);
+    font-size: clamp(8.5px, 2.3vw, 10px);
+    font-weight: 900;
+    color: #d84315;
+    text-shadow: 0.5px 0.5px 0 #000;
+    text-align: center;
+    line-height: 1.05;
+  }
+
+  /* 中央 5x5 經典街機插畫舞台 */
+  .center-stage {
+    grid-column: 2 / 7;
+    grid-row: 2 / 7;
+    background: radial-gradient(circle at 50% 45%, #42a5f5, #1e88e5 65%, #1565c0);
+    border: 2.5px solid #d4af37;
+    border-radius: 4px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: center;
+    padding: 4px;
+    position: relative;
+    overflow: hidden;
+    box-shadow: inset 0 0 18px rgba(0,0,0,0.45);
+  }
+
+  .stage-art-bg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .stage-art-bg.cheer {
+    animation: stageBounce 0.25s infinite alternate;
+  }
+  @keyframes stageBounce {
+    from { transform: scale(1); }
+    to   { transform: scale(1.03); }
+  }
+
+  .bonus-banner {
+    position: absolute;
+    top: 28px;
+    left: 50%;
+    transform: translateX(-50%) scale(0);
+    background: linear-gradient(90deg, #d50000, #ff6d00, #d50000);
+    color: #fff;
+    border: 2px solid #ffea00;
+    border-radius: 14px;
+    padding: 2px 12px;
+    font-size: 12px;
+    font-weight: 900;
+    letter-spacing: 1px;
+    white-space: nowrap;
+    box-shadow: 0 0 16px #ffea00, 0 4px 8px rgba(0,0,0,0.8);
+    z-index: 10;
+    transition: transform 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  }
+  .bonus-banner.show {
+    transform: translateX(-50%) scale(1);
+    animation: bannerPulse 0.45s infinite alternate;
+  }
+  @keyframes bannerPulse {
+    from { filter: brightness(1); transform: translateX(-50%) scale(1); }
+    to   { filter: brightness(1.35); transform: translateX(-50%) scale(1.06); }
+  }
+
+  .double-up-cluster {
+    position: relative;
+    z-index: 3;
+    margin-top: auto;
+    margin-bottom: 2px; background: rgba(10, 15, 28, 0.72); box-shadow: 0 2px 8px rgba(0,0,0,0.65);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    background: rgba(15, 23, 42, 0.55);
+    padding: 3px 5px;
+    border-radius: 6px;
+    border: 1.5px solid rgba(255,255,255,0.4);
+  }
+
+  .dice-box {
+    background: var(--led-bg);
+    border: 2px solid #cfd8dc;
+    border-radius: 5px;
+    width: clamp(38px, 10.5vw, 46px);
+    height: clamp(46px, 12.5vw, 54px);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    color: var(--led-red);
+    font-family: 'Courier New', monospace;
+    font-size: clamp(30px, 8.2vw, 36px);
+    font-weight: 900;
+    text-shadow: 0 0 12px var(--led-red);
+  }
+
+  .dice-box.rolling-glow {
+    border-color: #ffea00;
+    box-shadow: 0 0 16px #ff1744, inset 0 0 8px #ff5252;
+  }
+
+  .dice-box.win-glow {
+    border-color: #ffea00;
+    box-shadow: 0 0 20px #ffea00, 0 0 28px #ff9100;
+    animation: dicePulse 0.22s infinite alternate;
+  }
+  @keyframes dicePulse {
+    from { transform: scale(1); }
+    to   { transform: scale(1.08); }
+  }
+
+  .hl-lamps-col {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .hl-lamp {
+    background: #141a21;
+    border: 1.5px solid #90a4ae;
+    border-radius: 3px;
+    padding: 2px 4px;
+    font-size: 9.5px;
+    font-weight: 900;
+    color: #90a4ae;
+    text-align: center;
+    line-height: 1.05;
+  }
+
+  .hl-lamp.lit-big {
+    background: radial-gradient(circle, #ff8a80, #ff1744);
+    border-color: #ffea00;
+    color: #fff;
+    text-shadow: 1px 1px 0 #000;
+    box-shadow: 0 0 10px #ff1744, 0 0 16px #ffea00;
+  }
+
+  .hl-lamp.lit-small {
+    background: radial-gradient(circle, #fff59d, #ff9100);
+    border-color: #ffea00;
+    color: #b71c1c;
+    box-shadow: 0 0 10px #ff9100, 0 0 16px #ffea00;
+  }
+
+  .status-banner {
+    background: rgba(10, 15, 25, 0.88);
+    border: 1px solid rgba(255, 213, 79, 0.45);
+    color: #fff8e1;
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 10px;
+    text-align: center;
+    width: 98%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    z-index: 3;
+  }
+
+  /* 9 欄賠率與押注顯示條 */
+  .bet-display-row {
+    display: grid;
+    grid-template-columns: repeat(9, minmax(0, 1fr));
+    gap: 2px;
+    margin-top: 6px;
+    background: #2b1b17;
+    padding: 3px;
+    border-radius: 6px;
+    border: 2px solid #d4af37;
+  }
+
+  .bet-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    background: #fff;
+    border-radius: 3px;
+    overflow: hidden;
+  }
+
+  .odds-badge {
+    width: 100%;
+    background: linear-gradient(180deg, #ffca28, #f57f17);
+    color: #1a0f00;
+    font-weight: 900;
+    font-size: 10.5px;
+    text-align: center;
+    padding: 1.5px 0;
+  }
+
+  .bet-icon-wrap {
+    width: 100%;
+    height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #f8f6f0;
+  }
+
+  .bet-col.has-bet .bet-icon-wrap { background: #fff8e1; }
+  .bet-col.hit-flash .bet-icon-wrap { background: #ff5252; }
+
+  .bet-led {
+    width: 100%;
+    background: var(--led-bg);
+    color: var(--led-red);
+    font-family: 'Courier New', monospace;
+    font-size: 15px;
+    font-weight: 900;
+    text-align: center;
+    padding: 1.5px 0;
+    text-shadow: 0 0 6px var(--led-red);
+  }
+
+  /* 實體街機控制台 */
+  .control-deck {
+    margin-top: 7px;
+    background: linear-gradient(180deg, #2e7d32, #1b5e20);
+    border: 2.5px solid #cfd8dc;
+    border-radius: 8px;
+    padding: 7px 6px 9px;
+    box-shadow: inset 0 2px 8px rgba(0,0,0,0.6);
+  }
+
+  .deck-split {
+    display: grid;
+    grid-template-columns: 4fr 5fr;
+    gap: 6px;
+  }
+
+  .deck-group {
+    border: 1.5px solid #fff59d;
+    border-radius: 6px;
+    padding: 4px;
+    background: rgba(15, 25, 18, 0.72);
+  }
+
+  .deck-row-4 {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 3.5px;
+  }
+
+  .deck-row-5 {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 3.5px;
+  }
+
+  .mb-6 { margin-bottom: 6px; }
+
+  .arcade-btn {
+    border: 1px solid #909aa6;
+    border-radius: 5px;
+    height: 40px;
+    padding: 0 1px;
+    font-weight: 900;
+    font-size: 10.5px;
+    line-height: 1.1;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: #111;
+    background: linear-gradient(180deg, #ffffff 0%, #f1f3f5 75%, #cfd8dc 100%);
+    box-shadow: 0 4px 0 #5c6470, 0 5px 6px rgba(0,0,0,0.6);
+    touch-action: manipulation;
+  }
+
+  .arcade-btn:active {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 #5c6470;
+  }
+
+  .arcade-btn.btn-blink {
+    filter: brightness(1.45);
+    box-shadow: 0 0 14px #ffea00, 0 4px 0 #7f2d00;
+    border-color: #ffea00;
+  }
+
+  .key-yellow {
+    background: linear-gradient(180deg, #fff59d, #fdd835 75%, #f9a825);
+    border-color: #f57f17;
+    box-shadow: 0 4px 0 #8d6e00, 0 5px 6px rgba(0,0,0,0.6);
+  }
+  .key-orange {
+    background: linear-gradient(180deg, #ffcc80, #fb8c00 75%, #ef6c00);
+    color: #fff;
+    text-shadow: 1px 1px 0 #000;
+    border-color: #e65100;
+    box-shadow: 0 4px 0 #7f2d00, 0 5px 6px rgba(0,0,0,0.6);
+  }
+  .key-red {
+    background: linear-gradient(180deg, #ff8a80, #e53935 75%, #c62828);
+    color: #fff;
+    text-shadow: 1px 1px 0 #000;
+    border-color: #b71c1c;
+    box-shadow: 0 4px 0 #660e0e, 0 5px 6px rgba(0,0,0,0.6);
+  }
+  .key-blue {
+    background: linear-gradient(180deg, #81d4fa, #0288d1 75%, #01579b);
+    color: #fff;
+    text-shadow: 1px 1px 0 #000;
+    border-color: #01579b;
+    box-shadow: 0 4px 0 #003366, 0 5px 6px rgba(0,0,0,0.6);
+  }
+
+  /* =========================================================
+     機台老闆後台設定面板（機率 / RTP 調整視窗）
+     ========================================================= */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.78);
+    display: none;
+    justify-content: center;
+    align-items: center;
+    z-index: 999;
+    padding: 12px;
+  }
+  .modal-backdrop.open {
+    display: flex;
+  }
+
+  .settings-modal {
+    width: 100%;
+    max-width: 420px;
+    max-height: 90dvh;
+    overflow-y: auto;
+    background: #1b1e24;
+    border: 2px solid #d4af37;
+    border-radius: 10px;
+    padding: 14px;
+    color: #f5f5f5;
+    box-shadow: 0 14px 40px rgba(0,0,0,0.9);
+  }
+
+  .modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid #374151;
+    padding-bottom: 8px;
+    margin-bottom: 10px;
+  }
+  .modal-title {
+    font-size: 15px;
+    font-weight: 900;
+    color: #ffd54f;
+  }
+  .modal-close {
+    background: #374151;
+    border: none;
+    color: #fff;
+    border-radius: 4px;
+    padding: 4px 9px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .preset-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+
+  .preset-btn {
+    background: #272b33;
+    border: 1.5px solid #4b5563;
+    color: #e5e7eb;
+    border-radius: 6px;
+    padding: 7px 6px;
+    text-align: left;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .preset-btn.active {
+    border-color: #ffd54f;
+    background: rgba(255, 213, 79, 0.14);
+    color: #fff;
+  }
+  .preset-btn-title {
+    font-size: 12px;
+    font-weight: 900;
+    display: block;
+  }
+  .preset-btn-desc {
+    font-size: 10px;
+    color: #9ca3af;
+  }
+
+  .rtp-summary-bar {
+    background: #111317;
+    border: 1px solid #d4af37;
+    border-radius: 6px;
+    padding: 7px 10px;
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+  }
+  .rtp-val {
+    font-family: 'Courier New', monospace;
+    font-size: 16px;
+    font-weight: 900;
+    color: #4ade80;
+  }
+  .rtp-val.hard { color: #f87171; }
+  .rtp-val.normal { color: #facc15; }
+
+  .slider-list {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .slider-row {
+    background: #242830;
+    padding: 6px 8px;
+    border-radius: 6px;
+  }
+  .slider-top {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11.5px;
+    font-weight: 700;
+    margin-bottom: 3px;
+  }
+  .slider-prob {
+    color: #ffd54f;
+    font-family: 'Courier New', monospace;
+  }
+  .slider-row input[type="range"] {
+    width: 100%;
+    accent-color: #f59e0b;
+    cursor: pointer;
+  }
+
+  .modal-footer {
+    margin-top: 12px;
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+  .btn-save {
+    background: linear-gradient(180deg, #ffca28, #f57f17);
+    border: none;
+    color: #1a0f00;
+    font-weight: 900;
+    padding: 7px 16px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 12.5px;
+  }
+</style>
+</head>
+<body>
+
+<div class="cabinet">
+  <div class="corner-bracket tl"></div>
+  <div class="corner-bracket tr"></div>
+  <div class="corner-bracket bl"></div>
+  <div class="corner-bracket br"></div>
+
+  <div class="header-tools">
+    <span>🕹️ 小瑪莉 II 代</span>
+    <div class="tool-actions">
+      <button class="tool-link accent" id="probSettingBtn">⚙️ 機率: 爽玩版</button>
+      <button class="tool-link" id="soundToggle">🔊 音效: 開</button>
+      <button class="tool-link" id="addCoinBtn">🪙 +100</button>
+    </div>
+  </div>
+
+  <div class="top-panel">
+    <div class="pb-logo">Pb</div>
+    <div class="led-box">
+      <div class="led-label">WIN</div>
+      <div class="led-display" id="winDisplay">0000</div>
+    </div>
+    <div class="led-box">
+      <div class="led-label">CREDIT</div>
+      <div class="led-display" id="creditDisplay">0100</div>
+    </div>
+    <div class="double-in-bet-tag">DOUBLE<br>IN BET</div>
+  </div>
+
+  <div class="board-frame">
+    <div class="board-grid" id="boardGrid">
+      <div class="center-stage">
+        <svg class="stage-art-bg" id="stageArtSvg" viewBox="0 0 300 300" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <!-- 舞台深邃寶藍放射光暈 -->
+    <radialGradient id="stageSky" cx="50%" cy="42%" r="65%">
+      <stop offset="0%" stop-color="#64b5f6"/>
+      <stop offset="45%" stop-color="#1e88e5"/>
+      <stop offset="85%" stop-color="#0d47a1"/>
+      <stop offset="100%" stop-color="#082863"/>
+    </radialGradient>
+    <!-- 招牌金黃立體漸層 -->
+    <linearGradient id="ribbonGold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fff9c4"/>
+      <stop offset="35%" stop-color="#ffd54f"/>
+      <stop offset="80%" stop-color="#ffa000"/>
+      <stop offset="100%" stop-color="#e65100"/>
+    </linearGradient>
+    <!-- JP 紅寶石金屬漸層 -->
+    <linearGradient id="jpCrimson" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ff8a80"/>
+      <stop offset="35%" stop-color="#ff1744"/>
+      <stop offset="75%" stop-color="#b71c1c"/>
+      <stop offset="100%" stop-color="#5c0000"/>
+    </linearGradient>
+    <!-- 火球熾熱漸層 -->
+    <radialGradient id="fireGrad" cx="35%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="30%" stop-color="#ffea00"/>
+      <stop offset="70%" stop-color="#ff3d00"/>
+      <stop offset="100%" stop-color="#b71c1c"/>
+    </radialGradient>
+    <!-- 水管金屬高光漸層 -->
+    <linearGradient id="pipeShine" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#0a3d12"/>
+      <stop offset="22%" stop-color="#43a047"/>
+      <stop offset="36%" stop-color="#a5d6a7"/>
+      <stop offset="52%" stop-color="#2e7d32"/>
+      <stop offset="85%" stop-color="#1b5e20"/>
+      <stop offset="100%" stop-color="#07290c"/>
+    </linearGradient>
+    <!-- 皮膚與服裝立體漸層 -->
+    <radialGradient id="skinShade" cx="35%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#ffe0b2"/>
+      <stop offset="70%" stop-color="#ffab91"/>
+      <stop offset="100%" stop-color="#d87a56"/>
+    </radialGradient>
+    <linearGradient id="capBlue" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#64b5f6"/>
+      <stop offset="55%" stop-color="#1976d2"/>
+      <stop offset="100%" stop-color="#0d47a1"/>
+    </linearGradient>
+    <linearGradient id="suitKhaki" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#d7ccc8"/>
+      <stop offset="55%" stop-color="#a1887f"/>
+      <stop offset="100%" stop-color="#5d4037"/>
+    </linearGradient>
+    <linearGradient id="bootRed" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ef5350"/>
+      <stop offset="60%" stop-color="#c62828"/>
+      <stop offset="100%" stop-color="#6d0c0c"/>
+    </linearGradient>
+    <linearGradient id="shellGreen" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#81c784"/>
+      <stop offset="55%" stop-color="#2e7d32"/>
+      <stop offset="100%" stop-color="#1b5e20"/>
+    </linearGradient>
+    <filter id="dropShadow" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="2" dy="3" stdDeviation="2.5" flood-color="#000" flood-opacity="0.55"/>
+    </filter>
+  </defs>
+
+  <!-- 背景放射光芒線條 -->
+  <rect width="300" height="300" fill="url(#stageSky)"/>
+  <g opacity="0.14" fill="#ffffff">
+    <polygon points="150,135 0,0 45,0"/>
+    <polygon points="150,135 110,0 160,0"/>
+    <polygon points="150,135 230,0 280,0"/>
+    <polygon points="150,135 300,70 300,120"/>
+    <polygon points="150,135 300,190 300,240"/>
+    <polygon points="150,135 0,180 0,230"/>
+    <polygon points="150,135 0,65 0,115"/>
+  </g>
+  <!-- 舞台閃亮星芒點綴 -->
+  <g fill="#fff9c4" opacity="0.75">
+    <polygon points="24,78 27,85 34,88 27,91 24,98 21,91 14,88 21,85"/>
+    <polygon points="274,72 276,77 281,79 276,81 274,86 272,81 267,79 272,77"/>
+    <circle cx="145" cy="76" r="2.2"/>
+    <circle cx="102" cy="176" r="2"/>
+  </g>
+
+  <!-- 頂部立體金色拱形飄帶：小瑪莉Ⅱ代 -->
+  <g filter="url(#dropShadow)">
+    <!-- 飄帶左右折角 -->
+    <polygon points="18,44 42,36 42,64 22,68 28,55" fill="#e65100" stroke="#3e2723" stroke-width="2"/>
+    <polygon points="282,44 258,36 258,64 278,68 272,55" fill="#e65100" stroke="#3e2723" stroke-width="2"/>
+    <!-- 主飄帶弧形 -->
+    <path d="M 32 34 Q 150 4 268 34 L 260 64 Q 150 35 40 64 Z" fill="url(#ribbonGold)" stroke="#3e2723" stroke-width="2.6" stroke-linejoin="round"/>
+    <path d="M 38 38 Q 150 11 262 38" fill="none" stroke="#ffffff" stroke-width="1.8" opacity="0.75"/>
+    <!-- 文字陰影與立體字 -->
+    <text x="152" y="44" font-size="23" font-weight="900" text-anchor="middle" fill="#3e2723" letter-spacing="2.5">小瑪莉Ⅱ代</text>
+    <text x="150" y="42" font-size="23" font-weight="900" text-anchor="middle" fill="#d50000" stroke="#ffffff" stroke-width="0.9" letter-spacing="2.5">小瑪莉Ⅱ代</text>
+  </g>
+
+  <!-- 空中旋轉螺旋火球串（帶火焰尾跡） -->
+  <g filter="url(#dropShadow)">
+    <path d="M 96 66 Q 124 72 154 96" fill="none" stroke="#ff9100" stroke-width="9" stroke-linecap="round" opacity="0.45"/>
+    <!-- 火球 1 -->
+    <g transform="translate(102, 68)">
+      <path d="M -12 -6 Q -2 -18 10 -8 Q 18 2 8 12 Q -4 16 -12 6 Z" fill="url(#fireGrad)" stroke="#3e2723" stroke-width="1.8"/>
+      <path d="M -3 -2 C 2 -6, 6 0, 2 4 C -1 6, -4 3, -2 1" fill="none" stroke="#b71c1c" stroke-width="1.6" stroke-linecap="round"/>
+    </g>
+    <!-- 火球 2 -->
+    <g transform="translate(124, 82) rotate(25)">
+      <path d="M -13 -7 Q -2 -19 11 -9 Q 19 2 9 13 Q -4 17 -13 7 Z" fill="url(#fireGrad)" stroke="#3e2723" stroke-width="1.8"/>
+      <path d="M -3 -2 C 2 -6, 6 0, 2 4 C -1 6, -4 3, -2 1" fill="none" stroke="#b71c1c" stroke-width="1.6" stroke-linecap="round"/>
+    </g>
+    <!-- 火球 3 -->
+    <g transform="translate(148, 96) rotate(45)">
+      <path d="M -14 -7 Q -2 -20 12 -9 Q 20 3 10 14 Q -4 18 -14 7 Z" fill="url(#fireGrad)" stroke="#3e2723" stroke-width="1.8"/>
+      <path d="M -3 -2 C 2 -6, 6 0, 2 4 C -1 6, -4 3, -2 1" fill="none" stroke="#b71c1c" stroke-width="1.6" stroke-linecap="round"/>
+    </g>
+  </g>
+
+  <!-- 中央豪華立體金邊紅字 JP -->
+  <g transform="translate(148, 152)" filter="url(#dropShadow)">
+    <text x="3" y="4" font-family="Impact, Arial Black, sans-serif" font-size="54" font-weight="900" text-anchor="middle" fill="#210000" stroke="#ffd54f" stroke-width="4" stroke-linejoin="round">JP</text>
+    <text x="0" y="0" font-family="Impact, Arial Black, sans-serif" font-size="54" font-weight="900" text-anchor="middle" fill="url(#jpCrimson)" stroke="#ffffff" stroke-width="2" stroke-linejoin="round">JP</text>
+  </g>
+
+  <!-- 左側生動驚訝飛天龜 -->
+  <g transform="translate(12, 102)" filter="url(#dropShadow)">
+    <!-- 驚嚇動感線條 -->
+    <line x1="16" y1="16" x2="8" y2="10" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+    <line x1="24" y1="10" x2="21" y2="2" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+    <line x1="54" y1="14" x2="62" y2="8" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+
+    <!-- 綠色龜殼與白邊 -->
+    <ellipse cx="52" cy="70" rx="21" ry="26" fill="url(#shellGreen)" stroke="#111" stroke-width="2.2"/>
+    <path d="M 42 46 Q 34 70 42 94" fill="none" stroke="#ffffff" stroke-width="3.2"/>
+
+    <!-- 黃色格子腹甲 -->
+    <ellipse cx="44" cy="72" rx="14" ry="22" fill="#fdd835" stroke="#111" stroke-width="2"/>
+    <line x1="31" y1="62" x2="57" y2="62" stroke="#111" stroke-width="1.6"/>
+    <line x1="30" y1="73" x2="58" y2="73" stroke="#111" stroke-width="1.6"/>
+    <line x1="32" y1="84" x2="56" y2="84" stroke="#111" stroke-width="1.6"/>
+    <line x1="44" y1="51" x2="44" y2="93" stroke="#111" stroke-width="1.6"/>
+
+    <!-- 羽毛小翅膀 -->
+    <path d="M 55 56 Q 82 36 86 56 Q 74 63 68 61 Q 74 68 62 68 Q 56 66 55 56 Z" fill="#ffffff" stroke="#111" stroke-width="2" stroke-linejoin="round"/>
+
+    <!-- 藍色頭部與大眼張嘴 -->
+    <circle cx="38" cy="34" r="13" fill="#039be5" stroke="#111" stroke-width="2.2"/>
+    <ellipse cx="34" cy="30" rx="4.5" ry="7" fill="#ffffff" stroke="#111" stroke-width="1.6"/>
+    <circle cx="35.5" cy="31" r="2.2" fill="#111"/>
+    <circle cx="36.2" cy="29.8" r="0.8" fill="#fff"/>
+    <!-- 黃色驚訝鳥喙 -->
+    <path d="M 44 35 L 62 43 L 45 45 L 57 50 L 41 47 Z" fill="#fbc02d" stroke="#111" stroke-width="1.8" stroke-linejoin="round"/>
+
+    <!-- 手臂與雙腳 -->
+    <path d="M 31 62 L 15 54" stroke="#fbc02d" stroke-width="6" stroke-linecap="round"/>
+    <path d="M 31 62 L 15 54" stroke="#111" stroke-width="2" stroke-linecap="round" fill="none"/>
+    <path d="M 39 93 L 30 108 L 43 110 Z" fill="#fbc02d" stroke="#111" stroke-width="1.8" stroke-linejoin="round"/>
+    <path d="M 52 93 L 60 108 L 70 105 Z" fill="#fbc02d" stroke="#111" stroke-width="1.8" stroke-linejoin="round"/>
+  </g>
+
+  <!-- 左下方高速飛掠火球 -->
+  <g transform="translate(54, 224)" filter="url(#dropShadow)">
+    <path d="M 0 0 Q 26 -16 54 -6 Q 38 4 50 8 Q 22 16 0 0 Z" fill="url(#fireGrad)" stroke="#3e2723" stroke-width="2" stroke-linejoin="round"/>
+    <circle cx="14" cy="-1" r="5.5" fill="#fff9c4"/>
+  </g>
+
+  <!-- 右側動感水管工大叔 -->
+  <g transform="translate(174, 70)" filter="url(#dropShadow)">
+    <!-- 黑色爆炸刺髮 -->
+    <path d="M 56 18 L 80 12 L 73 26 L 89 31 L 73 41 L 84 53 L 63 50 Z" fill="#1a1a1a" stroke="#000" stroke-width="1.8" stroke-linejoin="round"/>
+    <!-- 藍白鴨舌帽 -->
+    <path d="M 24 26 Q 46 2 72 23 Z" fill="url(#capBlue)" stroke="#111" stroke-width="2.2"/>
+    <path d="M 14 26 Q 34 18 54 26 Q 34 31 14 26 Z" fill="#ffffff" stroke="#111" stroke-width="2"/>
+    <!-- 頭部與立體大紅鼻 -->
+    <circle cx="44" cy="40" r="17" fill="url(#skinShade)" stroke="#111" stroke-width="2.2"/>
+    <ellipse cx="37" cy="32" rx="4.5" ry="7" fill="#ffffff" stroke="#111" stroke-width="1.6"/>
+    <circle cx="35.5" cy="33" r="2.2" fill="#111"/>
+    <circle cx="36.2" cy="31.8" r="0.8" fill="#fff"/>
+    <circle cx="25" cy="41" r="8" fill="#ff8a65" stroke="#111" stroke-width="2"/>
+    <ellipse cx="23" cy="38.5" rx="2.5" ry="1.8" fill="#ffccbc"/>
+    <!-- 經典八字鬍 -->
+    <path d="M 24 49 Q 36 56 51 48 Q 39 44 24 49 Z" fill="#1a1a1a"/>
+    <!-- 卡其工作服 -->
+    <path d="M 27 58 L 68 58 L 76 98 L 25 98 Z" fill="url(#suitKhaki)" stroke="#111" stroke-width="2.2" stroke-linejoin="round"/>
+    <circle cx="36" cy="70" r="3" fill="#ffd54f" stroke="#111" stroke-width="1.4"/>
+    <circle cx="56" cy="70" r="3" fill="#ffd54f" stroke="#111" stroke-width="1.4"/>
+    <!-- 伸出手掌發射火球 -->
+    <path d="M 32 62 L 6 60 L 6 72 L 32 74 Z" fill="url(#suitKhaki)" stroke="#111" stroke-width="2.2"/>
+    <circle cx="4" cy="66" r="7" fill="#ffffff" stroke="#111" stroke-width="2"/>
+    <!-- 紅色大工作靴 -->
+    <ellipse cx="56" cy="102" rx="25" ry="12" fill="url(#bootRed)" stroke="#111" stroke-width="2.2"/>
+    <path d="M 38 98 Q 56 93 74 98" fill="none" stroke="#ff8a80" stroke-width="1.8" opacity="0.7"/>
+  </g>
+
+  <!-- 右下方經典立體綠水管 -->
+  <g transform="translate(198, 186)" filter="url(#dropShadow)">
+    <rect x="7" y="18" width="72" height="54" fill="url(#pipeShine)" stroke="#111" stroke-width="2.2"/>
+    <rect x="0" y="0" width="86" height="21" rx="3" fill="url(#pipeShine)" stroke="#111" stroke-width="2.2"/>
+    <line x1="4" y1="3.5" x2="82" y2="3.5" stroke="#c8e6c9" stroke-width="1.8" opacity="0.75"/>
+  </g>
+</svg>
+
+        <div class="bonus-banner" id="bonusBanner">★ 大三元送燈 ★</div>
+
+        <div class="double-up-cluster">
+          <div class="dice-box" id="diceDisplay">0</div>
+          <div class="hl-lamps-col">
+            <div class="hl-lamp" id="lampBig">大<br>6-9</div>
+            <div class="hl-lamp" id="lampSmall">小<br>1-4</div>
+          </div>
+        </div>
+
+        <div class="status-banner" id="statusMsg">請押注水果，按「開始」啟動！</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="bet-display-row" id="betDisplayRow"></div>
+
+  <div class="control-deck">
+    <div class="deck-split">
+      <div class="deck-group">
+        <div class="deck-row-4 mb-6">
+          <button class="arcade-btn key-yellow" id="clearBetBtn">洗分<br>清除</button>
+          <button class="arcade-btn" id="collectBtn">退分<br>收分</button>
+          <button class="arcade-btn key-orange" id="smallBtn">小<br>1-4</button>
+          <button class="arcade-btn key-orange" id="bigBtn">大<br>6-9</button>
+        </div>
+        <div class="deck-row-4" id="leftBetButtons"></div>
+      </div>
+
+      <div class="deck-group">
+        <div class="deck-row-5 mb-6">
+          <button class="arcade-btn key-red" id="repeatBetBtn">續押</button>
+          <button class="arcade-btn key-red" id="maxBetBtn">全押<br>+5</button>
+          <button class="arcade-btn" id="halfCollectBtn">半收</button>
+          <button class="arcade-btn key-blue" id="autoBtn">自動</button>
+          <button class="arcade-btn key-blue" id="startBtn">開始</button>
+        </div>
+        <div class="deck-row-5" id="rightBetButtons"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 機台老闆後台：中獎機率與返還率設定視窗 -->
+<div class="modal-backdrop" id="probModal">
+  <div class="settings-modal">
+    <div class="modal-header">
+      <span class="modal-title">⚙️ 機台後台：中獎機率與難度調整</span>
+      <button class="modal-close" id="closeModalBtn">✕</button>
+    </div>
+
+    <div class="preset-grid">
+      <button class="preset-btn active" data-preset="equal">
+        <span class="preset-btn-title">🎉 公平爽玩版 (1/24)</span>
+        <span class="preset-btn-desc">每格均等機率，大獎超好中</span>
+      </button>
+      <button class="preset-btn" data-preset="arcade">
+        <span class="preset-btn-title">🕹️ 經典遊樂場版</span>
+        <span class="preset-btn-desc">貼近實機體感，適度出大獎</span>
+      </button>
+      <button class="preset-btn" data-preset="hard">
+        <span class="preset-btn-title">😈 老闆咬分版</span>
+        <span class="preset-btn-desc">小獎常出、BAR/77 難開</span>
+      </button>
+      <button class="preset-btn" data-preset="fever">
+        <span class="preset-btn-title">🔥 爆機大放送版</span>
+        <span class="preset-btn-desc">BAR、77 與送燈機率暴增</span>
+      </button>
+    </div>
+
+    <div class="rtp-summary-bar">
+      <span>預估全押返還率 (RTP)：</span>
+      <span class="rtp-val" id="rtpDisplay">139.8%</span>
+    </div>
+
+    <div class="slider-list" id="weightSliders"></div>
+
+    <div class="modal-footer">
+      <button class="btn-save" id="applyProbBtn">套用設定並返回</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const SVG_ICONS = {
+  bar: `<svg class="sym-svg" viewBox="0 0 64 64">
+    <rect x="4" y="4" width="56" height="17" rx="3" fill="#18181b" stroke="#d4af37" stroke-width="2.5"/>
+    <text x="32" y="16.5" font-family="Arial Black, Impact, sans-serif" font-size="13" font-weight="900" text-anchor="middle" fill="#ffffff" letter-spacing="1.5">BAR</text>
+    <rect x="4" y="23.5" width="56" height="17" rx="3" fill="#18181b" stroke="#d4af37" stroke-width="2.5"/>
+    <text x="32" y="36" font-family="Arial Black, Impact, sans-serif" font-size="13" font-weight="900" text-anchor="middle" fill="#ffffff" letter-spacing="1.5">BAR</text>
+    <rect x="4" y="43" width="56" height="17" rx="3" fill="#18181b" stroke="#d4af37" stroke-width="2.5"/>
+    <text x="32" y="55.5" font-family="Arial Black, Impact, sans-serif" font-size="13" font-weight="900" text-anchor="middle" fill="#ffffff" letter-spacing="1.5">BAR</text>
+  </svg>`,
+
+  seven: `<svg class="sym-svg" viewBox="0 0 64 64">
+    <defs>
+      <linearGradient id="s7Grad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#ff5252"/>
+        <stop offset="55%" stop-color="#d50000"/>
+        <stop offset="100%" stop-color="#8e0000"/>
+      </linearGradient>
+    </defs>
+    <path d="M 27 12 L 59 12 L 59 22 L 43 56 L 31 56 L 46 22 L 27 22 Z" fill="url(#s7Grad)" stroke="#ffea00" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M 6 9 L 38 9 L 38 19 L 22 53 L 10 53 L 25 19 L 6 19 Z" fill="url(#s7Grad)" stroke="#ffffff" stroke-width="2.5" stroke-linejoin="round"/>
+  </svg>`,
+
+  star: `<svg class="sym-svg" viewBox="0 0 64 64">
+    <defs>
+      <linearGradient id="starGold" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#fff59d"/>
+        <stop offset="50%" stop-color="#ffd600"/>
+        <stop offset="100%" stop-color="#ff8f00"/>
+      </linearGradient>
+    </defs>
+    <polygon fill="url(#starGold)" stroke="#3e2723" stroke-width="2.5" stroke-linejoin="round"
+      points="21,6 25.5,17 37.5,18 28.5,26 31.2,37.5 21,31 10.8,37.5 13.5,26 4.5,18 16.5,17"/>
+    <polygon fill="url(#starGold)" stroke="#3e2723" stroke-width="2.5" stroke-linejoin="round"
+      points="43,22 47.5,33 59.5,34 50.5,42 53.2,53.5 43,47 32.8,53.5 35.5,42 26.5,34 38.5,33"/>
+  </svg>`,
+
+  watermelon: `<svg class="sym-svg" viewBox="0 0 64 64">
+    <ellipse cx="22" cy="34" rx="17" ry="21" fill="#2e7d32" stroke="#000" stroke-width="2.2"/>
+    <path d="M 15 15 Q 10 34 15 53 M 22 13 Q 22 34 22 55 M 29 15 Q 34 34 29 53" stroke="#a5d6a7" stroke-width="2.5" fill="none"/>
+    <ellipse cx="44" cy="34" rx="16" ry="21" fill="#1b5e20" stroke="#000" stroke-width="2.2"/>
+    <ellipse cx="44" cy="34" rx="13" ry="18" fill="#c8e6c9"/>
+    <ellipse cx="44" cy="34" rx="11" ry="16" fill="#ff1744"/>
+    <circle cx="41" cy="27" r="1.4" fill="#000"/>
+    <circle cx="47" cy="31" r="1.4" fill="#000"/>
+    <circle cx="41" cy="38" r="1.4" fill="#000"/>
+    <circle cx="46" cy="43" r="1.4" fill="#000"/>
+  </svg>`,
+
+  bell: `<svg class="sym-svg" viewBox="0 0 64 64">
+    <defs>
+      <linearGradient id="bellGrad" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="#f57f17"/>
+        <stop offset="35%" stop-color="#fff59d"/>
+        <stop offset="70%" stop-color="#fbc02d"/>
+        <stop offset="100%" stop-color="#e65100"/>
+      </linearGradient>
+    </defs>
+    <circle cx="32" cy="10" r="5" fill="#fbc02d" stroke="#000" stroke-width="2"/>
+    <circle cx="32" cy="52" r="7" fill="#d84315" stroke="#000" stroke-width="2"/>
+    <path d="M 18 28 C 18 16, 46 16, 46 28 L 53 45 C 55 48, 52 51, 48 51 L 16 51 C 12 51, 9 48, 11 45 Z" fill="url(#bellGrad)" stroke="#000" stroke-width="2.2" stroke-linejoin="round"/>
+    <line x1="13" y1="45" x2="51" y2="45" stroke="#000" stroke-width="2"/>
+  </svg>`,
+
+  lemon: `<svg class="sym-svg" viewBox="0 0 64 64">
+    <defs>
+      <radialGradient id="melonGrad" cx="35%" cy="35%" r="65%">
+        <stop offset="0%" stop-color="#a5d6a7"/>
+        <stop offset="55%" stop-color="#43a047"/>
+        <stop offset="100%" stop-color="#1b5e20"/>
+      </radialGradient>
+    </defs>
+    <path d="M 6 32 C 6 19, 18 14, 32 14 C 46 14, 58 19, 58 32 C 58 45, 46 50, 32 50 C 18 50, 6 45, 6 32 Z" fill="url(#melonGrad)" stroke="#000" stroke-width="2.2"/>
+    <ellipse cx="22" cy="24" rx="7" ry="3" transform="rotate(-15 22 24)" fill="rgba(255,255,255,0.45)"/>
+    <circle cx="56" cy="32" r="3" fill="#81c784" stroke="#000" stroke-width="1.5"/>
+  </svg>`,
+
+  orange: `<svg class="sym-svg" viewBox="0 0 64 64">
+    <defs>
+      <radialGradient id="oraGrad" cx="35%" cy="30%" r="65%">
+        <stop offset="0%" stop-color="#ffe082"/>
+        <stop offset="50%" stop-color="#ff9800"/>
+        <stop offset="100%" stop-color="#e65100"/>
+      </radialGradient>
+    </defs>
+    <circle cx="32" cy="34" r="22" fill="url(#oraGrad)" stroke="#000" stroke-width="2.2"/>
+    <path d="M 32 12 L 32 7 M 32 10 Q 43 5 47 12 Q 39 16 32 10 Z" fill="#43a047" stroke="#000" stroke-width="1.8"/>
+    <circle cx="24" cy="25" r="1.3" fill="#bf360c"/>
+    <circle cx="29" cy="22" r="1.3" fill="#bf360c"/>
+    <circle cx="21" cy="31" r="1.3" fill="#bf360c"/>
+  </svg>`,
+
+  berry: `<svg class="sym-svg" viewBox="0 0 64 64">
+    <path d="M 32 12 Q 48 6 56 20 Q 42 26 32 12 Z" fill="#43a047" stroke="#000" stroke-width="2"/>
+    <path d="M 32 12 Q 16 8 10 22 Q 24 26 32 12 Z" fill="#66bb6a" stroke="#000" stroke-width="2"/>
+    <path d="M 32 12 Q 22 26 20 40 M 32 12 Q 42 28 43 42" stroke="#33691e" stroke-width="2.5" fill="none"/>
+    <circle cx="20" cy="44" r="12" fill="#e53935" stroke="#000" stroke-width="2.2"/>
+    <circle cx="16" cy="40" r="3" fill="#ffcdd2"/>
+    <circle cx="43" cy="46" r="12" fill="#d50000" stroke="#000" stroke-width="2.2"/>
+    <circle cx="39" cy="42" r="3" fill="#ffcdd2"/>
+  </svg>`,
+
+  apple: `<svg class="sym-svg" viewBox="0 0 64 64">
+    <defs>
+      <radialGradient id="appGrad" cx="35%" cy="30%" r="65%">
+        <stop offset="0%" stop-color="#ff8a80"/>
+        <stop offset="45%" stop-color="#e53935"/>
+        <stop offset="100%" stop-color="#b71c1c"/>
+      </radialGradient>
+    </defs>
+    <path d="M 32 16 L 34 8" stroke="#4e342e" stroke-width="3" stroke-linecap="round"/>
+    <path d="M 33 11 Q 44 6 48 14 Q 39 18 33 11 Z" fill="#43a047" stroke="#000" stroke-width="1.8"/>
+    <path d="M 32 18 C 22 12, 10 18, 11 33 C 12 48, 22 56, 32 53 C 42 56, 52 48, 53 33 C 54 18, 42 12, 32 18 Z" fill="url(#appGrad)" stroke="#000" stroke-width="2.2"/>
+    <ellipse cx="20" cy="27" rx="3.5" ry="6" transform="rotate(-20 20 27)" fill="rgba(255,255,255,0.55)"/>
+  </svg>`
+};
+
+const SYMBOLS = [
+  { id: 'bar',        icon: SVG_ICONS.bar,        name: 'BAR',  odds: 100 },
+  { id: 'seven',      icon: SVG_ICONS.seven,      name: '77',   odds: 40 },
+  { id: 'star',       icon: SVG_ICONS.star,       name: '雙星', odds: 30 },
+  { id: 'watermelon', icon: SVG_ICONS.watermelon, name: '西瓜', odds: 20 },
+  { id: 'bell',       icon: SVG_ICONS.bell,       name: '鈴鐺', odds: 20 },
+  { id: 'lemon',      icon: SVG_ICONS.lemon,      name: '香瓜', odds: 15 },
+  { id: 'orange',     icon: SVG_ICONS.orange,     name: '橘子', odds: 10 },
+  { id: 'berry',      icon: SVG_ICONS.berry,      name: '櫻桃', odds: 5 },
+  { id: 'apple',      icon: SVG_ICONS.apple,      name: '蘋果', odds: 5 }
+];
+
+const TRACK = [
+  { r: 1, c: 1, type: 'orange' },
+  { r: 1, c: 2, type: 'bell' },
+  { r: 1, c: 3, type: 'bar', sub: 'x50' },
+  { r: 1, c: 4, type: 'bar', sub: 'x100' },
+  { r: 1, c: 5, type: 'apple' },
+  { r: 1, c: 6, type: 'berry', sub: 'x2' },
+  { r: 1, c: 7, type: 'lemon' },
+
+  { r: 2, c: 7, type: 'watermelon' },
+  { r: 3, c: 7, type: 'berry', sub: 'x2' },
+  { r: 4, c: 7, type: 'once_more' },
+  { r: 5, c: 7, type: 'apple' },
+  { r: 6, c: 7, type: 'berry', sub: 'x2' },
+
+  { r: 7, c: 7, type: 'orange' },
+  { r: 7, c: 6, type: 'bell' },
+  { r: 7, c: 5, type: 'seven', sub: 'x2' },
+  { r: 7, c: 4, type: 'seven' },
+  { r: 7, c: 3, type: 'berry' },
+  { r: 7, c: 2, type: 'apple', sub: 'x2' },
+  { r: 7, c: 1, type: 'lemon' },
+
+  { r: 6, c: 1, type: 'star' },
+  { r: 5, c: 1, type: 'star', sub: 'x2' },
+  { r: 4, c: 1, type: 'once_more' },
+  { r: 3, c: 1, type: 'apple' },
+  { r: 2, c: 1, type: 'bell', sub: 'x2' }
+];
+
+// =========================================================================
+// 機率權重設定（控制各獎項被抽中的相對權重）
+// =========================================================================
+const WEIGHT_CATEGORIES = [
+  { key: 'bar100',     label: 'BAR (x100 大獎)',   min: 0, max: 30 },
+  { key: 'bar50',      label: 'BAR (x50 小BAR)',   min: 0, max: 30 },
+  { key: 'seven',      label: '77 (40倍大獎)',     min: 0, max: 30 },
+  { key: 'star',       label: '雙星 (30倍)',       min: 0, max: 30 },
+  { key: 'watermelon', label: '西瓜 (20倍)',       min: 1, max: 40 },
+  { key: 'bell',       label: '鈴鐺 (20倍)',       min: 1, max: 40 },
+  { key: 'lemon',      label: '香瓜 (15倍)',       min: 1, max: 40 },
+  { key: 'orange',     label: '橘子 (10倍)',       min: 1, max: 50 },
+  { key: 'smallFruits',label: '蘋果 / 櫻桃 / x2格', min: 1, max: 80 },
+  { key: 'onceMore',   label: 'ONCE MORE (送燈/重轉)', min: 0, max: 40 },
+  { key: 'bonusRate',  label: 'ONCE MORE 觸發送燈大獎率 (%)', min: 0, max: 100, isPercent: true }
+];
+
+const PRESET_PROFILES = {
+  equal: {
+    name: '爽玩版',
+    weights: {
+      bar100: 10, bar50: 10, seven: 10, star: 10,
+      watermelon: 10, bell: 10, lemon: 10, orange: 10,
+      smallFruits: 10, onceMore: 10, bonusRate: 65
+    }
+  },
+  arcade: {
+    name: '遊樂場',
+    weights: {
+      bar100: 2, bar50: 4, seven: 5, star: 6,
+      watermelon: 9, bell: 9, lemon: 12, orange: 16,
+      smallFruits: 24, onceMore: 8, bonusRate: 45
+    }
+  },
+  hard: {
+    name: '咬分版',
+    weights: {
+      bar100: 1, bar50: 2, seven: 2, star: 3,
+      watermelon: 5, bell: 5, lemon: 8, orange: 14,
+      smallFruits: 36, onceMore: 4, bonusRate: 25
+    }
+  },
+  fever: {
+    name: '爆機版',
+    weights: {
+      bar100: 22, bar50: 22, seven: 24, star: 20,
+      watermelon: 12, bell: 12, lemon: 10, orange: 10,
+      smallFruits: 8, onceMore: 25, bonusRate: 90
+    }
+  }
+};
+
+let probWeights = { ...PRESET_PROFILES.equal.weights };
+let currentPresetKey = 'equal';
+
+function getCellCategoryKey(item) {
+  if (item.type === 'once_more') return 'onceMore';
+  if (item.type === 'bar') return item.sub === 'x100' ? 'bar100' : 'bar50';
+  if (item.sub) return 'smallFruits';
+  if (item.type === 'seven') return 'seven';
+  if (item.type === 'star') return 'star';
+  if (item.type === 'watermelon') return 'watermelon';
+  if (item.type === 'bell') return 'bell';
+  if (item.type === 'lemon') return 'lemon';
+  if (item.type === 'orange') return 'orange';
+  return 'smallFruits';
+}
+
+function pickWeightedTargetIndex(weightsObj) {
+  const cellWeights = TRACK.map(item => {
+    const cat = getCellCategoryKey(item);
+    return Math.max(0, Number(weightsObj[cat]) || 0);
+  });
+  const totalWeight = cellWeights.reduce((a, b) => a + b, 0);
+  if (totalWeight <= 0) return Math.floor(Math.random() * 24);
+
+  let r = Math.random() * totalWeight;
+  for (let i = 0; i < cellWeights.length; i++) {
+    r -= cellWeights[i];
+    if (r <= 0) return i;
+  }
+  return 23;
+}
+
+function calculateStatsForWeights(weightsObj) {
+  const cellWeights = TRACK.map(item => Math.max(0, Number(weightsObj[item]) || 0));
+  // 修正：依 TRACK 各格對應的類別計算權重
+  const actualCellWeights = TRACK.map(item => Math.max(0, Number(weightsObj[getCellCategoryKey(item)]) || 0));
+  const totalW = actualCellWeights.reduce((a, b) => a + b, 0) || 1;
+
+  let probBar100 = 0;
+  let probBarAny = 0;
+  let probSeven = 0;
+  let probOnceMore = 0;
+  let expectedPayoutFullBet = 0; // 押滿 9 門各 1 分（總押注 9 分）的單局期望回收
+
+  TRACK.forEach((item, idx) => {
+    const p = actualCellWeights[idx] / totalW;
+    if (item.type === 'bar') {
+      probBarAny += p;
+      if (item.sub === 'x100') probBar100 += p;
+    }
+    if (item.type === 'seven' && !item.sub) probSeven += p;
+    if (item.type === 'once_more') probOnceMore += p;
+
+    if (item.type !== 'once_more') {
+      const sym = SYMBOLS.find(s => s.id === item.type);
+      const mult = item.sub === 'x2' ? 2 : (item.sub === 'x50' ? 50 : sym.odds);
+      expectedPayoutFullBet += p * mult;
+    }
+  });
+
+  // 加上 ONCE MORE 送燈的粗略期望貢獻（平均送燈一輪約回收 65 分，重轉視同循環）
+  const bonusTriggerRate = (Number(weightsObj.bonusRate) || 0) / 100;
+  const effectiveSpinFactor = 1 / Math.max(0.25, 1 - probOnceMore * (1 - bonusTriggerRate));
+  const totalExpected = (expectedPayoutFullBet + probOnceMore * bonusTriggerRate * 65) * effectiveSpinFactor;
+  const rtpPercent = (totalExpected / 9) * 100;
+
+  return {
+    probBar100: (probBar100 * 100).toFixed(1),
+    probBarAny: (probBarAny * 100).toFixed(1),
+    probSeven: (probSeven * 100).toFixed(1),
+    probOnceMore: (probOnceMore * 100).toFixed(1),
+    rtpPercent: rtpPercent.toFixed(1)
+  };
+}
+
+let credit = 100;
+let win = 0;
+let bets = {};
+let lastBets = {};
+let currentIndex = 0;
+let isBusy = false;
+let autoPlay = false;
+let soundEnabled = true;
+let promptBlinkTimer = null;
+const cellElements = [];
+
+// =========================================================================
+// 台灣傳統麻仔台 FM 雙聲道合成器
+// =========================================================================
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+function resumeAudio() {
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+}
+
+function playFMNote({
+  freq = 880,
+  endFreq = null,
+  modRatio = 2.0,
+  modDepth = 180,
+  startTime = 0,
+  duration = 0.08,
+  volume = 0.14,
+  carrierType = 'triangle',
+  modType = 'sine'
+}) {
+  if (!soundEnabled) return;
+  resumeAudio();
+  const t0 = audioCtx.currentTime + startTime;
+  const t1 = t0 + duration;
+
+  const carrier = audioCtx.createOscillator();
+  const modulator = audioCtx.createOscillator();
+  const modGain = audioCtx.createGain();
+  const masterGain = audioCtx.createGain();
+
+  carrier.type = carrierType;
+  modulator.type = modType;
+
+  carrier.frequency.setValueAtTime(freq, t0);
+  modulator.frequency.setValueAtTime(freq * modRatio, t0);
+
+  if (endFreq !== null) {
+    carrier.frequency.exponentialRampToValueAtTime(endFreq, t1);
+    modulator.frequency.exponentialRampToValueAtTime(endFreq * modRatio, t1);
+  }
+
+  modGain.gain.setValueAtTime(modDepth, t0);
+  modGain.gain.exponentialRampToValueAtTime(1, t1);
+
+  masterGain.gain.setValueAtTime(0.001, t0);
+  masterGain.gain.linearRampToValueAtTime(volume, t0 + 0.005);
+  masterGain.gain.exponentialRampToValueAtTime(0.001, t1);
+
+  modulator.connect(modGain);
+  modGain.connect(carrier.frequency);
+  carrier.connect(masterGain);
+  masterGain.connect(audioCtx.destination);
+
+  carrier.start(t0);
+  modulator.start(t0);
+  carrier.stop(t1 + 0.01);
+  modulator.stop(t1 + 0.01);
+}
+
+function sfxBet() {
+  playFMNote({ freq: 520, endFreq: 1480, modRatio: 2.5, modDepth: 260, duration: 0.055, volume: 0.13 });
+}
+function sfxStepFast() {
+  playFMNote({ freq: 1320, endFreq: 1180, modRatio: 3.0, modDepth: 320, duration: 0.024, volume: 0.11 });
+}
+function sfxStepSlow(remainCount) {
+  const isFinal = remainCount === 0;
+  playFMNote({
+    freq: isFinal ? 1046.5 : 659.25,
+    endFreq: isFinal ? 1046.5 : 620,
+    modRatio: 2.0,
+    modDepth: isFinal ? 400 : 220,
+    duration: isFinal ? 0.22 : 0.11,
+    volume: isFinal ? 0.16 : 0.14
+  });
+}
+function sfxShootLamp(pitchIndex = 0) {
+  const base = 600 + pitchIndex * 140;
+  playFMNote({ freq: base, endFreq: base * 2.1, modRatio: 3.0, modDepth: 450, duration: 0.16, volume: 0.15 });
+}
+function sfxBonusAlarm() {
+  for (let i = 0; i < 3; i++) {
+    playFMNote({ freq: 784, endFreq: 1568, modRatio: 2.0, modDepth: 360, startTime: i * 0.16, duration: 0.14, volume: 0.16 });
+  }
+}
+function sfxWinFanfare() {
+  if (!soundEnabled) return;
+  resumeAudio();
+  const lead = [
+    { f: 523.25, t: 0.00, d: 0.09 }, { f: 659.25, t: 0.10, d: 0.09 }, { f: 783.99, t: 0.20, d: 0.09 },
+    { f: 1046.5, t: 0.30, d: 0.20 }, { f: 783.99, t: 0.52, d: 0.09 }, { f: 1046.5, t: 0.62, d: 0.28 },
+    { f: 880.00, t: 0.94, d: 0.09 }, { f: 1046.5, t: 1.04, d: 0.09 }, { f: 1174.7, t: 1.14, d: 0.09 },
+    { f: 1318.5, t: 1.24, d: 0.18 }, { f: 1174.7, t: 1.44, d: 0.09 }, { f: 1046.5, t: 1.54, d: 0.09 },
+    { f: 1318.5, t: 1.64, d: 0.32 }
+  ];
+  const bass = [
+    { f: 130.81, t: 0.00, d: 0.18 }, { f: 196.00, t: 0.20, d: 0.18 }, { f: 130.81, t: 0.40, d: 0.18 },
+    { f: 261.63, t: 0.62, d: 0.26 }, { f: 174.61, t: 0.94, d: 0.18 }, { f: 196.00, t: 1.14, d: 0.18 },
+    { f: 261.63, t: 1.34, d: 0.18 }, { f: 130.81, t: 1.64, d: 0.30 }
+  ];
+  lead.forEach(n => playFMNote({ freq: n.f, modRatio: 2.0, modDepth: 280, startTime: n.t, duration: n.d, volume: 0.14 }));
+  bass.forEach(b => playFMNote({ freq: b.f, modRatio: 1.0, modDepth: 90, startTime: b.t, duration: b.d, volume: 0.12, carrierType: 'sawtooth' }));
+}
+function sfxCountTick(progress) {
+  playFMNote({ freq: 1850 + progress * 450, modRatio: 1.5, modDepth: 150, duration: 0.022, volume: 0.11, carrierType: 'square' });
+}
+function sfxDoubleAlternating(isBigSide) {
+  playFMNote({ freq: isBigSide ? 1174.7 : 783.99, modRatio: 2.0, modDepth: 200, duration: 0.042, volume: 0.13 });
+}
+function sfxLose() {
+  playFMNote({ freq: 210, endFreq: 95, modRatio: 1.5, modDepth: 180, duration: 0.38, volume: 0.15, carrierType: 'sawtooth' });
+}
+function sfxCoin() {
+  playFMNote({ freq: 987.77, modRatio: 2.5, modDepth: 300, startTime: 0.00, duration: 0.15, volume: 0.15 });
+  playFMNote({ freq: 1318.5, modRatio: 2.5, modDepth: 300, startTime: 0.07, duration: 0.28, volume: 0.15 });
+}
+
+// =========================================================================
+// 比大小大小燈與待機提示閃燈控制
+// =========================================================================
+function setDoubleLamps(smallOn, bigOn) {
+  document.getElementById('lampSmall').classList.toggle('lit-small', smallOn);
+  document.getElementById('lampBig').classList.toggle('lit-big', bigOn);
+  document.getElementById('smallBtn').classList.toggle('btn-blink', smallOn);
+  document.getElementById('bigBtn').classList.toggle('btn-blink', bigOn);
+}
+
+function startDoubleUpPromptBlink() {
+  stopDoubleUpPromptBlink();
+  if (win <= 0 || isBusy) return;
+  let toggle = false;
+  promptBlinkTimer = setInterval(() => {
+    if (win <= 0 || isBusy) {
+      stopDoubleUpPromptBlink();
+      return;
+    }
+    toggle = !toggle;
+    setDoubleLamps(toggle, !toggle);
+  }, 260);
+}
+
+function stopDoubleUpPromptBlink() {
+  if (promptBlinkTimer) {
+    clearInterval(promptBlinkTimer);
+    promptBlinkTimer = null;
+  }
+  setDoubleLamps(false, false);
+}
+
+// =========================================================================
+// 介面初始化與燈效工具
+// =========================================================================
+function init() {
+  const boardGrid = document.getElementById('boardGrid');
+  const betDisplayRow = document.getElementById('betDisplayRow');
+  const leftBetButtons = document.getElementById('leftBetButtons');
+  const rightBetButtons = document.getElementById('rightBetButtons');
+
+  TRACK.forEach((item) => {
+    const cell = document.createElement('div');
+    cell.className = 'cell';
+    cell.style.gridRow = item.r;
+    cell.style.gridColumn = item.c;
+    cell.dataset.r = item.r;
+    cell.dataset.c = item.c;
+
+    if (item.type === 'once_more') {
+      cell.classList.add('once-more');
+      cell.innerHTML = 'ONCE<br>MORE<span class="led-dot"></span>';
+    } else {
+      const sym = SYMBOLS.find(s => s.id === item.type);
+      cell.innerHTML = `${sym.icon}${item.sub ? `<span class="sub-tag">${item.sub}</span>` : ''}<span class="led-dot"></span>`;
+    }
+    boardGrid.appendChild(cell);
+    cellElements.push(cell);
+  });
+
+  SYMBOLS.forEach((sym, idx) => {
+    bets[sym.id] = 0;
+    lastBets[sym.id] = 0;
+
+    const col = document.createElement('div');
+    col.className = 'bet-col';
+    col.id = `bet-col-${sym.id}`;
+    col.innerHTML = `
+      <div class="odds-badge">${sym.odds}</div>
+      <div class="bet-icon-wrap">${sym.icon}</div>
+      <div class="bet-led" id="bet-val-${sym.id}">0</div>
+    `;
+    betDisplayRow.appendChild(col);
+
+    const btn = document.createElement('button');
+    btn.className = 'arcade-btn bet-key';
+    btn.innerHTML = sym.icon;
+    btn.onclick = () => placeBet(sym.id);
+
+    if (idx < 4) leftBetButtons.appendChild(btn);
+    else rightBetButtons.appendChild(btn);
+  });
+
+  initProbModal();
+  highlightCell(0);
+  updateUI();
+}
+
+function updateUI() {
+  document.getElementById('winDisplay').textContent = String(win).padStart(4, '0');
+  document.getElementById('creditDisplay').textContent = String(credit).padStart(4, '0');
+  SYMBOLS.forEach(sym => {
+    document.getElementById(`bet-val-${sym.id}`).textContent = bets[sym.id];
+    const col = document.getElementById(`bet-col-${sym.id}`);
+    col.classList.toggle('has-bet', bets[sym.id] > 0);
+  });
+}
+
+function setStatus(msg) {
+  document.getElementById('statusMsg').textContent = msg;
+}
+
+function clearBoardEffects() {
+  stopDoubleUpPromptBlink();
+  cellElements.forEach(el => {
+    el.classList.remove('active', 'locked-win', 'train-tail', 'flash-all');
+  });
+  SYMBOLS.forEach(sym => {
+    document.getElementById(`bet-col-${sym.id}`).classList.remove('hit-flash');
+  });
+  document.getElementById('bonusBanner').classList.remove('show');
+  document.getElementById('stageArtSvg').classList.remove('cheer');
+  document.getElementById('diceDisplay').classList.remove('rolling-glow', 'win-glow');
+}
+
+function highlightCell(index) {
+  cellElements.forEach(el => el.classList.remove('active'));
+  cellElements[index].classList.add('active');
+}
+
+function showBonusBanner(text) {
+  const banner = document.getElementById('bonusBanner');
+  banner.textContent = text;
+  banner.classList.add('show');
+  document.getElementById('stageArtSvg').classList.add('cheer');
+}
+
+function flashBoardCelebration(times = 6, callback) {
+  let count = 0;
+  const interval = setInterval(() => {
+    const isEven = count % 2 === 0;
+    cellElements.forEach((el, idx) => {
+      el.classList.toggle('flash-all', (idx % 2 === 0) === isEven);
+    });
+    count++;
+    if (count >= times * 2) {
+      clearInterval(interval);
+      cellElements.forEach(el => el.classList.remove('flash-all'));
+      if (callback) callback();
+    }
+  }, 110);
+}
+
+function calcCellPrize(cellIndex, activeBets) {
+  const item = TRACK[cellIndex];
+  if (item.type === 'once_more') return 0;
+  const sym = SYMBOLS.find(s => s.id === item.type);
+  const bet = activeBets[item.type] || 0;
+  if (bet <= 0) return 0;
+  const mult = item.sub === 'x2' ? 2 : (item.sub === 'x50' ? 50 : sym.odds);
+  return bet * mult;
+}
+
+// =========================================================================
+// 五大經典送燈動畫演出
+// =========================================================================
+function triggerSpecialBonus(bonusType, activeBets, baseIndex) {
+  sfxBonusAlarm();
+
+  if (bonusType === 'train') {
+    showBonusBanner('🚂 幸運開火車 (4連燈) 🚂');
+    setStatus('🚂 觸發【開火車】！四節車廂連續送燈！');
+    let head = baseIndex;
+    const totalTrainSteps = 24 + Math.floor(Math.random() * 24);
+    let step = 0;
+
+    function runTrain() {
+      cellElements.forEach(el => el.classList.remove('active', 'train-tail'));
+      const indices = [];
+      for (let i = 0; i < 4; i++) {
+        const idx = (head - i + 24) % 24;
+        indices.push(idx);
+        cellElements[idx].classList.add(i === 0 ? 'active' : 'train-tail');
+      }
+      sfxStepFast();
+      step++;
+      head = (head + 1) % 24;
+
+      if (step < totalTrainSteps) {
+        const rem = totalTrainSteps - step;
+        const delay = rem < 10 ? 45 + (10 - rem) * 28 : 42;
+        setTimeout(runTrain, delay);
+      } else {
+        let totalPrize = 0;
+        indices.forEach((idx) => {
+          cellElements[idx].classList.remove('train-tail');
+          cellElements[idx].classList.add('locked-win');
+          const item = TRACK[idx];
+          if (item.type !== 'once_more') {
+            document.getElementById(`bet-col-${item.type}`).classList.add('hit-flash');
+          }
+          totalPrize += calcCellPrize(idx, activeBets);
+        });
+        win = totalPrize;
+        sfxWinFanfare();
+        flashBoardCelebration(5);
+        setStatus(win > 0 ? `🎊 開火車總計贏得 ${win} 分！可按「大/小」翻倍！` : '🚂 開火車結束！');
+        isBusy = false;
+        updateUI();
+        if (win > 0) startDoubleUpPromptBlink();
+      }
+    }
+    setTimeout(runTrain, 550);
+    return;
+  }
+
+  if (bonusType === 'slam') {
+    showBonusBanner('👑 至尊大滿貫 (全盤送燈) 👑');
+    setStatus('👑 觸發【至尊大滿貫】！全盤 24 格大放送！');
+    let idx = 0;
+    let totalPrize = 0;
+
+    const timer = setInterval(() => {
+      cellElements[idx].classList.add('locked-win');
+      const item = TRACK[idx];
+      if (item.type !== 'once_more') {
+        document.getElementById(`bet-col-${item.type}`).classList.add('hit-flash');
+      }
+      totalPrize += calcCellPrize(idx, activeBets);
+      sfxShootLamp(idx % 8);
+      idx++;
+
+      if (idx >= 24) {
+        clearInterval(timer);
+        win = totalPrize;
+        sfxWinFanfare();
+        flashBoardCelebration(6);
+        setStatus(`👑 至尊大滿貫！全盤共贏得 ${win} 分！可按「大/小」翻倍！`);
+        isBusy = false;
+        updateUI();
+        if (win > 0) startDoubleUpPromptBlink();
+      }
+    }, 65);
+    return;
+  }
+
+  let targetIndices = [];
+  let titleText = '';
+
+  if (bonusType === 'small3') {
+    titleText = '⭐ 小三元送燈 (橘子+香瓜+鈴鐺) ⭐';
+    ['orange', 'lemon', 'bell'].forEach(t => {
+      const candidates = TRACK.map((v, i) => v.type === t && !v.sub ? i : -1).filter(i => i !== -1);
+      targetIndices.push(candidates[Math.floor(Math.random() * candidates.length)]);
+    });
+  } else if (bonusType === 'big3') {
+    titleText = '🔥 大三元送燈 (西瓜+雙星+77) 🔥';
+    ['watermelon', 'star', 'seven'].forEach(t => {
+      const candidates = TRACK.map((v, i) => v.type === t && !v.sub ? i : -1).filter(i => i !== -1);
+      targetIndices.push(candidates[Math.floor(Math.random() * candidates.length)]);
+    });
+  } else if (bonusType === 'stars') {
+    titleText = '✨ 滿天星隨機射燈 (送 5 燈) ✨';
+    const pool = TRACK.map((v, i) => v.type !== 'once_more' ? i : -1).filter(i => i !== -1);
+    while (targetIndices.length < 5 && pool.length > 0) {
+      const r = Math.floor(Math.random() * pool.length);
+      targetIndices.push(pool.splice(r, 1)[0]);
+    }
+  }
+
+  showBonusBanner(titleText);
+  setStatus(`🎆 觸發【${titleText.replace(/[⭐🔥✨]/g, '').trim()}】正在射燈...`);
+
+  let shot = 0;
+  let totalPrize = calcCellPrize(baseIndex, activeBets);
+  cellElements[baseIndex].classList.add('locked-win');
+
+  const shootTimer = setInterval(() => {
+    if (shot >= targetIndices.length) {
+      clearInterval(shootTimer);
+      win = totalPrize;
+      sfxWinFanfare();
+      flashBoardCelebration(5);
+      setStatus(win > 0 ? `🎊 連環送燈大獎！總計贏得 ${win} 分！可按「大/小」翻倍！` : '🎆 送燈完成，可惜未押中對應水果！');
+      isBusy = false;
+      updateUI();
+      if (win > 0) startDoubleUpPromptBlink();
+      return;
+    }
+
+    const tIdx = targetIndices[shot];
+    cellElements[tIdx].classList.add('locked-win');
+    const item = TRACK[tIdx];
+    if (item.type !== 'once_more') {
+      document.getElementById(`bet-col-${item.type}`).classList.add('hit-flash');
+    }
+    totalPrize += calcCellPrize(tIdx, activeBets);
+    sfxShootLamp(shot);
+    shot++;
+  }, 320);
+}
+
+// =========================================================================
+// 押注與主轉盤流程（依照設定權重抽出落點）
+// =========================================================================
+function placeBet(id, amount = 1) {
+  if (isBusy) return;
+  if (win > 0) {
+    collectWinAnimated(() => placeBet(id, amount));
+    return;
+  }
+  clearBoardEffects();
+  highlightCell(currentIndex);
+
+  const add = Math.min(amount, credit, 50 - bets[id]);
+  if (add <= 0) {
+    if (credit <= 0) setStatus('餘額不足！請點擊右上角「+100」投幣');
+    return;
+  }
+
+  credit -= add;
+  bets[id] += add;
+  sfxBet();
+  updateUI();
+  setStatus(`已押注 ${SYMBOLS.find(s => s.id === id).name} (${bets[id]} 分)`);
+}
+
+function clearBets() {
+  if (isBusy) return;
+  clearBoardEffects();
+  highlightCell(currentIndex);
+  let refund = 0;
+  for (let id in bets) {
+    refund += bets[id];
+    bets[id] = 0;
+  }
+  credit += refund;
+  if (refund > 0) sfxBet();
+  updateUI();
+  setStatus('已清除所有押注');
+}
+
+function collectWinAnimated(callback, ratio = 1) {
+  if (isBusy || win <= 0) return;
+  stopDoubleUpPromptBlink();
+  isBusy = true;
+  const targetTransfer = ratio === 1 ? win : Math.max(1, Math.floor(win * ratio));
+  let transferred = 0;
+  const steps = Math.min(targetTransfer, 24);
+  const stepValue = Math.ceil(targetTransfer / steps);
+  let currentStep = 0;
+
+  setStatus(ratio === 1 ? '正在將獎金存入 CREDIT...' : '半收獎金中...');
+  const timer = setInterval(() => {
+    currentStep++;
+    const chunk = Math.min(targetTransfer - transferred, stepValue, win);
+    win -= chunk;
+    credit += chunk;
+    transferred += chunk;
+    sfxCountTick(currentStep / steps);
+    updateUI();
+
+    if (transferred >= targetTransfer || win <= 0) {
+      clearInterval(timer);
+      isBusy = false;
+      if (win <= 0) clearBoardEffects();
+      else startDoubleUpPromptBlink();
+      setStatus(win > 0 ? `已收 ${transferred} 分，剩餘 ${win} 分可繼續比大小！` : '獎金已全數存入 CREDIT！');
+      if (callback) callback();
+    }
+  }, 30);
+}
+
+function startSpin(isFreeOnceMore = false) {
+  if (isBusy) return;
+
+  if (!isFreeOnceMore) {
+    if (win > 0) {
+      collectWinAnimated(() => startSpin(false));
+      return;
+    }
+
+    let totalBet = Object.values(bets).reduce((a, b) => a + b, 0);
+    if (totalBet === 0) {
+      const lastTotal = Object.values(lastBets).reduce((a, b) => a + b, 0);
+      if (lastTotal > 0 && credit >= lastTotal) {
+        bets = { ...lastBets };
+        credit -= lastTotal;
+        totalBet = lastTotal;
+        updateUI();
+      } else {
+        setStatus('請先按下方押注鍵選擇水果！');
+        autoPlay = false;
+        updateAutoBtn();
+        return;
+      }
+    }
+    lastBets = { ...bets };
+    clearBoardEffects();
+  }
+
+  isBusy = true;
+  document.getElementById('diceDisplay').textContent = '-';
+  setStatus(isFreeOnceMore ? '🎉 ONCE MORE！免費再轉一次！' : '跑燈轉動中...');
+
+  // 依據目前設定的機率權重決定目標格，並反推總步數讓跑燈精準停在該格
+  const targetIndex = pickWeightedTargetIndex(probWeights);
+  const targetOffset = (targetIndex - currentIndex + 24) % 24;
+  const totalSteps = 24 * 3 + targetOffset;
+  let step = 0;
+
+  function tick() {
+    currentIndex = (currentIndex + 1) % 24;
+    highlightCell(currentIndex);
+    step++;
+    const remaining = totalSteps - step;
+
+    if (remaining <= 6) sfxStepSlow(remaining);
+    else sfxStepFast();
+
+    if (step < totalSteps) {
+      let delay = 30;
+      if (step < 5) delay = 85 - step * 10;
+      else if (remaining <= 12) delay = 38 + (12 - remaining) * 32;
+      setTimeout(tick, delay);
+    } else {
+      finishSpin();
+    }
+  }
+
+  tick();
+}
+
+function finishSpin() {
+  const landed = TRACK[currentIndex];
+  const activeBets = { ...bets };
+  for (let id in bets) bets[id] = 0;
+
+  if (landed.type === 'once_more') {
+    isBusy = false;
+    bets = activeBets;
+    const bonusPool = ['train', 'small3', 'big3', 'stars', 'slam'];
+    const triggerChance = (Number(probWeights.bonusRate) || 0) / 100;
+    if (Math.random() < triggerChance) {
+      const chosen = bonusPool[Math.floor(Math.random() * bonusPool.length)];
+      for (let id in bets) bets[id] = 0;
+      isBusy = true;
+      triggerSpecialBonus(chosen, activeBets, currentIndex);
+    } else {
+      sfxWinFanfare();
+      setTimeout(() => startSpin(true), 1100);
+    }
+    return;
+  }
+
+  const sym = SYMBOLS.find(s => s.id === landed.type);
+  const prize = calcCellPrize(currentIndex, activeBets);
+
+  if (prize > 0) {
+    win = prize;
+    cellElements[currentIndex].classList.add('locked-win');
+    document.getElementById(`bet-col-${landed.type}`).classList.add('hit-flash');
+    sfxWinFanfare();
+    flashBoardCelebration(4);
+    setStatus(`🎊 中【${sym.name}】贏得 ${win} 分！可按「大/小」翻倍或退分`);
+  } else {
+    sfxLose();
+    setStatus(`開出【${sym.name}】，未押中，再接再厲！`);
+  }
+
+  isBusy = false;
+  updateUI();
+  if (win > 0) startDoubleUpPromptBlink();
+
+  if (autoPlay) {
+    setTimeout(() => {
+      if (autoPlay && !isBusy) startSpin(false);
+    }, win > 0 ? 1800 : 800);
+  }
+}
+
+// =========================================================================
+// 傳統街機比大小閃燈動畫
+// =========================================================================
+function playDouble(guess) {
+  if (isBusy || win <= 0) {
+    setStatus('中獎後才能玩比大小翻倍喔！');
+    return;
+  }
+
+  stopDoubleUpPromptBlink();
+  isBusy = true;
+
+  const diceBox = document.getElementById('diceDisplay');
+  diceBox.classList.remove('win-glow');
+  diceBox.classList.add('rolling-glow');
+  setStatus(guess === 'big' ? '🔥 押【大 6-9】跳號閃燈中...' : '🔥 押【小 1-4】跳號閃燈中...');
+
+  const finalNum = Math.floor(Math.random() * 9) + 1;
+  let totalSteps = 16;
+  const finalIsBig = finalNum >= 6;
+  const finalIsSmall = finalNum <= 4;
+  if (finalIsBig && totalSteps % 2 === 0) totalSteps += 1;
+  if (finalIsSmall && totalSteps % 2 === 1) totalSteps += 1;
+
+  let step = 0;
+
+  function rollStep() {
+    step++;
+    const isLast = step === totalSteps;
+    let displayNum;
+
+    if (isLast) {
+      displayNum = finalNum;
+    } else {
+      const wantBig = step % 2 === 1;
+      displayNum = wantBig
+        ? (Math.floor(Math.random() * 4) + 6)
+        : (Math.floor(Math.random() * 4) + 1);
+    }
+
+    diceBox.textContent = displayNum;
+    if (displayNum === 5) setDoubleLamps(true, true);
+    else setDoubleLamps(displayNum <= 4, displayNum >= 6);
+
+    sfxDoubleAlternating(displayNum >= 6);
+
+    if (!isLast) {
+      const rem = totalSteps - step;
+      const delay = rem <= 5 ? 75 + (6 - rem) * 48 : 48;
+      setTimeout(rollStep, delay);
+    } else {
+      diceBox.classList.remove('rolling-glow');
+      const isWin = (guess === 'small' && finalNum >= 1 && finalNum <= 4) ||
+                    (guess === 'big' && finalNum >= 6 && finalNum <= 9);
+
+      if (isWin) {
+        win *= 2;
+        diceBox.classList.add('win-glow');
+        sfxWinFanfare();
+        flashBoardCelebration(3);
+        setStatus(`🔥 開出 ${finalNum}！猜中！獎金翻倍為 ${win} 分！可繼續押大小或退分`);
+        isBusy = false;
+        updateUI();
+        setTimeout(() => {
+          diceBox.classList.remove('win-glow');
+          if (win > 0 && !isBusy) startDoubleUpPromptBlink();
+        }, 1100);
+      } else {
+        win = 0;
+        clearBoardEffects();
+        highlightCell(currentIndex);
+        sfxLose();
+        setStatus(finalNum === 5 ? `💀 開出 5 點通殺！獎金歸零` : `💸 開出 ${finalNum}，猜錯了！獎金歸零`);
+        isBusy = false;
+        updateUI();
+      }
+    }
+  }
+
+  rollStep();
+}
+
+// =========================================================================
+// 機率調整後台視窗邏輯
+// =========================================================================
+let draftWeights = { ...probWeights };
+let draftPreset = currentPresetKey;
+
+function initProbModal() {
+  const sliderList = document.getElementById('weightSliders');
+  WEIGHT_CATEGORIES.forEach(cat => {
+    const row = document.createElement('div');
+    row.className = 'slider-row';
+    row.innerHTML = `
+      <div class="slider-top">
+        <span>${cat.label}</span>
+        <span class="slider-prob" id="prob-lbl-${cat.key}">--</span>
+      </div>
+      <input type="range" id="slider-${cat.key}" min="${cat.min}" max="${cat.max}" value="${draftWeights[cat.key]}">
+    `;
+    sliderList.appendChild(row);
+
+    const input = row.querySelector('input');
+    input.addEventListener('input', (e) => {
+      draftWeights[cat.key] = Number(e.target.value);
+      draftPreset = 'custom';
+      document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+      refreshProbModalPreview();
+    });
+  });
+
+  document.querySelectorAll('.preset-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const key = btn.dataset.preset;
+      draftPreset = key;
+      draftWeights = { ...PRESET_PROFILES[key].weights };
+      document.querySelectorAll('.preset-btn').forEach(b => b.classList.toggle('active', b === btn));
+      WEIGHT_CATEGORIES.forEach(cat => {
+        document.getElementById(`slider-${cat.key}`).value = draftWeights[cat.key];
+      });
+      refreshProbModalPreview();
+    });
+  });
+
+  document.getElementById('probSettingBtn').onclick = () => {
+    if (isBusy) return;
+    draftWeights = { ...probWeights };
+    draftPreset = currentPresetKey;
+    document.querySelectorAll('.preset-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.preset === draftPreset);
+    });
+    WEIGHT_CATEGORIES.forEach(cat => {
+      document.getElementById(`slider-${cat.key}`).value = draftWeights[cat.key];
+    });
+    refreshProbModalPreview();
+    document.getElementById('probModal').classList.add('open');
+  };
+
+  document.getElementById('closeModalBtn').onclick = () => {
+    document.getElementById('probModal').classList.remove('open');
+  };
+
+  document.getElementById('applyProbBtn').onclick = () => {
+    probWeights = { ...draftWeights };
+    currentPresetKey = draftPreset;
+    const labelName = PRESET_PROFILES[currentPresetKey]
+      ? PRESET_PROFILES[currentPresetKey].name
+      : '自訂';
+    document.getElementById('probSettingBtn').textContent = `⚙️ 機率: ${labelName}`;
+    document.getElementById('probModal').classList.remove('open');
+    sfxBet();
+    setStatus(`已套用【${labelName}】機率設定！`);
+  };
+}
+
+function refreshProbModalPreview() {
+  const stats = calculateStatsForWeights(draftWeights);
+  const rtpEl = document.getElementById('rtpDisplay');
+  const rtpNum = parseFloat(stats.rtpPercent);
+  rtpEl.textContent = `${stats.rtpPercent}%`;
+  rtpEl.className = 'rtp-val' + (rtpNum < 80 ? ' hard' : (rtpNum <= 105 ? ' normal' : ''));
+
+  const actualCellWeights = TRACK.map(item => Math.max(0, Number(draftWeights[getCellCategoryKey(item)]) || 0));
+  const totalW = actualCellWeights.reduce((a, b) => a + b, 0) || 1;
+
+  WEIGHT_CATEGORIES.forEach(cat => {
+    const lbl = document.getElementById(`prob-lbl-${cat.key}`);
+    if (cat.isPercent) {
+      lbl.textContent = `${draftWeights[cat.key]}%`;
+    } else {
+      let catW = 0;
+      TRACK.forEach((item, idx) => {
+        if (getCellCategoryKey(item) === cat.key) catW += actualCellWeights[idx];
+      });
+      const pct = ((catW / totalW) * 100).toFixed(1);
+      lbl.textContent = `權重 ${draftWeights[cat.key]} (${pct}%)`;
+    }
+  });
+}
+
+function updateAutoBtn() {
+  const btn = document.getElementById('autoBtn');
+  btn.textContent = autoPlay ? '停止' : '自動';
+  btn.classList.toggle('key-red', autoPlay);
+  btn.classList.toggle('key-blue', !autoPlay);
+}
+
+document.getElementById('startBtn').onclick = () => startSpin(false);
+document.getElementById('clearBetBtn').onclick = clearBets;
+document.getElementById('collectBtn').onclick = () => collectWinAnimated(null, 1);
+document.getElementById('halfCollectBtn').onclick = () => collectWinAnimated(null, 0.5);
+document.getElementById('smallBtn').onclick = () => playDouble('small');
+document.getElementById('bigBtn').onclick = () => playDouble('big');
+
+document.getElementById('repeatBetBtn').onclick = () => {
+  if (isBusy) return;
+  const lastTotal = Object.values(lastBets).reduce((a, b) => a + b, 0);
+  if (lastTotal <= 0) {
+    setStatus('尚無上一局押注紀錄');
+    return;
+  }
+  clearBets();
+  if (credit >= lastTotal) {
+    bets = { ...lastBets };
+    credit -= lastTotal;
+    sfxBet();
+    updateUI();
+    setStatus('已還原上一局押注！');
+  } else {
+    setStatus('餘額不足以續押上一局');
+  }
+};
+
+document.getElementById('maxBetBtn').onclick = () => {
+  if (isBusy) return;
+  SYMBOLS.forEach(sym => placeBet(sym.id, 5));
+};
+
+document.getElementById('autoBtn').onclick = () => {
+  autoPlay = !autoPlay;
+  updateAutoBtn();
+  if (autoPlay && !isBusy) startSpin(false);
+};
+
+document.getElementById('addCoinBtn').onclick = () => {
+  credit += 100;
+  sfxCoin();
+  updateUI();
+  setStatus('已投入 100 枚代幣！');
+};
+
+document.getElementById('soundToggle').onclick = (e) => {
+  soundEnabled = !soundEnabled;
+  e.target.textContent = soundEnabled ? '🔊 音效: 開' : '🔇 音效: 關';
+};
+
+init();
+</script>
+</body>
+</html>
