@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>經典踩地雷 - 手機大按鍵最佳化版</title>
+  <title>經典踩地雷 - 手機長按插旗版</title>
   <style>
     :root {
       --bg-color: #0f172a;
@@ -71,7 +71,6 @@
       color: #f8fafc;
       font-size: 0.85rem;
       cursor: pointer;
-      transition: background 0.12s, transform 0.1s;
     }
 
     input[type="number"] {
@@ -100,12 +99,6 @@
       background: #059669;
       border-color: #34d399;
       font-weight: 600;
-    }
-
-    button.active-mode {
-      background: #dc2626;
-      border-color: #fca5a5;
-      font-weight: 700;
     }
 
     .custom-inputs {
@@ -194,8 +187,6 @@
       font-size: var(--cell-font);
       line-height: 1;
       cursor: pointer;
-      transition: background-color 0.08s, transform 0.08s;
-      /* 允許上下左右滑動捲動，但阻止雙擊放大 */
       touch-action: pan-x pan-y;
     }
 
@@ -205,10 +196,9 @@
       }
     }
 
-    /* 長按蓄力回饋 */
     .cell.pressing {
       background: var(--cell-pressing) !important;
-      transform: scale(0.9);
+      box-shadow: inset 0 0 0 2px #fef08a;
     }
 
     .cell.revealed {
@@ -274,7 +264,6 @@
     <button id="resumeBtn" class="resume-btn" style="display:none;">▶ 續玩</button>
     <button id="hintBtn">💡 提示(<span id="hintCount">3</span>)</button>
     <button id="zoomToggleBtn">🔍 適應螢幕</button>
-    <button id="modeToggleBtn">👆 翻開</button>
     <button id="soundToggleBtn">🔊</button>
 
     <div id="customInputs" class="custom-inputs">
@@ -295,7 +284,7 @@
   </div>
 
   <div class="toast" id="toastMsg">點擊任意格子開始（保證首擊安全）</div>
-  <div class="controls-hint">操作：短按翻開 ｜ <b>長按 0.3 秒</b>或點「🚩」插旗 ｜ 點已開數字快速展開</div>
+  <div class="controls-hint">單點翻開 ｜ <b>長按 0.25 秒插旗</b>（再長按取消旗子）｜ 點已開數字快速展開</div>
 
   <script>
     // ================= 音效引擎 =================
@@ -376,7 +365,7 @@
       [ 1, -1], [ 1, 0], [ 1, 1]
     ];
 
-    const STORAGE_KEY = 'minesweeper_save_v3';
+    const STORAGE_KEY = 'minesweeper_save_v4';
     const sound = new SoundEngine();
 
     let state = {
@@ -393,8 +382,8 @@
     };
 
     let timerInterval = null;
-    let touchFlagMode = false;
     let zoomLargeMode = false;
+    let suppressNextClick = false;
 
     // DOM
     const boardWrapper = document.getElementById('boardWrapper');
@@ -410,7 +399,6 @@
     const hintCountEl = document.getElementById('hintCount');
     const zoomToggleBtn = document.getElementById('zoomToggleBtn');
     const soundToggleBtn = document.getElementById('soundToggleBtn');
-    const modeToggleBtn = document.getElementById('modeToggleBtn');
     const mineCounterEl = document.getElementById('mineCounter');
     const timerDisplayEl = document.getElementById('timerDisplay');
     const faceBtn = document.getElementById('faceBtn');
@@ -420,15 +408,12 @@
       return window.innerWidth < 640;
     }
 
-    // 依據螢幕大小調整網格欄數，確保手機手指好點擊
     function getPresetDimensions(diff) {
       if (isMobileScreen()) {
-        // 手機版專為中大手指調校的寬度與比例（維持相同地雷密度）
         if (diff === 'beginner') return { rows: 10, cols: 8, mines: 10 };
         if (diff === 'intermediate') return { rows: 16, cols: 11, mines: 28 };
         if (diff === 'expert') return { rows: 24, cols: 13, mines: 62 };
       } else {
-        // 桌面版標準尺寸
         if (diff === 'beginner') return { rows: 9, cols: 9, mines: 10 };
         if (diff === 'intermediate') return { rows: 16, cols: 16, mines: 40 };
         if (diff === 'expert') return { rows: 16, cols: 30, mines: 99 };
@@ -455,10 +440,8 @@
       let cellSize;
 
       if (zoomLargeMode) {
-        // 放大模式：每格固定 38px 巨無霸尺寸，手指再大也不誤觸
         cellSize = 38;
       } else {
-        // 適應螢幕模式：自動填滿可用寬度，最低保護下限拉高至 26px
         const fitSize = Math.floor((availableWidth - gapTotal) / state.cols);
         cellSize = Math.max(26, Math.min(44, fitSize));
       }
@@ -480,8 +463,17 @@
       updateSoundButtonUI();
       checkSavedGame();
 
-      // 阻止整個棋盤區域跳出瀏覽器長按右鍵選單
+      // 阻止長按選單與滑鼠右鍵選單
       boardEl.addEventListener('contextmenu', (e) => e.preventDefault());
+
+      // 捕捉階段攔截長按放開後瀏覽器可能補發的 click
+      document.addEventListener('click', (e) => {
+        if (suppressNextClick) {
+          suppressNextClick = false;
+          e.stopPropagation();
+          e.preventDefault();
+        }
+      }, true);
 
       diffSelect.addEventListener('change', () => {
         if (diffSelect.value === 'custom') {
@@ -509,12 +501,6 @@
         localStorage.setItem('ms_sound', sound.enabled);
         updateSoundButtonUI();
         if (sound.enabled) sound.playClick();
-      });
-
-      modeToggleBtn.addEventListener('click', () => {
-        touchFlagMode = !touchFlagMode;
-        modeToggleBtn.textContent = touchFlagMode ? '🚩 插旗中' : '👆 翻開';
-        modeToggleBtn.classList.toggle('active-mode', touchFlagMode);
       });
 
       window.addEventListener('resize', () => {
@@ -626,7 +612,7 @@
       applyResponsiveCellSize();
       renderBoard();
       updateStatusUI();
-      showToast('點擊任意格子開始（長按 0.3 秒可直接插旗）');
+      showToast('單點翻開 ｜ 長按 0.25 秒插旗');
       checkSavedGame();
     }
 
@@ -668,13 +654,8 @@
       return r >= 0 && r < state.rows && c >= 0 && c < state.cols;
     }
 
-    function handleLeftClick(r, c) {
+    function openCell(r, c) {
       if (state.gameOver) return;
-      if (touchFlagMode) {
-        toggleFlag(r, c);
-        return;
-      }
-
       const cell = state.grid[r][c];
       if (cell.state === 'FLAGGED') return;
 
@@ -710,7 +691,9 @@
 
       cell.state = cell.state === 'FLAGGED' ? 'HIDDEN' : 'FLAGGED';
       sound.playFlag(cell.state === 'FLAGGED');
-      if (navigator.vibrate) navigator.vibrate(35);
+      if (navigator.vibrate) {
+        try { navigator.vibrate(35); } catch (e) {}
+      }
       renderBoard();
       updateStatusUI();
       saveGame();
@@ -786,7 +769,7 @@
         const midR = Math.floor(state.rows / 2);
         const midC = Math.floor(state.cols / 2);
         state.hintsLeft--;
-        handleLeftClick(midR, midC);
+        openCell(midR, midC);
         showToast('已為您安全開啟中央區域！');
         return;
       }
@@ -873,7 +856,9 @@
       stopTimer();
       faceBtn.textContent = '😵';
       sound.playExplosion();
-      if (navigator.vibrate) navigator.vibrate([120, 60, 180]);
+      if (navigator.vibrate) {
+        try { navigator.vibrate([120, 60, 180]); } catch (e) {}
+      }
 
       for (let r = 0; r < state.rows; r++) {
         for (let c = 0; c < state.cols; c++) {
@@ -911,7 +896,9 @@
         stopTimer();
         faceBtn.textContent = '😎';
         sound.playWin();
-        if (navigator.vibrate) navigator.vibrate([60, 40, 60, 40, 120]);
+        if (navigator.vibrate) {
+          try { navigator.vibrate([60, 40, 60, 40, 120]); } catch (e) {}
+        }
 
         for (let r = 0; r < state.rows; r++) {
           for (let c = 0; c < state.cols; c++) {
@@ -924,7 +911,7 @@
       }
     }
 
-    // ================= 畫面渲染與 Pointer 統一長按插旗機制 =================
+    // ================= 畫面渲染（單點翻開 + 長按插旗） =================
     function renderBoard() {
       boardEl.style.gridTemplateColumns = `repeat(${state.cols}, var(--cell-size))`;
       boardEl.innerHTML = '';
@@ -948,64 +935,72 @@
             div.textContent = (state.gameOver && !state.won && !cell.isMine) ? '❌' : '🚩';
           }
 
-          // 使用 Pointer Events 統一處理滑鼠與觸控，徹底解決長按失靈
-          let pressTimer = null;
-          let isLongPress = false;
-          let isMoved = false;
-          let startX = 0;
-          let startY = 0;
+          let holdTimer = null;
+          let longPressed = false;
+          let dragged = false;
+          let originX = 0;
+          let originY = 0;
 
-          const clearPress = () => {
-            if (pressTimer) {
-              clearTimeout(pressTimer);
-              pressTimer = null;
+          const resetHold = () => {
+            if (holdTimer !== null) {
+              clearTimeout(holdTimer);
+              holdTimer = null;
             }
             div.classList.remove('pressing');
           };
 
+          const triggerLongPressFlag = () => {
+            holdTimer = null;
+            longPressed = true;
+            suppressNextClick = true;
+            div.classList.remove('pressing');
+            toggleFlag(r, c);
+            setTimeout(() => { suppressNextClick = false; }, 350);
+          };
+
           div.addEventListener('pointerdown', (e) => {
             if (state.gameOver) return;
-            // 滑鼠右鍵直接插旗
+
             if (e.pointerType === 'mouse' && e.button === 2) {
+              suppressNextClick = true;
               toggleFlag(r, c);
+              setTimeout(() => { suppressNextClick = false; }, 100);
               return;
             }
-            if (e.button !== 0 && e.pointerType === 'mouse') return;
+            if (e.pointerType === 'mouse' && e.button !== 0) return;
 
-            isLongPress = false;
-            isMoved = false;
-            startX = e.clientX;
-            startY = e.clientY;
+            longPressed = false;
+            dragged = false;
+            originX = e.clientX;
+            originY = e.clientY;
 
+            // 未翻開的格子：啟動長按插旗計時器（250ms）
             if (cell.state !== 'REVEALED') {
               div.classList.add('pressing');
-              pressTimer = setTimeout(() => {
-                isLongPress = true;
-                div.classList.remove('pressing');
-                toggleFlag(r, c);
-              }, 280); // 280ms 黃金長按時間，反應靈敏又不誤觸
+              holdTimer = setTimeout(triggerLongPressFlag, 250);
             }
           });
 
           div.addEventListener('pointermove', (e) => {
-            if (!pressTimer) return;
-            if (Math.abs(e.clientX - startX) > 10 || Math.abs(e.clientY - startY) > 10) {
-              isMoved = true;
-              clearPress();
+            if (holdTimer === null) return;
+            if (Math.abs(e.clientX - originX) > 18 || Math.abs(e.clientY - originY) > 18) {
+              dragged = true;
+              resetHold();
             }
           });
 
           div.addEventListener('pointerup', (e) => {
             if (e.pointerType === 'mouse' && e.button !== 0) return;
-            const wasLongPress = isLongPress;
-            clearPress();
+            const wasLongPressed = longPressed;
+            const wasDragged = dragged;
+            resetHold();
 
-            if (!wasLongPress && !isMoved) {
-              handleLeftClick(r, c);
+            if (!wasLongPressed && !wasDragged) {
+              openCell(r, c);
             }
           });
 
-          div.addEventListener('pointercancel', clearPress);
+          div.addEventListener('pointercancel', resetHold);
 
           boardEl.appendChild(div);
         }
