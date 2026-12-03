@@ -3,19 +3,20 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>經典踩地雷 - 手機最佳化版</title>
+  <title>經典踩地雷 - 手機大按鍵最佳化版</title>
   <style>
     :root {
       --bg-color: #0f172a;
       --panel-bg: #1e293b;
       --cell-hidden: #64748b;
       --cell-hover: #7889a1;
+      --cell-pressing: #f59e0b;
       --cell-revealed: #e2e8f0;
       --border-light: #94a3b8;
       --border-dark: #475569;
       --accent: #38bdf8;
-      --cell-size: 32px;
-      --cell-font: 1.05rem;
+      --cell-size: 36px;
+      --cell-font: 1.15rem;
     }
 
     * {
@@ -23,12 +24,12 @@
       user-select: none;
       -webkit-user-select: none;
       -webkit-touch-callout: none;
-      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
     }
 
     body {
       margin: 0;
-      padding: 10px 8px 24px;
+      padding: 8px 6px 24px;
       font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
       background-color: var(--bg-color);
       color: #f8fafc;
@@ -39,49 +40,49 @@
     }
 
     h1 {
-      margin: 2px 0 10px 0;
-      font-size: 1.3rem;
+      margin: 2px 0 8px 0;
+      font-size: 1.2rem;
       letter-spacing: 1px;
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
     }
 
     .toolbar {
       background: var(--panel-bg);
-      padding: 8px 10px;
+      padding: 8px;
       border-radius: 10px;
       display: flex;
       flex-wrap: wrap;
       gap: 6px;
       align-items: center;
       justify-content: center;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
       width: 100%;
       max-width: 720px;
     }
 
     select, input, button {
-      padding: 6px 10px;
-      border-radius: 6px;
+      padding: 7px 10px;
+      border-radius: 8px;
       border: 1px solid #475569;
       background: #0f172a;
       color: #f8fafc;
       font-size: 0.85rem;
       cursor: pointer;
-      transition: background 0.15s, border-color 0.15s;
+      transition: background 0.12s, transform 0.1s;
     }
 
     input[type="number"] {
-      width: 54px;
-      padding: 5px 6px;
+      width: 52px;
+      padding: 6px;
       cursor: text;
       text-align: center;
     }
 
     button:active:not(:disabled) {
-      transform: scale(0.96);
+      transform: scale(0.95);
     }
 
     button:disabled {
@@ -102,9 +103,9 @@
     }
 
     button.active-mode {
-      background: #b91c1c;
-      border-color: #f87171;
-      font-weight: 600;
+      background: #dc2626;
+      border-color: #fca5a5;
+      font-weight: 700;
     }
 
     .custom-inputs {
@@ -129,7 +130,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
       width: 100%;
       max-width: 420px;
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
@@ -143,13 +144,13 @@
       color: #f43f5e;
       padding: 4px 10px;
       border-radius: 6px;
-      min-width: 68px;
+      min-width: 66px;
       text-align: center;
     }
 
     .face-btn {
       font-size: 1.35rem;
-      padding: 3px 12px;
+      padding: 3px 14px;
       background: #334155;
       border-radius: 8px;
     }
@@ -158,7 +159,7 @@
       max-width: 100%;
       overflow: auto;
       -webkit-overflow-scrolling: touch;
-      padding: 6px;
+      padding: 5px;
       background: var(--panel-bg);
       border-radius: 10px;
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
@@ -166,14 +167,13 @@
       justify-content: center;
     }
 
-    /* 當棋盤比容器寬時靠左對齊，避免左側被裁切無法捲動 */
     .board-wrapper.scrollable {
       justify-content: flex-start;
     }
 
     .board {
       display: grid;
-      gap: 1px;
+      gap: 2px;
       background: #0f172a;
       border: 2px solid #475569;
       flex-shrink: 0;
@@ -194,12 +194,21 @@
       font-size: var(--cell-font);
       line-height: 1;
       cursor: pointer;
+      transition: background-color 0.08s, transform 0.08s;
+      /* 允許上下左右滑動捲動，但阻止雙擊放大 */
+      touch-action: pan-x pan-y;
     }
 
     @media (hover: hover) {
       .cell:hover:not(.revealed) {
         background: var(--cell-hover);
       }
+    }
+
+    /* 長按蓄力回饋 */
+    .cell.pressing {
+      background: var(--cell-pressing) !important;
+      transform: scale(0.9);
     }
 
     .cell.revealed {
@@ -214,12 +223,12 @@
 
     .cell.hint-highlight {
       animation: pulseHint 1.1s ease-in-out 2;
-      box-shadow: inset 0 0 0 2px #f59e0b;
+      box-shadow: inset 0 0 0 3px #f59e0b;
     }
 
     @keyframes pulseHint {
       0%, 100% { transform: scale(1); }
-      50% { transform: scale(1.12); background-color: #fde047; }
+      50% { transform: scale(1.1); background-color: #fde047; }
     }
 
     .n1 { color: #2563eb; }
@@ -242,16 +251,10 @@
 
     .controls-hint {
       margin-top: 6px;
-      font-size: 0.75rem;
+      font-size: 0.76rem;
       color: #94a3b8;
       text-align: center;
-      line-height: 1.4;
-    }
-
-    @media (max-width: 600px) {
-      h1 { font-size: 1.15rem; margin-bottom: 8px; }
-      select, button { padding: 6px 8px; font-size: 0.8rem; }
-      .board-wrapper { padding: 4px; border-radius: 8px; }
+      line-height: 1.45;
     }
   </style>
 </head>
@@ -261,23 +264,23 @@
 
   <div class="toolbar">
     <select id="difficultySelect">
-      <option value="beginner">初級 (9×9, 10雷)</option>
-      <option value="intermediate">中級 (16×16, 40雷)</option>
-      <option value="expert">高級 (99雷 / 手機直向)</option>
-      <option value="custom">自訂</option>
+      <option value="beginner">初級 (好按大格)</option>
+      <option value="intermediate">中級 (適中手指)</option>
+      <option value="expert">高級 (挑戰版型)</option>
+      <option value="custom">自訂地圖</option>
     </select>
 
     <button id="newGameBtn" class="primary">開新局</button>
     <button id="resumeBtn" class="resume-btn" style="display:none;">▶ 續玩</button>
     <button id="hintBtn">💡 提示(<span id="hintCount">3</span>)</button>
-    <button id="zoomToggleBtn" title="切換單格大小">🔍 適應螢幕</button>
+    <button id="zoomToggleBtn">🔍 適應螢幕</button>
     <button id="modeToggleBtn">👆 翻開</button>
     <button id="soundToggleBtn">🔊</button>
 
     <div id="customInputs" class="custom-inputs">
-      寬:<input type="number" id="customCols" min="5" max="40" value="12">
-      高:<input type="number" id="customRows" min="5" max="40" value="16">
-      雷:<input type="number" id="customMines" min="1" max="500" value="25">
+      寬:<input type="number" id="customCols" min="5" max="30" value="10">
+      高:<input type="number" id="customRows" min="5" max="35" value="15">
+      雷:<input type="number" id="customMines" min="1" max="400" value="22">
     </div>
   </div>
 
@@ -292,7 +295,7 @@
   </div>
 
   <div class="toast" id="toastMsg">點擊任意格子開始（保證首擊安全）</div>
-  <div class="controls-hint">手機：點按翻開 ｜ 長按或切換🚩插旗 ｜ 點已開數字快速展開</div>
+  <div class="controls-hint">操作：短按翻開 ｜ <b>長按 0.3 秒</b>或點「🚩」插旗 ｜ 點已開數字快速展開</div>
 
   <script>
     // ================= 音效引擎 =================
@@ -332,7 +335,7 @@
       playClick() { this.playTone(520, 'triangle', 0.06, 0.15, 300); }
       playCascade() { this.playTone(360, 'sine', 0.14, 0.12, 680); }
       playFlag(isFlagging) {
-        this.playTone(isFlagging ? 660 : 580, 'sine', 0.08, 0.15, isFlagging ? 880 : 420);
+        this.playTone(isFlagging ? 660 : 580, 'sine', 0.08, 0.16, isFlagging ? 880 : 420);
       }
       playHint() {
         this.playTone(784, 'sine', 0.1, 0.15);
@@ -373,13 +376,13 @@
       [ 1, -1], [ 1, 0], [ 1, 1]
     ];
 
-    const STORAGE_KEY = 'minesweeper_save_v2';
+    const STORAGE_KEY = 'minesweeper_save_v3';
     const sound = new SoundEngine();
 
     let state = {
       difficulty: 'beginner',
-      rows: 9,
-      cols: 9,
+      rows: 10,
+      cols: 8,
       totalMines: 10,
       grid: [],
       firstClick: true,
@@ -391,10 +394,7 @@
 
     let timerInterval = null;
     let touchFlagMode = false;
-    let zoomLargeMode = false; // false: 適應螢幕寬度, true: 舒適大格捲動模式
-    let longPressTimer = null;
-    let longPressTriggered = false;
-    let touchStartPos = { x: 0, y: 0 };
+    let zoomLargeMode = false;
 
     // DOM
     const boardWrapper = document.getElementById('boardWrapper');
@@ -416,43 +416,59 @@
     const faceBtn = document.getElementById('faceBtn');
     const toastMsg = document.getElementById('toastMsg');
 
-    function isMobilePortrait() {
+    function isMobileScreen() {
       return window.innerWidth < 640;
     }
 
+    // 依據螢幕大小調整網格欄數，確保手機手指好點擊
     function getPresetDimensions(diff) {
-      if (diff === 'beginner') return { rows: 9, cols: 9, mines: 10 };
-      if (diff === 'intermediate') return { rows: 16, cols: 16, mines: 40 };
-      if (diff === 'expert') {
-        // 手機窄螢幕自動轉置為 16寬 x 30高，單手直向即可順暢遊玩
-        return isMobilePortrait()
-          ? { rows: 30, cols: 16, mines: 99 }
-          : { rows: 16, cols: 30, mines: 99 };
+      if (isMobileScreen()) {
+        // 手機版專為中大手指調校的寬度與比例（維持相同地雷密度）
+        if (diff === 'beginner') return { rows: 10, cols: 8, mines: 10 };
+        if (diff === 'intermediate') return { rows: 16, cols: 11, mines: 28 };
+        if (diff === 'expert') return { rows: 24, cols: 13, mines: 62 };
+      } else {
+        // 桌面版標準尺寸
+        if (diff === 'beginner') return { rows: 9, cols: 9, mines: 10 };
+        if (diff === 'intermediate') return { rows: 16, cols: 16, mines: 40 };
+        if (diff === 'expert') return { rows: 16, cols: 30, mines: 99 };
       }
-      return { rows: 12, cols: 12, mines: 20 };
+      return { rows: 12, cols: 10, mines: 18 };
     }
 
-    // 依據當前螢幕寬度動態計算最適格子尺寸
+    function updateDifficultyLabels() {
+      const opts = diffSelect.options;
+      if (isMobileScreen()) {
+        opts[0].textContent = '初級 (8×10, 10雷)';
+        opts[1].textContent = '中級 (11×16, 28雷)';
+        opts[2].textContent = '高級 (13×24, 62雷)';
+      } else {
+        opts[0].textContent = '初級 (9×9, 10雷)';
+        opts[1].textContent = '中級 (16×16, 40雷)';
+        opts[2].textContent = '高級 (30×16, 99雷)';
+      }
+    }
+
     function applyResponsiveCellSize() {
-      const availableWidth = Math.min(window.innerWidth - 28, 960);
-      const gapTotal = (state.cols - 1) * 1 + 4;
+      const availableWidth = Math.min(window.innerWidth - 24, 960);
+      const gapTotal = (state.cols - 1) * 2 + 4;
       let cellSize;
 
       if (zoomLargeMode) {
-        // 放大舒適模式：每格固定至少 32px，超出螢幕可左右滑動
-        cellSize = 34;
+        // 放大模式：每格固定 38px 巨無霸尺寸，手指再大也不誤觸
+        cellSize = 38;
       } else {
-        // 適應螢幕模式：自動塞滿寬度，最小限制 21px 確保基本可讀性
+        // 適應螢幕模式：自動填滿可用寬度，最低保護下限拉高至 26px
         const fitSize = Math.floor((availableWidth - gapTotal) / state.cols);
-        cellSize = Math.max(21, Math.min(38, fitSize));
+        cellSize = Math.max(26, Math.min(44, fitSize));
       }
 
-      const fontSize = Math.max(12, Math.floor(cellSize * 0.56)) + 'px';
+      const fontSize = Math.max(14, Math.floor(cellSize * 0.54)) + 'px';
       document.documentElement.style.setProperty('--cell-size', `${cellSize}px`);
       document.documentElement.style.setProperty('--cell-font', fontSize);
 
       const totalBoardWidth = state.cols * cellSize + gapTotal;
-      if (totalBoardWidth > window.innerWidth - 16) {
+      if (totalBoardWidth > window.innerWidth - 14) {
         boardWrapper.classList.add('scrollable');
       } else {
         boardWrapper.classList.remove('scrollable');
@@ -460,8 +476,12 @@
     }
 
     function initApp() {
+      updateDifficultyLabels();
       updateSoundButtonUI();
       checkSavedGame();
+
+      // 阻止整個棋盤區域跳出瀏覽器長按右鍵選單
+      boardEl.addEventListener('contextmenu', (e) => e.preventDefault());
 
       diffSelect.addEventListener('change', () => {
         if (diffSelect.value === 'custom') {
@@ -498,6 +518,7 @@
       });
 
       window.addEventListener('resize', () => {
+        updateDifficultyLabels();
         applyResponsiveCellSize();
         if (boardEl.children.length > 0) {
           boardEl.style.gridTemplateColumns = `repeat(${state.cols}, var(--cell-size))`;
@@ -567,10 +588,10 @@
       let rows, cols, mines;
 
       if (diff === 'custom') {
-        cols = Math.min(40, Math.max(5, parseInt(customCols.value) || 12));
-        rows = Math.min(40, Math.max(5, parseInt(customRows.value) || 16));
+        cols = Math.min(30, Math.max(5, parseInt(customCols.value) || 10));
+        rows = Math.min(35, Math.max(5, parseInt(customRows.value) || 15));
         const maxMines = rows * cols - 9;
-        mines = Math.min(maxMines, Math.max(1, parseInt(customMines.value) || 25));
+        mines = Math.min(maxMines, Math.max(1, parseInt(customMines.value) || 22));
         customCols.value = cols;
         customRows.value = rows;
         customMines.value = mines;
@@ -605,11 +626,7 @@
       applyResponsiveCellSize();
       renderBoard();
       updateStatusUI();
-      showToast(
-        diff === 'expert' && isMobilePortrait()
-          ? '高級模式已自動轉為 16×30 直向版型！'
-          : '點擊任意格子開始（保證首擊安全）'
-      );
+      showToast('點擊任意格子開始（長按 0.3 秒可直接插旗）');
       checkSavedGame();
     }
 
@@ -654,7 +671,7 @@
     function handleLeftClick(r, c) {
       if (state.gameOver) return;
       if (touchFlagMode) {
-        handleRightClick(r, c);
+        toggleFlag(r, c);
         return;
       }
 
@@ -686,14 +703,14 @@
       saveGame();
     }
 
-    function handleRightClick(r, c) {
+    function toggleFlag(r, c) {
       if (state.gameOver) return;
       const cell = state.grid[r][c];
       if (cell.state === 'REVEALED') return;
 
       cell.state = cell.state === 'FLAGGED' ? 'HIDDEN' : 'FLAGGED';
       sound.playFlag(cell.state === 'FLAGGED');
-      if (navigator.vibrate) navigator.vibrate(25);
+      if (navigator.vibrate) navigator.vibrate(35);
       renderBoard();
       updateStatusUI();
       saveGame();
@@ -907,7 +924,7 @@
       }
     }
 
-    // ================= 畫面渲染（含觸控長按防誤觸） =================
+    // ================= 畫面渲染與 Pointer 統一長按插旗機制 =================
     function renderBoard() {
       boardEl.style.gridTemplateColumns = `repeat(${state.cols}, var(--cell-size))`;
       boardEl.innerHTML = '';
@@ -931,47 +948,64 @@
             div.textContent = (state.gameOver && !state.won && !cell.isMine) ? '❌' : '🚩';
           }
 
-          // 滑鼠事件
-          div.addEventListener('click', (e) => {
-            if (longPressTriggered) {
-              longPressTriggered = false;
+          // 使用 Pointer Events 統一處理滑鼠與觸控，徹底解決長按失靈
+          let pressTimer = null;
+          let isLongPress = false;
+          let isMoved = false;
+          let startX = 0;
+          let startY = 0;
+
+          const clearPress = () => {
+            if (pressTimer) {
+              clearTimeout(pressTimer);
+              pressTimer = null;
+            }
+            div.classList.remove('pressing');
+          };
+
+          div.addEventListener('pointerdown', (e) => {
+            if (state.gameOver) return;
+            // 滑鼠右鍵直接插旗
+            if (e.pointerType === 'mouse' && e.button === 2) {
+              toggleFlag(r, c);
               return;
             }
-            handleLeftClick(r, c);
-          });
+            if (e.button !== 0 && e.pointerType === 'mouse') return;
 
-          div.addEventListener('contextmenu', (e) => {
-            e.preventDefault();
-            handleRightClick(r, c);
-          });
+            isLongPress = false;
+            isMoved = false;
+            startX = e.clientX;
+            startY = e.clientY;
 
-          // 手機觸控長按插旗（若手指移動超過 10px 視為捲動畫面，取消長按）
-          div.addEventListener('touchstart', (e) => {
-            longPressTriggered = false;
-            const touch = e.touches[0];
-            touchStartPos = { x: touch.clientX, y: touch.clientY };
-            longPressTimer = setTimeout(() => {
-              longPressTriggered = true;
-              handleRightClick(r, c);
-            }, 320);
-          }, { passive: true });
-
-          div.addEventListener('touchmove', (e) => {
-            if (!longPressTimer) return;
-            const touch = e.touches[0];
-            if (Math.abs(touch.clientX - touchStartPos.x) > 10 ||
-                Math.abs(touch.clientY - touchStartPos.y) > 10) {
-              clearTimeout(longPressTimer);
-              longPressTimer = null;
-            }
-          }, { passive: true });
-
-          div.addEventListener('touchend', () => {
-            if (longPressTimer) {
-              clearTimeout(longPressTimer);
-              longPressTimer = null;
+            if (cell.state !== 'REVEALED') {
+              div.classList.add('pressing');
+              pressTimer = setTimeout(() => {
+                isLongPress = true;
+                div.classList.remove('pressing');
+                toggleFlag(r, c);
+              }, 280); // 280ms 黃金長按時間，反應靈敏又不誤觸
             }
           });
+
+          div.addEventListener('pointermove', (e) => {
+            if (!pressTimer) return;
+            if (Math.abs(e.clientX - startX) > 10 || Math.abs(e.clientY - startY) > 10) {
+              isMoved = true;
+              clearPress();
+            }
+          });
+
+          div.addEventListener('pointerup', (e) => {
+            if (e.pointerType === 'mouse' && e.button !== 0) return;
+            const wasLongPress = isLongPress;
+            clearPress();
+
+            if (!wasLongPress && !isMoved) {
+              handleLeftClick(r, c);
+            }
+          });
+
+          div.addEventListener('pointercancel', clearPress);
 
           boardEl.appendChild(div);
         }
