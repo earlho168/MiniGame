@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>經典踩地雷 - 進階全功能版</title>
+  <style>
+    :root {
+      --bg-color: #1e293b;
+      --panel-bg: #334155;
+      --cell-hidden: #64748b;
+      --cell-hover: #7889a1;
+      --cell-revealed: #e2e8f0;
+      --border-light: #94a3b8;
+      --border-dark: #475569;
+      --accent: #38bdf8;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      padding: 20px;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-color);
+      color: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    h1 {
+      margin: 0 0 16px 0;
+      font-size: 1.6rem;
+      letter-spacing: 1px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .toolbar {
+      background: var(--panel-bg);
+      padding: 12px 16px;
+      border-radius: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 14px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+      max-width: 95vw;
+    }
+
+    select, input, button {
+      padding: 6px 12px;
+      border-radius: 6px;
+      border: 1px solid #475569;
+      background: #1e293b;
+      color: #f8fafc;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    input[type="number"] {
+      width: 65px;
+      cursor: text;
+    }
+
+    button:hover:not(:disabled) {
+      background: #475569;
+      border-color: var(--accent);
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    button.primary {
+      background: #0284c7;
+      border-color: #38bdf8;
+      font-weight: 600;
+    }
+
+    button.primary:hover:not(:disabled) {
+      background: #0369a1;
+    }
+
+    button.resume-btn {
+      background: #059669;
+      border-color: #34d399;
+      font-weight: 600;
+    }
+
+    button.resume-btn:hover {
+      background: #047857;
+    }
+
+    .custom-inputs {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.85rem;
+    }
+
+    .custom-inputs.active {
+      display: flex;
+    }
+
+    .status-bar {
+      background: var(--panel-bg);
+      padding: 10px 20px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      margin-bottom: 14px;
+      min-width: 320px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+    }
+
+    .stat-box {
+      font-family: 'Courier New', monospace;
+      font-size: 1.3rem;
+      font-weight: bold;
+      background: #0f172a;
+      color: #f43f5e;
+      padding: 4px 12px;
+      border-radius: 6px;
+      min-width: 75px;
+      text-align: center;
+    }
+
+    .face-btn {
+      font-size: 1.5rem;
+      padding: 4px 12px;
+      background: #475569;
+      border-radius: 8px;
+    }
+
+    .board-wrapper {
+      max-width: 96vw;
+      overflow: auto;
+      padding: 10px;
+      background: var(--panel-bg);
+      border-radius: 10px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+    }
+
+    .board {
+      display: grid;
+      gap: 2px;
+      background: #1e293b;
+      border: 3px solid #475569;
+    }
+
+    .cell {
+      width: 30px;
+      height: 30px;
+      background: var(--cell-hidden);
+      border-top: 3px solid var(--border-light);
+      border-left: 3px solid var(--border-light);
+      border-right: 3px solid var(--border-dark);
+      border-bottom: 3px solid var(--border-dark);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+
+    .cell:hover:not(.revealed) {
+      background: var(--cell-hover);
+    }
+
+    .cell.revealed {
+      background: var(--cell-revealed);
+      border: 1px solid #cbd5e1;
+      cursor: default;
+    }
+
+    .cell.mine-hit {
+      background: #ef4444;
+    }
+
+    .cell.hint-highlight {
+      animation: pulseHint 1.2s ease-in-out 2;
+      box-shadow: inset 0 0 0 3px #f59e0b;
+    }
+
+    @keyframes pulseHint {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.12); background-color: #fde047; }
+    }
+
+    /* 數字顏色 */
+    .n1 { color: #2563eb; }
+    .n2 { color: #16a34a; }
+    .n3 { color: #dc2626; }
+    .n4 { color: #7c3aed; }
+    .n5 { color: #991b1b; }
+    .n6 { color: #0891b2; }
+    .n7 { color: #1e293b; }
+    .n8 { color: #475569; }
+
+    .toast {
+      margin-top: 12px;
+      font-size: 0.9rem;
+      color: #cbd5e1;
+      min-height: 22px;
+      text-align: center;
+    }
+
+    .controls-hint {
+      margin-top: 8px;
+      font-size: 0.8rem;
+      color: #94a3b8;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>💣 經典踩地雷</h1>
+
+  <!-- 控制列 -->
+  <div class="toolbar">
+    <select id="difficultySelect">
+      <option value="beginner">初級 (9×9, 10雷)</option>
+      <option value="intermediate">中級 (16×16, 40雷)</option>
+      <option value="expert">高級 (30×16, 99雷)</option>
+      <option value="custom">自訂地圖</option>
+    </select>
+
+    <div id="customInputs" class="custom-inputs">
+      寬:<input type="number" id="customCols" min="5" max="40" value="12">
+      高:<input type="number" id="customRows" min="5" max="30" value="12">
+      雷:<input type="number" id="customMines" min="1" max="500" value="20">
+    </div>
+
+    <button id="newGameBtn" class="primary">開新局</button>
+    <button id="resumeBtn" class="resume-btn" style="display:none;">▶ 繼續上次進度</button>
+    <button id="hintBtn">💡 提示 (<span id="hintCount">3</span>)</button>
+    <button id="soundToggleBtn">🔊 音效：開</button>
+    <button id="modeToggleBtn" title="手機版可切換點擊模式">模式：👆 翻開</button>
+  </div>
+
+  <!-- 狀態列 -->
+  <div class="status-bar">
+    <div class="stat-box" id="mineCounter">010</div>
+    <button class="face-btn" id="faceBtn" title="重新開始">🙂</button>
+    <div class="stat-box" id="timerDisplay">000</div>
+  </div>
+
+  <!-- 棋盤區 -->
+  <div class="board-wrapper">
+    <div id="board" class="board"></div>
+  </div>
+
+  <div class="toast" id="toastMsg">點擊任意格子開始遊戲（保證首擊安全）</div>
+  <div class="controls-hint">操作說明：左鍵翻開 ｜ 右鍵插旗 ｜ 點擊已翻開數字可快速展開周圍（Chording）</div>
+
+  <script>
+    // ================= 音效引擎 (Web Audio API) =================
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.enabled = localStorage.getItem('ms_sound') !== 'false';
+      }
+
+      init() {
+        if (!this.ctx) {
+          this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      playTone(freq, type, duration, vol = 0.15, slideFreq = null) {
+        if (!this.enabled) return;
+        this.init();
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+        if (slideFreq) {
+          osc.frequency.exponentialRampToValueAtTime(slideFreq, this.ctx.currentTime + duration);
+        }
+        gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start();
+        osc.stop(this.ctx.currentTime + duration);
+      }
+
+      playClick() {
+        this.playTone(520, 'triangle', 0.06, 0.15, 300);
+      }
+
+      playCascade() {
+        this.playTone(360, 'sine', 0.14, 0.12, 680);
+      }
+
+      playFlag(isFlagging) {
+        if (isFlagging) {
+          this.playTone(660, 'sine', 0.08, 0.15, 880);
+        } else {
+          this.playTone(580, 'sine', 0.08, 0.12, 420);
+        }
+      }
+
+      playHint() {
+        this.playTone(784, 'sine', 0.1, 0.15);
+        setTimeout(() => this.playTone(1046, 'sine', 0.18, 0.15), 90);
+      }
+
+      playWin() {
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((n, i) => {
+          setTimeout(() => this.playTone(n, 'triangle', 0.25, 0.18), i * 100);
+        });
+      }
+
+      playExplosion() {
+        if (!this.enabled) return;
+        this.init();
+        const bufferSize = this.ctx.sampleRate * 0.5;
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = Math.random() * 2 - 1;
+        }
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buffer;
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(600, this.ctx.currentTime);
+        filter.frequency.exponentialRampToValueAtTime(60, this.ctx.currentTime + 0.5);
+
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(0.35, this.ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.5);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+        noise.start();
+      }
+    }
+
+    // ================= 遊戲核心邏輯 =================
+    const DIRS = [
+      [-1, -1], [-1, 0], [-1, 1],
+      [ 0, -1],          [ 0, 1],
+      [ 1, -1], [ 1, 0], [ 1, 1]
+    ];
+
+    const PRESETS = {
+      beginner: { rows: 9, cols: 9, mines: 10 },
+      intermediate: { rows: 16, cols: 16, mines: 40 },
+      expert: { rows: 16, cols: 30, mines: 99 }
+    };
+
+    const STORAGE_KEY = 'minesweeper_save_v1';
+    const sound = new SoundEngine();
+
+    let state = {
+      difficulty: 'beginner',
+      rows: 9,
+      cols: 9,
+      totalMines: 10,
+      grid: [],
+      firstClick: true,
+      gameOver: false,
+      won: false,
+      timer: 0,
+      hintsLeft: 3
+    };
+
+    let timerInterval = null;
+    let touchFlagMode = false; // 手機單擊插旗切換模式
+
+    // DOM 參照
+    const boardEl = document.getElementById('board');
+    const diffSelect = document.getElementById('difficultySelect');
+    const customInputs = document.getElementById('customInputs');
+    const customCols = document.getElementById('customCols');
+    const customRows = document.getElementById('customRows');
+    const customMines = document.getElementById('customMines');
+    const newGameBtn = document.getElementById('newGameBtn');
+    const resumeBtn = document.getElementById('resumeBtn');
+    const hintBtn = document.getElementById('hintBtn');
+    const hintCountEl = document.getElementById('hintCount');
+    const soundToggleBtn = document.getElementById('soundToggleBtn');
+    const modeToggleBtn = document.getElementById('modeToggleBtn');
+    const mineCounterEl = document.getElementById('mineCounter');
+    const timerDisplayEl = document.getElementById('timerDisplay');
+    const faceBtn = document.getElementById('faceBtn');
+    const toastMsg = document.getElementById('toastMsg');
+
+    // 初始化
+    function initApp() {
+      updateSoundButtonUI();
+      checkSavedGame();
+
+      diffSelect.addEventListener('change', () => {
+        if (diffSelect.value === 'custom') {
+          customInputs.classList.add('active');
+        } else {
+          customInputs.classList.remove('active');
+          startNewGame();
+        }
+      });
+
+      newGameBtn.addEventListener('click', startNewGame);
+      faceBtn.addEventListener('click', startNewGame);
+      resumeBtn.addEventListener('click', loadSavedGame);
+      hintBtn.addEventListener('click', useHint);
+
+      soundToggleBtn.addEventListener('click', () => {
+        sound.enabled = !sound.enabled;
+        localStorage.setItem('ms_sound', sound.enabled);
+        updateSoundButtonUI();
+        if (sound.enabled) sound.playClick();
+      });
+
+      modeToggleBtn.addEventListener('click', () => {
+        touchFlagMode = !touchFlagMode;
+        modeToggleBtn.textContent = touchFlagMode ? '模式：🚩 插旗' : '模式：👆 翻開';
+      });
+
+      startNewGame();
+    }
+
+    function updateSoundButtonUI() {
+      soundToggleBtn.textContent = sound.enabled ? '🔊 音效：開' : '🔇 音效：關';
+    }
+
+    function checkSavedGame() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved);
+          if (parsed && !parsed.gameOver && !parsed.firstClick) {
+            resumeBtn.style.display = 'inline-block';
+            return;
+          }
+        } catch (e) {}
+      }
+      resumeBtn.style.display = 'none';
+    }
+
+    function saveGame() {
+      if (state.gameOver || state.firstClick) {
+        localStorage.removeItem(STORAGE_KEY);
+        resumeBtn.style.display = 'none';
+        return;
+      }
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      resumeBtn.style.display = 'none';
+    }
+
+    function loadSavedGame() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (!saved) return;
+      try {
+        state = JSON.parse(saved);
+        diffSelect.value = state.difficulty;
+        if (state.difficulty === 'custom') {
+          customInputs.classList.add('active');
+          customRows.value = state.rows;
+          customCols.value = state.cols;
+          customMines.value = state.totalMines;
+        } else {
+          customInputs.classList.remove('active');
+        }
+        resumeBtn.style.display = 'none';
+        renderBoard();
+        updateStatusUI();
+        startTimer();
+        showToast('已恢復上次未完成的對局！');
+        sound.playHint();
+      } catch (e) {
+        showToast('存檔讀取失敗，已開啟新局');
+        startNewGame();
+      }
+    }
+
+    function startNewGame() {
+      stopTimer();
+      const diff = diffSelect.value;
+      let rows, cols, mines;
+
+      if (diff === 'custom') {
+        cols = Math.min(40, Math.max(5, parseInt(customCols.value) || 12));
+        rows = Math.min(30, Math.max(5, parseInt(customRows.value) || 12));
+        const maxMines = rows * cols - 9;
+        mines = Math.min(maxMines, Math.max(1, parseInt(customMines.value) || 20));
+        customCols.value = cols;
+        customRows.value = rows;
+        customMines.value = mines;
+      } else {
+        ({ rows, cols, mines } = PRESETS[diff]);
+      }
+
+      const grid = Array.from({ length: rows }, (_, r) =>
+        Array.from({ length: cols }, (_, c) => ({
+          r,
+          c,
+          isMine: false,
+          neighborMines: 0,
+          state: 'HIDDEN', // HIDDEN | REVEALED | FLAGGED
+          hitMine: false
+        }))
+      );
+
+      state = {
+        difficulty: diff,
+        rows,
+        cols,
+        totalMines: mines,
+        grid,
+        firstClick: true,
+        gameOver: false,
+        won: false,
+        timer: 0,
+        hintsLeft: 3
+      };
+
+      faceBtn.textContent = '🙂';
+      renderBoard();
+      updateStatusUI();
+      showToast('點擊任意格子開始遊戲（保證首擊安全）');
+      checkSavedGame();
+    }
+
+    // 首擊安全佈雷
+    function placeMines(safeR, safeC) {
+      const candidates = [];
+      const hasRoomForSafeZone = state.rows * state.cols - 9 >= state.totalMines;
+
+      for (let r = 0; r < state.rows; r++) {
+        for (let c = 0; c < state.cols; c++) {
+          const isSelf = r === safeR && c === safeC;
+          const isNeighbor = Math.abs(r - safeR) <= 1 && Math.abs(c - safeC) <= 1;
+          if (hasRoomForSafeZone ? isNeighbor : isSelf) continue;
+          candidates.push([r, c]);
+        }
+      }
+
+      // Fisher-Yates 洗牌
+      for (let i = candidates.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
+      }
+
+      for (let i = 0; i < state.totalMines; i++) {
+        const [mr, mc] = candidates[i];
+        state.grid[mr][mc].isMine = true;
+      }
+
+      // 計算周圍雷數
+      for (let r = 0; r < state.rows; r++) {
+        for (let c = 0; c < state.cols; c++) {
+          if (!state.grid[r][c].isMine) continue;
+          for (const [dr, dc] of DIRS) {
+            const nr = r + dr, nc = c + dc;
+            if (inBounds(nr, nc)) {
+              state.grid[nr][nc].neighborMines++;
+            }
+          }
+        }
+      }
+    }
+
+    function inBounds(r, c) {
+      return r >= 0 && r < state.rows && c >= 0 && c < state.cols;
+    }
+
+    function handleLeftClick(r, c) {
+      if (state.gameOver) return;
+      if (touchFlagMode) {
+        handleRightClick(r, c);
+        return;
+      }
+
+      const cell = state.grid[r][c];
+      if (cell.state === 'FLAGGED') return;
+
+      // 點擊已翻開的數字格 -> 快速展開 (Chording)
+      if (cell.state === 'REVEALED') {
+        chordCell(r, c);
+        return;
+      }
+
+      if (state.firstClick) {
+        state.firstClick = false;
+        placeMines(r, c);
+        startTimer();
+      }
+
+      if (cell.isMine) {
+        triggerLoss(r, c);
+        return;
+      }
+
+      const revealedCount = revealCellsBFS(r, c);
+      if (revealedCount > 1) {
+        sound.playCascade();
+      } else {
+        sound.playClick();
+      }
+
+      checkWin();
+      renderBoard();
+      updateStatusUI();
+      saveGame();
+    }
+
+    function handleRightClick(r, c) {
+      if (state.gameOver) return;
+      const cell = state.grid[r][c];
+      if (cell.state === 'REVEALED') return;
+
+      cell.state = cell.state === 'FLAGGED' ? 'HIDDEN' : 'FLAGGED';
+      sound.playFlag(cell.state === 'FLAGGED');
+      renderBoard();
+      updateStatusUI();
+      saveGame();
+    }
+
+    // BFS 連鎖展開空白格
+    function revealCellsBFS(startR, startC) {
+      const queue = [[startR, startC]];
+      let count = 0;
+
+      while (queue.length > 0) {
+        const [r, c] = queue.shift();
+        const cell = state.grid[r][c];
+        if (cell.state !== 'HIDDEN' || cell.isMine) continue;
+
+        cell.state = 'REVEALED';
+        count++;
+
+        if (cell.neighborMines === 0) {
+          for (const [dr, dc] of DIRS) {
+            const nr = r + dr, nc = c + dc;
+            if (inBounds(nr, nc) && state.grid[nr][nc].state === 'HIDDEN') {
+              queue.push([nr, nc]);
+            }
+          }
+        }
+      }
+      return count;
+    }
+
+    // 快速展開周圍八格
+    function chordCell(r, c) {
+      const cell = state.grid[r][c];
+      if (cell.neighborMines === 0) return;
+
+      let flags = 0;
+      const hiddenNeighbors = [];
+
+      for (const [dr, dc] of DIRS) {
+        const nr = r + dr, nc = c + dc;
+        if (!inBounds(nr, nc)) continue;
+        const nCell = state.grid[nr][nc];
+        if (nCell.state === 'FLAGGED') flags++;
+        else if (nCell.state === 'HIDDEN') hiddenNeighbors.push(nCell);
+      }
+
+      if (flags !== cell.neighborMines || hiddenNeighbors.length === 0) return;
+
+      let hitMine = null;
+      let totalRevealed = 0;
+
+      for (const nCell of hiddenNeighbors) {
+        if (nCell.isMine) {
+          hitMine = nCell;
+        } else {
+          totalRevealed += revealCellsBFS(nCell.r, nCell.c);
+        }
+      }
+
+      if (hitMine) {
+        triggerLoss(hitMine.r, hitMine.c);
+        return;
+      }
+
+      if (totalRevealed > 1) sound.playCascade();
+      else if (totalRevealed === 1) sound.playClick();
+
+      checkWin();
+      renderBoard();
+      updateStatusUI();
+      saveGame();
+    }
+
+    // ================= 智慧邏輯提示系統 =================
+    function useHint() {
+      if (state.gameOver) return;
+      if (state.hintsLeft <= 0) {
+        showToast('本局提示次數已用完！');
+        return;
+      }
+
+      // 若尚未開局，直接幫點中央安全格
+      if (state.firstClick) {
+        const midR = Math.floor(state.rows / 2);
+        const midC = Math.floor(state.cols / 2);
+        state.hintsLeft--;
+        handleLeftClick(midR, midC);
+        showToast('已為您安全開啟中央區域！');
+        return;
+      }
+
+      // 1. 優先尋找可透過邏輯推演確定的格子
+      for (let r = 0; r < state.rows; r++) {
+        for (let c = 0; c < state.cols; c++) {
+          const cell = state.grid[r][c];
+          if (cell.state !== 'REVEALED' || cell.neighborMines === 0) continue;
+
+          const hidden = [];
+          let flags = 0;
+          for (const [dr, dc] of DIRS) {
+            const nr = r + dr, nc = c + dc;
+            if (!inBounds(nr, nc)) continue;
+            if (state.grid[nr][nc].state === 'FLAGGED') flags++;
+            else if (state.grid[nr][nc].state === 'HIDDEN') hidden.push(state.grid[nr][nc]);
+          }
+
+          if (hidden.length === 0) continue;
+
+          // 規則 A：剩餘未開格數 === 剩餘地雷數 -> 全部必為地雷
+          if (hidden.length === cell.neighborMines - flags) {
+            const target = hidden[0];
+            target.state = 'FLAGGED';
+            state.hintsLeft--;
+            sound.playHint();
+            renderBoard();
+            highlightCell(target.r, target.c);
+            updateStatusUI();
+            saveGame();
+            showToast(`邏輯推理：(${target.r + 1}, ${target.c + 1}) 必為地雷，已自動插旗！`);
+            return;
+          }
+
+          // 規則 B：已插旗數 === 數字 -> 其餘未開格必為安全
+          if (flags === cell.neighborMines) {
+            const target = hidden[0];
+            state.hintsLeft--;
+            sound.playHint();
+            revealCellsBFS(target.r, target.c);
+            checkWin();
+            renderBoard();
+            highlightCell(target.r, target.c);
+            updateStatusUI();
+            saveGame();
+            showToast(`邏輯推理：(${target.r + 1}, ${target.c + 1}) 為安全格，已自動翻開！`);
+            return;
+          }
+        }
+      }
+
+      // 2. 若無明顯單格邏輯可推，隨機挑選一顆未標記的地雷自動插旗排雷
+      const unflaggedMines = [];
+      for (let r = 0; r < state.rows; r++) {
+        for (let c = 0; c < state.cols; c++) {
+          const cell = state.grid[r][c];
+          if (cell.isMine && cell.state === 'HIDDEN') {
+            unflaggedMines.push(cell);
+          }
+        }
+      }
+
+      if (unflaggedMines.length > 0) {
+        const target = unflaggedMines[Math.floor(Math.random() * unflaggedMines.length)];
+        target.state = 'FLAGGED';
+        state.hintsLeft--;
+        sound.playHint();
+        renderBoard();
+        highlightCell(target.r, target.c);
+        updateStatusUI();
+        saveGame();
+        showToast(`掃雷雷達：已標記一處隱藏地雷 (${target.r + 1}, ${target.c + 1})！`);
+      }
+    }
+
+    function highlightCell(r, c) {
+      const idx = r * state.cols + c;
+      const cellEl = boardEl.children[idx];
+      if (cellEl) {
+        cellEl.classList.add('hint-highlight');
+      }
+    }
+
+    function triggerLoss(hitR, hitC) {
+      state.gameOver = true;
+      state.won = false;
+      stopTimer();
+      faceBtn.textContent = '😵';
+      sound.playExplosion();
+
+      for (let r = 0; r < state.rows; r++) {
+        for (let c = 0; c < state.cols; c++) {
+          const cell = state.grid[r][c];
+          if (r === hitR && c === hitC) {
+            cell.hitMine = true;
+            cell.state = 'REVEALED';
+          } else if (cell.isMine && cell.state !== 'FLAGGED') {
+            cell.state = 'REVEALED';
+          }
+        }
+      }
+
+      localStorage.removeItem(STORAGE_KEY);
+      renderBoard();
+      updateStatusUI();
+      showToast('💥 踩到地雷了！點擊笑臉或「開新局」再試一次。');
+    }
+
+    function checkWin() {
+      let revealedSafe = 0;
+      const totalSafe = state.rows * state.cols - state.totalMines;
+
+      for (let r = 0; r < state.rows; r++) {
+        for (let c = 0; c < state.cols; c++) {
+          if (!state.grid[r][c].isMine && state.grid[r][c].state === 'REVEALED') {
+            revealedSafe++;
+          }
+        }
+      }
+
+      if (revealedSafe === totalSafe) {
+        state.gameOver = true;
+        state.won = true;
+        stopTimer();
+        faceBtn.textContent = '😎';
+        sound.playWin();
+
+        // 自動幫剩餘地雷插旗
+        for (let r = 0; r < state.rows; r++) {
+          for (let c = 0; c < state.cols; c++) {
+            if (state.grid[r][c].isMine) {
+              state.grid[r][c].state = 'FLAGGED';
+            }
+          }
+        }
+
+        localStorage.removeItem(STORAGE_KEY);
+        showToast(`🎉 恭喜過關！總耗時 ${state.timer} 秒！`);
+      }
+    }
+
+    // ================= 畫面渲染與計時 =================
+    function renderBoard() {
+      boardEl.style.gridTemplateColumns = `repeat(${state.cols}, 30px)`;
+      boardEl.innerHTML = '';
+
+      for (let r = 0; r < state.rows; r++) {
+        for (let c = 0; c < state.cols; c++) {
+          const cell = state.grid[r][c];
+          const div = document.createElement('div');
+          div.className = 'cell';
+
+          if (cell.state === 'REVEALED') {
+            div.classList.add('revealed');
+            if (cell.isMine) {
+              div.textContent = '💣';
+              if (cell.hitMine) div.classList.add('mine-hit');
+            } else if (cell.neighborMines > 0) {
+              div.textContent = cell.neighborMines;
+              div.classList.add(`n${cell.neighborMines}`);
+            }
+          } else if (cell.state === 'FLAGGED') {
+            if (state.gameOver && !state.won && !cell.isMine) {
+              div.textContent = '❌'; // 顯示插錯的旗子
+            } else {
+              div.textContent = '🚩';
+            }
+          }
+
+          div.addEventListener('click', () => handleLeftClick(r, c));
+          div.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+            handleRightClick(r, c);
+          });
+
+          boardEl.appendChild(div);
+        }
+      }
+    }
+
+    function updateStatusUI() {
+      let flags = 0;
+      for (let r = 0; r < state.rows; r++) {
+        for (let c = 0; c < state.cols; c++) {
+          if (state.grid[r][c].state === 'FLAGGED') flags++;
+        }
+      }
+      const remaining = state.totalMines - flags;
+      mineCounterEl.textContent = String(remaining).padStart(3, '0');
+      timerDisplayEl.textContent = String(Math.min(999, state.timer)).padStart(3, '0');
+      hintCountEl.textContent = state.hintsLeft;
+      hintBtn.disabled = state.gameOver || state.hintsLeft <= 0;
+    }
+
+    function startTimer() {
+      stopTimer();
+      timerInterval = setInterval(() => {
+        state.timer++;
+        timerDisplayEl.textContent = String(Math.min(999, state.timer)).padStart(3, '0');
+        saveGame();
+      }, 1000);
+    }
+
+    function stopTimer() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+    }
+
+    function showToast(msg) {
+      toastMsg.textContent = msg;
+    }
+
+    initApp();
+  </script>
+</body>
+</html>
