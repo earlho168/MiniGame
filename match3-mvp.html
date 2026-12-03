@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>三消遊戲 MVP (Match-3)</title>
+<style>
+  :root {
+    --bg-color: #1e1e2e;
+    --panel-color: #2a2a3c;
+    --board-bg: #161622;
+    --cell-size: min(10.5vw, 54px);
+    --gap: 4px;
+  }
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--bg-color);
+    color: #f4f4f8;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    touch-action: none;
+  }
+
+  .header {
+    width: 100%;
+    max-width: calc(var(--cell-size) * 8 + var(--gap) * 9 + 16px);
+    background: var(--panel-color);
+    border-radius: 14px;
+    padding: 12px 16px;
+    margin-bottom: 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+  }
+
+  .stats {
+    display: flex;
+    gap: 18px;
+  }
+
+  .stat-box {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .stat-label {
+    font-size: 12px;
+    color: #a6adc8;
+  }
+
+  .stat-value {
+    font-size: 20px;
+    font-weight: 700;
+    color: #f9e2af;
+  }
+
+  .controls {
+    display: flex;
+    gap: 8px;
+  }
+
+  button {
+    background: #45475a;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.1s;
+  }
+
+  button:hover {
+    background: #585b70;
+  }
+
+  button:active {
+    transform: scale(0.95);
+  }
+
+  .board-wrapper {
+    position: relative;
+    background: var(--board-bg);
+    padding: 8px;
+    border-radius: 16px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  }
+
+  .board {
+    display: grid;
+    grid-template-columns: repeat(8, var(--cell-size));
+    grid-template-rows: repeat(8, var(--cell-size));
+    gap: var(--gap);
+    position: relative;
+  }
+
+  .cell {
+    width: var(--cell-size);
+    height: var(--cell-size);
+    background: rgba(255, 255, 255, 0.04);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    position: relative;
+  }
+
+  .candy {
+    width: 82%;
+    height: 82%;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: calc(var(--cell-size) * 0.52);
+    box-shadow: inset 0 -4px 6px rgba(0, 0, 0, 0.25), 0 3px 6px rgba(0, 0, 0, 0.3);
+    transition: transform 0.22s cubic-bezier(0.25, 0.9, 0.35, 1.15), opacity 0.18s ease;
+    will-change: transform, opacity;
+  }
+
+  /* 6 種糖果配色 */
+  .type-0 { background: radial-gradient(circle at 30% 30%, #ff7b89, #e63946); } /* 紅 */
+  .type-1 { background: radial-gradient(circle at 30% 30%, #ffd166, #f77f00); } /* 橘 */
+  .type-2 { background: radial-gradient(circle at 30% 30%, #fff3b0, #e9c46a); } /* 黃 */
+  .type-3 { background: radial-gradient(circle at 30% 30%, #80ed99, #2a9d8f); } /* 綠 */
+  .type-4 { background: radial-gradient(circle at 30% 30%, #72efdd, #0077b6); } /* 藍 */
+  .type-5 { background: radial-gradient(circle at 30% 30%, #e0aaff, #7b2cbf); } /* 紫 */
+
+  .cell.selected .candy {
+    transform: scale(1.16);
+    box-shadow: 0 0 0 3px #ffffff, 0 6px 14px rgba(255, 255, 255, 0.4);
+  }
+
+  .candy.matched {
+    transform: scale(0.1);
+    opacity: 0;
+  }
+
+  /* 狀態提示橫幅（連擊 / 洗牌） */
+  .toast {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) scale(0.8);
+    background: rgba(24, 24, 37, 0.92);
+    border: 2px solid #f9e2af;
+    color: #f9e2af;
+    padding: 10px 22px;
+    border-radius: 999px;
+    font-size: 18px;
+    font-weight: 800;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s, transform 0.2s;
+    z-index: 20;
+    white-space: nowrap;
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+
+  .hint-text {
+    margin-top: 12px;
+    font-size: 13px;
+    color: #9399b2;
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+
+  <div class="header">
+    <div class="stats">
+      <div class="stat-box">
+        <span class="stat-label">分數</span>
+        <span class="stat-value" id="score">0</span>
+      </div>
+      <div class="stat-box">
+        <span class="stat-label">步數</span>
+        <span class="stat-value" id="moves">0</span>
+      </div>
+    </div>
+    <div class="controls">
+      <button id="soundBtn">音效: 開</button>
+      <button id="restartBtn">重新開始</button>
+    </div>
+  </div>
+
+  <div class="board-wrapper">
+    <div class="board" id="board"></div>
+    <div class="toast" id="toast">Combo x2!</div>
+  </div>
+
+  <div class="hint-text">點擊兩顆相鄰糖果或直接滑動交換 • 無路可走時自動洗牌</div>
+
+<script>
+(() => {
+  const ROWS = 8;
+  const COLS = 8;
+  const TYPES = 6;
+  const ICONS = ['🍓', '🍊', '🍋', '🍏', '🫐', '🍇'];
+
+  // 狀態機控制
+  let board = [];          // 2D 陣列存糖果種類 (0 ~ 5)
+  let selected = null;     // { r, c }
+  let isBusy = false;      // 動畫與結算鎖定
+  let score = 0;
+  let moves = 0;
+  let soundEnabled = true;
+
+  // 拖曳手勢紀錄
+  let pointerStart = null;
+
+  const boardEl = document.getElementById('board');
+  const scoreEl = document.getElementById('score');
+  const movesEl = document.getElementById('moves');
+  const toastEl = document.getElementById('toast');
+  const soundBtn = document.getElementById('soundBtn');
+  const restartBtn = document.getElementById('restartBtn');
+
+  // 簡易 Web Audio 合成音效
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  let audioCtx = null;
+
+  function playTone(freq, duration = 0.1, type = 'sine', delay = 0) {
+    if (!soundEnabled) return;
+    if (!audioCtx) audioCtx = new AudioCtx();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+    gain.gain.setValueAtTime(0.12, audioCtx.currentTime + delay);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration);
+
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(audioCtx.currentTime + delay);
+    osc.stop(audioCtx.currentTime + delay + duration);
+  }
+
+  function showToast(text, duration = 850) {
+    toastEl.textContent = text;
+    toastEl.classList.add('show');
+    setTimeout(() => toastEl.classList.remove('show'), duration);
+  }
+
+  const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+
+  // 1. 初始化盤面（確保無初始三消且至少一步可走）
+  function initBoard() {
+    do {
+      board = Array.from({ length: ROWS }, () => Array(COLS).fill(-1));
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const forbidden = new Set();
+          if (c >= 2 && board[r][c - 1] === board[r][c - 2]) {
+            forbidden.add(board[r][c - 1]);
+          }
+          if (r >= 2 && board[r - 1][c] === board[r - 2][c]) {
+            forbidden.add(board[r - 1][c]);
+          }
+          const candidates = [];
+          for (let t = 0; t < TYPES; t++) {
+            if (!forbidden.has(t)) candidates.push(t);
+          }
+          board[r][c] = candidates[Math.floor(Math.random() * candidates.length)];
+        }
+      }
+    } while (!hasValidMove(board));
+  }
+
+  // 渲染盤面（dropOffsets 用於控制掉落動畫起始位移）
+  function renderBoard(dropOffsets = null) {
+    boardEl.innerHTML = '';
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const cell = document.createElement('div');
+        cell.className = 'cell';
+        cell.dataset.r = r;
+        cell.dataset.c = c;
+
+        if (selected && selected.r === r && selected.c === c) {
+          cell.classList.add('selected');
+        }
+
+        const type = board[r][c];
+        if (type !== -1) {
+          const candy = document.createElement('div');
+          candy.className = `candy type-${type}`;
+          candy.textContent = ICONS[type];
+
+          // 若有掉落偏移量，先將糖果往上移，下一幀再平滑落下
+          if (dropOffsets && dropOffsets[r][c] > 0) {
+            const offsetCells = dropOffsets[r][c];
+            candy.style.transition = 'none';
+            candy.style.transform = `translateY(calc(-${offsetCells} * (var(--cell-size) + var(--gap))))`;
+            requestAnimationFrame(() => {
+              requestAnimationFrame(() => {
+                candy.style.transition = 'transform 0.28s cubic-bezier(0.22, 1, 0.36, 1)';
+                candy.style.transform = 'translateY(0)';
+              });
+            });
+          }
+
+          cell.appendChild(candy);
+        }
+        boardEl.appendChild(cell);
+      }
+    }
+  }
+
+  // 2. 連線偵測：回傳所有符合 >= 3 連線的座標集合
+  function findMatches(grid = board) {
+    const matchedSet = new Set();
+
+    // 水平掃描
+    for (let r = 0; r < ROWS; r++) {
+      let c = 0;
+      while (c < COLS) {
+        const type = grid[r][c];
+        if (type === -1) { c++; continue; }
+        let end = c + 1;
+        while (end < COLS && grid[r][end] === type) end++;
+        if (end - c >= 3) {
+          for (let k = c; k < end; k++) matchedSet.add(`${r},${k}`);
+        }
+        c = end;
+      }
+    }
+
+    // 垂直掃描
+    for (let c = 0; c < COLS; c++) {
+      let r = 0;
+      while (r < ROWS) {
+        const type = grid[r][c];
+        if (type === -1) { r++; continue; }
+        let end = r + 1;
+        while (end < ROWS && grid[end][c] === type) end++;
+        if (end - r >= 3) {
+          for (let k = r; k < end; k++) matchedSet.add(`${k},${c}`);
+        }
+        r = end;
+      }
+    }
+
+    return Array.from(matchedSet).map(str => {
+      const [r, c] = str.split(',').map(Number);
+      return { r, c };
+    });
+  }
+
+  // 3. 重力掉落與頂部補齊（雙指標演算法）
+  function applyGravityAndRefill() {
+    const dropOffsets = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
+
+    for (let c = 0; c < COLS; c++) {
+      let writeRow = ROWS - 1;
+      for (let readRow = ROWS - 1; readRow >= 0; readRow--) {
+        if (board[readRow][c] !== -1) {
+          board[writeRow][c] = board[readRow][c];
+          dropOffsets[writeRow][c] = writeRow - readRow;
+          if (writeRow !== readRow) board[readRow][c] = -1;
+          writeRow--;
+        }
+      }
+      // 頂部空位補齊新糖果
+      const missingCount = writeRow + 1;
+      for (let r = writeRow; r >= 0; r--) {
+        board[r][c] = Math.floor(Math.random() * TYPES);
+        dropOffsets[r][c] = missingCount;
+      }
+    }
+    return dropOffsets;
+  }
+
+  // 4. 死局偵測：模擬交換右邊與下方格子
+  function hasValidMove(grid) {
+    const clone = grid.map(row => [...row]);
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        // 嘗試向右交換
+        if (c + 1 < COLS) {
+          [clone[r][c], clone[r][c + 1]] = [clone[r][c + 1], clone[r][c]];
+          if (findMatches(clone).length > 0) return true;
+          [clone[r][c], clone[r][c + 1]] = [clone[r][c + 1], clone[r][c]];
+        }
+        // 嘗試向下交換
+        if (r + 1 < ROWS) {
+          [clone[r][c], clone[r + 1][c]] = [clone[r + 1][c], clone[r][c]];
+          if (findMatches(clone).length > 0) return true;
+          [clone[r][c], clone[r + 1][c]] = [clone[r + 1][c], clone[r][c]];
+        }
+      }
+    }
+    return false;
+  }
+
+  // 5. 死局洗牌（保留現有糖果分布，確保無初始三消且有解）
+  async function shuffleBoard() {
+    showToast('無可移動步數，重新洗牌！', 1100);
+    playTone(300, 0.15, 'triangle');
+    await sleep(600);
+
+    const flat = board.flat();
+    let attempts = 0;
+    do {
+      // Fisher-Yates 洗牌
+      for (let i = flat.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [flat[i], flat[j]] = [flat[j], flat[i]];
+      }
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          board[r][c] = flat[r * COLS + c];
+        }
+      }
+      attempts++;
+      // 極端情況保護：若盤面某顏色過少導致洗百次仍無解，直接重建盤面
+      if (attempts > 100) {
+        initBoard();
+        break;
+      }
+    } while (findMatches(board).length > 0 || !hasValidMove(board));
+
+    renderBoard();
+  }
+
+  // 執行交換與連鎖反應主迴圈
+  async function trySwap(r1, c1, r2, c2) {
+    if (isBusy) return;
+    isBusy = true;
+    selected = null;
+
+    // 視覺交換動畫
+    const cell1 = boardEl.children[r1 * COLS + c1].querySelector('.candy');
+    const cell2 = boardEl.children[r2 * COLS + c2].querySelector('.candy');
+    const dx = c2 - c1;
+    const dy = r2 - r1;
+
+    cell1.style.transform = `translate(calc(${dx} * (var(--cell-size) + var(--gap))), calc(${dy} * (var(--cell-size) + var(--gap))))`;
+    cell2.style.transform = `translate(calc(${-dx} * (var(--cell-size) + var(--gap))), calc(${-dy} * (var(--cell-size) + var(--gap))))`;
+    playTone(420, 0.08);
+    await sleep(220);
+
+    // 資料交換
+    [board[r1][c1], board[r2][c2]] = [board[r2][c2], board[r1][c1]];
+    let matches = findMatches();
+
+    // 無效交換 -> 退回原位
+    if (matches.length === 0) {
+      [board[r1][c1], board[r2][c2]] = [board[r2][c2], board[r1][c1]];
+      cell1.style.transform = 'translate(0, 0)';
+      cell2.style.transform = 'translate(0, 0)';
+      playTone(220, 0.12, 'sawtooth');
+      await sleep(220);
+      renderBoard();
+      isBusy = false;
+      return;
+    }
+
+    // 有效交換 -> 扣除/增加步數並進入連鎖消除迴圈
+    moves++;
+    movesEl.textContent = moves;
+    renderBoard();
+
+    let combo = 0;
+    while (matches.length > 0) {
+      combo++;
+      if (combo > 1) showToast(`Combo x${combo}!`);
+
+      // 播放消除音效（隨連擊升高音調）
+      playTone(480 + combo * 90, 0.14, 'sine');
+
+      // 標記消除動畫與計分
+      matches.forEach(({ r, c }) => {
+        const candyEl = boardEl.children[r * COLS + c]?.querySelector('.candy');
+        if (candyEl) candyEl.classList.add('matched');
+        board[r][c] = -1;
+      });
+
+      score += matches.length * 10 * combo;
+      scoreEl.textContent = score;
+      await sleep(200);
+
+      // 重力掉落與補齊
+      const dropOffsets = applyGravityAndRefill();
+      renderBoard(dropOffsets);
+      await sleep(300);
+
+      // 再次檢查連鎖
+      matches = findMatches();
+    }
+
+    // 盤面穩定後檢查死局
+    if (!hasValidMove(board)) {
+      await shuffleBoard();
+    }
+
+    isBusy = false;
+  }
+
+  // 點擊與滑動手勢事件處理
+  function handleSelect(r, c) {
+    if (isBusy) return;
+    if (!selected) {
+      selected = { r, c };
+      playTone(520, 0.05);
+      renderBoard();
+      return;
+    }
+
+    if (selected.r === r && selected.c === c) {
+      selected = null;
+      renderBoard();
+      return;
+    }
+
+    const dist = Math.abs(selected.r - r) + Math.abs(selected.c - c);
+    if (dist === 1) {
+      trySwap(selected.r, selected.c, r, c);
+    } else {
+      selected = { r, c };
+      playTone(520, 0.05);
+      renderBoard();
+    }
+  }
+
+  boardEl.addEventListener('pointerdown', (e) => {
+    if (isBusy) return;
+    const cell = e.target.closest('.cell');
+    if (!cell) return;
+    pointerStart = {
+      r: Number(cell.dataset.r),
+      c: Number(cell.dataset.c),
+      x: e.clientX,
+      y: e.clientY,
+      swiped: false
+    };
+  });
+
+  boardEl.addEventListener('pointermove', (e) => {
+    if (!pointerStart || pointerStart.swiped || isBusy) return;
+    const dx = e.clientX - pointerStart.x;
+    const dy = e.clientY - pointerStart.y;
+    const threshold = 24;
+
+    if (Math.abs(dx) > threshold || Math.abs(dy) > threshold) {
+      pointerStart.swiped = true;
+      let targetR = pointerStart.r;
+      let targetC = pointerStart.c;
+
+      if (Math.abs(dx) > Math.abs(dy)) {
+        targetC += dx > 0 ? 1 : -1;
+      } else {
+        targetR += dy > 0 ? 1 : -1;
+      }
+
+      if (targetR >= 0 && targetR < ROWS && targetC >= 0 && targetC < COLS) {
+        trySwap(pointerStart.r, pointerStart.c, targetR, targetC);
+      }
+    }
+  });
+
+  boardEl.addEventListener('pointerup', (e) => {
+    if (!pointerStart) return;
+    if (!pointerStart.swiped) {
+      handleSelect(pointerStart.r, pointerStart.c);
+    }
+    pointerStart = null;
+  });
+
+  soundBtn.addEventListener('click', () => {
+    soundEnabled = !soundEnabled;
+    soundBtn.textContent = `音效: ${soundEnabled ? '開' : '關'}`;
+  });
+
+  restartBtn.addEventListener('click', () => {
+    if (isBusy) return;
+    score = 0;
+    moves = 0;
+    selected = null;
+    scoreEl.textContent = '0';
+    movesEl.textContent = '0';
+    initBoard();
+    renderBoard();
+  });
+
+  // 啟動遊戲
+  initBoard();
+  renderBoard();
+})();
+</script>
+</body>
+</html>
