@@ -1,0 +1,1711 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>三消遊戲 - 障礙物圖層完整版</title>
+<style>
+  :root {
+    --bg-color: #141420;
+    --panel-color: #212134;
+    --board-bg: #0e0e18;
+    --cell-size: min(10.5vw, 54px);
+    --gap: 4px;
+  }
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: radial-gradient(circle at top, #23233d, var(--bg-color) 70%);
+    color: #f4f4f8;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+    touch-action: none;
+    overflow: hidden;
+    transition: box-shadow 0.25s ease;
+  }
+
+  body.hype-glow {
+    box-shadow: inset 0 0 65px rgba(255, 215, 0, 0.35), inset 0 0 120px rgba(255, 89, 94, 0.22);
+  }
+
+  .top-bar {
+    width: 100%;
+    max-width: calc(var(--cell-size) * 8 + var(--gap) * 9 + 16px);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+  }
+
+  .difficulty-group {
+    display: flex;
+    background: var(--panel-color);
+    padding: 3px;
+    border-radius: 10px;
+    gap: 3px;
+  }
+
+  .diff-btn {
+    background: transparent;
+    color: #a6adc8;
+    padding: 5px 10px;
+    font-size: 12px;
+    border-radius: 7px;
+  }
+
+  .diff-btn.active {
+    background: #72efdd;
+    color: #0e0e18;
+    font-weight: 800;
+  }
+
+  .controls {
+    display: flex;
+    gap: 6px;
+  }
+
+  button {
+    background: #3b3d54;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 7px 10px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.1s;
+  }
+
+  button:hover { background: #505372; }
+  button:active { transform: scale(0.94); }
+  button.off { opacity: 0.55; }
+
+  .header {
+    width: 100%;
+    max-width: calc(var(--cell-size) * 8 + var(--gap) * 9 + 16px);
+    background: var(--panel-color);
+    border-radius: 14px;
+    padding: 10px 14px;
+    margin-bottom: 10px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+  }
+
+  .stats {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .stat-box {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .stat-label {
+    font-size: 11px;
+    color: #a6adc8;
+  }
+
+  .stat-value {
+    font-size: 17px;
+    font-weight: 800;
+    color: #f9e2af;
+  }
+
+  .progress-wrap {
+    margin-top: 8px;
+    background: rgba(0, 0, 0, 0.35);
+    height: 8px;
+    border-radius: 999px;
+    overflow: hidden;
+  }
+
+  .progress-bar {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #80ed99, #ffd166, #ff595e);
+    transition: width 0.3s ease;
+  }
+
+  .board-wrapper {
+    position: relative;
+    background: var(--board-bg);
+    padding: 8px;
+    border-radius: 16px;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.6);
+  }
+
+  .board-wrapper.shake {
+    animation: boardShake 0.34s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+  }
+
+  .board-wrapper.mega-shake {
+    animation: megaShake 0.5s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+  }
+
+  @keyframes boardShake {
+    0%, 100% { transform: translate(0, 0) rotate(0deg); }
+    20% { transform: translate(-5px, 4px) rotate(-0.6deg); }
+    40% { transform: translate(5px, -4px) rotate(0.6deg); }
+    60% { transform: translate(-4px, -2px) rotate(-0.4deg); }
+    80% { transform: translate(4px, 3px) rotate(0.4deg); }
+  }
+
+  @keyframes megaShake {
+    0%, 100% { transform: translate(0, 0) scale(1); }
+    15% { transform: translate(-9px, 6px) scale(1.02); }
+    30% { transform: translate(9px, -6px) scale(1.03); }
+    45% { transform: translate(-7px, -5px) scale(1.02); }
+    60% { transform: translate(7px, 5px) scale(1.02); }
+    75% { transform: translate(-4px, 3px) scale(1.01); }
+  }
+
+  .board {
+    display: grid;
+    grid-template-columns: repeat(8, var(--cell-size));
+    grid-template-rows: repeat(8, var(--cell-size));
+    gap: var(--gap);
+    position: relative;
+  }
+
+  .cell {
+    width: var(--cell-size);
+    height: var(--cell-size);
+    background: rgba(255, 255, 255, 0.04);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    position: relative;
+    overflow: visible;
+  }
+
+  /* 果凍底層 */
+  .cell.jelly-1 {
+    background: rgba(244, 143, 177, 0.28);
+    box-shadow: inset 0 0 0 1.5px rgba(248, 187, 208, 0.55);
+  }
+  .cell.jelly-2 {
+    background: rgba(216, 27, 96, 0.45);
+    box-shadow: inset 0 0 0 2px rgba(255, 128, 171, 0.85);
+  }
+
+  /* 巧克力障礙物方塊 */
+  .choco-block {
+    width: 92%;
+    height: 92%;
+    border-radius: 10px;
+    background: linear-gradient(145deg, #5d3a22, #2b170b);
+    border: 2px solid #8d5b3c;
+    box-shadow: inset 0 2px 4px rgba(255, 210, 175, 0.25), 0 4px 8px rgba(0, 0, 0, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: calc(var(--cell-size) * 0.46);
+    transition: transform 0.22s ease, opacity 0.2s ease;
+    z-index: 4;
+  }
+
+  .choco-block.matched {
+    transform: scale(0.1) rotate(-25deg);
+    opacity: 0;
+  }
+
+  .candy {
+    width: 82%;
+    height: 82%;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: calc(var(--cell-size) * 0.5);
+    box-shadow: inset 0 -4px 6px rgba(0, 0, 0, 0.3), 0 3px 6px rgba(0, 0, 0, 0.35);
+    transition: transform 0.22s cubic-bezier(0.25, 0.9, 0.35, 1.15), opacity 0.18s ease;
+    position: relative;
+    will-change: transform, opacity;
+    z-index: 3;
+  }
+
+  /* 鎖鏈層外觀 */
+  .candy.chained {
+    box-shadow: 0 0 0 2.5px #cbd5e1, inset 0 0 0 2px #475569, 0 4px 10px rgba(0,0,0,0.5);
+  }
+  .candy.chained::after {
+    content: '⛓️';
+    position: absolute;
+    top: -6px;
+    left: -6px;
+    font-size: 13px;
+    background: rgba(15, 23, 42, 0.85);
+    border-radius: 50%;
+    padding: 1px;
+    z-index: 5;
+  }
+
+  .type-0 { background: radial-gradient(circle at 30% 30%, #ff7b89, #e63946); }
+  .type-1 { background: radial-gradient(circle at 30% 30%, #ffd166, #f77f00); }
+  .type-2 { background: radial-gradient(circle at 30% 30%, #fff3b0, #e9c46a); }
+  .type-3 { background: radial-gradient(circle at 30% 30%, #80ed99, #2a9d8f); }
+  .type-4 { background: radial-gradient(circle at 30% 30%, #72efdd, #0077b6); }
+  .type-5 { background: radial-gradient(circle at 30% 30%, #e0aaff, #7b2cbf); }
+  .type-6 { background: radial-gradient(circle at 30% 30%, #ffafcc, #fb6f92); }
+
+  .candy.hint-pulse {
+    animation: hintPulse 0.95s ease-in-out infinite;
+    z-index: 8;
+  }
+  .candy.hint-pulse::before {
+    content: '';
+    position: absolute;
+    inset: -6px;
+    border-radius: 50%;
+    border: 3px solid #f9e2af;
+    box-shadow: 0 0 16px #f9e2af;
+    pointer-events: none;
+  }
+
+  @keyframes hintPulse {
+    0%, 100% { transform: scale(1); filter: brightness(1); }
+    50% { transform: scale(1.18); filter: brightness(1.35); }
+  }
+
+  .candy.special-H .badge,
+  .candy.special-V .badge {
+    position: absolute;
+    bottom: -4px;
+    right: -4px;
+    background: #ffffff;
+    color: #11111b;
+    font-size: 11px;
+    font-weight: 900;
+    width: 17px;
+    height: 17px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.5);
+    z-index: 6;
+  }
+
+  .candy.special-W {
+    border-radius: 26%;
+    box-shadow: 0 0 0 2.5px #fff, 0 0 16px rgba(255, 215, 0, 0.95);
+  }
+  .candy.special-W .badge {
+    position: absolute;
+    bottom: -5px;
+    right: -5px;
+    font-size: 13px;
+    z-index: 6;
+  }
+
+  .candy.special-B {
+    background: conic-gradient(from 0deg, #ff595e, #ffca3a, #8ac926, #1982c4, #6a4c93, #ff595e);
+    box-shadow: 0 0 0 2.5px #ffffff, 0 0 18px rgba(255, 255, 255, 0.95);
+    animation: pulseRainbow 1.3s ease-in-out infinite;
+  }
+
+  .candy.spawned {
+    animation: specialSpawn 0.45s cubic-bezier(0.18, 1.4, 0.4, 1);
+  }
+
+  @keyframes specialSpawn {
+    0% { transform: scale(0.2) rotate(-35deg); filter: brightness(2.6); }
+    60% { transform: scale(1.3) rotate(12deg); filter: brightness(1.6); }
+    100% { transform: scale(1) rotate(0deg); filter: brightness(1); }
+  }
+
+  @keyframes pulseRainbow {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.1); }
+  }
+
+  .cell.selected .candy {
+    transform: scale(1.16);
+    box-shadow: 0 0 0 3px #ffffff, 0 6px 14px rgba(255, 255, 255, 0.5);
+  }
+
+  .candy.matched {
+    transform: scale(0.05) rotate(45deg);
+    opacity: 0;
+  }
+
+  /* 特效圖層 */
+  .fx-layer {
+    position: absolute;
+    inset: 8px;
+    pointer-events: none;
+    z-index: 15;
+    overflow: hidden;
+    border-radius: 10px;
+  }
+
+  .beam-h {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: calc(var(--cell-size) * 0.75);
+    background: linear-gradient(90deg, transparent, #ffffff, #72efdd, #ffffff, transparent);
+    box-shadow: 0 0 22px #72efdd, 0 0 38px #ffffff;
+    transform: translateY(-50%) scaleY(0.1);
+    animation: beamHAnim 0.36s ease-out forwards;
+  }
+
+  @keyframes beamHAnim {
+    0% { opacity: 0.4; transform: translateY(-50%) scaleY(0.1); }
+    35% { opacity: 1; transform: translateY(-50%) scaleY(1.15); }
+    100% { opacity: 0; transform: translateY(-50%) scaleY(0.1); }
+  }
+
+  .beam-v {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: calc(var(--cell-size) * 0.75);
+    background: linear-gradient(180deg, transparent, #ffffff, #ffd166, #ffffff, transparent);
+    box-shadow: 0 0 22px #ffd166, 0 0 38px #ffffff;
+    transform: translateX(-50%) scaleX(0.1);
+    animation: beamVAnim 0.36s ease-out forwards;
+  }
+
+  @keyframes beamVAnim {
+    0% { opacity: 0.4; transform: translateX(-50%) scaleX(0.1); }
+    35% { opacity: 1; transform: translateX(-50%) scaleX(1.15); }
+    100% { opacity: 0; transform: translateX(-50%) scaleX(0.1); }
+  }
+
+  .blast-wave {
+    position: absolute;
+    width: calc(var(--cell-size) * 3.2);
+    height: calc(var(--cell-size) * 3.2);
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255,255,255,0.98) 0%, rgba(255,183,3,0.8) 45%, rgba(230,57,70,0) 75%);
+    transform: translate(-50%, -50%) scale(0.2);
+    animation: blastAnim 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+
+  @keyframes blastAnim {
+    0% { opacity: 1; transform: translate(-50%, -50%) scale(0.2); }
+    60% { opacity: 0.95; transform: translate(-50%, -50%) scale(1.12); }
+    100% { opacity: 0; transform: translate(-50%, -50%) scale(1.3); }
+  }
+
+  .rainbow-flash {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle, rgba(255,255,255,0.92), rgba(255,202,58,0.45), rgba(25,130,196,0.2), transparent);
+    animation: flashAnim 0.45s ease-out forwards;
+  }
+
+  @keyframes flashAnim {
+    0% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+
+  .particle {
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    animation: particleFly 0.55s cubic-bezier(0.15, 0.85, 0.35, 1) forwards;
+  }
+
+  @keyframes particleFly {
+    0% { opacity: 1; transform: translate(-50%, -50%) scale(1.2); }
+    100% {
+      opacity: 0;
+      transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty))) scale(0.1);
+    }
+  }
+
+  .toast {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) scale(0.75);
+    background: rgba(18, 18, 30, 0.94);
+    border: 2px solid #f9e2af;
+    color: #f9e2af;
+    padding: 10px 22px;
+    border-radius: 999px;
+    font-size: 17px;
+    font-weight: 900;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s, transform 0.2s;
+    z-index: 25;
+    white-space: nowrap;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.05);
+  }
+
+  .footer-info {
+    margin-top: 10px;
+    font-size: 11.5px;
+    color: #9399b2;
+    text-align: center;
+    max-width: calc(var(--cell-size) * 8 + var(--gap) * 9 + 16px);
+    line-height: 1.45;
+  }
+</style>
+</head>
+<body>
+
+  <div class="top-bar">
+    <div class="difficulty-group" id="diffGroup">
+      <button class="diff-btn" data-diff="easy">輕鬆</button>
+      <button class="diff-btn active" data-diff="normal">標準</button>
+      <button class="diff-btn" data-diff="hard">挑戰</button>
+    </div>
+    <div class="controls">
+      <button id="soundBtn">音效: 開</button>
+      <button id="vibBtn">震動: 開</button>
+      <button id="restartBtn">重開本局</button>
+    </div>
+  </div>
+
+  <div class="header">
+    <div class="stats">
+      <div class="stat-box">
+        <span class="stat-label">關卡</span>
+        <span class="stat-value" id="stage">1</span>
+      </div>
+      <div class="stat-box">
+        <span class="stat-label">分數 / 目標</span>
+        <span class="stat-value"><span id="score">0</span> <small style="font-size:12px;color:#a6adc8;">/ <span id="target">800</span></small></span>
+      </div>
+      <div class="stat-box">
+        <span class="stat-label">剩餘果凍</span>
+        <span class="stat-value" id="jellyLeft">0</span>
+      </div>
+      <div class="stat-box">
+        <span class="stat-label">剩餘步數</span>
+        <span class="stat-value" id="movesLeft">20</span>
+      </div>
+    </div>
+    <div class="progress-wrap">
+      <div class="progress-bar" id="progressBar"></div>
+    </div>
+  </div>
+
+  <div class="board-wrapper" id="boardWrapper">
+    <div class="board" id="board"></div>
+    <div class="fx-layer" id="fxLayer"></div>
+    <div class="toast" id="toast">Combo x2!</div>
+  </div>
+
+  <div class="footer-info">
+    果凍：消除/波及減層需全清 • 鎖鏈⛓️：不可移動但可消除 • 巧克力🍫：未消除會擴散
+  </div>
+
+<script>
+(() => {
+  const ROWS = 8;
+  const COLS = 8;
+  const ALL_ICONS = ['🍓', '🍊', '🍋', '🍏', '🫐', '🍇', '🍒'];
+  const PARTICLE_COLORS = ['#ff595e', '#ffca3a', '#8ac926', '#1982c4', '#e0aaff', '#72efdd'];
+  const STORAGE_KEY = 'match3_pro_save_v2';
+
+  const DIFF_CONFIG = {
+    easy:   { label: '輕鬆', types: 5, baseMoves: 26, baseTarget: 600,  targetStep: 450,  ddaBoost: 0.55, jelly: 8,  chain: 2, choco: 1 },
+    normal: { label: '標準', types: 6, baseMoves: 22, baseTarget: 800,  targetStep: 650,  ddaBoost: 0.42, jelly: 14, chain: 4, choco: 2 },
+    hard:   { label: '挑戰', types: 7, baseMoves: 19, baseTarget: 1000, targetStep: 850,  ddaBoost: 0.28, jelly: 20, chain: 6, choco: 3 }
+  };
+
+  // 遊戲與障礙物圖層狀態
+  let difficulty = 'normal';
+  let stage = 1;
+  let score = 0;
+  let bestScore = 0;
+  let movesLeft = 22;
+  let board = [];          // 糖果層: { type, special } 或 null
+  let jellyGrid = [];      // 果凍層: 0, 1, 2
+  let chainGrid = [];      // 鎖鏈層: boolean
+  let chocoGrid = [];      // 巧克力層: boolean（若為 true，board 該格為 null）
+
+  let selected = null;
+  let isBusy = false;
+  let soundEnabled = true;
+  let vibEnabled = true;
+  let noMatchStreak = 0;
+  let hintTimer = null;
+  let currentHint = null;
+  let pointerStart = null;
+
+  const boardWrapper = document.getElementById('boardWrapper');
+  const boardEl = document.getElementById('board');
+  const fxLayer = document.getElementById('fxLayer');
+  const stageEl = document.getElementById('stage');
+  const scoreEl = document.getElementById('score');
+  const targetEl = document.getElementById('target');
+  const jellyLeftEl = document.getElementById('jellyLeft');
+  const movesLeftEl = document.getElementById('movesLeft');
+  const progressBar = document.getElementById('progressBar');
+  const toastEl = document.getElementById('toast');
+  const soundBtn = document.getElementById('soundBtn');
+  const vibBtn = document.getElementById('vibBtn');
+  const restartBtn = document.getElementById('restartBtn');
+  const diffGroup = document.getElementById('diffGroup');
+
+  function getTargetScore(stg = stage, diff = difficulty) {
+    const cfg = DIFF_CONFIG[diff];
+    return cfg.baseTarget + (stg - 1) * cfg.targetStep;
+  }
+
+  function countRemainingJelly() {
+    let sum = 0;
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        sum += (jellyGrid[r]?.[c] || 0);
+      }
+    }
+    return sum;
+  }
+
+  // --- 震動與音效 ---
+  function vibrate(pattern) {
+    if (!vibEnabled) return;
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      try { navigator.vibrate(pattern); } catch (_) {}
+    }
+  }
+
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  let audioCtx = null;
+
+  function ensureAudio() {
+    if (!soundEnabled) return false;
+    if (!audioCtx) audioCtx = new AudioCtx();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    return true;
+  }
+
+  function playTone(freq, duration = 0.1, type = 'sine', delay = 0, vol = 0.12) {
+    if (!ensureAudio()) return;
+    const now = audioCtx.currentTime + delay;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    gain.gain.setValueAtTime(vol, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + duration);
+  }
+
+  function playSpawnSound() {
+    if (!ensureAudio()) return;
+    [587.33, 880, 1174.66, 1567.98].forEach((f, idx) =>
+      playTone(f, 0.16, 'triangle', idx * 0.045, 0.13)
+    );
+  }
+
+  function playLaserSound() {
+    if (!ensureAudio()) return;
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(1500, now);
+    osc.frequency.exponentialRampToValueAtTime(150, now + 0.3);
+    gain.gain.setValueAtTime(0.16, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + 0.3);
+  }
+
+  function playBombSound() {
+    if (!ensureAudio()) return;
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(180, now);
+    osc.frequency.exponentialRampToValueAtTime(28, now + 0.42);
+    gain.gain.setValueAtTime(0.32, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + 0.42);
+  }
+
+  function playRainbowSound() {
+    if (!ensureAudio()) return;
+    for (let i = 0; i < 8; i++) {
+      playTone(460 + i * 190, 0.2, 'square', i * 0.038, 0.09);
+    }
+  }
+
+  function playObstacleBreakSound() {
+    playTone(260, 0.12, 'triangle', 0, 0.15);
+    playTone(390, 0.12, 'triangle', 0.05, 0.14);
+  }
+
+  // --- 特效 ---
+  function triggerShake(mega = false) {
+    boardWrapper.classList.remove('shake', 'mega-shake');
+    void boardWrapper.offsetWidth;
+    boardWrapper.classList.add(mega ? 'mega-shake' : 'shake');
+    vibrate(mega ? [60, 30, 90, 30, 120] : [35, 20, 45]);
+  }
+
+  function spawnParticles(r, c, count = 10) {
+    const step = 100 / COLS;
+    const cx = (c + 0.5) * step;
+    const cy = (r + 0.5) * step;
+
+    for (let i = 0; i < count; i++) {
+      const p = document.createElement('div');
+      p.className = 'particle';
+      const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.5;
+      const dist = 28 + Math.random() * 46;
+      p.style.left = `${cx}%`;
+      p.style.top = `${cy}%`;
+      p.style.background = PARTICLE_COLORS[Math.floor(Math.random() * PARTICLE_COLORS.length)];
+      p.style.setProperty('--tx', `${Math.cos(angle) * dist}px`);
+      p.style.setProperty('--ty', `${Math.sin(angle) * dist}px`);
+      fxLayer.appendChild(p);
+      setTimeout(() => p.remove(), 580);
+    }
+  }
+
+  function spawnFx(type, r, c) {
+    const step = 100 / COLS;
+    const x = (c + 0.5) * step;
+    const y = (r + 0.5) * step;
+
+    if (type === 'H') {
+      const beam = document.createElement('div');
+      beam.className = 'beam-h';
+      beam.style.top = `${y}%`;
+      fxLayer.appendChild(beam);
+      setTimeout(() => beam.remove(), 380);
+      spawnParticles(r, c, 12);
+    } else if (type === 'V') {
+      const beam = document.createElement('div');
+      beam.className = 'beam-v';
+      beam.style.left = `${x}%`;
+      fxLayer.appendChild(beam);
+      setTimeout(() => beam.remove(), 380);
+      spawnParticles(r, c, 12);
+    } else if (type === 'W') {
+      const wave = document.createElement('div');
+      wave.className = 'blast-wave';
+      wave.style.left = `${x}%`;
+      wave.style.top = `${y}%`;
+      fxLayer.appendChild(wave);
+      setTimeout(() => wave.remove(), 420);
+      spawnParticles(r, c, 18);
+    } else if (type === 'B') {
+      const flash = document.createElement('div');
+      flash.className = 'rainbow-flash';
+      fxLayer.appendChild(flash);
+      setTimeout(() => flash.remove(), 460);
+      spawnParticles(r, c, 24);
+    }
+  }
+
+  function updateHypeGlow(combo) {
+    document.body.classList.toggle('hype-glow', combo >= 2);
+  }
+
+  function showToast(text, duration = 950) {
+    toastEl.textContent = text;
+    toastEl.classList.add('show');
+    setTimeout(() => toastEl.classList.remove('show'), duration);
+  }
+
+  const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+
+  // --- 自動存檔 ---
+  function saveProgress() {
+    if (score > bestScore) bestScore = score;
+    const data = {
+      difficulty,
+      stage,
+      score,
+      bestScore,
+      movesLeft,
+      noMatchStreak,
+      soundEnabled,
+      vibEnabled,
+      board,
+      jellyGrid,
+      chainGrid,
+      chocoGrid
+    };
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    } catch (_) {}
+  }
+
+  function loadProgress() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return false;
+      const data = JSON.parse(raw);
+      if (!data || !Array.isArray(data.board) || data.board.length !== ROWS) return false;
+
+      difficulty = DIFF_CONFIG[data.difficulty] ? data.difficulty : 'normal';
+      stage = data.stage || 1;
+      score = data.score || 0;
+      bestScore = Math.max(data.bestScore || 0, score);
+      movesLeft = typeof data.movesLeft === 'number' ? data.movesLeft : DIFF_CONFIG[difficulty].baseMoves;
+      noMatchStreak = data.noMatchStreak || 0;
+      soundEnabled = data.soundEnabled !== false;
+      vibEnabled = data.vibEnabled !== false;
+      board = data.board;
+      jellyGrid = Array.isArray(data.jellyGrid) ? data.jellyGrid : Array.from({ length: ROWS }, () => Array(COLS).fill(0));
+      chainGrid = Array.isArray(data.chainGrid) ? data.chainGrid : Array.from({ length: ROWS }, () => Array(COLS).fill(false));
+      chocoGrid = Array.isArray(data.chocoGrid) ? data.chocoGrid : Array.from({ length: ROWS }, () => Array(COLS).fill(false));
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function updateHUD() {
+    const target = getTargetScore(stage, difficulty);
+    const jellyLeft = countRemainingJelly();
+    stageEl.textContent = stage;
+    scoreEl.textContent = score;
+    targetEl.textContent = target;
+    jellyLeftEl.textContent = jellyLeft;
+    movesLeftEl.textContent = movesLeft;
+
+    const pct = Math.min(100, Math.round((score / target) * 100));
+    progressBar.style.width = `${pct}%`;
+
+    soundBtn.textContent = `音效: ${soundEnabled ? '開' : '關'}`;
+    soundBtn.classList.toggle('off', !soundEnabled);
+    vibBtn.textContent = `震動: ${vibEnabled ? '開' : '關'}`;
+    vibBtn.classList.toggle('off', !vibEnabled);
+
+    document.querySelectorAll('.diff-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.diff === difficulty);
+    });
+  }
+
+  // --- 自動提醒 ---
+  function clearHint() {
+    currentHint = null;
+    if (hintTimer) {
+      clearTimeout(hintTimer);
+      hintTimer = null;
+    }
+    boardEl.querySelectorAll('.hint-pulse').forEach(el => el.classList.remove('hint-pulse'));
+  }
+
+  function scheduleHint() {
+    clearHint();
+    if (isBusy) return;
+    hintTimer = setTimeout(() => {
+      if (isBusy) return;
+      const move = findBestHintMove(board);
+      if (move) {
+        currentHint = move;
+        move.forEach(({ r, c }) => {
+          const candy = boardEl.children[r * COLS + c]?.querySelector('.candy');
+          if (candy) candy.classList.add('hint-pulse');
+        });
+      }
+    }, 4500);
+  }
+
+  function findBestHintMove(grid) {
+    let fallbackMove = null;
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        if (chocoGrid[r][c] || chainGrid[r][c]) continue;
+        const cur = grid[r][c];
+        if (!cur) continue;
+
+        const neighbors = [];
+        if (c + 1 < COLS && !chocoGrid[r][c + 1] && !chainGrid[r][c + 1] && grid[r][c + 1]) {
+          neighbors.push({ r, c: c + 1 });
+        }
+        if (r + 1 < ROWS && !chocoGrid[r + 1][c] && !chainGrid[r + 1][c] && grid[r + 1][c]) {
+          neighbors.push({ r: r + 1, c });
+        }
+
+        for (const nb of neighbors) {
+          const other = grid[nb.r][nb.c];
+          if (cur.special === 'B' || other.special === 'B') {
+            return [{ r, c }, { r: nb.r, c: nb.c }];
+          }
+
+          [grid[r][c], grid[nb.r][nb.c]] = [grid[nb.r][nb.c], grid[r][c]];
+          const res = analyzeMatches(grid, [{ r, c }, { r: nb.r, c: nb.c }]);
+          [grid[r][c], grid[nb.r][nb.c]] = [grid[nb.r][nb.c], grid[r][c]];
+
+          if (res.matchedCells.length > 0) {
+            if (res.spawns.length > 0) return [{ r, c }, { r: nb.r, c: nb.c }];
+            if (!fallbackMove) fallbackMove = [{ r, c }, { r: nb.r, c: nb.c }];
+          }
+        }
+      }
+    }
+    return fallbackMove;
+  }
+
+  function pickCandyType(preferGrid = null, r = -1, c = -1) {
+    const typesCount = DIFF_CONFIG[difficulty].types;
+    const boostChance = DIFF_CONFIG[difficulty].ddaBoost;
+
+    if (preferGrid && noMatchStreak >= 2 && Math.random() < boostChance) {
+      const nearbyTypes = [];
+      for (let dr = -1; dr <= 1; dr++) {
+        for (let dc = -1; dc <= 1; dc++) {
+          const nr = r + dr;
+          const nc = c + dc;
+          if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS) {
+            const cell = preferGrid[nr][nc];
+            if (cell && cell.type >= 0 && cell.type < typesCount) {
+              nearbyTypes.push(cell.type);
+            }
+          }
+        }
+      }
+      if (nearbyTypes.length > 0) {
+        return nearbyTypes[Math.floor(Math.random() * nearbyTypes.length)];
+      }
+    }
+    return Math.floor(Math.random() * typesCount);
+  }
+
+  // --- 初始化盤面與障礙物層 ---
+  function initBoard(keepStage = false) {
+    const cfg = DIFF_CONFIG[difficulty];
+    const typesCount = cfg.types;
+
+    do {
+      board = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
+      jellyGrid = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
+      chainGrid = Array.from({ length: ROWS }, () => Array(COLS).fill(false));
+      chocoGrid = Array.from({ length: ROWS }, () => Array(COLS).fill(false));
+
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const forbidden = new Set();
+          if (c >= 2 && board[r][c - 1]?.type === board[r][c - 2]?.type) {
+            forbidden.add(board[r][c - 1].type);
+          }
+          if (r >= 2 && board[r - 1][c]?.type === board[r - 2][c]?.type) {
+            forbidden.add(board[r - 1][c].type);
+          }
+          const candidates = [];
+          for (let t = 0; t < typesCount; t++) {
+            if (!forbidden.has(t)) candidates.push(t);
+          }
+          const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+          board[r][c] = { type: chosen, special: null };
+        }
+      }
+
+      // 隨機放置果凍（隨關卡微增）
+      const jellyCount = Math.min(28, cfg.jelly + (stage - 1) * 2);
+      const allCoords = [];
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) allCoords.push({ r, c });
+      }
+      for (let i = allCoords.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [allCoords[i], allCoords[j]] = [allCoords[j], allCoords[i]];
+      }
+
+      for (let i = 0; i < jellyCount && i < allCoords.length; i++) {
+        const { r, c } = allCoords[i];
+        jellyGrid[r][c] = (stage >= 2 && i % 3 === 0) ? 2 : 1;
+      }
+
+      // 放置巧克力障礙物（佔據該格，不放糖果）
+      const chocoCount = Math.min(6, cfg.choco + Math.floor((stage - 1) / 2));
+      for (let i = 0; i < chocoCount; i++) {
+        const pt = allCoords.pop();
+        if (!pt) break;
+        chocoGrid[pt.r][pt.c] = true;
+        board[pt.r][pt.c] = null;
+      }
+
+      // 放置鎖鏈障礙物（綁定在糖果上，不可移動）
+      const chainCount = Math.min(10, cfg.chain + Math.floor((stage - 1) / 2));
+      for (let i = 0; i < chainCount; i++) {
+        const pt = allCoords.pop();
+        if (!pt) break;
+        chainGrid[pt.r][pt.c] = true;
+      }
+    } while (!hasValidMove(board));
+
+    if (!keepStage) {
+      movesLeft = cfg.baseMoves;
+    }
+  }
+
+  function renderBoard(dropOffsets = null, spawnedCoords = new Set(), matchedChocoSet = new Set()) {
+    boardEl.innerHTML = '';
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const cell = document.createElement('div');
+        cell.className = 'cell';
+        cell.dataset.r = r;
+        cell.dataset.c = c;
+
+        const jLv = jellyGrid[r][c];
+        if (jLv === 1) cell.classList.add('jelly-1');
+        else if (jLv >= 2) cell.classList.add('jelly-2');
+
+        if (selected && selected.r === r && selected.c === c) {
+          cell.classList.add('selected');
+        }
+
+        // 巧克力層優先渲染方塊
+        if (chocoGrid[r][c]) {
+          const choco = document.createElement('div');
+          choco.className = 'choco-block';
+          if (matchedChocoSet.has(`${r},${c}`)) choco.classList.add('matched');
+          choco.textContent = '🍫';
+          cell.appendChild(choco);
+          boardEl.appendChild(cell);
+          continue;
+        }
+
+        const item = board[r][c];
+        if (item) {
+          const candy = document.createElement('div');
+          candy.className = `candy type-${item.type}`;
+          if (item.special) candy.classList.add(`special-${item.special}`);
+          if (chainGrid[r][c]) candy.classList.add('chained');
+          if (spawnedCoords.has(`${r},${c}`)) candy.classList.add('spawned');
+          if (currentHint && currentHint.some(h => h.r === r && h.c === c)) {
+            candy.classList.add('hint-pulse');
+          }
+
+          candy.textContent = item.special === 'B' ? '🌈' : ALL_ICONS[item.type % ALL_ICONS.length];
+
+          if (item.special && item.special !== 'B') {
+            const badge = document.createElement('span');
+            badge.className = 'badge';
+            badge.textContent = item.special === 'H' ? '↔' : item.special === 'V' ? '↕' : '💥';
+            candy.appendChild(badge);
+          }
+
+          if (dropOffsets && dropOffsets[r][c] > 0) {
+            const offsetCells = dropOffsets[r][c];
+            candy.style.transition = 'none';
+            candy.style.transform = `translateY(calc(-${offsetCells} * (var(--cell-size) + var(--gap))))`;
+            requestAnimationFrame(() => {
+              requestAnimationFrame(() => {
+                candy.style.transition = 'transform 0.28s cubic-bezier(0.22, 1, 0.36, 1)';
+                candy.style.transform = 'translateY(0)';
+              });
+            });
+          }
+          cell.appendChild(candy);
+        }
+        boardEl.appendChild(cell);
+      }
+    }
+  }
+
+  // --- 連線偵測 ---
+  function analyzeMatches(grid = board, swapTargets = [], swapDir = null) {
+    const hRuns = [];
+    const vRuns = [];
+
+    for (let r = 0; r < ROWS; r++) {
+      let c = 0;
+      while (c < COLS) {
+        const item = grid[r][c];
+        if (!item || item.type === -1 || chocoGrid[r][c]) { c++; continue; }
+        let end = c + 1;
+        while (end < COLS && grid[r][end] && !chocoGrid[r][end] && grid[r][end].type === item.type) end++;
+        if (end - c >= 3) {
+          const cells = [];
+          for (let k = c; k < end; k++) cells.push({ r, c: k });
+          hRuns.push({ type: item.type, cells, used: false });
+        }
+        c = end;
+      }
+    }
+
+    for (let c = 0; c < COLS; c++) {
+      let r = 0;
+      while (r < ROWS) {
+        const item = grid[r][c];
+        if (!item || item.type === -1 || chocoGrid[r][c]) { r++; continue; }
+        let end = r + 1;
+        while (end < ROWS && grid[end][c] && !chocoGrid[end][c] && grid[end][c].type === item.type) end++;
+        if (end - r >= 3) {
+          const cells = [];
+          for (let k = r; k < end; k++) cells.push({ r: k, c });
+          vRuns.push({ type: item.type, cells, used: false });
+        }
+        r = end;
+      }
+    }
+
+    const groups = [];
+    for (const h of hRuns) {
+      for (const v of vRuns) {
+        if (h.used || v.used || h.type !== v.type) continue;
+        const intersect = h.cells.find(hc => v.cells.some(vc => vc.r === hc.r && vc.c === hc.c));
+        if (intersect) {
+          h.used = true;
+          v.used = true;
+          const map = new Map();
+          [...h.cells, ...v.cells].forEach(pt => map.set(`${pt.r},${pt.c}`, pt));
+          const special = (h.cells.length >= 5 || v.cells.length >= 5) ? 'B' : 'W';
+          groups.push({ type: h.type, cells: Array.from(map.values()), special, preferredPos: intersect });
+        }
+      }
+    }
+
+    for (const h of hRuns) {
+      if (h.used) continue;
+      let special = null;
+      if (h.cells.length >= 5) special = 'B';
+      else if (h.cells.length === 4) special = swapDir === 'V' ? 'V' : 'H';
+      groups.push({ type: h.type, cells: h.cells, special, preferredPos: null });
+    }
+
+    for (const v of vRuns) {
+      if (v.used) continue;
+      let special = null;
+      if (v.cells.length >= 5) special = 'B';
+      else if (v.cells.length === 4) special = swapDir === 'H' ? 'H' : 'V';
+      groups.push({ type: v.type, cells: v.cells, special, preferredPos: null });
+    }
+
+    const spawns = [];
+    const allMatchedMap = new Map();
+    for (const g of groups) {
+      g.cells.forEach(pt => allMatchedMap.set(`${pt.r},${pt.c}`, pt));
+      if (g.special) {
+        let spawnPt = g.cells.find(pt => swapTargets.some(st => st.r === pt.r && st.c === pt.c));
+        if (!spawnPt) spawnPt = g.preferredPos || g.cells[Math.floor(g.cells.length / 2)];
+        spawns.push({
+          r: spawnPt.r,
+          c: spawnPt.c,
+          type: g.special === 'B' ? -1 : g.type,
+          special: g.special
+        });
+      }
+    }
+
+    return { matchedCells: Array.from(allMatchedMap.values()), spawns };
+  }
+
+  // --- 特殊連鎖與相鄰巧克力波及 ---
+  function expandSpecialTriggers(initialCoords, extraRainbowColor = null) {
+    const toDestroy = new Set();
+    const triggeredSpecials = new Set();
+    const queue = [...initialCoords];
+    const fxEvents = [];
+    const typesCount = DIFF_CONFIG[difficulty].types;
+
+    if (extraRainbowColor !== null) {
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const item = board[r][c];
+          if (item && !chocoGrid[r][c] && (extraRainbowColor === 'ALL' || item.type === extraRainbowColor)) {
+            queue.push({ r, c });
+          }
+        }
+      }
+    }
+
+    while (queue.length > 0) {
+      const { r, c } = queue.shift();
+      if (r < 0 || r >= ROWS || c < 0 || c >= COLS) continue;
+      const key = `${r},${c}`;
+      toDestroy.add(key);
+
+      const item = board[r][c];
+      if (!item || !item.special || triggeredSpecials.has(key)) continue;
+
+      triggeredSpecials.add(key);
+      fxEvents.push({ special: item.special, r, c });
+
+      if (item.special === 'H') {
+        for (let col = 0; col < COLS; col++) queue.push({ r, c: col });
+      } else if (item.special === 'V') {
+        for (let row = 0; row < ROWS; row++) queue.push({ r: row, c });
+      } else if (item.special === 'W') {
+        for (let dr = -1; dr <= 1; dr++) {
+          for (let dc = -1; dc <= 1; dc++) {
+            queue.push({ r: r + dr, c: c + dc });
+          }
+        }
+      } else if (item.special === 'B') {
+        const targetType = Math.floor(Math.random() * typesCount);
+        for (let row = 0; row < ROWS; row++) {
+          for (let col = 0; col < COLS; col++) {
+            if (board[row][col]?.type === targetType) queue.push({ r: row, c: col });
+          }
+        }
+      }
+    }
+
+    // 檢查被消除格子相鄰的巧克力（消除相鄰糖果或被爆炸波及會破壞巧克力）
+    const destroyedChoco = new Set();
+    for (const key of toDestroy) {
+      const [r, c] = key.split(',').map(Number);
+      if (chocoGrid[r]?.[c]) destroyedChoco.add(key);
+      const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+      for (const [dr, dc] of dirs) {
+        const nr = r + dr;
+        const nc = c + dc;
+        if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS && chocoGrid[nr][nc]) {
+          destroyedChoco.add(`${nr},${nc}`);
+        }
+      }
+    }
+
+    return {
+      finalCells: Array.from(toDestroy).map(k => {
+        const [r, c] = k.split(',').map(Number);
+        return { r, c };
+      }),
+      destroyedChoco,
+      fxEvents
+    };
+  }
+
+  // 巧克力擴散規則：若本回合未消除任何巧克力，則隨機向相鄰空格蔓延 1 顆
+  function spreadChocolateIfNeeded(clearedAnyChoco) {
+    if (clearedAnyChoco) return false;
+    const candidates = [];
+    const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        if (!chocoGrid[r][c]) continue;
+        for (const [dr, dc] of dirs) {
+          const nr = r + dr;
+          const nc = c + dc;
+          if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS && !chocoGrid[nr][nc]) {
+            candidates.push({ r: nr, c: nc });
+          }
+        }
+      }
+    }
+
+    if (candidates.length === 0) return false;
+    const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+    chocoGrid[chosen.r][chosen.c] = true;
+    board[chosen.r][chosen.c] = null;
+    chainGrid[chosen.r][chosen.c] = false;
+    return true;
+  }
+
+  // 重力掉落（巧克力方塊固定不動，糖果會繞過或落到其上方）
+  function applyGravityAndRefill() {
+    const dropOffsets = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
+
+    for (let c = 0; c < COLS; c++) {
+      let writeRow = ROWS - 1;
+      for (let readRow = ROWS - 1; readRow >= 0; readRow--) {
+        if (chocoGrid[readRow][c]) {
+          // 巧克力固定佔位，寫入指標跳過此格
+          if (writeRow >= readRow) writeRow = readRow - 1;
+          continue;
+        }
+        if (board[readRow][c] !== null) {
+          while (writeRow > readRow && chocoGrid[writeRow][c]) {
+            writeRow--;
+          }
+          if (writeRow >= 0 && !chocoGrid[writeRow][c]) {
+            board[writeRow][c] = board[readRow][c];
+            chainGrid[writeRow][c] = chainGrid[readRow][c];
+            dropOffsets[writeRow][c] = writeRow - readRow;
+            if (writeRow !== readRow) {
+              board[readRow][c] = null;
+              chainGrid[readRow][c] = false;
+            }
+            writeRow--;
+          }
+        }
+      }
+
+      // 頂部生成新糖果填入非巧克力空位
+      let missingCount = 0;
+      for (let r = writeRow; r >= 0; r--) {
+        if (!chocoGrid[r][c] && board[r][c] === null) missingCount++;
+      }
+      for (let r = writeRow; r >= 0; r--) {
+        if (!chocoGrid[r][c] && board[r][c] === null) {
+          board[r][c] = { type: pickCandyType(board, r, c), special: null };
+          chainGrid[r][c] = false;
+          dropOffsets[r][c] = Math.max(1, missingCount);
+        }
+      }
+    }
+    return dropOffsets;
+  }
+
+  function hasValidMove(grid) {
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        if (!chocoGrid[r][c] && grid[r][c]?.special === 'B') return true;
+      }
+    }
+    const clone = grid.map(row => row.map(cell => cell ? { ...cell } : null));
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        if (chocoGrid[r][c] || chainGrid[r][c] || !clone[r][c]) continue;
+        if (c + 1 < COLS && !chocoGrid[r][c + 1] && !chainGrid[r][c + 1] && clone[r][c + 1]) {
+          [clone[r][c], clone[r][c + 1]] = [clone[r][c + 1], clone[r][c]];
+          if (analyzeMatches(clone).matchedCells.length > 0) return true;
+          [clone[r][c], clone[r][c + 1]] = [clone[r][c + 1], clone[r][c]];
+        }
+        if (r + 1 < ROWS && !chocoGrid[r + 1][c] && !chainGrid[r + 1][c] && clone[r + 1][c]) {
+          [clone[r][c], clone[r + 1][c]] = [clone[r + 1][c], clone[r][c]];
+          if (analyzeMatches(clone).matchedCells.length > 0) return true;
+          [clone[r][c], clone[r + 1][c]] = [clone[r + 1][c], clone[r][c]];
+        }
+      }
+    }
+    return false;
+  }
+
+  // 洗牌時保留果凍與巧克力位置，僅重排糖果與鎖鏈
+  async function shuffleBoard() {
+    showToast('無可移動步數，重新洗牌！', 1100);
+    playTone(300, 0.16, 'triangle');
+    vibrate([40, 30, 40]);
+    await sleep(600);
+
+    const movableItems = [];
+    const movableChains = [];
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        if (!chocoGrid[r][c] && board[r][c]) {
+          movableItems.push(board[r][c]);
+          movableChains.push(chainGrid[r][c]);
+        }
+      }
+    }
+
+    let attempts = 0;
+    do {
+      for (let i = movableItems.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [movableItems[i], movableItems[j]] = [movableItems[j], movableItems[i]];
+        [movableChains[i], movableChains[j]] = [movableChains[j], movableChains[i]];
+      }
+      let idx = 0;
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          if (!chocoGrid[r][c]) {
+            board[r][c] = movableItems[idx];
+            chainGrid[r][c] = movableChains[idx];
+            idx++;
+          }
+        }
+      }
+      attempts++;
+      if (attempts > 100) {
+        initBoard(true);
+        break;
+      }
+    } while (analyzeMatches(board).matchedCells.length > 0 || !hasValidMove(board));
+
+    renderBoard();
+    saveProgress();
+  }
+
+  // 過關條件：達成目標分數 且 剩餘果凍歸零
+  async function checkStageOrGameOver() {
+    const target = getTargetScore(stage, difficulty);
+    const jellyLeft = countRemainingJelly();
+
+    if (score >= target && jellyLeft === 0) {
+      stage++;
+      movesLeft = DIFF_CONFIG[difficulty].baseMoves + 4;
+      noMatchStreak = 0;
+      triggerShake(true);
+      playSpawnSound();
+      showToast(`🎉 過關！進入第 ${stage} 關`, 1400);
+      initBoard(true);
+      updateHUD();
+      saveProgress();
+      renderBoard();
+      await sleep(800);
+      return;
+    }
+
+    if (movesLeft <= 0) {
+      showToast('步數用盡！重新挑戰本關', 1400);
+      playTone(190, 0.35, 'sawtooth');
+      vibrate([120, 60, 120]);
+      await sleep(1100);
+      resetCurrentStage();
+    }
+  }
+
+  function resetCurrentStage() {
+    const cfg = DIFF_CONFIG[difficulty];
+    score = stage === 1 ? 0 : getTargetScore(stage - 1, difficulty);
+    movesLeft = cfg.baseMoves;
+    noMatchStreak = 0;
+    selected = null;
+    updateHypeGlow(0);
+    initBoard(true);
+    updateHUD();
+    renderBoard();
+    saveProgress();
+    scheduleHint();
+  }
+
+  function startNewGame(newDiff = difficulty) {
+    difficulty = newDiff;
+    stage = 1;
+    score = 0;
+    movesLeft = DIFF_CONFIG[difficulty].baseMoves;
+    noMatchStreak = 0;
+    selected = null;
+    updateHypeGlow(0);
+    initBoard(true);
+    updateHUD();
+    renderBoard();
+    saveProgress();
+    scheduleHint();
+  }
+
+  async function trySwap(r1, c1, r2, c2) {
+    if (isBusy) return;
+    // 鎖鏈或巧克力不可交換移動
+    if (chocoGrid[r1][c1] || chocoGrid[r2][c2] || chainGrid[r1][c1] || chainGrid[r2][c2]) {
+      playTone(180, 0.08, 'sawtooth');
+      vibrate(15);
+      return;
+    }
+
+    clearHint();
+    isBusy = true;
+    selected = null;
+
+    const cell1 = boardEl.children[r1 * COLS + c1].querySelector('.candy');
+    const cell2 = boardEl.children[r2 * COLS + c2].querySelector('.candy');
+    if (!cell1 || !cell2) { isBusy = false; return; }
+
+    const dx = c2 - c1;
+    const dy = r2 - r1;
+    const swapDir = Math.abs(dx) > 0 ? 'H' : 'V';
+
+    cell1.style.transform = `translate(calc(${dx} * (var(--cell-size) + var(--gap))), calc(${dy} * (var(--cell-size) + var(--gap))))`;
+    cell2.style.transform = `translate(calc(${-dx} * (var(--cell-size) + var(--gap))), calc(${-dy} * (var(--cell-size) + var(--gap))))`;
+    playTone(420, 0.08);
+    await sleep(220);
+
+    [board[r1][c1], board[r2][c2]] = [board[r2][c2], board[r1][c1]];
+    const itemA = board[r1][c1];
+    const itemB = board[r2][c2];
+
+    let directTriggerCells = [];
+    let rainbowTargetColor = null;
+
+    if (itemA.special === 'B' && itemB.special === 'B') {
+      directTriggerCells = [{ r: r1, c: c1 }, { r: r2, c: c2 }];
+      rainbowTargetColor = 'ALL';
+      showToast('🌈 雙彩虹大清場！', 1100);
+    } else if (itemA.special === 'B') {
+      directTriggerCells = [{ r: r1, c: c1 }];
+      rainbowTargetColor = itemB.type;
+    } else if (itemB.special === 'B') {
+      directTriggerCells = [{ r: r2, c: c2 }];
+      rainbowTargetColor = itemA.type;
+    } else if (itemA.special && itemB.special) {
+      directTriggerCells = [{ r: r1, c: c1 }, { r: r2, c: c2 }];
+    }
+
+    let analysis = analyzeMatches(board, [{ r: r1, c: c1 }, { r: r2, c: c2 }], swapDir);
+
+    if (analysis.matchedCells.length === 0 && directTriggerCells.length === 0) {
+      [board[r1][c1], board[r2][c2]] = [board[r2][c2], board[r1][c1]];
+      cell1.style.transform = 'translate(0, 0)';
+      cell2.style.transform = 'translate(0, 0)';
+      playTone(220, 0.12, 'sawtooth');
+      vibrate(25);
+      noMatchStreak++;
+      saveProgress();
+      await sleep(220);
+      renderBoard();
+      isBusy = false;
+      scheduleHint();
+      return;
+    }
+
+    noMatchStreak = 0;
+    movesLeft = Math.max(0, movesLeft - 1);
+    updateHUD();
+    renderBoard();
+
+    let combo = 0;
+    let firstPass = true;
+    let clearedAnyChocoThisTurn = false;
+
+    while (analysis.matchedCells.length > 0 || (firstPass && directTriggerCells.length > 0)) {
+      combo++;
+      updateHypeGlow(combo);
+      if (combo > 1) showToast(`🔥 Combo x${combo}!`, 850);
+
+      const baseCoords = firstPass
+        ? [...analysis.matchedCells, ...directTriggerCells]
+        : analysis.matchedCells;
+      const rColor = firstPass ? rainbowTargetColor : null;
+      firstPass = false;
+
+      const { finalCells, destroyedChoco, fxEvents } = expandSpecialTriggers(baseCoords, rColor);
+
+      if (destroyedChoco.size > 0) {
+        clearedAnyChocoThisTurn = true;
+        playObstacleBreakSound();
+      }
+
+      if (fxEvents.length > 0 || rColor !== null || combo >= 3) {
+        const isMega = rColor !== null || fxEvents.some(e => e.special === 'B' || e.special === 'W') || combo >= 3;
+        triggerShake(isMega);
+        if (rColor !== null || fxEvents.some(e => e.special === 'B')) {
+          playRainbowSound();
+          spawnFx('B', r1, c1);
+        }
+        if (fxEvents.some(e => e.special === 'W')) playBombSound();
+        if (fxEvents.some(e => e.special === 'H' || e.special === 'V')) playLaserSound();
+        fxEvents.forEach(ev => spawnFx(ev.special, ev.r, ev.c));
+      } else {
+        playTone(480 + combo * 95, 0.14, 'sine');
+        vibrate(18);
+      }
+
+      // 渲染巧克力消除動畫
+      if (destroyedChoco.size > 0) {
+        renderBoard(null, new Set(), destroyedChoco);
+      }
+
+      finalCells.forEach(({ r, c }) => {
+        const candyEl = boardEl.children[r * COLS + c]?.querySelector('.candy');
+        if (candyEl) candyEl.classList.add('matched');
+        if (Math.random() < 0.55) spawnParticles(r, c, 6);
+      });
+
+      score += finalCells.length * 15 * combo + destroyedChoco.size * 40;
+      updateHUD();
+      await sleep(240);
+
+      // 消除糖果、解除鎖鏈、削減果凍與清除巧克力
+      finalCells.forEach(({ r, c }) => {
+        if (!chocoGrid[r][c]) {
+          board[r][c] = null;
+        }
+        chainGrid[r][c] = false;
+        if (jellyGrid[r][c] > 0) {
+          jellyGrid[r][c] = Math.max(0, jellyGrid[r][c] - 1);
+          score += 25;
+        }
+      });
+
+      destroyedChoco.forEach(key => {
+        const [cr, cc] = key.split(',').map(Number);
+        chocoGrid[cr][cc] = false;
+        board[cr][cc] = null;
+      });
+
+      updateHUD();
+
+      const spawnedCoords = new Set();
+      if (analysis.spawns.length > 0) {
+        playSpawnSound();
+        vibrate([25, 15, 45]);
+        analysis.spawns.forEach(sp => {
+          if (!chocoGrid[sp.r][sp.c]) {
+            board[sp.r][sp.c] = { type: sp.type, special: sp.special };
+            chainGrid[sp.r][sp.c] = false;
+            spawnedCoords.add(`${sp.r},${sp.c}`);
+          }
+        });
+      }
+
+      if (spawnedCoords.size > 0) {
+        renderBoard(null, spawnedCoords);
+        await sleep(220);
+      }
+
+      const dropOffsets = applyGravityAndRefill();
+      renderBoard(dropOffsets);
+      await sleep(300);
+
+      analysis = analyzeMatches(board);
+    }
+
+    // 回合結束：若本回合未消除任何巧克力，則擴散一顆巧克力
+    const spreaded = spreadChocolateIfNeeded(clearedAnyChocoThisTurn);
+    if (spreaded) {
+      showToast('🍫 巧克力擴散了！', 850);
+      renderBoard();
+      await sleep(200);
+    }
+
+    updateHypeGlow(0);
+    saveProgress();
+
+    await checkStageOrGameOver();
+
+    if (!hasValidMove(board)) {
+      await shuffleBoard();
+    }
+
+    isBusy = false;
+    scheduleHint();
+  }
+
+  function handleSelect(r, c) {
+    if (isBusy) return;
+    scheduleHint();
+
+    if (chocoGrid[r][c]) {
+      playTone(180, 0.08, 'sawtooth');
+      return;
+    }
+
+    if (!selected) {
+      if (chainGrid[r][c]) {
+        showToast('⛓️ 鎖鏈扣住無法移動', 700);
+        return;
+      }
+      selected = { r, c };
+      playTone(520, 0.05);
+      renderBoard();
+      return;
+    }
+
+    if (selected.r === r && selected.c === c) {
+      selected = null;
+      renderBoard();
+      return;
+    }
+
+    const dist = Math.abs(selected.r - r) + Math.abs(selected.c - c);
+    if (dist === 1) {
+      trySwap(selected.r, selected.c, r, c);
+    } else {
+      if (chainGrid[r][c]) {
+        selected = null;
+        showToast('⛓️ 鎖鏈扣住無法移動', 700);
+        renderBoard();
+        return;
+      }
+      selected = { r, c };
+      playTone(520, 0.05);
+      renderBoard();
+    }
+  }
+
+  boardEl.addEventListener('pointerdown', (e) => {
+    if (isBusy) return;
+    const cell = e.target.closest('.cell');
+    if (!cell) return;
+    pointerStart = {
+      r: Number(cell.dataset.r),
+      c: Number(cell.dataset.c),
+      x: e.clientX,
+      y: e.clientY,
+      swiped: false
+    };
+  });
+
+  boardEl.addEventListener('pointermove', (e) => {
+    if (!pointerStart || pointerStart.swiped || isBusy) return;
+    const dx = e.clientX - pointerStart.x;
+    const dy = e.clientY - pointerStart.y;
+    const threshold = 22;
+
+    if (Math.abs(dx) > threshold || Math.abs(dy) > threshold) {
+      pointerStart.swiped = true;
+      let targetR = pointerStart.r;
+      let targetC = pointerStart.c;
+
+      if (Math.abs(dx) > Math.abs(dy)) {
+        targetC += dx > 0 ? 1 : -1;
+      } else {
+        targetR += dy > 0 ? 1 : -1;
+      }
+
+      if (targetR >= 0 && targetR < ROWS && targetC >= 0 && targetC < COLS) {
+        trySwap(pointerStart.r, pointerStart.c, targetR, targetC);
+      }
+    }
+  });
+
+  boardEl.addEventListener('pointerup', () => {
+    if (!pointerStart) return;
+    if (!pointerStart.swiped) {
+      handleSelect(pointerStart.r, pointerStart.c);
+    }
+    pointerStart = null;
+  });
+
+  diffGroup.addEventListener('click', (e) => {
+    const btn = e.target.closest('.diff-btn');
+    if (!btn || isBusy) return;
+    const nextDiff = btn.dataset.diff;
+    if (nextDiff !== difficulty) {
+      startNewGame(nextDiff);
+    }
+  });
+
+  soundBtn.addEventListener('click', () => {
+    soundEnabled = !soundEnabled;
+    updateHUD();
+    saveProgress();
+  });
+
+  vibBtn.addEventListener('click', () => {
+    vibEnabled = !vibEnabled;
+    if (vibEnabled) vibrate(40);
+    updateHUD();
+    saveProgress();
+  });
+
+  restartBtn.addEventListener('click', () => {
+    if (isBusy) return;
+    resetCurrentStage();
+  });
+
+  if (!loadProgress()) {
+    initBoard(true);
+    saveProgress();
+  }
+  updateHUD();
+  renderBoard();
+  scheduleHint();
+})();
+</script>
+</body>
+</html>
