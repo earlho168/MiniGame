@@ -414,4 +414,605 @@
     const mineCounterEl = document.getElementById('mineCounter');
     const timerDisplayEl = document.getElementById('timerDisplay');
     const faceBtn = document.getElementById('faceBtn');
-    const toastMsg = document.getElementById('toastMsg
+    const toastMsg = document.getElementById('toastMsg');
+
+    function isMobilePortrait() {
+      return window.innerWidth < 640;
+    }
+
+    function getPresetDimensions(diff) {
+      if (diff === 'beginner') return { rows: 9, cols: 9, mines: 10 };
+      if (diff === 'intermediate') return { rows: 16, cols: 16, mines: 40 };
+      if (diff === 'expert') {
+        // 手機窄螢幕自動轉置為 16寬 x 30高，單手直向即可順暢遊玩
+        return isMobilePortrait()
+          ? { rows: 30, cols: 16, mines: 99 }
+          : { rows: 16, cols: 30, mines: 99 };
+      }
+      return { rows: 12, cols: 12, mines: 20 };
+    }
+
+    // 依據當前螢幕寬度動態計算最適格子尺寸
+    function applyResponsiveCellSize() {
+      const availableWidth = Math.min(window.innerWidth - 28, 960);
+      const gapTotal = (state.cols - 1) * 1 + 4;
+      let cellSize;
+
+      if (zoomLargeMode) {
+        // 放大舒適模式：每格固定至少 32px，超出螢幕可左右滑動
+        cellSize = 34;
+      } else {
+        // 適應螢幕模式：自動塞滿寬度，最小限制 21px 確保基本可讀性
+        const fitSize = Math.floor((availableWidth - gapTotal) / state.cols);
+        cellSize = Math.max(21, Math.min(38, fitSize));
+      }
+
+      const fontSize = Math.max(12, Math.floor(cellSize * 0.56)) + 'px';
+      document.documentElement.style.setProperty('--cell-size', `${cellSize}px`);
+      document.documentElement.style.setProperty('--cell-font', fontSize);
+
+      const totalBoardWidth = state.cols * cellSize + gapTotal;
+      if (totalBoardWidth > window.innerWidth - 16) {
+        boardWrapper.classList.add('scrollable');
+      } else {
+        boardWrapper.classList.remove('scrollable');
+      }
+    }
+
+    function initApp() {
+      updateSoundButtonUI();
+      checkSavedGame();
+
+      diffSelect.addEventListener('change', () => {
+        if (diffSelect.value === 'custom') {
+          customInputs.classList.add('active');
+        } else {
+          customInputs.classList.remove('active');
+          startNewGame();
+        }
+      });
+
+      newGameBtn.addEventListener('click', startNewGame);
+      faceBtn.addEventListener('click', startNewGame);
+      resumeBtn.addEventListener('click', loadSavedGame);
+      hintBtn.addEventListener('click', useHint);
+
+      zoomToggleBtn.addEventListener('click', () => {
+        zoomLargeMode = !zoomLargeMode;
+        zoomToggleBtn.textContent = zoomLargeMode ? '🔍 放大捲動' : '🔍 適應螢幕';
+        applyResponsiveCellSize();
+        renderBoard();
+      });
+
+      soundToggleBtn.addEventListener('click', () => {
+        sound.enabled = !sound.enabled;
+        localStorage.setItem('ms_sound', sound.enabled);
+        updateSoundButtonUI();
+        if (sound.enabled) sound.playClick();
+      });
+
+      modeToggleBtn.addEventListener('click', () => {
+        touchFlagMode = !touchFlagMode;
+        modeToggleBtn.textContent = touchFlagMode ? '🚩 插旗中' : '👆 翻開';
+        modeToggleBtn.classList.toggle('active-mode', touchFlagMode);
+      });
+
+      window.addEventListener('resize', () => {
+        applyResponsiveCellSize();
+        if (boardEl.children.length > 0) {
+          boardEl.style.gridTemplateColumns = `repeat(${state.cols}, var(--cell-size))`;
+        }
+      });
+
+      startNewGame();
+    }
+
+    function updateSoundButtonUI() {
+      soundToggleBtn.textContent = sound.enabled ? '🔊' : '🔇';
+    }
+
+    function checkSavedGame() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved);
+          if (parsed && !parsed.gameOver && !parsed.firstClick) {
+            resumeBtn.style.display = 'inline-block';
+            return;
+          }
+        } catch (e) {}
+      }
+      resumeBtn.style.display = 'none';
+    }
+
+    function saveGame() {
+      if (state.gameOver || state.firstClick) {
+        localStorage.removeItem(STORAGE_KEY);
+        resumeBtn.style.display = 'none';
+        return;
+      }
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      resumeBtn.style.display = 'none';
+    }
+
+    function loadSavedGame() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (!saved) return;
+      try {
+        state = JSON.parse(saved);
+        diffSelect.value = state.difficulty;
+        if (state.difficulty === 'custom') {
+          customInputs.classList.add('active');
+          customRows.value = state.rows;
+          customCols.value = state.cols;
+          customMines.value = state.totalMines;
+        } else {
+          customInputs.classList.remove('active');
+        }
+        resumeBtn.style.display = 'none';
+        applyResponsiveCellSize();
+        renderBoard();
+        updateStatusUI();
+        startTimer();
+        showToast('已恢復上次未完成的對局！');
+        sound.playHint();
+      } catch (e) {
+        startNewGame();
+      }
+    }
+
+    function startNewGame() {
+      stopTimer();
+      const diff = diffSelect.value;
+      let rows, cols, mines;
+
+      if (diff === 'custom') {
+        cols = Math.min(40, Math.max(5, parseInt(customCols.value) || 12));
+        rows = Math.min(40, Math.max(5, parseInt(customRows.value) || 16));
+        const maxMines = rows * cols - 9;
+        mines = Math.min(maxMines, Math.max(1, parseInt(customMines.value) || 25));
+        customCols.value = cols;
+        customRows.value = rows;
+        customMines.value = mines;
+      } else {
+        ({ rows, cols, mines } = getPresetDimensions(diff));
+      }
+
+      const grid = Array.from({ length: rows }, (_, r) =>
+        Array.from({ length: cols }, (_, c) => ({
+          r, c,
+          isMine: false,
+          neighborMines: 0,
+          state: 'HIDDEN',
+          hitMine: false
+        }))
+      );
+
+      state = {
+        difficulty: diff,
+        rows,
+        cols,
+        totalMines: mines,
+        grid,
+        firstClick: true,
+        gameOver: false,
+        won: false,
+        timer: 0,
+        hintsLeft: 3
+      };
+
+      faceBtn.textContent = '🙂';
+      applyResponsiveCellSize();
+      renderBoard();
+      updateStatusUI();
+      showToast(
+        diff === 'expert' && isMobilePortrait()
+          ? '高級模式已自動轉為 16×30 直向版型！'
+          : '點擊任意格子開始（保證首擊安全）'
+      );
+      checkSavedGame();
+    }
+
+    function placeMines(safeR, safeC) {
+      const candidates = [];
+      const hasRoomForSafeZone = state.rows * state.cols - 9 >= state.totalMines;
+
+      for (let r = 0; r < state.rows; r++) {
+        for (let c = 0; c < state.cols; c++) {
+          const isSelf = r === safeR && c === safeC;
+          const isNeighbor = Math.abs(r - safeR) <= 1 && Math.abs(c - safeC) <= 1;
+          if (hasRoomForSafeZone ? isNeighbor : isSelf) continue;
+          candidates.push([r, c]);
+        }
+      }
+
+      for (let i = candidates.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
+      }
+
+      for (let i = 0; i < state.totalMines; i++) {
+        const [mr, mc] = candidates[i];
+        state.grid[mr][mc].isMine = true;
+      }
+
+      for (let r = 0; r < state.rows; r++) {
+        for (let c = 0; c < state.cols; c++) {
+          if (!state.grid[r][c].isMine) continue;
+          for (const [dr, dc] of DIRS) {
+            const nr = r + dr, nc = c + dc;
+            if (inBounds(nr, nc)) state.grid[nr][nc].neighborMines++;
+          }
+        }
+      }
+    }
+
+    function inBounds(r, c) {
+      return r >= 0 && r < state.rows && c >= 0 && c < state.cols;
+    }
+
+    function handleLeftClick(r, c) {
+      if (state.gameOver) return;
+      if (touchFlagMode) {
+        handleRightClick(r, c);
+        return;
+      }
+
+      const cell = state.grid[r][c];
+      if (cell.state === 'FLAGGED') return;
+
+      if (cell.state === 'REVEALED') {
+        chordCell(r, c);
+        return;
+      }
+
+      if (state.firstClick) {
+        state.firstClick = false;
+        placeMines(r, c);
+        startTimer();
+      }
+
+      if (cell.isMine) {
+        triggerLoss(r, c);
+        return;
+      }
+
+      const revealedCount = revealCellsBFS(r, c);
+      revealedCount > 1 ? sound.playCascade() : sound.playClick();
+
+      checkWin();
+      renderBoard();
+      updateStatusUI();
+      saveGame();
+    }
+
+    function handleRightClick(r, c) {
+      if (state.gameOver) return;
+      const cell = state.grid[r][c];
+      if (cell.state === 'REVEALED') return;
+
+      cell.state = cell.state === 'FLAGGED' ? 'HIDDEN' : 'FLAGGED';
+      sound.playFlag(cell.state === 'FLAGGED');
+      if (navigator.vibrate) navigator.vibrate(25);
+      renderBoard();
+      updateStatusUI();
+      saveGame();
+    }
+
+    function revealCellsBFS(startR, startC) {
+      const queue = [[startR, startC]];
+      let count = 0;
+
+      while (queue.length > 0) {
+        const [r, c] = queue.shift();
+        const cell = state.grid[r][c];
+        if (cell.state !== 'HIDDEN' || cell.isMine) continue;
+
+        cell.state = 'REVEALED';
+        count++;
+
+        if (cell.neighborMines === 0) {
+          for (const [dr, dc] of DIRS) {
+            const nr = r + dr, nc = c + dc;
+            if (inBounds(nr, nc) && state.grid[nr][nc].state === 'HIDDEN') {
+              queue.push([nr, nc]);
+            }
+          }
+        }
+      }
+      return count;
+    }
+
+    function chordCell(r, c) {
+      const cell = state.grid[r][c];
+      if (cell.neighborMines === 0) return;
+
+      let flags = 0;
+      const hiddenNeighbors = [];
+
+      for (const [dr, dc] of DIRS) {
+        const nr = r + dr, nc = c + dc;
+        if (!inBounds(nr, nc)) continue;
+        const nCell = state.grid[nr][nc];
+        if (nCell.state === 'FLAGGED') flags++;
+        else if (nCell.state === 'HIDDEN') hiddenNeighbors.push(nCell);
+      }
+
+      if (flags !== cell.neighborMines || hiddenNeighbors.length === 0) return;
+
+      let hitMine = null;
+      let totalRevealed = 0;
+
+      for (const nCell of hiddenNeighbors) {
+        if (nCell.isMine) hitMine = nCell;
+        else totalRevealed += revealCellsBFS(nCell.r, nCell.c);
+      }
+
+      if (hitMine) {
+        triggerLoss(hitMine.r, hitMine.c);
+        return;
+      }
+
+      if (totalRevealed > 1) sound.playCascade();
+      else if (totalRevealed === 1) sound.playClick();
+
+      checkWin();
+      renderBoard();
+      updateStatusUI();
+      saveGame();
+    }
+
+    function useHint() {
+      if (state.gameOver || state.hintsLeft <= 0) return;
+
+      if (state.firstClick) {
+        const midR = Math.floor(state.rows / 2);
+        const midC = Math.floor(state.cols / 2);
+        state.hintsLeft--;
+        handleLeftClick(midR, midC);
+        showToast('已為您安全開啟中央區域！');
+        return;
+      }
+
+      for (let r = 0; r < state.rows; r++) {
+        for (let c = 0; c < state.cols; c++) {
+          const cell = state.grid[r][c];
+          if (cell.state !== 'REVEALED' || cell.neighborMines === 0) continue;
+
+          const hidden = [];
+          let flags = 0;
+          for (const [dr, dc] of DIRS) {
+            const nr = r + dr, nc = c + dc;
+            if (!inBounds(nr, nc)) continue;
+            if (state.grid[nr][nc].state === 'FLAGGED') flags++;
+            else if (state.grid[nr][nc].state === 'HIDDEN') hidden.push(state.grid[nr][nc]);
+          }
+
+          if (hidden.length === 0) continue;
+
+          if (hidden.length === cell.neighborMines - flags) {
+            const target = hidden[0];
+            target.state = 'FLAGGED';
+            state.hintsLeft--;
+            sound.playHint();
+            renderBoard();
+            highlightCell(target.r, target.c);
+            updateStatusUI();
+            saveGame();
+            showToast(`邏輯推理：(${target.r + 1}, ${target.c + 1}) 必為地雷，已插旗！`);
+            return;
+          }
+
+          if (flags === cell.neighborMines) {
+            const target = hidden[0];
+            state.hintsLeft--;
+            sound.playHint();
+            revealCellsBFS(target.r, target.c);
+            checkWin();
+            renderBoard();
+            highlightCell(target.r, target.c);
+            updateStatusUI();
+            saveGame();
+            showToast(`邏輯推理：(${target.r + 1}, ${target.c + 1}) 為安全格，已翻開！`);
+            return;
+          }
+        }
+      }
+
+      const unflaggedMines = [];
+      for (let r = 0; r < state.rows; r++) {
+        for (let c = 0; c < state.cols; c++) {
+          if (state.grid[r][c].isMine && state.grid[r][c].state === 'HIDDEN') {
+            unflaggedMines.push(state.grid[r][c]);
+          }
+        }
+      }
+
+      if (unflaggedMines.length > 0) {
+        const target = unflaggedMines[Math.floor(Math.random() * unflaggedMines.length)];
+        target.state = 'FLAGGED';
+        state.hintsLeft--;
+        sound.playHint();
+        renderBoard();
+        highlightCell(target.r, target.c);
+        updateStatusUI();
+        saveGame();
+        showToast(`掃雷雷達：已標記隱藏地雷 (${target.r + 1}, ${target.c + 1})！`);
+      }
+    }
+
+    function highlightCell(r, c) {
+      const idx = r * state.cols + c;
+      const cellEl = boardEl.children[idx];
+      if (cellEl) {
+        cellEl.classList.add('hint-highlight');
+        cellEl.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
+      }
+    }
+
+    function triggerLoss(hitR, hitC) {
+      state.gameOver = true;
+      state.won = false;
+      stopTimer();
+      faceBtn.textContent = '😵';
+      sound.playExplosion();
+      if (navigator.vibrate) navigator.vibrate([120, 60, 180]);
+
+      for (let r = 0; r < state.rows; r++) {
+        for (let c = 0; c < state.cols; c++) {
+          const cell = state.grid[r][c];
+          if (r === hitR && c === hitC) {
+            cell.hitMine = true;
+            cell.state = 'REVEALED';
+          } else if (cell.isMine && cell.state !== 'FLAGGED') {
+            cell.state = 'REVEALED';
+          }
+        }
+      }
+
+      localStorage.removeItem(STORAGE_KEY);
+      renderBoard();
+      updateStatusUI();
+      showToast('💥 踩到地雷了！點擊笑臉或「開新局」重來。');
+    }
+
+    function checkWin() {
+      let revealedSafe = 0;
+      const totalSafe = state.rows * state.cols - state.totalMines;
+
+      for (let r = 0; r < state.rows; r++) {
+        for (let c = 0; c < state.cols; c++) {
+          if (!state.grid[r][c].isMine && state.grid[r][c].state === 'REVEALED') {
+            revealedSafe++;
+          }
+        }
+      }
+
+      if (revealedSafe === totalSafe) {
+        state.gameOver = true;
+        state.won = true;
+        stopTimer();
+        faceBtn.textContent = '😎';
+        sound.playWin();
+        if (navigator.vibrate) navigator.vibrate([60, 40, 60, 40, 120]);
+
+        for (let r = 0; r < state.rows; r++) {
+          for (let c = 0; c < state.cols; c++) {
+            if (state.grid[r][c].isMine) state.grid[r][c].state = 'FLAGGED';
+          }
+        }
+
+        localStorage.removeItem(STORAGE_KEY);
+        showToast(`🎉 恭喜過關！耗時 ${state.timer} 秒！`);
+      }
+    }
+
+    // ================= 畫面渲染（含觸控長按防誤觸） =================
+    function renderBoard() {
+      boardEl.style.gridTemplateColumns = `repeat(${state.cols}, var(--cell-size))`;
+      boardEl.innerHTML = '';
+
+      for (let r = 0; r < state.rows; r++) {
+        for (let c = 0; c < state.cols; c++) {
+          const cell = state.grid[r][c];
+          const div = document.createElement('div');
+          div.className = 'cell';
+
+          if (cell.state === 'REVEALED') {
+            div.classList.add('revealed');
+            if (cell.isMine) {
+              div.textContent = '💣';
+              if (cell.hitMine) div.classList.add('mine-hit');
+            } else if (cell.neighborMines > 0) {
+              div.textContent = cell.neighborMines;
+              div.classList.add(`n${cell.neighborMines}`);
+            }
+          } else if (cell.state === 'FLAGGED') {
+            div.textContent = (state.gameOver && !state.won && !cell.isMine) ? '❌' : '🚩';
+          }
+
+          // 滑鼠事件
+          div.addEventListener('click', (e) => {
+            if (longPressTriggered) {
+              longPressTriggered = false;
+              return;
+            }
+            handleLeftClick(r, c);
+          });
+
+          div.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+            handleRightClick(r, c);
+          });
+
+          // 手機觸控長按插旗（若手指移動超過 10px 視為捲動畫面，取消長按）
+          div.addEventListener('touchstart', (e) => {
+            longPressTriggered = false;
+            const touch = e.touches[0];
+            touchStartPos = { x: touch.clientX, y: touch.clientY };
+            longPressTimer = setTimeout(() => {
+              longPressTriggered = true;
+              handleRightClick(r, c);
+            }, 320);
+          }, { passive: true });
+
+          div.addEventListener('touchmove', (e) => {
+            if (!longPressTimer) return;
+            const touch = e.touches[0];
+            if (Math.abs(touch.clientX - touchStartPos.x) > 10 ||
+                Math.abs(touch.clientY - touchStartPos.y) > 10) {
+              clearTimeout(longPressTimer);
+              longPressTimer = null;
+            }
+          }, { passive: true });
+
+          div.addEventListener('touchend', () => {
+            if (longPressTimer) {
+              clearTimeout(longPressTimer);
+              longPressTimer = null;
+            }
+          });
+
+          boardEl.appendChild(div);
+        }
+      }
+    }
+
+    function updateStatusUI() {
+      let flags = 0;
+      for (let r = 0; r < state.rows; r++) {
+        for (let c = 0; c < state.cols; c++) {
+          if (state.grid[r][c].state === 'FLAGGED') flags++;
+        }
+      }
+      const remaining = state.totalMines - flags;
+      mineCounterEl.textContent = String(remaining).padStart(3, '0');
+      timerDisplayEl.textContent = String(Math.min(999, state.timer)).padStart(3, '0');
+      hintCountEl.textContent = state.hintsLeft;
+      hintBtn.disabled = state.gameOver || state.hintsLeft <= 0;
+    }
+
+    function startTimer() {
+      stopTimer();
+      timerInterval = setInterval(() => {
+        state.timer++;
+        timerDisplayEl.textContent = String(Math.min(999, state.timer)).padStart(3, '0');
+        saveGame();
+      }, 1000);
+    }
+
+    function stopTimer() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+    }
+
+    function showToast(msg) {
+      toastMsg.textContent = msg;
+    }
+
+    initApp();
+  </script>
+</body>
+</html>
