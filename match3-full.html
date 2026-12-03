@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>三消遊戲 - 雙模式設定與外觀完整版</title>
+<title>三消遊戲 - 平衡關卡與鎖頭版</title>
 <style>
   :root {
     --bg-color: #141420;
@@ -230,7 +230,6 @@
     z-index: 3;
   }
 
-  /* 主題外觀差異 */
   body.skin-gem .candy {
     border-radius: 24%;
     box-shadow: inset 0 0 8px rgba(255, 255, 255, 0.55), inset 0 -4px 6px rgba(0, 0, 0, 0.35), 0 4px 8px rgba(0, 0, 0, 0.45);
@@ -242,16 +241,17 @@
     box-shadow: 0 0 10px rgba(114, 239, 221, 0.45), inset 0 0 8px rgba(255, 255, 255, 0.35);
   }
 
-  .candy.chained {
-    box-shadow: 0 0 0 2.5px #cbd5e1, inset 0 0 0 2px #475569, 0 4px 10px rgba(0,0,0,0.5);
+  /* 鎖頭狀態外觀 */
+  .candy.locked {
+    box-shadow: 0 0 0 2.5px #fbbf24, inset 0 0 0 2px #78350f, 0 4px 10px rgba(0,0,0,0.5);
   }
-  .candy.chained::after {
-    content: '⛓️';
+  .candy.locked::after {
+    content: '🔒';
     position: absolute;
     top: -6px;
     left: -6px;
     font-size: 13px;
-    background: rgba(15, 23, 42, 0.85);
+    background: rgba(15, 23, 42, 0.9);
     border-radius: 50%;
     padding: 1px;
     z-index: 5;
@@ -590,7 +590,7 @@
       </div>
       <div class="stat-box">
         <span class="stat-label" id="scoreLabel">分數 / 目標</span>
-        <span class="stat-value"><span id="score">0</span><small id="targetWrap" style="font-size:12px;color:#a6adc8;"> / <span id="target">800</span></small></span>
+        <span class="stat-value"><span id="score">0</span><small id="targetWrap" style="font-size:12px;color:#a6adc8;"> / <span id="target">500</span></small></span>
       </div>
       <div class="stat-box">
         <span class="stat-label">剩餘果凍</span>
@@ -598,7 +598,7 @@
       </div>
       <div class="stat-box">
         <span class="stat-label">剩餘步數</span>
-        <span class="stat-value" id="movesLeft">24</span>
+        <span class="stat-value" id="movesLeft">28</span>
       </div>
     </div>
     <div class="progress-wrap" id="progressWrap">
@@ -679,36 +679,35 @@
   const ROWS = 8;
   const COLS = 8;
   const PARTICLE_COLORS = ['#ff595e', '#ffca3a', '#8ac926', '#1982c4', '#e0aaff', '#72efdd'];
-  const STORAGE_KEY = 'match3_pro_save_v3';
+  const STORAGE_KEY = 'match3_pro_save_v4';
 
-  // 三種寶石外觀圖示
   const SKINS = {
     fruit: { bodyClass: 'skin-fruit', icons: ['🍓', '🍊', '🍋', '🍏', '🫐', '🍇', '🍒'] },
     gem:   { bodyClass: 'skin-gem',   icons: ['♦️', '🔶', '🔸', '❇️', '🔹', '🔮', '💠'] },
     neon:  { bodyClass: 'skin-neon',  icons: ['🌞', '🔥', '⚡', '🍀', '🪐', '👾', '🌸'] }
   };
 
+  // 放緩後的難度參數（步數充裕、目標分數溫和上升）
   const DIFF_CONFIG = {
-    easy:   { label: '輕鬆', baseTypes: 5, baseMoves: 26, baseTarget: 600,  targetStep: 450,  ddaBoost: 0.55 },
-    normal: { label: '標準', baseTypes: 6, baseMoves: 24, baseTarget: 800,  targetStep: 650,  ddaBoost: 0.42 },
-    hard:   { label: '挑戰', baseTypes: 7, baseMoves: 20, baseTarget: 1000, targetStep: 850,  ddaBoost: 0.28 }
+    easy:   { label: '輕鬆', baseTypes: 5, baseMoves: 32, baseTarget: 400, targetStep: 320, ddaBoost: 0.58 },
+    normal: { label: '標準', baseTypes: 5, baseMoves: 28, baseTarget: 500, targetStep: 420, ddaBoost: 0.45 },
+    hard:   { label: '挑戰', baseTypes: 6, baseMoves: 24, baseTarget: 650, targetStep: 550, ddaBoost: 0.32 }
   };
 
-  // 遊戲狀態與設定
-  let gameMode = 'stage';        // 'stage' | 'free'
-  let freeGrowth = 'fixed';      // 'fixed' | 'progressive'
-  let difficulty = 'normal';     // 'easy' | 'normal' | 'hard'
-  let skin = 'fruit';            // 'fruit' | 'gem' | 'neon'
+  let gameMode = 'stage';
+  let freeGrowth = 'fixed';
+  let difficulty = 'normal';
+  let skin = 'fruit';
 
-  let stage = 1;                 // 關卡制關卡數
-  let freeTier = 1;              // 自由遊玩逐步增加時的難度階梯 (1, 2, 3...)
+  let stage = 1;
+  let freeTier = 1;
   let score = 0;
   let bestFreeScore = 0;
-  let movesLeft = 24;
+  let movesLeft = 28;
 
   let board = [];
   let jellyGrid = [];
-  let chainGrid = [];
+  let lockGrid = [];       // 鎖頭層: boolean
   let chocoGrid = [];
 
   let selected = null;
@@ -719,11 +718,8 @@
   let hintTimer = null;
   let currentHint = null;
   let pointerStart = null;
-
-  // 暫存設定面板未套用的選項
   let draftSettings = null;
 
-  // DOM 參照
   const boardWrapper = document.getElementById('boardWrapper');
   const boardEl = document.getElementById('board');
   const fxLayer = document.getElementById('fxLayer');
@@ -752,48 +748,42 @@
   const applyNewBoardBtn = document.getElementById('applyNewBoardBtn');
   const saveOnlyBtn = document.getElementById('saveOnlyBtn');
 
-  // --- 難度與障礙物解鎖曲線計算 ---
   function getEffectiveLevel() {
     if (gameMode === 'stage') return stage;
     if (freeGrowth === 'progressive') return freeTier;
     return 1;
   }
 
+  // 前 3 關維持較少顏色，之後每 3 關/階梯才逐步加色，最高 7 色
   function getActiveTypesCount() {
     const base = DIFF_CONFIG[difficulty].baseTypes;
     const lv = getEffectiveLevel();
-    const extra = gameMode === 'stage'
-      ? Math.floor((lv - 1) / 2)
-      : (freeGrowth === 'progressive' ? Math.floor((lv - 1) / 2) : 0);
+    const extra = lv <= 2 ? 0 : Math.floor((lv - 1) / 3);
     return Math.min(7, base + extra);
   }
 
-  // 隨關卡或難度等級逐步解鎖障礙物數量
+  // 仿 Candy Crush 溫和解鎖：
+  // Lv.1 ~ Lv.3：純糖果（無障礙物）
+  // Lv.4 ~ Lv.5：少量 1 層果凍
+  // Lv.6 ~ Lv.7：果凍 + 少量鎖頭 🔒
+  // Lv.8+：再加入極少量巧克力 🍫 與雙層果凍
   function getObstaclePlan() {
     const lv = getEffectiveLevel();
 
-    // 自由遊玩 + 單一難度：預設不干擾，僅高難度可選極少量果凍
     if (gameMode === 'free' && freeGrowth === 'fixed') {
-      return {
-        jelly: difficulty === 'hard' ? 4 : 0,
-        jellyLayers: 1,
-        chain: 0,
-        choco: 0
-      };
+      return { jelly: 0, jellyLayers: 1, locks: 0, choco: 0 };
     }
 
-    // 關卡制 或 自由遊玩逐步增加：
-    // Lv.1：純糖果（無障礙物）
-    // Lv.2：開始出現果凍
-    // Lv.3：果凍增加 + 出現鎖鏈
-    // Lv.4+：雙層果凍 + 鎖鏈 + 逐步出現少量巧克力
-    const diffBonus = difficulty === 'easy' ? -1 : (difficulty === 'hard' ? 1 : 0);
-    const jelly = lv <= 1 ? 0 : Math.max(0, Math.min(22, (lv - 1) * 4 + diffBonus * 2));
-    const jellyLayers = lv >= 4 ? 2 : 1;
-    const chain = lv <= 2 ? 0 : Math.max(0, Math.min(8, (lv - 2) * 2 + diffBonus));
-    const choco = lv <= 3 ? 0 : Math.max(0, Math.min(4, Math.floor((lv - 2) / 2) + (difficulty === 'hard' ? 1 : 0)));
+    if (lv <= 3) {
+      return { jelly: 0, jellyLayers: 1, locks: 0, choco: 0 };
+    }
 
-    return { jelly, jellyLayers, chain, choco };
+    const jelly = Math.min(16, 4 + (lv - 4) * 2);
+    const jellyLayers = lv >= 7 ? 2 : 1;
+    const locks = lv < 6 ? 0 : Math.min(5, 1 + Math.floor((lv - 6) / 2));
+    const choco = lv < 8 ? 0 : Math.min(2, 1 + Math.floor((lv - 8) / 3));
+
+    return { jelly, jellyLayers, locks, choco };
   }
 
   function getTargetScore(stg = stage, diff = difficulty) {
@@ -888,6 +878,11 @@
     for (let i = 0; i < 8; i++) {
       playTone(460 + i * 190, 0.2, 'square', i * 0.038, 0.09);
     }
+  }
+
+  function playUnlockSound() {
+    playTone(660, 0.08, 'triangle', 0, 0.14);
+    playTone(990, 0.11, 'triangle', 0.06, 0.14);
   }
 
   function playObstacleBreakSound() {
@@ -991,7 +986,7 @@
       vibEnabled,
       board,
       jellyGrid,
-      chainGrid,
+      lockGrid,
       chocoGrid
     };
     try {
@@ -1020,7 +1015,9 @@
       vibEnabled = data.vibEnabled !== false;
       board = data.board;
       jellyGrid = Array.isArray(data.jellyGrid) ? data.jellyGrid : Array.from({ length: ROWS }, () => Array(COLS).fill(0));
-      chainGrid = Array.isArray(data.chainGrid) ? data.chainGrid : Array.from({ length: ROWS }, () => Array(COLS).fill(false));
+      lockGrid = Array.isArray(data.lockGrid)
+        ? data.lockGrid
+        : (Array.isArray(data.chainGrid) ? data.chainGrid : Array.from({ length: ROWS }, () => Array(COLS).fill(false)));
       chocoGrid = Array.isArray(data.chocoGrid) ? data.chocoGrid : Array.from({ length: ROWS }, () => Array(COLS).fill(false));
       return true;
     } catch (_) {
@@ -1096,15 +1093,15 @@
     let fallbackMove = null;
     for (let r = 0; r < ROWS; r++) {
       for (let c = 0; c < COLS; c++) {
-        if (chocoGrid[r][c] || chainGrid[r][c]) continue;
+        if (chocoGrid[r][c] || lockGrid[r][c]) continue;
         const cur = grid[r][c];
         if (!cur) continue;
 
         const neighbors = [];
-        if (c + 1 < COLS && !chocoGrid[r][c + 1] && !chainGrid[r][c + 1] && grid[r][c + 1]) {
+        if (c + 1 < COLS && !chocoGrid[r][c + 1] && !lockGrid[r][c + 1] && grid[r][c + 1]) {
           neighbors.push({ r, c: c + 1 });
         }
-        if (r + 1 < ROWS && !chocoGrid[r + 1][c] && !chainGrid[r + 1][c] && grid[r + 1][c]) {
+        if (r + 1 < ROWS && !chocoGrid[r + 1][c] && !lockGrid[r + 1][c] && grid[r + 1][c]) {
           neighbors.push({ r: r + 1, c });
         }
 
@@ -1152,7 +1149,6 @@
     return Math.floor(Math.random() * typesCount);
   }
 
-  // --- 初始化盤面與依關卡/難度配置障礙物 ---
   function initBoard(keepMoves = false) {
     const cfg = DIFF_CONFIG[difficulty];
     const typesCount = getActiveTypesCount();
@@ -1161,7 +1157,7 @@
     do {
       board = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
       jellyGrid = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
-      chainGrid = Array.from({ length: ROWS }, () => Array(COLS).fill(false));
+      lockGrid = Array.from({ length: ROWS }, () => Array(COLS).fill(false));
       chocoGrid = Array.from({ length: ROWS }, () => Array(COLS).fill(false));
 
       for (let r = 0; r < ROWS; r++) {
@@ -1193,7 +1189,7 @@
 
       for (let i = 0; i < plan.jelly && i < allCoords.length; i++) {
         const { r, c } = allCoords[i];
-        jellyGrid[r][c] = (plan.jellyLayers === 2 && i % 3 === 0) ? 2 : 1;
+        jellyGrid[r][c] = (plan.jellyLayers === 2 && i % 4 === 0) ? 2 : 1;
       }
 
       for (let i = 0; i < plan.choco; i++) {
@@ -1203,10 +1199,10 @@
         board[pt.r][pt.c] = null;
       }
 
-      for (let i = 0; i < plan.chain; i++) {
+      for (let i = 0; i < plan.locks; i++) {
         const pt = allCoords.pop();
         if (!pt) break;
-        chainGrid[pt.r][pt.c] = true;
+        lockGrid[pt.r][pt.c] = true;
       }
     } while (!hasValidMove(board));
 
@@ -1249,7 +1245,7 @@
           const candy = document.createElement('div');
           candy.className = `candy type-${item.type}`;
           if (item.special) candy.classList.add(`special-${item.special}`);
-          if (chainGrid[r][c]) candy.classList.add('chained');
+          if (lockGrid[r][c]) candy.classList.add('locked');
           if (spawnedCoords.has(`${r},${c}`)) candy.classList.add('spawned');
           if (currentHint && currentHint.some(h => h.r === r && h.c === c)) {
             candy.classList.add('hint-pulse');
@@ -1282,7 +1278,6 @@
     }
   }
 
-  // --- 連線偵測 ---
   function analyzeMatches(grid = board, swapTargets = [], swapDir = null) {
     const hRuns = [];
     const vRuns = [];
@@ -1370,7 +1365,7 @@
     return { matchedCells: Array.from(allMatchedMap.values()), spawns };
   }
 
-  // --- 特殊連鎖與巧克力波及 ---
+  // 遞迴計算特殊寶石連鎖、鎖頭解鎖（本身被消 或 相鄰被消/炸到）與巧克力波及
   function expandSpecialTriggers(initialCoords, extraRainbowColor = null) {
     const toDestroy = new Set();
     const triggeredSpecials = new Set();
@@ -1421,16 +1416,22 @@
       }
     }
 
+    const unlockedCoords = new Set();
     const destroyedChoco = new Set();
+    const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+
     for (const key of toDestroy) {
       const [r, c] = key.split(',').map(Number);
+      if (lockGrid[r]?.[c]) unlockedCoords.add(key);
       if (chocoGrid[r]?.[c]) destroyedChoco.add(key);
-      const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+
       for (const [dr, dc] of dirs) {
         const nr = r + dr;
         const nc = c + dc;
-        if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS && chocoGrid[nr][nc]) {
-          destroyedChoco.add(`${nr},${nc}`);
+        if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS) {
+          const nKey = `${nr},${nc}`;
+          if (lockGrid[nr][nc]) unlockedCoords.add(nKey);
+          if (chocoGrid[nr][nc]) destroyedChoco.add(nKey);
         }
       }
     }
@@ -1440,6 +1441,7 @@
         const [r, c] = k.split(',').map(Number);
         return { r, c };
       }),
+      unlockedCoords,
       destroyedChoco,
       fxEvents
     };
@@ -1467,7 +1469,7 @@
     const chosen = candidates[Math.floor(Math.random() * candidates.length)];
     chocoGrid[chosen.r][chosen.c] = true;
     board[chosen.r][chosen.c] = null;
-    chainGrid[chosen.r][chosen.c] = false;
+    lockGrid[chosen.r][chosen.c] = false;
     return true;
   }
 
@@ -1487,11 +1489,11 @@
           }
           if (writeRow >= 0 && !chocoGrid[writeRow][c]) {
             board[writeRow][c] = board[readRow][c];
-            chainGrid[writeRow][c] = chainGrid[readRow][c];
+            lockGrid[writeRow][c] = lockGrid[readRow][c];
             dropOffsets[writeRow][c] = writeRow - readRow;
             if (writeRow !== readRow) {
               board[readRow][c] = null;
-              chainGrid[readRow][c] = false;
+              lockGrid[readRow][c] = false;
             }
             writeRow--;
           }
@@ -1505,7 +1507,7 @@
       for (let r = writeRow; r >= 0; r--) {
         if (!chocoGrid[r][c] && board[r][c] === null) {
           board[r][c] = { type: pickCandyType(board, r, c), special: null };
-          chainGrid[r][c] = false;
+          lockGrid[r][c] = false;
           dropOffsets[r][c] = Math.max(1, missingCount);
         }
       }
@@ -1522,13 +1524,13 @@
     const clone = grid.map(row => row.map(cell => cell ? { ...cell } : null));
     for (let r = 0; r < ROWS; r++) {
       for (let c = 0; c < COLS; c++) {
-        if (chocoGrid[r][c] || chainGrid[r][c] || !clone[r][c]) continue;
-        if (c + 1 < COLS && !chocoGrid[r][c + 1] && !chainGrid[r][c + 1] && clone[r][c + 1]) {
+        if (chocoGrid[r][c] || lockGrid[r][c] || !clone[r][c]) continue;
+        if (c + 1 < COLS && !chocoGrid[r][c + 1] && !lockGrid[r][c + 1] && clone[r][c + 1]) {
           [clone[r][c], clone[r][c + 1]] = [clone[r][c + 1], clone[r][c]];
           if (analyzeMatches(clone).matchedCells.length > 0) return true;
           [clone[r][c], clone[r][c + 1]] = [clone[r][c + 1], clone[r][c]];
         }
-        if (r + 1 < ROWS && !chocoGrid[r + 1][c] && !chainGrid[r + 1][c] && clone[r + 1][c]) {
+        if (r + 1 < ROWS && !chocoGrid[r + 1][c] && !lockGrid[r + 1][c] && clone[r + 1][c]) {
           [clone[r][c], clone[r + 1][c]] = [clone[r + 1][c], clone[r][c]];
           if (analyzeMatches(clone).matchedCells.length > 0) return true;
           [clone[r][c], clone[r + 1][c]] = [clone[r + 1][c], clone[r][c]];
@@ -1545,12 +1547,12 @@
     await sleep(600);
 
     const movableItems = [];
-    const movableChains = [];
+    const movableLocks = [];
     for (let r = 0; r < ROWS; r++) {
       for (let c = 0; c < COLS; c++) {
         if (!chocoGrid[r][c] && board[r][c]) {
           movableItems.push(board[r][c]);
-          movableChains.push(chainGrid[r][c]);
+          movableLocks.push(lockGrid[r][c]);
         }
       }
     }
@@ -1560,14 +1562,14 @@
       for (let i = movableItems.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         [movableItems[i], movableItems[j]] = [movableItems[j], movableItems[i]];
-        [movableChains[i], movableChains[j]] = [movableChains[j], movableChains[i]];
+        [movableLocks[i], movableLocks[j]] = [movableLocks[j], movableLocks[i]];
       }
       let idx = 0;
       for (let r = 0; r < ROWS; r++) {
         for (let c = 0; c < COLS; c++) {
           if (!chocoGrid[r][c]) {
             board[r][c] = movableItems[idx];
-            chainGrid[r][c] = movableChains[idx];
+            lockGrid[r][c] = movableLocks[idx];
             idx++;
           }
         }
@@ -1583,7 +1585,6 @@
     saveProgress();
   }
 
-  // --- 關卡進度 / 自由遊玩難度遞增判定 ---
   async function checkProgressionAfterTurn() {
     if (gameMode === 'stage') {
       const target = getTargetScore(stage, difficulty);
@@ -1611,17 +1612,15 @@
         resetCurrentBoard();
       }
     } else {
-      // 自由遊玩：若啟用逐步增加難度，依分數門檻提升難度階梯
       if (freeGrowth === 'progressive') {
-        const nextTier = Math.floor(score / 1200) + 1;
+        const nextTier = Math.floor(score / 2000) + 1;
         if (nextTier > freeTier) {
           freeTier = nextTier;
           playSpawnSound();
           showToast(`⚡ 自由難度提升至 Lv.${freeTier}！`, 1200);
-          // 升階時在空位補充少量新障礙物增添變化
           const plan = getObstaclePlan();
-          if (plan.jelly > 0 && countRemainingJelly() < 4) {
-            for (let k = 0; k < 3; k++) {
+          if (plan.jelly > 0 && countRemainingJelly() < 3) {
+            for (let k = 0; k < 2; k++) {
               const rr = Math.floor(Math.random() * ROWS);
               const cc = Math.floor(Math.random() * COLS);
               if (!chocoGrid[rr][cc]) jellyGrid[rr][cc] = 1;
@@ -1632,7 +1631,6 @@
         }
       }
 
-      // 自由遊玩步數歸零時自動補滿步數繼續刷分
       if (movesLeft <= 0) {
         movesLeft = DIFF_CONFIG[difficulty].baseMoves;
         showToast('🔄 步數已補滿，繼續刷分！', 1100);
@@ -1661,7 +1659,7 @@
 
   async function trySwap(r1, c1, r2, c2) {
     if (isBusy) return;
-    if (chocoGrid[r1][c1] || chocoGrid[r2][c2] || chainGrid[r1][c1] || chainGrid[r2][c2]) {
+    if (chocoGrid[r1][c1] || chocoGrid[r2][c2] || lockGrid[r1][c1] || lockGrid[r2][c2]) {
       playTone(180, 0.08, 'sawtooth');
       vibrate(15);
       return;
@@ -1742,7 +1740,15 @@
       const rColor = firstPass ? rainbowTargetColor : null;
       firstPass = false;
 
-      const { finalCells, destroyedChoco, fxEvents } = expandSpecialTriggers(baseCoords, rColor);
+      const { finalCells, unlockedCoords, destroyedChoco, fxEvents } = expandSpecialTriggers(baseCoords, rColor);
+
+      if (unlockedCoords.size > 0) {
+        playUnlockSound();
+        unlockedCoords.forEach(k => {
+          const [ur, uc] = k.split(',').map(Number);
+          spawnParticles(ur, uc, 8);
+        });
+      }
 
       if (destroyedChoco.size > 0) {
         clearedAnyChocoThisTurn = true;
@@ -1774,13 +1780,19 @@
         if (Math.random() < 0.55) spawnParticles(r, c, 6);
       });
 
-      score += finalCells.length * 15 * combo + destroyedChoco.size * 40;
+      score += finalCells.length * 15 * combo + destroyedChoco.size * 40 + unlockedCoords.size * 20;
       updateHUD();
       await sleep(240);
 
+      // 解鎖所有被波及或相鄰被消的鎖頭
+      unlockedCoords.forEach(k => {
+        const [ur, uc] = k.split(',').map(Number);
+        lockGrid[ur][uc] = false;
+      });
+
       finalCells.forEach(({ r, c }) => {
         if (!chocoGrid[r][c]) board[r][c] = null;
-        chainGrid[r][c] = false;
+        lockGrid[r][c] = false;
         if (jellyGrid[r][c] > 0) {
           jellyGrid[r][c] = Math.max(0, jellyGrid[r][c] - 1);
           score += 25;
@@ -1802,7 +1814,7 @@
         analysis.spawns.forEach(sp => {
           if (!chocoGrid[sp.r][sp.c]) {
             board[sp.r][sp.c] = { type: sp.type, special: sp.special };
-            chainGrid[sp.r][sp.c] = false;
+            lockGrid[sp.r][sp.c] = false;
             spawnedCoords.add(`${sp.r},${sp.c}`);
           }
         });
@@ -1820,7 +1832,6 @@
       analysis = analyzeMatches(board);
     }
 
-    // 回合結束：若場上有巧克力且本回合未消除，則擴散一顆
     if (spreadChocolateIfNeeded(clearedAnyChocoThisTurn)) {
       showToast('🍫 巧克力擴散了！', 850);
       renderBoard();
@@ -1850,8 +1861,8 @@
     }
 
     if (!selected) {
-      if (chainGrid[r][c]) {
-        showToast('⛓️ 鎖鏈扣住無法移動', 700);
+      if (lockGrid[r][c]) {
+        showToast('🔒 鎖頭鎖定中，消旁邊或炸彈即可解鎖', 1000);
         return;
       }
       selected = { r, c };
@@ -1870,9 +1881,9 @@
     if (dist === 1) {
       trySwap(selected.r, selected.c, r, c);
     } else {
-      if (chainGrid[r][c]) {
+      if (lockGrid[r][c]) {
         selected = null;
-        showToast('⛓️ 鎖鏈扣住無法移動', 700);
+        showToast('🔒 鎖頭鎖定中，消旁邊或炸彈即可解鎖', 1000);
         renderBoard();
         return;
       }
@@ -1882,7 +1893,7 @@
     }
   }
 
-  // --- 設定面板邏輯 ---
+  // --- 設定面板 ---
   function syncModalUI() {
     document.querySelectorAll('#modeGroup .seg-btn').forEach(b =>
       b.classList.toggle('active', b.dataset.val === draftSettings.gameMode)
@@ -1899,7 +1910,7 @@
 
     freeGrowthGroup.style.display = draftSettings.gameMode === 'free' ? 'block' : 'none';
     growthNote.textContent = draftSettings.freeGrowth === 'progressive'
-      ? '逐步增加難度：隨得分提升難度階梯，逐步增加顏色與障礙物。'
+      ? '逐步增加難度：每 2,000 分提升一階，逐步增加顏色與障礙物。'
       : '單一難度：維持選定難度，手感穩定。';
 
     modalSoundBtn.textContent = `音效: ${draftSettings.soundEnabled ? '開' : '關'}`;
@@ -2001,7 +2012,6 @@
   applyNewBoardBtn.addEventListener('click', () => commitDraftSettings(true));
   saveOnlyBtn.addEventListener('click', () => commitDraftSettings(false));
 
-  // --- 手勢與重開 ---
   boardEl.addEventListener('pointerdown', (e) => {
     if (isBusy) return;
     const cell = e.target.closest('.cell');
@@ -2051,7 +2061,6 @@
     resetCurrentBoard();
   });
 
-  // 啟動
   if (!loadProgress()) {
     initBoard(false);
     saveProgress();
