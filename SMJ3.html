@@ -871,26 +871,46 @@ function generateLayoutSlots(shapeKey) {
 // 4. 自由牌判定 & 100% 可解逆向布陣引擎
 // ==========================================
 function overlapsXY(a, b) {
-  return Math.abs(a.gx - b.gx) < 1.95 && Math.abs(a.gy - b.gy) < 1.95;
+  // 兩張牌寬高皆為 2 半格，中心距小於 1.98 才算空間重疊
+  return Math.abs(a.gx - b.gx) < 1.98 && Math.abs(a.gy - b.gy) < 1.98;
 }
 
 function isTileFree(tile, activeTiles) {
+  // 1. 檢查上方是否有任何一層 (z > tile.z) 壓住這張牌
   for (const other of activeTiles) {
     if (other.id === tile.id) continue;
-    if (other.z > tile.z && overlapsXY(tile, other)) return false;
-  }
-  let leftBlocked = false;
-  let rightBlocked = false;
-  for (const other of activeTiles) {
-    if (other.id === tile.id) continue;
-    if (other.z === tile.z && Math.abs(other.gy - tile.gy) < 1.95) {
-      const dx = other.gx - tile.gx;
-      if (dx < -0.5 && dx >= -2.35) leftBlocked = true;
-      if (dx > 0.5 && dx <= 2.35) rightBlocked = true;
+    if (other.z > tile.z && overlapsXY(tile, other)) {
+      return false;
     }
   }
-  return !(leftBlocked && rightBlocked);
+
+  // 2. 檢查同層 (z === tile.z) 左右兩側是否「同時緊貼」其他牌
+  // 牌寬為 2.0，緊鄰中心距必落在 [1.85, 2.15] 區間，且垂直重疊 (|dy| < 1.98)
+  let leftBlocked = false;
+  let rightBlocked = false;
+
+  for (const other of activeTiles) {
+    if (other.id === tile.id) continue;
+    if (other.z !== tile.z) continue;
+
+    const dy = Math.abs(other.gy - tile.gy);
+    if (dy >= 1.98) continue; // 垂直方向沒有交集（上下排不互相阻擋左右抽牌）
+
+    const dx = other.gx - tile.gx;
+    if (dx <= -1.85 && dx >= -2.15) {
+      leftBlocked = true;
+    } else if (dx >= 1.85 && dx <= 2.15) {
+      rightBlocked = true;
+    }
+
+    if (leftBlocked && rightBlocked) {
+      return false;
+    }
+  }
+
+  return true;
 }
+
 
 function canTilesMatch(t1, t2) {
   if (!t1 || !t2 || t1.id === t2.id) return false;
@@ -1891,7 +1911,6 @@ function persistActiveSave() {
     localStorage.setItem(STORAGE_SAVE_KEY, JSON.stringify(payload));
   } catch (e) {}
 }
-
 
 function clearActiveSave() {
   try { localStorage.removeItem(STORAGE_SAVE_KEY); } catch (e) {}
