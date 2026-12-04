@@ -6,15 +6,13 @@
 <title>經典撲克牌接龍 (Klondike Solitaire)</title>
 <style>
   :root {
-    --bg-radial: radial-gradient(circle at 50% 25%, #1f6b48 0%, #0f3623 100%);
-    /* 手機窄螢幕極大化牌寬，減少無謂留白 */
     --gap: clamp(3px, 1vw, 14px);
-    --board-pad: clamp(4px, 1.2vw, 14px);
+    --board-pad: clamp(5px, 1.3vw, 16px);
     --card-w: min(calc((100vw - var(--board-pad) * 2 - var(--gap) * 6) / 7), 98px);
     --card-h: calc(var(--card-w) * 1.46);
-    --card-radius: clamp(4px, calc(var(--card-w) * 0.09), 9px);
-    --slot-border: rgba(255, 255, 255, 0.25);
-    --slot-bg: rgba(0, 0, 0, 0.18);
+    --card-radius: clamp(5px, calc(var(--card-w) * 0.09), 10px);
+    --slot-border: rgba(255, 224, 130, 0.32);
+    --slot-bg: rgba(0, 0, 0, 0.22);
   }
 
   * {
@@ -27,8 +25,11 @@
   body {
     margin: 0;
     padding: 0;
-    background: var(--bg-radial);
-    color: #f0f4f8;
+    background-color: #12422b;
+    background-image:
+      radial-gradient(circle at 50% 22%, rgba(42, 135, 90, 0.55) 0%, rgba(11, 46, 29, 0.95) 100%),
+      repeating-linear-gradient(45deg, rgba(255,255,255,0.015) 0px, rgba(255,255,255,0.015) 2px, transparent 2px, transparent 6px);
+    color: #f8fafc;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
     min-height: 100vh;
     min-height: 100dvh;
@@ -37,18 +38,18 @@
     overflow: hidden;
   }
 
-  /* 頂部控制列 */
   header {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     padding: 6px 10px;
-    background: rgba(0, 0, 0, 0.38);
-    backdrop-filter: blur(6px);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    background: linear-gradient(180deg, rgba(8, 28, 18, 0.88) 0%, rgba(12, 38, 25, 0.78) 100%);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid rgba(255, 215, 102, 0.22);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
     gap: 6px;
-    z-index: 10;
+    z-index: 20;
   }
 
   .title-group {
@@ -59,20 +60,24 @@
 
   h1 {
     margin: 0;
-    font-size: clamp(14px, 3.8vw, 18px);
-    font-weight: 700;
-    color: #ffd166;
+    font-size: clamp(14px, 3.7vw, 18px);
+    font-weight: 800;
+    background: linear-gradient(180deg, #ffe082 0%, #f59e0b 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
     white-space: nowrap;
   }
 
   .stats {
     display: flex;
-    gap: 10px;
-    font-size: clamp(12px, 3.2vw, 14px);
-    background: rgba(255, 255, 255, 0.1);
+    gap: 8px;
+    font-size: clamp(11px, 3vw, 13px);
+    background: rgba(0, 0, 0, 0.32);
+    border: 1px solid rgba(255, 255, 255, 0.1);
     padding: 3px 8px;
     border-radius: 6px;
     white-space: nowrap;
+    color: #cbd5e1;
   }
 
   .stats span strong {
@@ -83,24 +88,24 @@
   .controls {
     display: flex;
     flex-wrap: wrap;
-    gap: 5px;
+    gap: 4px;
   }
 
   button {
-    background: rgba(255, 255, 255, 0.15);
-    color: #fff;
-    border: 1px solid rgba(255, 255, 255, 0.25);
+    background: rgba(255, 255, 255, 0.13);
+    color: #f8fafc;
+    border: 1px solid rgba(255, 255, 255, 0.22);
     border-radius: 6px;
-    padding: 5px 8px;
-    font-size: clamp(12px, 3.2vw, 13px);
+    padding: 5px 7px;
+    font-size: clamp(11px, 3vw, 13px);
     cursor: pointer;
-    transition: background 0.15s, transform 0.1s;
+    transition: all 0.15s ease;
     font-weight: 600;
     white-space: nowrap;
   }
 
   button:hover:not(:disabled) {
-    background: rgba(255, 255, 255, 0.28);
+    background: rgba(255, 255, 255, 0.25);
   }
 
   button:active:not(:disabled) {
@@ -108,27 +113,40 @@
   }
 
   button:disabled {
-    opacity: 0.38;
+    opacity: 0.36;
     cursor: not-allowed;
   }
 
   button.primary {
-    background: #d97706;
-    border-color: #f59e0b;
+    background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%);
+    border-color: #fbbf24;
+    color: #fff;
+    text-shadow: 0 1px 1px rgba(0,0,0,0.3);
+  }
+
+  button.ai-active {
+    background: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%);
+    border-color: #60a5fa;
+    box-shadow: 0 0 12px rgba(59, 130, 246, 0.75);
+    animation: pulseBlue 1.4s infinite;
   }
 
   button.highlight {
-    background: #059669;
-    border-color: #10b981;
-    animation: pulse 1.5s infinite;
+    background: linear-gradient(180deg, #10b981 0%, #059669 100%);
+    border-color: #34d399;
+    animation: pulseGreen 1.4s infinite;
   }
 
-  @keyframes pulse {
-    0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.6); }
-    50% { box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
+  @keyframes pulseBlue {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(96, 165, 250, 0.75); }
+    50% { box-shadow: 0 0 0 5px rgba(96, 165, 250, 0); }
   }
 
-  /* 遊戲主區域 */
+  @keyframes pulseGreen {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.75); }
+    50% { box-shadow: 0 0 0 5px rgba(52, 211, 153, 0); }
+  }
+
   #board {
     position: relative;
     flex: 1;
@@ -138,7 +156,7 @@
     padding: 10px var(--board-pad);
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 12px;
   }
 
   .top-row, .tableau-row {
@@ -146,6 +164,14 @@
     grid-template-columns: repeat(7, var(--card-w));
     gap: var(--gap);
     justify-content: center;
+  }
+
+  .divider-line {
+    width: calc(var(--card-w) * 7 + var(--gap) * 6);
+    max-width: 100%;
+    height: 1px;
+    margin: 0 auto;
+    background: linear-gradient(90deg, transparent 0%, rgba(255, 215, 102, 0.32) 20%, rgba(255, 215, 102, 0.32) 80%, transparent 100%);
   }
 
   .tableau-row {
@@ -158,6 +184,7 @@
     border: 1.5px dashed var(--slot-border);
     border-radius: var(--card-radius);
     background: var(--slot-bg);
+    box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.28);
     position: relative;
     display: flex;
     align-items: center;
@@ -168,7 +195,8 @@
   .slot.foundation::after {
     content: attr(data-suit);
     font-size: calc(var(--card-w) * 0.48);
-    color: rgba(255, 255, 255, 0.22);
+    color: rgba(255, 235, 175, 0.22);
+    text-shadow: 0 1px 2px rgba(0,0,0,0.3);
   }
 
   .slot.stock {
@@ -177,13 +205,29 @@
 
   .slot.stock::after {
     content: "↻";
-    font-size: calc(var(--card-w) * 0.45);
-    color: rgba(255, 255, 255, 0.4);
+    font-size: calc(var(--card-w) * 0.46);
+    color: rgba(255, 235, 175, 0.45);
+  }
+
+  .stock-badge {
+    position: absolute;
+    bottom: 3px;
+    right: 3px;
+    background: rgba(15, 23, 42, 0.85);
+    color: #fde047;
+    font-size: clamp(9px, calc(var(--card-w) * 0.19), 12px);
+    font-weight: 800;
+    padding: 1px 4px;
+    border-radius: 4px;
+    border: 1px solid rgba(253, 224, 71, 0.4);
+    z-index: 5;
+    pointer-events: none;
   }
 
   .slot.empty-spacer {
     border: none;
     background: transparent;
+    box-shadow: none;
     pointer-events: none;
   }
 
@@ -193,7 +237,6 @@
     min-height: var(--card-h);
   }
 
-  /* === 撲克牌高辨識度設計 === */
   .card {
     position: absolute;
     top: 0;
@@ -201,23 +244,23 @@
     width: var(--card-w);
     height: var(--card-h);
     border-radius: var(--card-radius);
-    background: #ffffff;
-    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.42), inset 0 0 0 1px rgba(0, 0, 0, 0.16);
+    background: linear-gradient(165deg, #ffffff 0%, #f1f5f9 100%);
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(15, 23, 42, 0.18);
     display: flex;
     flex-direction: column;
     justify-content: space-between;
     padding: calc(var(--card-w) * 0.05) calc(var(--card-w) * 0.07);
     cursor: grab;
     overflow: hidden;
+    transition: transform 0.12s ease;
   }
 
-  /* 高對比紅黑配色 */
-  .card.red { color: #d90429; }
+  .card.red { color: #dc2626; }
   .card.black { color: #0f172a; }
 
   .card.face-down {
-    background: linear-gradient(135deg, #1d4ed8 0%, #1e3a8a 100%);
-    border: 1.5px solid #e2e8f0;
+    background: linear-gradient(135deg, #1e40af 0%, #172554 100%);
+    border: 1.5px solid #f8fafc;
     cursor: default;
   }
 
@@ -226,21 +269,17 @@
     position: absolute;
     inset: 3px;
     border-radius: calc(var(--card-radius) * 0.55);
-    background-image: repeating-linear-gradient(
-      45deg,
-      rgba(255, 255, 255, 0.14) 0px,
-      rgba(255, 255, 255, 0.14) 3px,
-      transparent 3px,
-      transparent 6px
-    );
-    border: 1px solid rgba(255, 255, 255, 0.25);
+    background-image:
+      radial-gradient(circle, rgba(255, 215, 102, 0.22) 1px, transparent 1px),
+      repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.1) 0px, rgba(255, 255, 255, 0.1) 3px, transparent 3px, transparent 6px);
+    background-size: 8px 8px, auto;
+    border: 1px solid rgba(253, 224, 71, 0.35);
   }
 
   .card.face-down > * {
     display: none;
   }
 
-  /* 頂部大字號橫向並排（疊牌時最關鍵的辨識區） */
   .card-header {
     display: flex;
     align-items: center;
@@ -262,19 +301,37 @@
     line-height: 1;
   }
 
-  /* 中央大花色 */
   .card-center {
     position: absolute;
-    top: 62%;
+    top: 63%;
     left: 50%;
     transform: translate(-50%, -50%);
     font-size: calc(var(--card-w) * 0.56);
     line-height: 1;
     pointer-events: none;
-    opacity: 0.92;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
   }
 
-  /* 桌面版寬螢幕時還原經典四角排版 */
+  .card.face-court .card-center {
+    width: 78%;
+    height: 54%;
+    top: 64%;
+    border: 1.5px solid rgba(217, 119, 6, 0.45);
+    border-radius: 5px;
+    background: linear-gradient(180deg, rgba(254, 243, 199, 0.45) 0%, rgba(253, 230, 138, 0.2) 100%);
+    font-size: calc(var(--card-w) * 0.40);
+  }
+
+  .court-crown {
+    font-size: calc(var(--card-w) * 0.22);
+    line-height: 1;
+    margin-bottom: 1px;
+    opacity: 0.85;
+  }
+
   @media (min-width: 640px) {
     .card-header {
       flex-direction: column;
@@ -289,17 +346,52 @@
       margin-top: 2px;
     }
     .card-center {
-      top: 50%;
+      top: 52%;
       font-size: calc(var(--card-w) * 0.50);
+    }
+    .card.face-court .card-center {
+      top: 52%;
+      height: 62%;
     }
   }
 
-  /* 提示高亮 */
   .card.hint-glow, .slot.hint-glow {
     box-shadow: 0 0 0 3px #fbbf24, 0 0 18px #f59e0b !important;
   }
 
-  /* 拖曳層 */
+  .card.ai-glow, .slot.ai-glow {
+    box-shadow: 0 0 0 3px #60a5fa, 0 0 18px #3b82f6 !important;
+  }
+
+  #status-banner {
+    position: fixed;
+    bottom: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(15, 23, 42, 0.92);
+    border: 1px solid #60a5fa;
+    color: #93c5fd;
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 600;
+    display: none;
+    align-items: center;
+    gap: 8px;
+    z-index: 50;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.45);
+    white-space: nowrap;
+  }
+
+  #status-banner.active {
+    display: flex;
+  }
+
+  #status-banner.deadlock {
+    border-color: #f87171;
+    color: #fca5a5;
+  }
+
   #drag-layer {
     position: fixed;
     top: 0;
@@ -309,16 +401,25 @@
   }
 
   #drag-layer .card {
-    box-shadow: 0 12px 24px rgba(0, 0, 0, 0.5);
+    box-shadow: 0 14px 28px rgba(0, 0, 0, 0.55);
     cursor: grabbing;
   }
 
-  /* 勝利彈窗 */
+  #celebration-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    pointer-events: none;
+    z-index: 9998;
+    display: none;
+  }
+
   .modal-backdrop {
     position: fixed;
     inset: 0;
-    background: rgba(0, 0, 0, 0.68);
-    backdrop-filter: blur(4px);
+    background: rgba(0, 0, 0, 0.55);
+    backdrop-filter: blur(3px);
     display: none;
     align-items: center;
     justify-content: center;
@@ -331,20 +432,26 @@
   }
 
   .modal {
-    background: #1e293b;
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    border-radius: 14px;
+    background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+    border: 1.5px solid rgba(251, 191, 36, 0.45);
+    border-radius: 16px;
     padding: 24px;
-    max-width: 360px;
+    max-width: 350px;
     width: 100%;
     text-align: center;
-    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+    box-shadow: 0 24px 48px rgba(0, 0, 0, 0.65);
+    animation: popIn 0.28s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  }
+
+  @keyframes popIn {
+    from { transform: scale(0.82); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
   }
 
   .modal h2 {
-    margin: 0 0 12px;
+    margin: 0 0 10px;
     color: #ffd166;
-    font-size: 24px;
+    font-size: 25px;
   }
 
   .modal p {
@@ -374,9 +481,11 @@
   </div>
   <div class="controls">
     <button id="btn-new" class="primary">新局</button>
+    <button id="btn-solvable">發牌:必解</button>
     <button id="btn-draw-mode">翻1張</button>
     <button id="btn-undo" disabled>復原</button>
     <button id="btn-hint">提示</button>
+    <button id="btn-ai">代打:關</button>
     <button id="btn-autocomplete" class="highlight" style="display:none;">自動收牌</button>
     <button id="btn-sound">音效:開</button>
     <button id="btn-fullscreen">全螢幕</button>
@@ -384,7 +493,6 @@
 </header>
 
 <main id="board">
-  <!-- 上方區域：發牌堆、棄牌堆、間隔、四個結算區 -->
   <div class="top-row">
     <div id="stock" class="slot stock" title="點擊翻牌"></div>
     <div id="waste" class="slot"></div>
@@ -395,7 +503,8 @@
     <div id="found-3" class="slot foundation" data-suit="♦"></div>
   </div>
 
-  <!-- 下方區域：7個牌疊欄 -->
+  <div class="divider-line"></div>
+
   <div class="tableau-row">
     <div id="tab-0" class="tableau-col"><div class="slot"></div></div>
     <div id="tab-1" class="tableau-col"><div class="slot"></div></div>
@@ -407,15 +516,17 @@
   </div>
 </main>
 
+<div id="status-banner"></div>
 <div id="drag-layer"></div>
+<canvas id="celebration-canvas"></canvas>
 
-<!-- 勝利彈窗 -->
 <div id="win-modal" class="modal-backdrop">
   <div class="modal">
     <h2>🎉 恭喜過關！</h2>
     <p>所有 52 張撲克牌已成功歸位！</p>
     <p>總步數：<strong id="win-moves" style="color:#fff;">0</strong> 步 ｜ 耗時：<strong id="win-time" style="color:#fff;">00:00</strong></p>
     <div class="modal-actions">
+      <button id="btn-replay-fx" style="padding: 8px 14px; font-size: 14px;">重看特效</button>
       <button id="btn-win-new" class="primary" style="padding: 8px 20px; font-size: 15px;">再玩一局</button>
     </div>
   </div>
@@ -423,7 +534,6 @@
 
 <script>
 (() => {
-  // === 音效引擎 (Web Audio API) ===
   class SoundFX {
     constructor() {
       this.enabled = true;
@@ -448,9 +558,9 @@
       const osc = this.ctx.createOscillator();
       const gain = this.ctx.createGain();
       osc.type = 'triangle';
-      osc.frequency.setValueAtTime(320, now);
-      osc.frequency.exponentialRampToValueAtTime(680, now + 0.06);
-      gain.gain.setValueAtTime(0.12, now);
+      osc.frequency.setValueAtTime(340, now);
+      osc.frequency.exponentialRampToValueAtTime(700, now + 0.055);
+      gain.gain.setValueAtTime(0.11, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
       osc.connect(gain);
       gain.connect(this.ctx.destination);
@@ -466,9 +576,9 @@
       const osc = this.ctx.createOscillator();
       const gain = this.ctx.createGain();
       osc.type = 'sine';
-      osc.frequency.setValueAtTime(220, now);
-      osc.frequency.exponentialRampToValueAtTime(110, now + 0.08);
-      gain.gain.setValueAtTime(0.18, now);
+      osc.frequency.setValueAtTime(230, now);
+      osc.frequency.exponentialRampToValueAtTime(115, now + 0.075);
+      gain.gain.setValueAtTime(0.16, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
       osc.connect(gain);
       gain.connect(this.ctx.destination);
@@ -486,13 +596,31 @@
       const gain = this.ctx.createGain();
       osc.type = 'sine';
       osc.frequency.setValueAtTime(baseFreq, now);
-      osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.25, now + 0.14);
-      gain.gain.setValueAtTime(0.16, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+      osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.25, now + 0.13);
+      gain.gain.setValueAtTime(0.15, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
       osc.connect(gain);
       gain.connect(this.ctx.destination);
       osc.start(now);
-      osc.stop(now + 0.16);
+      osc.stop(now + 0.15);
+    }
+
+    playBounce() {
+      if (!this.enabled) return;
+      this.init();
+      if (!this.ctx) return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(260 + Math.random() * 140, now);
+      osc.frequency.exponentialRampToValueAtTime(140, now + 0.045);
+      gain.gain.setValueAtTime(0.06, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.055);
     }
 
     playError() {
@@ -517,26 +645,25 @@
       if (!this.enabled) return;
       this.init();
       if (!this.ctx) return;
-      const notes = [523.25, 659.25, 783.99, 1046.50, 783.99, 1046.50];
+      const notes = [523.25, 659.25, 783.99, 1046.50, 783.99, 1046.50, 1318.51];
       notes.forEach((freq, idx) => {
-        const now = this.ctx.currentTime + idx * 0.11;
+        const now = this.ctx.currentTime + idx * 0.10;
         const osc = this.ctx.createOscillator();
         const gain = this.ctx.createGain();
         osc.type = 'triangle';
         osc.frequency.setValueAtTime(freq, now);
         gain.gain.setValueAtTime(0.18, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
         osc.connect(gain);
         gain.connect(this.ctx.destination);
         osc.start(now);
-        osc.stop(now + 0.26);
+        osc.stop(now + 0.29);
       });
     }
   }
 
   const sfx = new SoundFX();
 
-  // === 常數與狀態 ===
   const SUITS = [
     { symbol: '♠', color: 'black', name: 'spades' },
     { symbol: '♥', color: 'red',   name: 'hearts' },
@@ -544,6 +671,7 @@
     { symbol: '♦', color: 'red',   name: 'diamonds' }
   ];
   const RANKS = ['', 'A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+  const COURT_ICONS = { 11: '♘', 12: '♕', 13: '♔' };
 
   let state = {
     stock: [],
@@ -551,16 +679,20 @@
     foundations: [[], [], [], []],
     tableau: [[], [], [], [], [], [], []],
     drawCount: 1,
+    guaranteedSolvable: true,
     moves: 0,
     seconds: 0,
     timerStarted: false,
-    isAutoCompleting: false
+    isAutoCompleting: false,
+    isAiPlaying: false
   };
 
   let history = [];
   let timerInterval = null;
+  let aiTimer = null;
+  let aiVisitedStates = new Set();
+  let aiNoProgressSteps = 0;
 
-  // === DOM 參照 ===
   const elStock = document.getElementById('stock');
   const elWaste = document.getElementById('waste');
   const elFoundations = [0, 1, 2, 3].map(i => document.getElementById(`found-${i}`));
@@ -569,10 +701,22 @@
   const elMoves = document.getElementById('moves-count');
   const elTimer = document.getElementById('timer-display');
   const btnUndo = document.getElementById('btn-undo');
+  const btnAi = document.getElementById('btn-ai');
+  const statusBanner = document.getElementById('status-banner');
   const btnAutoComplete = document.getElementById('btn-autocomplete');
   const winModal = document.getElementById('win-modal');
+  const celebCanvas = document.getElementById('celebration-canvas');
 
-  // === 工具函式 ===
+  function showBanner(msg, type = 'ai') {
+    statusBanner.textContent = msg;
+    statusBanner.className = 'active' + (type === 'deadlock' ? ' deadlock' : '');
+  }
+
+  function hideBanner() {
+    statusBanner.className = '';
+    statusBanner.textContent = '';
+  }
+
   function cloneState() {
     return JSON.parse(JSON.stringify({
       stock: state.stock,
@@ -583,6 +727,13 @@
     }));
   }
 
+  function getBoardSignature() {
+    const tStr = state.tableau.map(col => col.map(c => `${c.id}${c.faceUp ? 'u' : 'd'}`).join(',')).join('|');
+    const fStr = state.foundations.map(f => f.length).join(',');
+    const wTop = state.waste.length ? state.waste[state.waste.length - 1].id : '-';
+    return `${state.stock.length}:${wTop}:${fStr}:${tStr}`;
+  }
+
   function pushHistory() {
     history.push(cloneState());
     if (history.length > 50) history.shift();
@@ -591,6 +742,8 @@
 
   function undo() {
     if (history.length === 0 || state.isAutoCompleting) return;
+    stopAiMode();
+    hideBanner();
     const prev = history.pop();
     state.stock = prev.stock;
     state.waste = prev.waste;
@@ -622,14 +775,100 @@
     timerInterval = null;
   }
 
-  // === 初始化新局 ===
+  // === 保證可解牌局生成器（逆向拆牌法 Reverse Play） ===
+  function generateSolvableDeal() {
+    // 1. 從 4 個結算區各滿 13 張（共 52 張）開始
+    const founds = [[], [], [], []];
+    for (let s = 0; s < 4; s++) {
+      for (let r = 1; r <= 13; r++) {
+        founds[s].push({ id: `${s}-${r}`, suit: s, rank: r, faceUp: true });
+      }
+    }
+    const tabs = [[], [], [], [], [], [], []];
+    const pool = [];
+
+    // 2. 反向拆解：把結算區頂牌拆回牌疊或暫存池
+    for (let step = 0; step < 140; step++) {
+      const nonEmptyFounds = founds.map((f, idx) => ({ f, idx })).filter(x => x.f.length > 0);
+      if (nonEmptyFounds.length === 0) break;
+
+      const pick = nonEmptyFounds[Math.floor(Math.random() * nonEmptyFounds.length)];
+      const card = pick.f.pop();
+
+      // 隨機決定放進哪個牌疊欄或暫存池
+      const colIdx = Math.floor(Math.random() * 7);
+      const targetCol = tabs[colIdx];
+      const topCard = targetCol[targetCol.length - 1];
+
+      const canReverseStack = topCard &&
+        SUITS[card.suit].color !== SUITS[topCard.suit].color &&
+        card.rank === topCard.rank - 1 &&
+        targetCol.length < 7;
+
+      if (canReverseStack && Math.random() < 0.55) {
+        targetCol.push(card);
+      } else if (targetCol.length < 6 && Math.random() < 0.65) {
+        targetCol.push(card);
+      } else {
+        pool.push(card);
+      }
+    }
+
+    // 3. 將剩餘牌分配到 7 欄（每欄 1~7 張，最上方設為 faceUp）與發牌堆
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+
+    const targetSizes = [1, 2, 3, 4, 5, 6, 7];
+    for (let c = 0; c < 7; c++) {
+      while (tabs[c].length < targetSizes[c] && pool.length > 0) {
+        tabs[c].unshift(pool.pop());
+      }
+      if (tabs[c].length === 0 && pool.length > 0) {
+        tabs[c].push(pool.pop());
+      }
+      tabs[c].forEach((card, idx) => {
+        card.faceUp = (idx === tabs[c].length - 1);
+      });
+    }
+
+    const stock = pool.map(c => ({ ...c, faceUp: false }));
+    return { tableau: tabs, stock };
+  }
+
+  function generateRandomDeal() {
+    const deck = [];
+    for (let s = 0; s < 4; s++) {
+      for (let r = 1; r <= 13; r++) {
+        deck.push({ id: `${s}-${r}`, suit: s, rank: r, faceUp: false });
+      }
+    }
+    for (let i = deck.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [deck[i], deck[j]] = [deck[j], deck[i]];
+    }
+
+    const tableau = [[], [], [], [], [], [], []];
+    for (let col = 0; col < 7; col++) {
+      for (let row = 0; row <= col; row++) {
+        const card = deck.pop();
+        if (row === col) card.faceUp = true;
+        tableau[col].push(card);
+      }
+    }
+    return { tableau, stock: deck };
+  }
+
   function initGame() {
     stopTimer();
+    stopAiMode();
+    stopCelebration();
+    hideBanner();
     winModal.classList.remove('active');
-    state.stock = [];
+
     state.waste = [];
     state.foundations = [[], [], [], []];
-    state.tableau = [[], [], [], [], [], [], []];
     state.moves = 0;
     state.seconds = 0;
     state.timerStarted = false;
@@ -639,31 +878,10 @@
     btnAutoComplete.style.display = 'none';
     elTimer.textContent = '00:00';
 
-    const deck = [];
-    for (let s = 0; s < 4; s++) {
-      for (let r = 1; r <= 13; r++) {
-        deck.push({
-          id: `${s}-${r}`,
-          suit: s,
-          rank: r,
-          faceUp: false
-        });
-      }
-    }
-    for (let i = deck.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [deck[i], deck[j]] = [deck[j], deck[i]];
-    }
+    const deal = state.guaranteedSolvable ? generateSolvableDeal() : generateRandomDeal();
+    state.tableau = deal.tableau;
+    state.stock = deal.stock;
 
-    for (let col = 0; col < 7; col++) {
-      for (let row = 0; row <= col; row++) {
-        const card = deck.pop();
-        if (row === col) card.faceUp = true;
-        state.tableau[col].push(card);
-      }
-    }
-
-    state.stock = deck;
     sfx.playFlip();
     render();
   }
@@ -685,12 +903,44 @@
     return diffColor && card.rank === topCard.rank - 1;
   }
 
+  // 檢查場上是否還有任何合法移動（含翻牌堆）
+  function hasAnyLegalMove() {
+    if (state.stock.length > 0 || state.waste.length > 0) return true;
+
+    if (state.waste.length > 0) {
+      const wCard = state.waste[state.waste.length - 1];
+      if (canMoveToFoundation(wCard, wCard.suit)) return true;
+      for (let t = 0; t < 7; t++) {
+        if (canMoveToTableau(wCard, t)) return true;
+      }
+    }
+
+    for (let c = 0; c < 7; c++) {
+      const pile = state.tableau[c];
+      if (pile.length === 0) continue;
+      const top = pile[pile.length - 1];
+      if (canMoveToFoundation(top, top.suit)) return true;
+
+      const firstFaceUpIdx = pile.findIndex(card => card.faceUp);
+      if (firstFaceUpIdx === -1) continue;
+      const movingCard = pile[firstFaceUpIdx];
+      if (firstFaceUpIdx === 0 && movingCard.rank === 13) continue;
+
+      for (let t = 0; t < 7; t++) {
+        if (c === t) continue;
+        if (canMoveToTableau(movingCard, t)) return true;
+      }
+    }
+    return false;
+  }
+
   // === 核心動作 ===
   function drawFromStock() {
-    if (state.isAutoCompleting) return;
+    if (state.isAutoCompleting) return false;
+    hideBanner();
     startTimer();
     if (state.stock.length === 0) {
-      if (state.waste.length === 0) return;
+      if (state.waste.length === 0) return false;
       pushHistory();
       while (state.waste.length > 0) {
         const c = state.waste.pop();
@@ -711,10 +961,13 @@
       sfx.playFlip();
     }
     render();
+    checkDeadlockHint();
+    return true;
   }
 
   function autoMoveCard(sourceType, colIdx, cardIdx) {
     if (state.isAutoCompleting) return false;
+    hideBanner();
     let card = null;
     let isTopCard = false;
 
@@ -794,15 +1047,208 @@
     }
   }
 
-  // === 勝利與自動收牌檢測 ===
+  function checkDeadlockHint() {
+    const totalFound = state.foundations.reduce((sum, f) => sum + f.length, 0);
+    if (totalFound === 52 || state.isAiPlaying) return;
+    if (!hasAnyLegalMove()) {
+      showBanner('⚠️ 目前牌面已無可行步數，可按「復原」或開「新局」', 'deadlock');
+    }
+  }
+
+  // === 智能 AI 代打模式 ===
+  function toggleAiMode() {
+    if (state.isAiPlaying) {
+      stopAiMode();
+      hideBanner();
+    } else {
+      startAiMode();
+    }
+  }
+
+  function startAiMode() {
+    if (state.isAutoCompleting) return;
+    const totalFound = state.foundations.reduce((sum, f) => sum + f.length, 0);
+    if (totalFound === 52) return;
+
+    state.isAiPlaying = true;
+    aiVisitedStates.clear();
+    aiNoProgressSteps = 0;
+    btnAi.textContent = '代打:開';
+    btnAi.classList.add('ai-active');
+    showBanner('🤖 AI 智能代打進行中（點擊畫面可隨時接管）', 'ai');
+    scheduleNextAiStep();
+  }
+
+  function stopAiMode() {
+    state.isAiPlaying = false;
+    clearTimeout(aiTimer);
+    aiTimer = null;
+    btnAi.textContent = '代打:關';
+    btnAi.classList.remove('ai-active');
+  }
+
+  function scheduleNextAiStep() {
+    if (!state.isAiPlaying) return;
+    aiTimer = setTimeout(executeAiStep, 240);
+  }
+
+  function executeAiStep() {
+    if (!state.isAiPlaying || state.isAutoCompleting) return;
+
+    const noHiddenCards = state.tableau.every(col => col.every(c => c.faceUp));
+    if (state.stock.length === 0 && state.waste.length === 0 && noHiddenCards) {
+      stopAiMode();
+      hideBanner();
+      runAutoComplete();
+      return;
+    }
+
+    const sig = getBoardSignature();
+    if (aiVisitedStates.has(sig)) {
+      aiNoProgressSteps++;
+    } else {
+      aiVisitedStates.add(sig);
+      aiNoProgressSteps = 0;
+    }
+
+    if (aiNoProgressSteps >= 28) {
+      stopAiMode();
+      sfx.playError();
+      showBanner('⚠️ AI 偵測到循環無進展，請按「復原」或開「新局」', 'deadlock');
+      return;
+    }
+
+    // 1. 優先送牌進結算區
+    if (state.waste.length > 0) {
+      const wCard = state.waste[state.waste.length - 1];
+      if (canMoveToFoundation(wCard, wCard.suit)) {
+        aiHighlightAndMove([`card-${wCard.id}`, `found-${wCard.suit}`], () => {
+          state.waste.pop();
+          state.foundations[wCard.suit].push(wCard);
+          sfx.playFoundation(wCard.rank);
+        });
+        return;
+      }
+    }
+
+    for (let c = 0; c < 7; c++) {
+      const pile = state.tableau[c];
+      if (pile.length === 0) continue;
+      const top = pile[pile.length - 1];
+      if (canMoveToFoundation(top, top.suit)) {
+        aiHighlightAndMove([`card-${top.id}`, `found-${top.suit}`], () => {
+          pile.pop();
+          flipTopTableau(c);
+          state.foundations[top.suit].push(top);
+          sfx.playFoundation(top.rank);
+        });
+        return;
+      }
+    }
+
+    // 2. 牌疊區之間移動（優先能揭開蓋牌或清空欄位的動作）
+    for (let c = 0; c < 7; c++) {
+      const pile = state.tableau[c];
+      const firstFaceUpIdx = pile.findIndex(card => card.faceUp);
+      if (firstFaceUpIdx === -1) continue;
+      const movingCard = pile[firstFaceUpIdx];
+      if (firstFaceUpIdx === 0 && movingCard.rank === 13) continue;
+
+      const uncoversHidden = firstFaceUpIdx > 0 && !pile[firstFaceUpIdx - 1].faceUp;
+      const clearsCol = firstFaceUpIdx === 0;
+
+      for (let t = 0; t < 7; t++) {
+        if (c === t) continue;
+        const targetPile = state.tableau[t];
+        // 避免把非 K 以外的牌隨意拆散造成空轉
+        if (!uncoversHidden && !clearsCol && targetPile.length === 0) continue;
+
+        if (canMoveToTableau(movingCard, t)) {
+          const movingCards = pile.slice(firstFaceUpIdx);
+          aiHighlightAndMove([`card-${movingCard.id}`, getTableauTargetId(t)], () => {
+            state.tableau[c].splice(firstFaceUpIdx);
+            flipTopTableau(c);
+            state.tableau[t].push(...movingCards);
+            sfx.playPlace();
+          });
+          return;
+        }
+      }
+    }
+
+    // 3. 棄牌堆頂牌移入牌疊區
+    if (state.waste.length > 0) {
+      const wCard = state.waste[state.waste.length - 1];
+      for (let t = 0; t < 7; t++) {
+        if (canMoveToTableau(wCard, t)) {
+          aiHighlightAndMove([`card-${wCard.id}`, getTableauTargetId(t)], () => {
+            state.waste.pop();
+            state.tableau[t].push(wCard);
+            sfx.playPlace();
+          });
+          return;
+        }
+      }
+    }
+
+    // 4. 點擊發牌堆抽牌
+    if (state.stock.length > 0 || state.waste.length > 0) {
+      aiHighlightAndMove(['stock'], () => {
+        if (state.stock.length === 0) {
+          while (state.waste.length > 0) {
+            const c = state.waste.pop();
+            c.faceUp = false;
+            state.stock.push(c);
+          }
+        } else {
+          const count = Math.min(state.drawCount, state.stock.length);
+          for (let i = 0; i < count; i++) {
+            const c = state.stock.pop();
+            c.faceUp = true;
+            state.waste.push(c);
+          }
+        }
+        sfx.playFlip();
+      });
+      return;
+    }
+
+    stopAiMode();
+    sfx.playError();
+    showBanner('⚠️ 已無可移動步數（死局），請按「復原」或開「新局」', 'deadlock');
+  }
+
+  function aiHighlightAndMove(ids, actionFn) {
+    ids.forEach(id => {
+      const el = id.startsWith('tab-')
+        ? document.querySelector(`#${id} .slot`)
+        : document.getElementById(id);
+      if (el) el.classList.add('ai-glow');
+    });
+
+    setTimeout(() => {
+      if (!state.isAiPlaying) return;
+      startTimer();
+      pushHistory();
+      actionFn();
+      state.moves++;
+      render();
+      checkGameStatus();
+      if (state.isAiPlaying) scheduleNextAiStep();
+    }, 130);
+  }
+
   function checkGameStatus() {
     const totalFound = state.foundations.reduce((sum, f) => sum + f.length, 0);
     if (totalFound === 52) {
       stopTimer();
+      stopAiMode();
+      hideBanner();
       sfx.playWin();
+      startCelebration();
       document.getElementById('win-moves').textContent = state.moves;
       document.getElementById('win-time').textContent = formatTime(state.seconds);
-      setTimeout(() => winModal.classList.add('active'), 300);
+      setTimeout(() => winModal.classList.add('active'), 1400);
       return;
     }
 
@@ -816,6 +1262,8 @@
 
   function runAutoComplete() {
     if (state.isAutoCompleting) return;
+    stopAiMode();
+    hideBanner();
     state.isAutoCompleting = true;
     btnAutoComplete.style.display = 'none';
     btnUndo.disabled = true;
@@ -837,7 +1285,7 @@
       }
       render();
       if (moved) {
-        setTimeout(step, 65);
+        setTimeout(step, 55);
       } else {
         state.isAutoCompleting = false;
         checkGameStatus();
@@ -846,7 +1294,133 @@
     step();
   }
 
-  // === AI 提示功能 ===
+  let celebAnimId = null;
+
+  function startCelebration() {
+    stopCelebration();
+    const ctx = celebCanvas.getContext('2d');
+    const dpr = window.devicePixelRatio || 1;
+    const W = window.innerWidth;
+    const H = window.innerHeight;
+    celebCanvas.width = W * dpr;
+    celebCanvas.height = H * dpr;
+    celebCanvas.style.display = 'block';
+    ctx.scale(dpr, dpr);
+
+    const foundRects = elFoundations.map(el => el.getBoundingClientRect());
+    const cardW = foundRects[0].width || 56;
+    const cardH = foundRects[0].height || 82;
+
+    const launchQueue = [];
+    for (let r = 13; r >= 1; r--) {
+      for (let s = 0; s < 4; s++) {
+        const rect = foundRects[s];
+        launchQueue.push({
+          suit: SUITS[s].symbol,
+          color: SUITS[s].color === 'red' ? '#dc2626' : '#0f172a',
+          rank: RANKS[r],
+          x: rect.left,
+          y: rect.top,
+          vx: (Math.random() < 0.5 ? -1 : 1) * (2.5 + Math.random() * 4.5),
+          vy: -(2 + Math.random() * 4),
+          gravity: 0.45,
+          bounce: 0.82
+        });
+      }
+    }
+
+    const confettiColors = ['#fbbf24', '#34d399', '#60a5fa', '#f87171', '#c084fc', '#fde047'];
+    const confetti = Array.from({ length: 75 }, () => ({
+      x: Math.random() * W,
+      y: -20 - Math.random() * H * 0.6,
+      w: 6 + Math.random() * 6,
+      h: 4 + Math.random() * 4,
+      color: confettiColors[Math.floor(Math.random() * confettiColors.length)],
+      vy: 2 + Math.random() * 3.5,
+      vx: (Math.random() - 0.5) * 2,
+      angle: Math.random() * Math.PI * 2,
+      spin: (Math.random() - 0.5) * 0.15
+    }));
+
+    const activeCards = [];
+    let frameCount = 0;
+
+    function drawCardOnCanvas(c) {
+      ctx.save();
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(c.x, c.y, cardW, cardH, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = c.color;
+      ctx.font = `900 ${Math.floor(cardW * 0.32)}px sans-serif`;
+      ctx.fillText(c.rank, c.x + 5, c.y + cardW * 0.34);
+      ctx.font = `${Math.floor(cardW * 0.28)}px sans-serif`;
+      ctx.fillText(c.suit, c.x + cardW * 0.55, c.y + cardW * 0.33);
+      ctx.font = `${Math.floor(cardW * 0.52)}px sans-serif`;
+      ctx.fillText(c.suit, c.x + cardW * 0.28, c.y + cardH * 0.72);
+      ctx.restore();
+    }
+
+    function animate() {
+      frameCount++;
+      if (frameCount % 4 === 0 && launchQueue.length > 0) {
+        activeCards.push(launchQueue.shift());
+        if (frameCount % 8 === 0) sfx.playBounce();
+      }
+
+      for (let i = activeCards.length - 1; i >= 0; i--) {
+        const c = activeCards[i];
+        c.x += c.vx;
+        c.y += c.vy;
+        c.vy += c.gravity;
+
+        if (c.y + cardH > H) {
+          c.y = H - cardH;
+          c.vy = -c.vy * c.bounce;
+        }
+        drawCardOnCanvas(c);
+
+        if (c.x < -cardW - 20 || c.x > W + 20) {
+          activeCards.splice(i, 1);
+        }
+      }
+
+      confetti.forEach(p => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.angle += p.spin;
+        if (p.y > H + 20) {
+          p.y = -15;
+          p.x = Math.random() * W;
+        }
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.angle);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        ctx.restore();
+      });
+
+      if (launchQueue.length > 0 || activeCards.length > 0 || frameCount < 320) {
+        celebAnimId = requestAnimationFrame(animate);
+      }
+    }
+
+    celebAnimId = requestAnimationFrame(animate);
+  }
+
+  function stopCelebration() {
+    if (celebAnimId) {
+      cancelAnimationFrame(celebAnimId);
+      celebAnimId = null;
+    }
+    celebCanvas.style.display = 'none';
+  }
+
   function showHint() {
     clearHints();
     if (state.waste.length > 0) {
@@ -895,6 +1469,7 @@
     }
 
     sfx.playError();
+    showBanner('⚠️ 已無可移動步數，可按「復原」或開「新局」', 'deadlock');
   }
 
   function getTableauTargetId(colIdx) {
@@ -915,25 +1490,31 @@
   }
 
   function clearHints() {
-    document.querySelectorAll('.hint-glow').forEach(el => el.classList.remove('hint-glow'));
+    document.querySelectorAll('.hint-glow, .ai-glow').forEach(el => {
+      el.classList.remove('hint-glow', 'ai-glow');
+    });
   }
 
-  // === 渲染引擎 ===
   function createCardElement(card) {
     const suitInfo = SUITS[card.suit];
+    const isCourt = card.rank >= 11;
     const div = document.createElement('div');
     div.id = `card-${card.id}`;
-    div.className = `card ${suitInfo.color} ${card.faceUp ? '' : 'face-down'}`;
+    div.className = `card ${suitInfo.color} ${card.faceUp ? '' : 'face-down'} ${isCourt ? 'face-court' : ''}`;
     div.dataset.id = card.id;
 
     if (card.faceUp) {
       const rankStr = RANKS[card.rank];
+      const centerHTML = isCourt
+        ? `<div class="card-center"><span class="court-crown">${COURT_ICONS[card.rank]}</span><span>${suitInfo.symbol}</span></div>`
+        : `<div class="card-center">${suitInfo.symbol}</div>`;
+
       div.innerHTML = `
         <div class="card-header">
           <span class="card-rank">${rankStr}</span>
           <span class="card-suit-top">${suitInfo.symbol}</span>
         </div>
-        <div class="card-center">${suitInfo.symbol}</div>
+        ${centerHTML}
       `;
     }
     return div;
@@ -942,14 +1523,16 @@
   function render() {
     elMoves.textContent = state.moves;
 
-    // 1. 發牌堆（確保絕對定位疊合不擠壓）
     elStock.innerHTML = '';
     if (state.stock.length > 0) {
       const topStock = createCardElement(state.stock[state.stock.length - 1]);
       elStock.appendChild(topStock);
+      const badge = document.createElement('span');
+      badge.className = 'stock-badge';
+      badge.textContent = state.stock.length;
+      elStock.appendChild(badge);
     }
 
-    // 2. 棄牌堆（最多顯示最後 3 張扇形展開）
     elWaste.innerHTML = '';
     const visibleWaste = state.waste.slice(-3);
     const wasteStep = window.innerWidth < 640 ? 12 : 18;
@@ -966,7 +1549,6 @@
       elWaste.appendChild(el);
     });
 
-    // 3. 四個結算區
     state.foundations.forEach((pile, fIdx) => {
       const slot = elFoundations[fIdx];
       slot.innerHTML = '';
@@ -978,20 +1560,19 @@
       }
     });
 
-    // 4. 七個牌疊欄（善用直屏高度，確保正面牌露出的大字號不被遮擋）
     const isMobile = window.innerWidth < 640;
-    const maxAvailHeight = window.innerHeight - 190;
+    const maxAvailHeight = window.innerHeight - 195;
     state.tableau.forEach((pile, colIdx) => {
       const colEl = elTableau[colIdx];
       colEl.innerHTML = '<div class="slot"></div>';
 
       let faceDownOffset = isMobile ? 11 : 15;
-      let faceUpOffset = isMobile ? 27 : 30;
+      let faceUpOffset = isMobile ? 28 : 30;
       const totalEstimated = pile.reduce((acc, c) => acc + (c.faceUp ? faceUpOffset : faceDownOffset), 85);
       if (totalEstimated > maxAvailHeight && pile.length > 1) {
         const scale = Math.max(0.65, maxAvailHeight / totalEstimated);
         faceDownOffset = Math.max(7, Math.floor(faceDownOffset * scale));
-        faceUpOffset = Math.max(20, Math.floor(faceUpOffset * scale));
+        faceUpOffset = Math.max(21, Math.floor(faceUpOffset * scale));
       }
 
       let currentTop = 0;
@@ -1009,7 +1590,6 @@
     });
   }
 
-  // === 拖曳與雙擊互動系統 ===
   let dragContext = null;
   let lastTapTime = 0;
   let lastTapCardId = null;
@@ -1018,6 +1598,10 @@
     el.addEventListener('pointerdown', (e) => {
       if (e.button !== 0 && e.pointerType === 'mouse') return;
       if (state.isAutoCompleting) return;
+      if (state.isAiPlaying) {
+        stopAiMode();
+        hideBanner();
+      }
       e.stopPropagation();
       clearHints();
 
@@ -1157,6 +1741,7 @@
   }
 
   function executeMove(ctx, targetType, targetIdx) {
+    hideBanner();
     startTimer();
     pushHistory();
 
@@ -1180,13 +1765,29 @@
     state.moves++;
     render();
     checkGameStatus();
+    checkDeadlockHint();
   }
 
-  // === 按鈕事件綁定 ===
-  elStock.addEventListener('click', drawFromStock);
+  elStock.addEventListener('click', () => {
+    if (state.isAiPlaying) stopAiMode();
+    drawFromStock();
+  });
 
   document.getElementById('btn-new').addEventListener('click', initGame);
   document.getElementById('btn-win-new').addEventListener('click', initGame);
+
+  document.getElementById('btn-solvable').addEventListener('click', (e) => {
+    state.guaranteedSolvable = !state.guaranteedSolvable;
+    e.target.textContent = `發牌:${state.guaranteedSolvable ? '必解' : '隨機'}`;
+    initGame();
+  });
+
+  document.getElementById('btn-replay-fx').addEventListener('click', () => {
+    winModal.classList.remove('active');
+    sfx.playWin();
+    startCelebration();
+    setTimeout(() => winModal.classList.add('active'), 2600);
+  });
 
   document.getElementById('btn-draw-mode').addEventListener('click', (e) => {
     state.drawCount = state.drawCount === 1 ? 3 : 1;
@@ -1196,6 +1797,7 @@
 
   btnUndo.addEventListener('click', undo);
   document.getElementById('btn-hint').addEventListener('click', showHint);
+  btnAi.addEventListener('click', toggleAiMode);
   btnAutoComplete.addEventListener('click', runAutoComplete);
 
   document.getElementById('btn-sound').addEventListener('click', (e) => {
@@ -1214,7 +1816,6 @@
 
   window.addEventListener('resize', render);
 
-  // 啟動遊戲
   initGame();
 })();
 </script>
