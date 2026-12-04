@@ -1624,4 +1624,85 @@ function render(now) {
     hitBoxes.push({ id: 'handCard', index: idx, x: hx, y: hy, w: handCardW, h: handCardH + (isSel ? 12 : 0) });
   });
 
-  // 
+  // 浮動得分特效
+  for (let i = state.floatingTexts.length - 1; i >= 0; i--) {
+    const ft = state.floatingTexts[i];
+    ctx.save();
+    ctx.globalAlpha = ft.alpha;
+    ctx.fillStyle = ft.color;
+    ctx.font = '900 21px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(ft.text, ft.x, ft.y);
+    ctx.restore();
+    ft.y += ft.vy;
+    ft.alpha -= 0.015;
+    if (ft.alpha <= 0) state.floatingTexts.splice(i, 1);
+  }
+
+  requestAnimationFrame(render);
+}
+requestAnimationFrame(render);
+
+// ==================== 觸控與滑鼠點擊事件 ====================
+function handlePointerDown(e) {
+  if (state.phase === 'MENU' || state.phase === 'GAME_OVER') return;
+  const rect = canvas.getBoundingClientRect();
+  const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+  const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+  const x = clientX - rect.left;
+  const y = clientY - rect.top;
+
+  for (let i = hitBoxes.length - 1; i >= 0; i--) {
+    const b = hitBoxes[i];
+    if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) {
+      if (b.id === 'btnMenu') { showStartModal(); return; }
+      if (b.id === 'btnMute') { sfx.muted = !sfx.muted; return; }
+      if (b.id === 'btnProxy') { toggleAIProxy(); return; }
+      if (b.id === 'btnHint') { triggerHint(); return; }
+      if (b.id === 'btnCaptured') { openCapturedModal(); return; }
+      if (b.id === 'btnFull') {
+        const docEl = document.documentElement;
+        if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+          const req = docEl.requestFullscreen || docEl.webkitRequestFullscreen;
+          if (req) req.call(docEl).catch(() => {});
+        } else {
+          const exit = document.exitFullscreen || document.webkitExitFullscreen;
+          if (exit) exit.call(document).catch(() => {});
+        }
+        scheduleResize();
+        return;
+      }
+      if (b.id === 'btnDiscard') {
+        if (!state.aiProxy && state.phase === 'PLAYER_HAND' && state.selectedHandIdx !== -1) {
+          executePlayerHandDiscard(state.selectedHandIdx);
+        }
+        return;
+      }
+      if (b.id === 'handCard') {
+        selectPlayerHand(b.index);
+        return;
+      }
+      if (b.id === 'tableCard') {
+        if (!state.aiProxy && state.phase === 'PLAYER_SELECT_TABLE' && state.matchingTableIndices.includes(b.index)) {
+          executePlayerHandCapture(state.selectedHandIdx, b.index);
+          return;
+        }
+        if (!state.aiProxy && state.phase === 'PLAYER_DRAW_SELECT' && state.matchingTableIndices.includes(b.index)) {
+          executePlayerDrawCapture(b.index);
+          return;
+        }
+      }
+      if (b.id === 'tableArea') {
+        if (!state.aiProxy && state.phase === 'PLAYER_HAND' && state.selectedHandIdx !== -1 && state.matchingTableIndices.length === 0) {
+          executePlayerHandDiscard(state.selectedHandIdx);
+          return;
+        }
+      }
+    }
+  }
+}
+
+canvas.addEventListener('pointerdown', handlePointerDown);
+</script>
+</body>
+</html>
