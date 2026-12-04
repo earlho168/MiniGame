@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
   =============================================================================
-  台灣版《現金流》1980–2026 自訂人生與歷年薪水回測版
+  台灣版《現金流》1980–2026 完整人生回測與決策推演版 v2
   Copyright © 2026 earlho@gmail.com. All Rights Reserved.
   版權所有人：earlho@gmail.com
   授權聲明：本專案僅供個人學習、研究與非商業性娛樂使用。嚴禁任何形式之商業用途、
@@ -17,7 +17,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#0b1120" />
-  <title>台灣版現金流 (1980-2026 自訂人生與歷年薪水回測版)</title>
+  <title>台灣版現金流 (1980-2026 完整人生回測版 v2)</title>
   <style>
     :root {
       --bg-dark: #0b1120;
@@ -40,7 +40,7 @@
       user-select: none;
     }
 
-    input, select {
+    input, select, textarea {
       user-select: text;
     }
 
@@ -61,7 +61,7 @@
       inset: 0;
       width: 100vw;
       height: 100dvh;
-      max-width: 500px;
+      max-width: 520px;
       margin: 0 auto;
       display: flex;
       flex-direction: column;
@@ -193,6 +193,7 @@
     .val-pos { color: var(--accent-green); }
     .val-neg { color: var(--accent-red); }
     .val-gold { color: var(--accent-gold); }
+    .val-blue { color: var(--accent-blue); }
 
     .goal-dual {
       display: grid;
@@ -243,7 +244,7 @@
       display: none;
       flex: 1;
       flex-direction: column;
-      padding: 6px 10px;
+      padding: 6px 10px 14px 10px;
       overflow-y: auto;
       min-height: 0;
     }
@@ -254,8 +255,8 @@
 
     .board-stage {
       flex: 1;
-      min-height: 180px;
-      max-height: 265px;
+      min-height: 175px;
+      max-height: 255px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -292,7 +293,7 @@
     }
 
     .log-box {
-      height: 68px;
+      height: 66px;
       background: #060a14;
       border-radius: 6px;
       padding: 5px 8px;
@@ -360,7 +361,7 @@
       font-size: 12px;
       font-weight: 800;
       color: var(--accent-gold);
-      margin: 6px 0 5px 0;
+      margin: 7px 0 5px 0;
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -416,9 +417,10 @@
     .sm-btn.sell { background: #dc2626; border-color: #ef4444; }
     .sm-btn.warn { background: #d97706; border-color: #f59e0b; }
     .sm-btn.short { background: #7c3aed; border-color: #8b5cf6; }
+    .sm-btn.info { background: #0284c7; border-color: #38bdf8; }
 
     .custom-panel {
-      background: rgba(15, 23, 42, 0.9);
+      background: rgba(15, 23, 42, 0.92);
       border: 1px solid rgba(56, 189, 248, 0.45);
       border-radius: 8px;
       padding: 8px 10px;
@@ -444,7 +446,7 @@
       font-weight: 700;
     }
 
-    .field-box input, .field-box select {
+    .field-box input, .field-box select, .field-box textarea {
       background: #060a14;
       border: 1px solid #334155;
       color: #f8fafc;
@@ -452,6 +454,37 @@
       padding: 5px 6px;
       font-size: 11px;
       width: 100%;
+    }
+
+    .salary-table-wrap {
+      max-height: 150px;
+      overflow-y: auto;
+      background: #060a14;
+      border: 1px solid #1e293b;
+      border-radius: 6px;
+      padding: 4px 6px;
+      margin-top: 6px;
+    }
+
+    .sal-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 3px 0;
+      border-bottom: 1px dashed rgba(51, 65, 85, 0.5);
+      font-size: 11px;
+    }
+
+    .sal-row input {
+      width: 82px;
+      padding: 2px 4px;
+      font-size: 11px;
+      background: #162032;
+      border: 1px solid #475569;
+      color: #fcd34d;
+      border-radius: 4px;
+      text-align: right;
     }
 
     .copyright-box {
@@ -486,7 +519,7 @@
 
     .modal-box {
       width: 100%;
-      max-width: 430px;
+      max-width: 450px;
       max-height: 90dvh;
       overflow-y: auto;
       background: var(--bg-panel);
@@ -546,6 +579,7 @@
       padding: 4px 0;
       border-bottom: 1px solid rgba(51, 65, 85, 0.4);
       font-size: 12px;
+      gap: 8px;
     }
   </style>
 </head>
@@ -554,7 +588,7 @@
     <!-- 頂部控制列 -->
     <div class="top-bar">
       <div class="top-left">
-        <span class="app-logo">🇹🇼 台灣現金流</span>
+        <span class="app-logo">🇹🇼 台灣現金流 v2</span>
         <span class="date-pill" id="time-badge">1980年 1月</span>
       </div>
       <div class="top-btns">
@@ -601,7 +635,7 @@
         </div>
         <div class="goal-item">
           <div class="goal-top">
-            <span>4%淨值資產自由</span>
+            <span>4%通膨實質自由</span>
             <b class="val-gold" id="pct-networth">0%</b>
           </div>
           <div class="progress-track"><div class="progress-fill fill-nw" id="bar-networth"></div></div>
@@ -619,47 +653,90 @@
         <div class="action-panel">
           <div class="turn-meta">
             <span id="turn-indicator" style="color:#38bdf8;">輪到你行動</span>
-            <span id="market-idx" style="color:#94a3b8;">月薪 $1.8萬 | 無健保(自費75%)</span>
+            <span id="market-idx" style="color:#94a3b8;">月薪 $1.8萬 | 勞退專戶 $0</span>
           </div>
           <div class="log-box" id="game-log"></div>
-          <button class="primary-btn" id="btn-roll" onclick="playerRoll()">🎲 擲骰前進（推進 1 個月）</button>
+          <button class="primary-btn" id="btn-roll" onclick="playerRoll()">🎲 擲骰前進（推進時光）</button>
         </div>
       </div>
 
-      <!-- Tab 2: 台股全商品與房產 -->
+      <!-- Tab 2: 台股全商品、DRIP/DCA與房產 -->
       <div class="tab-pane" id="pane-assets">
         <div class="section-title">
-          <span>📈 台股全商品交易（價格隨時代與大盤演進）</span>
+          <span>🔁 股息再投入 (DRIP) 與定期定額 (DCA)</span>
+          <span style="font-size:10px; color:#38bdf8;">自動複利</span>
+        </div>
+        <div class="custom-panel">
+          <div class="custom-grid">
+            <div class="field-box">
+              <label>股息再投入 (DRIP)</label>
+              <select id="cfg-drip" onchange="updateAutoInvestConfig()">
+                <option value="0">關閉（配息入現金）</option>
+                <option value="highDiv">自動再買 高股息ETF</option>
+                <option value="growth">自動再買 市值型ETF</option>
+                <option value="semi">自動再買 權值電子股</option>
+              </select>
+            </div>
+            <div class="field-box">
+              <label>每月定期定額標的</label>
+              <select id="cfg-dca-asset" onchange="updateAutoInvestConfig()">
+                <option value="none">不扣款</option>
+                <option value="growth">市值型ETF (0050模擬)</option>
+                <option value="highDiv">高股息ETF (00878模擬)</option>
+                <option value="active">主動型台股基金/ETF</option>
+                <option value="lev2x">槓桿型ETF (00631L正2)</option>
+              </select>
+            </div>
+            <div class="field-box" style="grid-column: span 2;">
+              <label>每月定期定額扣款金額 (NT$，0 表示停用)</label>
+              <input type="number" id="cfg-dca-amt" step="5000" min="0" value="0" onchange="updateAutoInvestConfig()" />
+            </div>
+          </div>
+          <div class="item-meta" id="auto-invest-status" style="margin-top:4px;">目前未啟用自動定期定額。</div>
+        </div>
+
+        <div class="section-title">
+          <span>📈 台股全商品交易</span>
           <span id="margin-status" style="font-size:11px; color:#94a3b8;">維持率: 安全</span>
         </div>
         <div id="stock-list"></div>
 
         <div class="section-title">
-          <span>🏠 台灣房地產與房地合一稅 2.0 監控</span>
+          <span>🏠 台灣房地產（寬限期/囤房稅/房地合一稅）</span>
           <span id="house-count-badge" style="font-size:11px; color:#94a3b8;">持有 0 戶</span>
         </div>
         <div id="house-list"></div>
       </div>
 
-      <!-- Tab 3: 保險與健保時代風險護盾 -->
+      <!-- Tab 3: 保險與人生里程碑 -->
       <div class="tab-pane" id="pane-insurance">
+        <div class="section-title">
+          <span>🎯 人生階段里程碑決策</span>
+          <span style="font-size:10px; color:#38bdf8;">模擬關鍵抉擇</span>
+        </div>
+        <div id="milestone-list"></div>
+
+        <div class="section-title">
+          <span>🛡️ 保險與健保時代風險護盾</span>
+          <span id="ins-ratio-badge" class="badge badge-ok">0% / 10%</span>
+        </div>
         <div class="item-card">
           <div class="item-header">
-            <span id="nhi-status-title">🏥 醫療制度：無全民健保時代 (1995/3開辦)</span>
-            <span id="ins-ratio-badge" class="badge badge-ok">0% / 10%</span>
+            <span id="nhi-status-title">🏥 醫療制度</span>
+            <span id="cpi-real-badge" class="badge badge-warn">CPI 1.00x</span>
           </div>
-          <div class="item-meta" id="ins-summary">年保費支出：$0（保費與醫療理賠金額隨時代 CPI 物價與健保制度動態調整）。</div>
+          <div class="item-meta" id="ins-summary"></div>
         </div>
         <div id="insurance-list"></div>
       </div>
 
-      <!-- Tab 4: 財務報表、自訂歷年薪水與版權宣告 -->
+      <!-- Tab 4: 報表、逐年薪資表、A/B快照與版權 -->
       <div class="tab-pane" id="pane-report">
         <div class="section-title">
-          <span>✏️ 自訂歷年薪水與人生回測快轉</span>
-          <span style="font-size:10px; color:#38bdf8;">可隨時調整</span>
+          <span>✏️ 分階段調薪、分紅與人生快轉</span>
+          <span style="font-size:10px; color:#38bdf8;">支援跳薪節點</span>
         </div>
-        <div class="custom-panel" id="custom-salary-panel">
+        <div class="custom-panel">
           <div class="custom-grid">
             <div class="field-box">
               <label>目前月薪 (NT$)</label>
@@ -668,6 +745,14 @@
             <div class="field-box">
               <label>每年預設調薪率 (%)</label>
               <input type="number" id="live-growth-input" step="0.5" min="-20" max="50" />
+            </div>
+            <div class="field-box">
+              <label>年終/績效分紅 (月數)</label>
+              <input type="number" id="live-bonus-months" step="0.5" min="0" max="24" />
+            </div>
+            <div class="field-box">
+              <label>升遷/轉職跳薪 (%)</label>
+              <input type="number" id="live-promo-pct" step="5" min="0" max="150" value="15" />
             </div>
             <div class="field-box">
               <label>基本月開銷 (NT$)</label>
@@ -679,19 +764,41 @@
             </div>
           </div>
           <div class="btn-row">
-            <button class="sm-btn buy" onclick="applyLiveSalarySettings()">💾 套用薪資與調薪率</button>
-            <button class="sm-btn warn" onclick="fastForwardToTargetYear()">⏩ 一鍵推演至目標年份</button>
+            <button class="sm-btn buy" onclick="applyLiveSalarySettings()">💾 套用薪資設定</button>
+            <button class="sm-btn info" onclick="triggerPromotionJump()">🚀 觸發升遷/跳薪</button>
+            <button class="sm-btn warn" onclick="fastForwardToTargetYear()">⏩ 快轉至目標年</button>
           </div>
-          <div class="item-meta" id="salary-history-summary" style="margin-top:5px;"></div>
+
+          <div class="section-title" style="margin-top:8px; margin-bottom:2px;">
+            <span>📅 逐年薪資明細表（可直接修改任一年份月薪）</span>
+          </div>
+          <div class="salary-table-wrap" id="yearly-salary-table"></div>
         </div>
 
         <div class="section-title">
-          <span>📊 個人月度損益表</span>
+          <span>📸 多組快照存檔 / 讀檔與 A/B 對比</span>
+          <span id="snapshot-count-badge" style="font-size:10px; color:#38bdf8;">0 筆快照</span>
+        </div>
+        <div class="custom-panel">
+          <div class="field-box">
+            <label>快照標籤（例如：方案A早買房 / 方案B全ETF）</label>
+            <input type="text" id="snapshot-label-input" placeholder="輸入快照名稱..." maxlength="24" />
+          </div>
+          <div class="btn-row">
+            <button class="sm-btn buy" onclick="saveSnapshot()">💾 儲存目前快照</button>
+            <button class="sm-btn info" onclick="exportStateJson()">📤 匯出 JSON</button>
+            <button class="sm-btn" onclick="openImportJsonModal()">📥 匯入 JSON</button>
+          </div>
+          <div id="snapshot-list" style="margin-top:6px;"></div>
+        </div>
+
+        <div class="section-title">
+          <span>📊 個人月度損益、勞健保與勞退報表</span>
           <span id="salary-era-badge" style="font-size:10px; color:#38bdf8;">調薪期</span>
         </div>
         <div class="item-card" id="income-statement"></div>
 
-        <div class="section-title"><span>🏦 信用負債與融資融券明細</span></div>
+        <div class="section-title"><span>🏦 信用負債、勞退專戶與融資融券明細</span></div>
         <div class="item-card" id="debt-statement"></div>
 
         <div class="section-title" id="ai-section-title"><span>🤖 對手財務自由排行</span></div>
@@ -709,7 +816,7 @@
     <div class="bottom-nav">
       <button class="nav-btn active" onclick="switchTab('board', this)"><span>🎲</span><span>行動棋盤</span></button>
       <button class="nav-btn" onclick="switchTab('assets', this)"><span>📈</span><span>台股/房產</span></button>
-      <button class="nav-btn" onclick="switchTab('insurance', this)"><span>🛡️</span><span>保險護盾</span></button>
+      <button class="nav-btn" onclick="switchTab('insurance', this)"><span>🛡️</span><span>里程碑/保</span></button>
       <button class="nav-btn" onclick="switchTab('report', this)"><span>📑</span><span>報表/回測</span></button>
     </div>
   </div>
@@ -717,14 +824,14 @@
   <!-- 開局設定彈窗 -->
   <div class="modal-overlay" id="start-modal">
     <div class="modal-box">
-      <div class="modal-title">🇹🇼 台灣版《現金流》1980–2026</div>
+      <div class="modal-title">🇹🇼 台灣版《現金流》1980–2026 v2</div>
 
       <div class="option-group">
         <div class="option-label">1. 選擇對戰模式</div>
         <div class="radio-grid" id="mode-choices">
           <div class="choice-card selected" data-val="solo" onclick="selectChoice('mode', this)">
             <div style="font-weight:700; color:#f59e0b;">👤 單人人生回測</div>
-            <div style="color:#94a3b8;">專注模擬個人職涯薪資、投資與避險決策。</div>
+            <div style="color:#94a3b8;">完整回測薪資、勞退、DRIP/DCA、房貸寬限期與里程碑。</div>
           </div>
           <div class="choice-card" data-val="ai4" onclick="selectChoice('mode', this)">
             <div style="font-weight:700; color:#38bdf8;">🤖 4人AI競速對決</div>
@@ -734,7 +841,7 @@
       </div>
 
       <div class="option-group">
-        <div class="option-label">2. 選擇事件劇本（1980–2026 史實事件庫）</div>
+        <div class="option-label">2. 選擇事件劇本</div>
         <div class="radio-grid" id="scenario-choices">
           <div class="choice-card selected" data-val="history" onclick="selectChoice('scenario', this)">
             <div style="font-weight:700; color:#10b981;">📜 1980-2026 真實編年史</div>
@@ -752,7 +859,7 @@
         <div class="radio-grid" id="speed-choices">
           <div class="choice-card" data-val="1" onclick="selectChoice('speed', this)">
             <div style="font-weight:700;">⏱️ 精細月進制 (1步=1月)</div>
-            <div style="color:#94a3b8;">完整體驗每月現金流與房地合一稅閉鎖期。</div>
+            <div style="color:#94a3b8;">完整體驗每月現金流、DCA扣款與寬限期結束。</div>
           </div>
           <div class="choice-card selected" data-val="3" onclick="selectChoice('speed', this)">
             <div style="font-weight:700; color:#38bdf8;">⚡ 時代快轉制 (1步=1季)</div>
@@ -766,11 +873,11 @@
         <div class="radio-grid" id="job-choices">
           <div class="choice-card selected" data-val="custom" onclick="selectChoice('job', this)">
             <div style="font-weight:700; color:#38bdf8;">🙋 自訂人員 (設成自己)</div>
-            <div style="color:#94a3b8;">自訂入社會年份、身分、起薪、年調薪率與起始現金！</div>
+            <div style="color:#94a3b8;">自訂入社會年份、身分、起薪、年調薪率與分紅。</div>
           </div>
           <div class="choice-card" data-val="engineer" onclick="selectChoice('job', this)">
             <div style="font-weight:700;">💻 竹科電子工程師</div>
-            <div style="color:#94a3b8;">1980起薪 $1.8萬 → 現代 $13萬+ | 科技紅利</div>
+            <div style="color:#94a3b8;">1980起薪 $1.8萬 → 現代 $13萬+ | 分紅獎金高</div>
           </div>
           <div class="choice-card" data-val="civil" onclick="selectChoice('job', this)">
             <div style="font-weight:700; color:#34d399;">🏛️ 軍公教人員 (公保制)</div>
@@ -783,7 +890,6 @@
         </div>
       </div>
 
-      <!-- 自訂人員設定區 -->
       <div class="custom-panel" id="custom-persona-box">
         <div style="font-size:11px; font-weight:800; color:#38bdf8; margin-bottom:4px;">🙋 自訂角色參數（模擬你的過往人生）</div>
         <div class="custom-grid">
@@ -798,8 +904,8 @@
           <div class="field-box">
             <label>身分類別</label>
             <select id="cfg-identity" onchange="syncCustomIdentityDefaults()">
-              <option value="private">民間上班族/科技業 (勞保制)</option>
-              <option value="civil">軍公教人員 (公保/退撫制)</option>
+              <option value="private">民間上班族/科技業 (勞保/勞退)</option>
+              <option value="civil">軍公教人員 (公保/退撫)</option>
             </select>
           </div>
           <div class="field-box">
@@ -811,10 +917,14 @@
             <input type="number" id="cfg-init-salary" value="38000" step="1000" min="0" />
           </div>
           <div class="field-box">
+            <label>年終/績效分紅 (月數)</label>
+            <input type="number" id="cfg-bonus-months" value="2.0" step="0.5" min="0" max="24" />
+          </div>
+          <div class="field-box">
             <label>基本月開銷 (NT$/月)</label>
             <input type="number" id="cfg-init-exp" value="22000" step="1000" min="0" />
           </div>
-          <div class="field-box" style="grid-column: span 2;">
+          <div class="field-box">
             <label>起始手頭現金 (NT$)</label>
             <input type="number" id="cfg-init-cash" value="150000" step="10000" min="0" />
           </div>
@@ -837,7 +947,7 @@
 
   <script>
     /**
-     * 台灣版《現金流》1980–2026 自訂人生與歷年薪水回測版
+     * 台灣版《現金流》1980–2026 完整人生回測與決策推演版 v2
      * Copyright © 2026 earlho@gmail.com. All Rights Reserved.
      * 版權所有人：earlho@gmail.com | 嚴禁商業用途
      */
@@ -891,7 +1001,7 @@
       document.documentElement.style.height = vh + 'px';
       document.body.style.height = vh + 'px';
       root.style.height = vh + 'px';
-      root.style.width = Math.min(vw, 500) + 'px';
+      root.style.width = Math.min(vw, 520) + 'px';
       resizeBoardCanvas();
     }
 
@@ -918,11 +1028,11 @@
     document.addEventListener('visibilitychange', () => { if (!document.hidden) scheduleViewportSync(); });
     if (window.visualViewport) window.visualViewport.addEventListener('resize', scheduleViewportSync);
 
-    // ================= 1980–2026 時代宏觀指數計算（支援任意入社會年份起算） =================
     function getMacroByYearMonth(year, month) {
       const yearsFrom1980 = Math.max(0, (year - 1980) + (month - 1) / 12);
       const cpiIndex = +(0.50 + yearsFrom1980 * 0.0141).toFixed(2);
       const hasNHI = (year > 1995) || (year === 1995 && month >= 3);
+      const hasSecondGenNHI = (year > 2013) || (year === 2013 && month >= 1);
 
       let eraStageName = '';
       let selfPayRatio = 0.75;
@@ -946,11 +1056,11 @@
       const outOfPocketBill = Math.round(baseGrossBill * selfPayRatio);
       const insuredBonus = Math.round(outOfPocketBill * 0.25);
 
-      return { cpiIndex, hasNHI, eraStageName, selfPayRatio, baseGrossBill, outOfPocketBill, insuredBonus };
+      return { cpiIndex, hasNHI, hasSecondGenNHI, eraStageName, selfPayRatio, baseGrossBill, outOfPocketBill, insuredBonus };
     }
 
     function getDefaultAnnualGrowth(jobId, year) {
-      if (jobId === 'custom') return null; // 由玩家自訂 customGrowthRate 決定
+      if (jobId === 'custom') return null;
       if (year < 2000) {
         return jobId === 'civil' ? 0.095 : (jobId === 'engineer' ? 0.096 : 0.082);
       } else if (year <= 2016) {
@@ -976,7 +1086,7 @@
         desc: '十信案引爆金融擠兌，隨後美日簽署廣場協議，新台幣從 40 元一路狂升破 25 元，熱錢大舉湧入台灣！' },
       { year: 1987, month: 7,  title: '1987 解除外匯管制：「台灣錢淹腳目」狂潮', mktDelta: 2.35, houseDelta: 1.65, rateDelta: -0.0025,
         desc: '熱錢無處宣洩引爆資產大狂歡！台北房價兩年暴漲三倍，金融股與資產股天天漲停！' },
-      { year: 1990, month: 2,  title: '1990 台股衝破 12,682 點史詩崩盤（跌至2,485點）', mktDelta: 0.28, houseDelta: 0.85, rateDelta: 0.005,
+      { year: 1990, month: 2,  title: '1990 台股衝破 12,682 點史詩崩盤', mktDelta: 0.28, houseDelta: 0.85, rateDelta: 0.005,
         desc: '開戶人數破五百萬全民瘋股，證交稅調高引爆多殺多，大盤狂瀉逾 80%，融資戶慘遭洗盤！' },
       { year: 1995, month: 3,  title: '1995 全民健康保險正式開辦！', mktDelta: 1.03, houseDelta: 1.00, rateDelta: 0,
         desc: '全民納保正式上路，重大住院與手術自費比例由 75% 大幅降至 25%！' },
@@ -986,25 +1096,19 @@
         desc: '亞洲貨幣與債務危機蔓延，傳統產業與營建股承壓。' },
       { year: 1999, month: 9,  title: '1999 集集 921 大地震衝擊', mktDelta: 0.86, houseDelta: 0.92, rateDelta: -0.0025,
         desc: '全台大停電重創竹科晶圓廠產能，老舊建築耐震問題引發房市修正。' },
-      { year: 2000, month: 4,  title: '2000 網際網路泡沫破裂（22K低薪與凍薪序幕）', mktDelta: 0.62, houseDelta: 0.96, rateDelta: 0,
+      { year: 2000, month: 4,  title: '2000 網際網路泡沫破裂', mktDelta: 0.62, houseDelta: 0.96, rateDelta: 0,
         desc: '科技股泡沫重挫台股，產業外移使一般薪資進入長期緩增期。' },
       { year: 2001, month: 9,  title: '2001 美國 911 恐攻與景氣衰退', mktDelta: 0.78, houseDelta: 0.95, rateDelta: -0.005,
         desc: '全球航空與貿易急凍，台股下探 3,411 點谷底。' },
       { year: 2003, month: 4,  title: '2003 SARS 疫情衝擊與 0050 問世', mktDelta: 0.88, houseDelta: 0.94, rateDelta: -0.0025,
         desc: '和平醫院封院引發恐慌急跌；同年 6 月台灣首檔 ETF 0050 掛牌。' },
-      { year: 2004, month: 3,  title: '2004 總統大選 319 槍擊案', mktDelta: 0.82, houseDelta: 1.03, rateDelta: 0,
-        desc: '選前一天突發政治事件，台股短線重挫後止跌回穩。' },
       { year: 2008, month: 9,  title: '2008 雷曼兄弟破產：全球金融海嘯', mktDelta: 0.52, houseDelta: 0.90, rateDelta: -0.0075,
         desc: '次貸風暴引爆，台股下探 3,955 點，民間企業出現無薪假（軍公教不受裁員影響）。', layoffRisk: true },
       { year: 2009, month: 5,  title: '2009 遺贈稅調降至 10% 與 QE 資金潮', mktDelta: 1.38, houseDelta: 1.18, rateDelta: 0,
         desc: '海外資金回流台灣，股房同步展開大反彈！' },
-      { year: 2011, month: 8,  title: '2011 歐債危機與奢侈稅上路', mktDelta: 0.76, houseDelta: 1.06, rateDelta: 0.00125,
-        desc: '歐債危機使台股跌破 7,000 點，政府開徵奢侈稅抑制短炒。' },
-      { year: 2015, month: 8,  title: '2015 中國股災與人民幣重貶', mktDelta: 0.78, houseDelta: 0.97, rateDelta: -0.00125,
-        desc: '陸股熔斷引發亞股震盪，台股單日重挫逾 7%。' },
-      { year: 2016, month: 1,  title: '2016 房地合一稅 1.0 正式上路', mktDelta: 1.08, houseDelta: 0.96, rateDelta: -0.00125,
-        desc: '不動產交易納入實價課稅，短期出售獲利面臨較高稅率。' },
-      { year: 2018, month: 7,  title: '2018 軍公教年金改革上路 & 美中貿易戰開打', mktDelta: 0.84, houseDelta: 1.04, rateDelta: 0,
+      { year: 2013, month: 1,  title: '2013 二代健保補充保費上路', mktDelta: 1.04, houseDelta: 1.05, rateDelta: 0,
+        desc: '單筆股利達門檻起扣 2.11% 二代健保補充保費，高股息領息族須留意門檻拆分。' },
+      { year: 2018, month: 7,  title: '2018 軍公教年金改革上路 & 美中貿易戰', mktDelta: 0.84, houseDelta: 1.04, rateDelta: 0,
         desc: '軍公教年改實施、提撥增加；台商回流與半導體科技業帶動高薪分化。', pensionReform: true },
       { year: 2020, month: 3,  title: '2020 COVID-19 全球股災熔斷', mktDelta: 0.74, houseDelta: 1.02, rateDelta: -0.0025,
         desc: '全球封城鎖國，台股短線重挫跌破 9,000 點。' },
@@ -1016,31 +1120,44 @@
         desc: '全球通膨與升息循環，台股回檔逾 30%，房貸利率隨之攀升。' },
       { year: 2024, month: 8,  title: '2024 AI 浪潮創高後 8/5 黑色星期一', mktDelta: 0.85, houseDelta: 1.08, rateDelta: 0.00125,
         desc: '大盤創高後因日圓套利平倉與衰退疑慮，單日重挫 1,807 點。' },
-      { year: 2025, month: 4,  title: '2025 川普對等關稅戰：千檔跌停與史詩V轉', mktDelta: 0.88, houseDelta: 0.98, rateDelta: 0,
-        desc: '關稅衝擊引爆單日重挫 2,065 點後又急彈 1,608 點，槓桿部位面臨劇烈雙巴。' },
+      { year: 2025, month: 4,  title: '2025 川普對等關稅戰與史詩V轉', mktDelta: 0.88, houseDelta: 0.98, rateDelta: 0,
+        desc: '關稅衝擊引爆重挫後又急彈，槓桿部位面臨劇烈雙巴。' },
       { year: 2026, month: 10, title: '2026 AI 算力大爆發與高檔劇烈震盪', mktDelta: 1.25, houseDelta: 1.04, rateDelta: 0,
         desc: 'AI 基礎建設推升大盤逼近高點後出現大幅修正震盪。' }
+    ];
+
+    const MILESTONES = [
+      { id: 'marriage', title: '💍 成家立業', costMult: 1.2, expDeltaMult: 0.12,
+        desc: '婚宴、蜜月與新居安頓（一次性支出約月薪 1.2 倍，每月家庭開銷增加約 12%）。' },
+      { id: 'child', title: '👶 育兒與教育階段', costMult: 0.8, expDeltaMult: 0.18,
+        desc: '托育、才藝與學費投入（一次性支出約月薪 0.8 倍，每月固定支出增加約 18%）。' },
+      { id: 'car', title: '🚗 購車／換車決策', costMult: 2.2, expDeltaMult: 0.08,
+        desc: '添購代步車或家庭休旅車（一次性支出約月薪 2.2 倍，每月油資、停車與保養增加約 8%）。' },
+      { id: 'care', title: '👵 父母孝親／照護升級', costMult: 0.6, expDeltaMult: 0.14,
+        desc: '加強長輩健康照護與家用支援（一次性支出約月薪 0.6 倍，每月固定支出增加約 14%）。' },
+      { id: 'sabbatical', title: '🧭 職涯轉型／空窗進修', costMult: 0.5, expDeltaMult: 0,
+        desc: '暫停 2 個月本業薪資進行進修或轉職沉澱，考驗緊急預備金與被動現金流。' }
     ];
 
     const JOBS = {
       custom: {
         id: 'custom', name: '自訂人員', systemTag: '自訂身分/歷年薪水',
-        initSalary: 38000, initExp: 22000, initCash: 150000,
+        initSalary: 38000, initExp: 22000, initCash: 150000, bonusMonths: 2.0,
         loanRate: 0.023, creditMult: 22, immuneLayoff: false, canJobHop: false
       },
       engineer: {
-        id: 'engineer', name: '竹科電子工程師', systemTag: '勞保/科技分紅制',
-        initSalary: 18000, initExp: 10500, initCash: 85000,
+        id: 'engineer', name: '竹科電子工程師', systemTag: '勞保/勞退/科技分紅',
+        initSalary: 18000, initExp: 10500, initCash: 85000, bonusMonths: 4.0,
         loanRate: 0.023, creditMult: 22, immuneLayoff: false, canJobHop: true
       },
       civil: {
         id: 'civil', name: '軍公教人員', systemTag: '公保/退撫制',
-        initSalary: 12500, initExp: 7200, initCash: 70000,
+        initSalary: 12500, initExp: 7200, initCash: 70000, bonusMonths: 1.5,
         loanRate: 0.0205, creditMult: 26, immuneLayoff: true, canJobHop: false
       },
       office: {
         id: 'office', name: '民間一般上班族', systemTag: '勞保/勞退制',
-        initSalary: 9500, initExp: 6000, initCash: 45000,
+        initSalary: 9500, initExp: 6000, initCash: 45000, bonusMonths: 1.5,
         loanRate: 0.025, creditMult: 22, immuneLayoff: false, canJobHop: true
       }
     };
@@ -1075,13 +1192,13 @@
 
     const INSURANCE_CATALOG = [
       { id: 'medical',  name: '實支實付醫療 + 重大傷病險', baseCost: 2200,  deductible: true,
-        desc: '全額轉嫁健保不給付之手術與癌症標靶自費（自費額隨 CPI 與健保制度動態變化），理賠後額外發放休養金。早年投保享平準費率鎖定！' },
+        desc: '全額轉嫁健保不給付之手術與癌症標靶自費，理賠後額外發放休養金。早年投保享平準費率鎖定！' },
       { id: 'life',     name: '定期壽險 + 意外失能扶助險', baseCost: 1200,  deductible: true,
-        desc: '發生職災或重大車禍失能時，每月發放失能扶助金（隨時代物價調整）填補主動薪資缺口。' },
+        desc: '發生職災或重大車禍失能時，每月發放失能扶助金填補主動薪資缺口。' },
       { id: 'saving',   name: '6年期利率變動型儲蓄險',   baseCost: 12000, deductible: true,
         desc: '固定月存 72 個月（6年）。未滿期解約本金打 75 折；滿期後轉保本資產並年領 2% 生存金。' },
       { id: 'landlord', name: '住宅火險地震 + 房東租霸險', baseCost: 550,   deductible: false,
-        desc: '持有房產必備護盾。免疫地震裝修損失與惡質房客欠租破壞。' }
+        desc: '持有房產必備護盾。免疫地震裝修損失、空窗期與惡質房客欠租破壞。' }
     ];
 
     let selectedMode = 'solo';
@@ -1089,6 +1206,7 @@
     let selectedSpeed = 3;
     let selectedJob = 'custom';
     let gameState = null;
+    let snapshots = [];
 
     function selectChoice(group, el) {
       const idMap = { mode: 'mode-choices', scenario: 'scenario-choices', speed: 'speed-choices', job: 'job-choices' };
@@ -1106,10 +1224,13 @@
     function syncCustomIdentityDefaults() {
       const iden = document.getElementById('cfg-identity').value;
       const growthEl = document.getElementById('cfg-growth-rate');
+      const bonusEl = document.getElementById('cfg-bonus-months');
       if (iden === 'civil') {
         growthEl.value = '2.5';
+        bonusEl.value = '1.5';
       } else {
         growthEl.value = '4.0';
+        bonusEl.value = '2.5';
       }
     }
 
@@ -1135,11 +1256,12 @@
         ...baseJob,
         name: customOpts ? customOpts.name : baseJob.name,
         systemTag: customOpts
-          ? (isCivil ? '自訂軍公教(公保制)' : '自訂民間(勞保制)')
+          ? (isCivil ? '自訂軍公教(公保/退撫)' : '自訂民間(勞保/勞退)')
           : baseJob.systemTag,
         initSalary: customOpts ? customOpts.initSalary : baseJob.initSalary,
         initExp: customOpts ? customOpts.initExp : baseJob.initExp,
         initCash: customOpts ? customOpts.initCash : baseJob.initCash,
+        bonusMonths: customOpts ? customOpts.bonusMonths : baseJob.bonusMonths,
         loanRate: isCivil ? 0.0205 : baseJob.loanRate,
         creditMult: isCivil ? 26 : baseJob.creditMult,
         immuneLayoff: isCivil ? true : baseJob.immuneLayoff,
@@ -1152,15 +1274,25 @@
       Object.keys(STOCK_CATALOG).forEach(k => {
         holdings[k] = {
           shares: 0, marginShares: 0, marginDebt: 0,
-          shortShares: 0, shortProceeds: 0, activeAlpha: 1.0
+          shortShares: 0, shortProceeds: 0, activeAlpha: 1.0,
+          divRemainder: 0, dcaRemainder: 0
         };
       });
+
+      const startYr = customOpts ? customOpts.startYear : 1980;
 
       return {
         id, name: jobSpec.name, isAI, aiStyle, color, job: jobSpec,
         currentSalary: jobSpec.initSalary,
         currentBaseExp: jobSpec.initExp,
-        salaryLog: [{ year: customOpts ? customOpts.startYear : 1980, salary: jobSpec.initSalary, note: '入社會起薪' }],
+        bonusMonths: jobSpec.bonusMonths,
+        laborPensionBalance: 0,
+        voluntaryPensionRate: 0,
+        dripTarget: 'none',
+        dcaAsset: 'none',
+        dcaAmount: 0,
+        completedMilestones: [],
+        salaryHistory: [{ year: startYr, salary: jobSpec.initSalary, note: '入社會起薪' }],
         pos: 0,
         cash: jobSpec.initCash,
         extraMonthlyExp: 0,
@@ -1191,6 +1323,7 @@
         startYear = Math.min(2026, Math.max(1980, parseInt(document.getElementById('cfg-start-year').value, 10) || 2005));
         const identity = document.getElementById('cfg-identity').value;
         const growthRate = parseFloat(document.getElementById('cfg-growth-rate').value);
+        const bonusMonths = parseFloat(document.getElementById('cfg-bonus-months').value);
         const initSalary = Math.max(0, parseInt(document.getElementById('cfg-init-salary').value, 10) || 0);
         const initExp = Math.max(0, parseInt(document.getElementById('cfg-init-exp').value, 10) || 0);
         const initCash = Math.max(0, parseInt(document.getElementById('cfg-init-cash').value, 10) || 0);
@@ -1200,13 +1333,13 @@
           startYear,
           identity,
           growthRate: Number.isFinite(growthRate) ? growthRate / 100 : 0.03,
+          bonusMonths: Number.isFinite(bonusMonths) ? Math.max(0, bonusMonths) : 2.0,
           initSalary,
           initExp,
           initCash
         };
       }
 
-      // 依起算年份自動推進大盤與房價至該時代基準，避免 2005 或 2020 入社會卻遇到 1980 年代房價/股價
       const yearsElapsedFrom1980 = Math.max(0, startYear - 1980);
       const initMarketMult = +(Math.pow(1.115, yearsElapsedFrom1980)).toFixed(3);
       const initHouseMult = +(Math.pow(1.064, yearsElapsedFrom1980)).toFixed(3);
@@ -1249,7 +1382,6 @@
       playSfx('cash');
     }
 
-    // ================= 價格與財務計算引擎 =================
     function fmtMoney(num) {
       const sign = num < 0 ? '-' : '';
       const abs = Math.abs(Math.round(num));
@@ -1280,6 +1412,13 @@
       if (p.salaryModifier < 1 && p.insurances.life) {
         activeSalary += Math.round(35000 * macro.cpiIndex);
       }
+
+      const laborInsEmployee = p.job.isCivil
+        ? Math.round(activeSalary * 0.022)
+        : Math.round(Math.min(activeSalary, 45800 * macro.cpiIndex) * 0.024);
+      const healthInsEmployee = macro.hasNHI ? Math.round(activeSalary * 0.0155) : 0;
+      const voluntaryPensionMonthly = (!p.job.isCivil && p.voluntaryPensionRate > 0)
+        ? Math.round(activeSalary * p.voluntaryPensionRate) : 0;
 
       let spotStockVal = 0;
       let pledgeableVal = 0;
@@ -1315,18 +1454,29 @@
         }
       });
 
-      const netDivMonthly = (rawDivAnnual / 12) > 20000 ? (rawDivAnnual / 12) * 0.9789 : (rawDivAnnual / 12);
+      const monthlyRawDiv = rawDivAnnual / 12;
+      const secondGenTax = (macro.hasSecondGenNHI && monthlyRawDiv >= 20000) ? monthlyRawDiv * 0.0211 : 0;
+      const netDivMonthly = Math.max(0, monthlyRawDiv - secondGenTax);
+
       const savingBonusMonthly = (p.insurances.saving && p.insurances.savingMonths >= 72)
         ? Math.round(p.insurances.savingValue * 0.02 / 12) : 0;
 
       let grossRent = 0, mortgageMonthly = 0, houseMgmtMonthly = 0;
       p.houses.forEach((h, idx) => {
         const currentRent = Math.round(h.baseRent * Math.pow(gameState.houseMultiplier / h.buyHouseMult, 0.75));
-        if (h.vacantMonths <= 0) grossRent += currentRent;
+        const hasLandlordShield = p.insurances.landlord;
+        const effectiveVacancyFactor = (h.vacantMonths > 0 && !hasLandlordShield) ? 0.5 : 1.0;
+        grossRent += Math.round(currentRent * effectiveVacancyFactor);
+
         const rate = (p.job.loanRate + gameState.interestAdd) / 12;
-        mortgageMonthly += Math.round(h.loan * (rate + 1 / 360));
-        const hoardFactor = idx === 0 ? 1 : (1 + idx * 0.65);
-        houseMgmtMonthly += h.mgmtFee + Math.round((h.buyPrice * 0.0012 * hoardFactor) / 12);
+        const inGracePeriod = (h.graceMonthsLeft || 0) > 0;
+        mortgageMonthly += inGracePeriod
+          ? Math.round(h.loan * rate)
+          : Math.round(h.loan * (rate + 1 / 360));
+
+        const hoardFactor = idx === 0 ? 1 : (1 + idx * 0.75);
+        const repairMonthly = hasLandlordShield ? Math.round(h.buyPrice * 0.0005 / 12) : Math.round(h.buyPrice * 0.0014 / 12);
+        houseMgmtMonthly += h.mgmtFee + repairMonthly + Math.round((h.buyPrice * 0.0012 * hoardFactor) / 12);
       });
 
       const passiveIncome = Math.round(netDivMonthly + grossRent + savingBonusMonthly);
@@ -1346,16 +1496,17 @@
       const marginInterest = Math.round(totalMarginDebt * (0.065 + gameState.interestAdd) / 12);
       const feeMonthly = Math.round(fundMgmtFeeAnnual / 12);
 
-      const totalExpense = p.currentBaseExp + p.extraMonthlyExp + mortgageMonthly + houseMgmtMonthly +
+      const totalExpense = p.currentBaseExp + p.extraMonthlyExp + laborInsEmployee + healthInsEmployee +
+                           voluntaryPensionMonthly + mortgageMonthly + houseMgmtMonthly +
                            insMonthly + personalLoanPay + pledgeInterest + marginInterest + feeMonthly;
       const netCashflow = totalIncome - totalExpense;
 
       const netLiquidAssets = p.cash + spotStockVal + (marginAssetVal - totalMarginDebt) +
                               shortNetEquity + p.insurances.savingValue - p.personalLoan - p.pledgeLoan;
-      const annualExpense = totalExpense * 12;
+      const inflationAdjustedTarget = Math.round(totalExpense * 12 * 25 * Math.pow(macro.cpiIndex, 0.45));
 
       const cfPct = Math.min(100, Math.max(0, Math.round((passiveIncome / Math.max(1, totalExpense)) * 100)));
-      const nwPct = Math.min(100, Math.max(0, Math.round((netLiquidAssets / Math.max(1, annualExpense * 25)) * 100)));
+      const nwPct = Math.min(100, Math.max(0, Math.round((netLiquidAssets / Math.max(1, inflationAdjustedTarget)) * 100)));
 
       const pledgeRatio = p.pledgeLoan > 0 ? Math.round((pledgeableVal / p.pledgeLoan) * 100) : 999;
       const marginRatio = totalMarginDebt > 0 ? Math.round((marginAssetVal / totalMarginDebt) * 100) : 999;
@@ -1363,16 +1514,60 @@
       const minMaintRatio = Math.min(pledgeRatio, marginRatio, shortRatio);
 
       return {
-        activeSalary, passiveIncome, totalIncome, totalExpense, netCashflow,
+        activeSalary, laborInsEmployee, healthInsEmployee, voluntaryPensionMonthly,
+        passiveIncome, netDivMonthly, grossRent, totalIncome, totalExpense, netCashflow,
         spotStockVal, pledgeableVal, marginAssetVal, totalMarginDebt, shortNetEquity,
-        netLiquidAssets, annualExpense,
+        netLiquidAssets, inflationAdjustedTarget,
         mortgageMonthly, houseMgmtMonthly, insMonthly, personalLoanPay, pledgeInterest, marginInterest,
         cfPct, nwPct, pledgeRatio, marginRatio, shortRatio, minMaintRatio,
-        isFree: (passiveIncome >= totalExpense) || (netLiquidAssets >= annualExpense * 25)
+        isFree: (passiveIncome >= totalExpense) || (netLiquidAssets >= inflationAdjustedTarget)
       };
     }
 
-    // ================= 棋盤繪製 =================
+    function processMonthlyAutomation(p, isAI) {
+      const f = calcPlayerFinance(p);
+
+      // 1. 勞退 6% 雇主提撥 + 個人自提累積（假設年化 3.5% 穩健複利）
+      if (!p.job.isCivil && p.unemployedMonths === 0 && p.currentSalary > 0) {
+        const employer6 = Math.round(p.currentSalary * 0.06);
+        const selfContrib = Math.round(p.currentSalary * (p.voluntaryPensionRate || 0));
+        p.laborPensionBalance = Math.round(p.laborPensionBalance * (1 + 0.035 / 12)) + employer6 + selfContrib;
+      }
+
+      // 2. 每月定期定額 (DCA) 自動買進
+      if (!isAI && p.dcaAmount > 0 && p.dcaAsset !== 'none' && STOCK_CATALOG[p.dcaAsset]) {
+        const h = p.holdings[p.dcaAsset];
+        const price = getStockPrice(p.dcaAsset, p);
+        h.dcaRemainder += p.dcaAmount;
+        let bought = 0;
+        while (h.dcaRemainder >= price && p.cash >= price) {
+          h.dcaRemainder -= price;
+          p.cash -= price;
+          h.shares += 1;
+          bought++;
+        }
+        if (bought > 0) {
+          addLog(`🤖 定期定額自動扣款買進 ${bought} 張 ${STOCK_CATALOG[p.dcaAsset].name}（單價 ${fmtMoney(price)}）。`);
+        }
+      }
+
+      // 3. 股息再投入 (DRIP)
+      if (!isAI && p.dripTarget && p.dripTarget !== 'none' && STOCK_CATALOG[p.dripTarget] && f.netDivMonthly > 0) {
+        const targetH = p.holdings[p.dripTarget];
+        const price = getStockPrice(p.dripTarget, p);
+        targetH.divRemainder += f.netDivMonthly;
+        let reinvestBought = 0;
+        while (targetH.divRemainder >= price) {
+          targetH.divRemainder -= price;
+          targetH.shares += 1;
+          reinvestBought++;
+        }
+        if (reinvestBought > 0) {
+          addLog(`🔁 股息再投入 (DRIP) 自動買進 ${reinvestBought} 張 ${STOCK_CATALOG[p.dripTarget].name}！`);
+        }
+      }
+    }
+
     function resizeBoardCanvas() {
       const canvas = document.getElementById('board-canvas');
       if (!canvas) return;
@@ -1477,7 +1672,6 @@
       ctx.restore();
     }
 
-    // ================= 年度調薪、歷年薪水自訂與快轉推演 =================
     function applyAnnualSalaryForYear(year, month) {
       const eRate = year < 2000 ? 0.042 : (year <= 2016 ? 0.016 : 0.022);
       gameState.players.forEach(pl => {
@@ -1492,12 +1686,10 @@
           pl.extraMonthlyExp = Math.round((pl.extraMonthlyExp * (1 + eRate)) / 100) * 100;
         }
         if (pl.id === 0) {
-          pl.salaryLog.push({
-            year,
-            salary: pl.currentSalary,
-            note: `${(gRate * 100).toFixed(1)}%`
-          });
-          if (pl.salaryLog.length > 15) pl.salaryLog.shift();
+          const idx = pl.salaryHistory.findIndex(item => item.year === year);
+          const entry = { year, salary: pl.currentSalary, note: `${(gRate * 100).toFixed(1)}%` };
+          if (idx >= 0) pl.salaryHistory[idx] = entry;
+          else pl.salaryHistory.push(entry);
           addLog(`💼 ${year}年度調薪：月薪 ${fmtMoney(oldSal)} → ${fmtMoney(pl.currentSalary)}（${(gRate * 100).toFixed(1)}%）。`);
         }
       });
@@ -1507,25 +1699,154 @@
       const me = gameState.players[0];
       const newSal = parseInt(document.getElementById('live-salary-input').value, 10);
       const newGrowth = parseFloat(document.getElementById('live-growth-input').value);
+      const newBonus = parseFloat(document.getElementById('live-bonus-months').value);
       const newExp = parseInt(document.getElementById('live-exp-input').value, 10);
 
       if (Number.isFinite(newSal) && newSal >= 0 && newSal !== me.currentSalary) {
         const prev = me.currentSalary;
         me.currentSalary = newSal;
-        me.salaryLog.push({ year: gameState.year, salary: newSal, note: '手動調整' });
+        const idx = me.salaryHistory.findIndex(item => item.year === gameState.year);
+        const entry = { year: gameState.year, salary: newSal, note: '手動調整' };
+        if (idx >= 0) me.salaryHistory[idx] = entry;
+        else me.salaryHistory.push(entry);
         addLog(`✏️ 手動更新 ${gameState.year} 年月薪：${fmtMoney(prev)} → ${fmtMoney(newSal)}。`);
       }
       if (Number.isFinite(newGrowth)) {
         me.job.id = 'custom';
         me.job.systemTag = '自訂年調薪率';
         me.job.customGrowthRate = newGrowth / 100;
-        addLog(`📈 設定每年預設調薪率為 ${newGrowth.toFixed(1)}%。`);
+      }
+      if (Number.isFinite(newBonus) && newBonus >= 0) {
+        me.bonusMonths = newBonus;
       }
       if (Number.isFinite(newExp) && newExp >= 0) {
         me.currentBaseExp = newExp;
       }
       playSfx('cash');
       updateAllUI();
+    }
+
+    function triggerPromotionJump() {
+      const me = gameState.players[0];
+      const pct = parseFloat(document.getElementById('live-promo-pct').value);
+      if (!Number.isFinite(pct) || pct <= 0) return alert('請輸入大於 0 的升遷/跳薪百分比！');
+      const prev = me.currentSalary;
+      me.currentSalary = Math.round((me.currentSalary * (1 + pct / 100)) / 100) * 100;
+      me.salaryHistory.push({ year: gameState.year, salary: me.currentSalary, note: `升遷+${pct}%` });
+      playSfx('cash');
+      addLog(`🚀 升遷／轉職跳薪 +${pct}%：月薪由 ${fmtMoney(prev)} 提升至 ${fmtMoney(me.currentSalary)}！`);
+      updateAllUI();
+    }
+
+    function editYearlySalary(index, valStr) {
+      const me = gameState.players[0];
+      const val = parseInt(valStr, 10);
+      if (!Number.isFinite(val) || val < 0) return;
+      me.salaryHistory[index].salary = val;
+      me.salaryHistory[index].note = '表單修改';
+      if (me.salaryHistory[index].year === gameState.year) {
+        me.currentSalary = val;
+      }
+      updateAllUI();
+    }
+
+    function updateAutoInvestConfig() {
+      const me = gameState.players[0];
+      me.dripTarget = document.getElementById('cfg-drip').value;
+      me.dcaAsset = document.getElementById('cfg-dca-asset').value;
+      me.dcaAmount = Math.max(0, parseInt(document.getElementById('cfg-dca-amt').value, 10) || 0);
+      playSfx('cash');
+      updateAllUI();
+    }
+
+    function triggerMilestone(milestoneId) {
+      const me = gameState.players[0];
+      const ms = MILESTONES.find(m => m.id === milestoneId);
+      if (!ms) return;
+      const lumpSum = Math.round(me.currentSalary * ms.costMult);
+      const monthlyInc = Math.round((me.currentSalary * ms.expDeltaMult) / 100) * 100;
+
+      if (milestoneId === 'sabbatical') {
+        me.unemployedMonths += 2;
+        me.cash -= lumpSum;
+        playSfx('warn');
+        addLog(`🧭 啟動【${ms.title}】：空窗進修 2 個月並支出進修費 ${fmtMoney(lumpSum)}。`);
+      } else {
+        me.cash -= lumpSum;
+        me.extraMonthlyExp += monthlyInc;
+        playSfx('cash');
+        addLog(`🎯 完成里程碑【${ms.title}】：一次性支出 ${fmtMoney(lumpSum)}，每月固定支出 +${fmtMoney(monthlyInc)}。`);
+      }
+      if (!me.completedMilestones.includes(ms.title)) {
+        me.completedMilestones.push(`${gameState.year}年 ${ms.title}`);
+      }
+      checkMarginAndSolvency(me, false);
+      updateAllUI();
+    }
+
+    function saveSnapshot() {
+      const labelInput = document.getElementById('snapshot-label-input');
+      const customLabel = (labelInput.value || '').trim();
+      const me = gameState.players[0];
+      const f = calcPlayerFinance(me);
+      const snap = {
+        id: Date.now(),
+        label: customLabel || `${gameState.year}年${gameState.month}月快照`,
+        savedAt: `${gameState.year}/${gameState.month}`,
+        netWorth: f.netLiquidAssets,
+        passiveIncome: f.passiveIncome,
+        netCashflow: f.netCashflow,
+        stateJson: JSON.stringify(gameState)
+      };
+      snapshots.unshift(snap);
+      if (snapshots.length > 8) snapshots.pop();
+      labelInput.value = '';
+      playSfx('cash');
+      addLog(`📸 已儲存快照【${snap.label}】（淨流動資產 ${fmtMoney(snap.netWorth)}）。`);
+      updateAllUI();
+    }
+
+    function loadSnapshot(id) {
+      const target = snapshots.find(s => s.id === id);
+      if (!target) return;
+      gameState = JSON.parse(target.stateJson);
+      playSfx('cash');
+      addLog(`🔄 已載入快照【${target.label}】。`);
+      updateAllUI();
+    }
+
+    function exportStateJson() {
+      const dataStr = JSON.stringify({ gameState, snapshots }, null, 2);
+      showEventModal('📤 匯出人生回測 JSON 資料', `
+        <p class="item-meta">可複製下方 JSON 儲存，或貼回匯入還原完整回測狀態。</p>
+        <textarea id="export-json-area" rows="8" style="width:100%; background:#060a14; color:#a7f3d0; border:1px solid #334155; border-radius:6px; font-size:10px; padding:6px;">${dataStr}</textarea>
+      `, [{ label: '關閉', cls: 'buy', action: () => {} }]);
+    }
+
+    function openImportJsonModal() {
+      showEventModal('📥 匯入人生回測 JSON 資料', `
+        <p class="item-meta">請貼上先前匯出的 JSON 字串：</p>
+        <textarea id="import-json-area" rows="7" style="width:100%; background:#060a14; color:#f8fafc; border:1px solid #334155; border-radius:6px; font-size:10px; padding:6px;" placeholder="貼上 JSON..."></textarea>
+      `, [
+        { label: '確認匯入', cls: 'buy', action: () => {
+          try {
+            const raw = document.getElementById('import-json-area').value;
+            const parsed = JSON.parse(raw);
+            if (parsed.gameState) {
+              gameState = parsed.gameState;
+              if (Array.isArray(parsed.snapshots)) snapshots = parsed.snapshots;
+              playSfx('cash');
+              addLog('📥 成功匯入回測 JSON 資料！');
+              updateAllUI();
+            } else {
+              alert('JSON 格式缺少 gameState 欄位。');
+            }
+          } catch (e) {
+            alert('JSON 解析失敗，請檢查格式是否完整。');
+          }
+        }},
+        { label: '取消', cls: '', action: () => {} }
+      ]);
     }
 
     function fastForwardToTargetYear() {
@@ -1544,6 +1865,11 @@
           gameState.month = 1;
           gameState.year++;
           applyAnnualSalaryForYear(gameState.year, gameState.month);
+        }
+        if (gameState.month === 2 && me.bonusMonths > 0 && me.unemployedMonths === 0) {
+          const bonusAmt = Math.round(me.currentSalary * me.bonusMonths);
+          me.cash += bonusAmt;
+          addLog(`🧧 ${gameState.year}年2月領取年終/績效分紅 ${fmtMoney(bonusAmt)}（${me.bonusMonths}個月）。`);
         }
         if (gameState.month === 5) handleAnnualTax(me, false);
 
@@ -1565,6 +1891,7 @@
 
         me.houses.forEach(h => {
           h.monthsHeld++;
+          if (h.graceMonthsLeft > 0) h.graceMonthsLeft--;
           if (h.vacantMonths > 0) h.vacantMonths--;
         });
         if (me.insurances.saving) {
@@ -1574,6 +1901,7 @@
           }
         }
 
+        processMonthlyAutomation(me, false);
         const f = calcPlayerFinance(me);
         me.cash += f.netCashflow;
         checkMarginAndSolvency(me, false);
@@ -1588,7 +1916,7 @@
 
     function addLog(msg) {
       gameState.logs.unshift(`[${gameState.year}/${gameState.month}] ${msg}`);
-      if (gameState.logs.length > 45) gameState.logs.pop();
+      if (gameState.logs.length > 50) gameState.logs.pop();
       document.getElementById('game-log').innerHTML = gameState.logs.map(l => `<div class="log-item">${l}</div>`).join('');
     }
 
@@ -1597,7 +1925,6 @@
       if (p.escaped || p.bankrupt) return;
       document.getElementById('btn-roll').disabled = true;
       playSfx('dice');
-
       const dice = Math.floor(Math.random() * 4) + 1;
       advanceTimeAndPlayer(p, dice, false);
     }
@@ -1615,6 +1942,11 @@
             gameState.year++;
             applyAnnualSalaryForYear(gameState.year, gameState.month);
           }
+          if (gameState.month === 2 && p.bonusMonths > 0 && p.unemployedMonths === 0) {
+            const bonusAmt = Math.round(p.currentSalary * p.bonusMonths);
+            p.cash += bonusAmt;
+            addLog(`🧧 ${gameState.year}年2月領取年終/績效分紅 ${fmtMoney(bonusAmt)}！`);
+          }
           if (gameState.month === 5) handleAnnualTax(p, false);
           checkHistoricalMilestone(p);
         }
@@ -1627,6 +1959,7 @@
         if (p.unemployedMonths > 0) p.unemployedMonths--;
         p.houses.forEach(h => {
           h.monthsHeld++;
+          if (h.graceMonthsLeft > 0) h.graceMonthsLeft--;
           if (h.vacantMonths > 0) h.vacantMonths--;
         });
         if (p.insurances.saving) {
@@ -1637,13 +1970,9 @@
           }
         }
 
+        processMonthlyAutomation(p, isAI);
         const f = calcPlayerFinance(p);
-        let cf = f.netCashflow;
-        if (p.job.volatileIncome && p.unemployedMonths === 0) {
-          const swing = Math.round(p.currentSalary * 0.45);
-          cf += Math.round((Math.random() - 0.35) * swing);
-        }
-        p.cash += cf;
+        p.cash += f.netCashflow;
       }
 
       const latestF = calcPlayerFinance(p);
@@ -1666,6 +1995,7 @@
             <p style="color:#fcd34d; font-weight:700;">${ev.desc}</p>
             <div class="table-row"><span>台股大盤衝擊</span><b>${ev.mktDelta >= 1 ? '+' : ''}${Math.round((ev.mktDelta - 1)*100)}%</b></div>
             <div class="table-row"><span>房價指數變化</span><b>${ev.houseDelta >= 1 ? '+' : ''}${Math.round((ev.houseDelta - 1)*100)}%</b></div>
+            <div class="table-row"><span>利率連動調整</span><b>${ev.rateDelta >= 0 ? '+' : ''}${(ev.rateDelta*100).toFixed(2)}%</b></div>
           `, [{
             label: '經歷時代浪潮（繼續）', cls: ev.mktDelta < 1 ? 'sell' : 'buy',
             action: () => {
@@ -1741,15 +2071,16 @@
         }
       });
       insDeduct = Math.min(24000, insDeduct);
+      const pensionDeduct = Math.min(48000, f.voluntaryPensionMonthly * 12);
 
       const exemption = Math.round(400000 * cpiIndex);
-      const taxable = Math.max(0, annualActive - exemption - insDeduct);
+      const taxable = Math.max(0, annualActive - exemption - insDeduct - pensionDeduct);
       const taxRate = taxable > (1200000 * cpiIndex) ? 0.20 : (taxable > (550000 * cpiIndex) ? 0.12 : 0.05);
       const incomeTax = Math.round(taxable * taxRate);
 
       if (incomeTax > 0) {
         p.cash -= incomeTax;
-        if (!isAI) addLog(`🧾 5月報稅季：扣除免稅額與保險列舉後，實繳綜所稅 ${fmtMoney(incomeTax)}。`);
+        if (!isAI) addLog(`🧾 5月報稅季：扣除免稅額、保險與勞退自提後，實繳綜所稅 ${fmtMoney(incomeTax)}。`);
       }
     }
 
@@ -1829,7 +2160,7 @@
           playSfx('win');
           const reason = f.passiveIncome >= f.totalExpense
             ? `被動月收入 (${fmtMoney(f.passiveIncome)}) 已正式超越月總支出 (${fmtMoney(f.totalExpense)})！`
-            : `淨流動資產 (${fmtMoney(f.netLiquidAssets)}) 已達年總支出 25 倍 (4% 法則達標)！`;
+            : `淨流動資產 (${fmtMoney(f.netLiquidAssets)}) 已達通膨調整後目標 (${fmtMoney(f.inflationAdjustedTarget)})！`;
           showResultModal(true, reason);
           return true;
         } else {
@@ -1844,7 +2175,7 @@
         if (p.job.canJobHop && Math.random() < 0.25) {
           const raise = Math.round((p.currentSalary * 0.06) / 100) * 100;
           p.currentSalary += raise;
-          p.salaryLog.push({ year: gameState.year, salary: p.currentSalary, note: '跳槽+6%' });
+          p.salaryHistory.push({ year: gameState.year, salary: p.currentSalary, note: '跳槽+6%' });
           playSfx('cash');
           addLog(`🚀 企業挖角跳槽成功！月薪額外調升 +${fmtMoney(raise)}（目前月薪 ${fmtMoney(p.currentSalary)}）！`);
         } else {
@@ -1897,27 +2228,39 @@
           const isNorth = Math.random() < 0.55;
           const basePrice1980 = isNorth ? 1450000 : 850000;
           const buyPrice = Math.round(basePrice1980 * gameState.houseMultiplier);
+          const txFee = Math.round(buyPrice * 0.015);
           const ltv = p.houses.length >= 1 ? 0.5 : 0.8;
-          const downPay = Math.round(buyPrice * (1 - ltv));
+          const downPay = Math.round(buyPrice * (1 - ltv)) + txFee;
           const baseRent = Math.round(buyPrice * (isNorth ? 0.0024 : 0.0030));
           const mgmtFee = Math.round(buyPrice * 0.00028);
           const title = isNorth ? '雙北捷運收租兩房' : '中南部學區電梯宅';
 
           showEventModal(`🏠 房產物件：${title} (${gameState.year}年行情)`, `
             <div class="table-row"><span>總價</span><b>${fmtMoney(buyPrice)}</b></div>
+            <div class="table-row"><span>契稅/代書/仲介交易費 (約1.5%)</span><b>${fmtMoney(txFee)}</b></div>
             <div class="table-row"><span>貸款成數 (${p.houses.length >= 1 ? '第二戶限貸5成' : '首購8成'})</span><b>${Math.round(ltv*100)}%</b></div>
-            <div class="table-row"><span>專屬房貸利率 (${p.job.name})</span><b>${((p.job.loanRate + gameState.interestAdd)*100).toFixed(2)}%</b></div>
-            <div class="table-row"><span>自備頭期款</span><b class="val-gold">${fmtMoney(downPay)}</b></div>
+            <div class="table-row"><span>專屬房貸利率</span><b>${((p.job.loanRate + gameState.interestAdd)*100).toFixed(2)}%</b></div>
+            <div class="table-row"><span>自備頭期款＋稅費</span><b class="val-gold">${fmtMoney(downPay)}</b></div>
             <div class="table-row"><span>預估月租金 / 管理費</span><span>+${fmtMoney(baseRent)} / -${fmtMoney(mgmtFee)}</span></div>
           `, [
-            { label: `簽約買房 (${fmtMoney(downPay)})`, cls: 'buy', disabled: p.cash < downPay, action: () => {
+            { label: `買房含24月寬限期 (${fmtMoney(downPay)})`, cls: 'buy', disabled: p.cash < downPay, action: () => {
               p.cash -= downPay;
               p.houses.push({
-                name: title, buyPrice, loan: buyPrice - downPay, baseRent, mgmtFee,
-                buyHouseMult: gameState.houseMultiplier,
-                monthsHeld: 0, vacantMonths: 0, purchaseYear: gameState.year
+                name: title, buyPrice, loan: buyPrice - Math.round(buyPrice * (1 - ltv)),
+                baseRent, mgmtFee, buyHouseMult: gameState.houseMultiplier,
+                monthsHeld: 0, graceMonthsLeft: 24, vacantMonths: 2, purchaseYear: gameState.year
               });
-              addLog(`買下【${title}】（總價 ${fmtMoney(buyPrice)}）。`);
+              addLog(`買下【${title}】（含24月寬限期與2月招租空窗期）。`);
+              playSfx('cash');
+            }},
+            { label: `買房不設寬限期 (${fmtMoney(downPay)})`, cls: 'info', disabled: p.cash < downPay, action: () => {
+              p.cash -= downPay;
+              p.houses.push({
+                name: title, buyPrice, loan: buyPrice - Math.round(buyPrice * (1 - ltv)),
+                baseRent, mgmtFee, buyHouseMult: gameState.houseMultiplier,
+                monthsHeld: 0, graceMonthsLeft: 0, vacantMonths: 2, purchaseYear: gameState.year
+              });
+              addLog(`買下【${title}】（本息攤還模式）。`);
               playSfx('cash');
             }},
             { label: '放棄物件', cls: '', action: () => {} }
@@ -1931,7 +2274,7 @@
         if (mRoll < 0.48) {
           gameState.marketMultiplier = +(gameState.marketMultiplier * 1.14).toFixed(3);
           playSfx('cash');
-          showEventModal(`📈 外資與主力大買超！台股波段上漲 14%`, `<p>權值股領軍攻高，現股、融資與正2 ETF 全面受惠（融券放空者請注意軋空風險）。</p>`, [
+          showEventModal(`📈 外資與主力大買超！台股波段上漲 14%`, `<p>權值股領軍攻高，現股、融資與正2 ETF 全面受惠。</p>`, [
             { label: '太棒了', cls: 'buy', action: () => addLog('市場波段上漲 14%。') }
           ]);
         } else {
@@ -1992,7 +2335,7 @@
             <div class="table-row"><span>時代醫療環境</span><b>${med.eraStageName} (CPI ${med.cpiIndex}x)</b></div>
             <div class="table-row"><span>原始總醫療帳單</span><b>${fmtMoney(med.baseGrossBill)}</b></div>
             <div class="table-row"><span>本次實付自費金額</span><b class="val-neg">${fmtMoney(med.outOfPocketBill)}</b></div>
-            <p style="color:#fca5a5; margin-top:6px;">${nhiBadgeText}<br>因未投保商業醫療險，需自掏腰包支付 <b>${fmtMoney(med.outOfPocketBill)}</b>，且未來將因體況異常被拒保！</p>
+            <p style="color:#fca5a5; margin-top:6px;">${nhiBadgeText}<br>因未投保商業醫療險，需自掏腰包支付 <b>${fmtMoney(med.outOfPocketBill)}</b>！</p>
           `, [
             { label: '痛心付款', cls: 'sell', action: () => {
               addLog(`【${med.eraStageName}】未保醫療險，自費支出 ${fmtMoney(med.outOfPocketBill)}！`);
@@ -2080,7 +2423,7 @@
               name: 'AI收租屋', buyPrice, loan: buyPrice - downPay,
               baseRent: Math.round(buyPrice * 0.0028), mgmtFee: Math.round(buyPrice * 0.00028),
               buyHouseMult: gameState.houseMultiplier,
-              monthsHeld: 0, vacantMonths: 0, purchaseYear: gameState.year
+              monthsHeld: 0, graceMonthsLeft: 12, vacantMonths: 0, purchaseYear: gameState.year
             });
           }
         }
@@ -2189,17 +2532,18 @@
       const h = p.houses[index];
       if (!h) return;
       const sellPrice = Math.round(h.buyPrice * (gameState.houseMultiplier / h.buyHouseMult));
-      const grossGain = sellPrice - h.buyPrice;
+      const agentFee = Math.round(sellPrice * 0.04);
+      const grossGain = sellPrice - h.buyPrice - agentFee;
       const taxRate = getHouseTaxRate(h.monthsHeld, h.purchaseYear || 2021);
       const tax = grossGain > 0 ? Math.round(grossGain * taxRate) : 0;
-      const netProceeds = sellPrice - h.loan - tax;
+      const netProceeds = sellPrice - h.loan - agentFee - tax;
 
       p.cash += netProceeds;
       p.houses.splice(index, 1);
 
       if (!silent) {
         playSfx('cash');
-        addLog(`出售【${h.name}】（持有 ${(h.monthsHeld/12).toFixed(1)}年），適用 ${Math.round(taxRate*100)}% 稅率（扣稅 ${fmtMoney(tax)}），實拿 ${fmtMoney(netProceeds)}。`);
+        addLog(`出售【${h.name}】（持有 ${(h.monthsHeld/12).toFixed(1)}年），扣仲介費 ${fmtMoney(agentFee)} 與稅 ${fmtMoney(tax)}（${Math.round(taxRate*100)}%），實拿 ${fmtMoney(netProceeds)}。`);
         updateAllUI();
       }
     }
@@ -2261,6 +2605,7 @@
           <div class="table-row"><span>最終被動月收入</span><b>${fmtMoney(f.passiveIncome)} / 月</b></div>
           <div class="table-row"><span>最終月總支出</span><b>${fmtMoney(f.totalExpense)} / 月</b></div>
           <div class="table-row"><span>最終淨流動資產</span><b>${fmtMoney(f.netLiquidAssets)}</b></div>
+          <div class="table-row"><span>勞退專戶累積</span><b>${fmtMoney(p.laborPensionBalance)}</b></div>
         `,
         [{ label: '🔄 重新開局挑戰', cls: 'buy', action: () => openStartModal() }]
       );
@@ -2298,8 +2643,18 @@
       document.getElementById('bar-networth').style.width = f.nwPct + '%';
       document.getElementById('pct-networth').innerText = f.nwPct + '%';
 
-      const nhiShort = med.hasNHI ? `健保(自費${Math.round(med.selfPayRatio*100)}%)` : '無健保(自費75%)';
-      document.getElementById('market-idx').innerText = `月薪 ${fmtMoney(p.currentSalary)} | ${nhiShort}`;
+      document.getElementById('market-idx').innerText = `月薪 ${fmtMoney(p.currentSalary)} | 勞退 ${fmtMoney(p.laborPensionBalance)}`;
+
+      // DRIP & DCA 同步
+      document.getElementById('cfg-drip').value = p.dripTarget || 'none';
+      document.getElementById('cfg-dca-asset').value = p.dcaAsset || 'none';
+      if (document.activeElement !== document.getElementById('cfg-dca-amt')) {
+        document.getElementById('cfg-dca-amt').value = p.dcaAmount || 0;
+      }
+      const dcaName = p.dcaAsset && STOCK_CATALOG[p.dcaAsset] ? STOCK_CATALOG[p.dcaAsset].name : '無';
+      const dripName = p.dripTarget && STOCK_CATALOG[p.dripTarget] ? STOCK_CATALOG[p.dripTarget].name : '關閉';
+      document.getElementById('auto-invest-status').innerText =
+        `DRIP：${dripName} | 定期定額：${p.dcaAmount > 0 ? `${fmtMoney(p.dcaAmount)}/月 → ${dcaName}` : '未啟用'}`;
 
       const mStatus = document.getElementById('margin-status');
       mStatus.innerText = f.minMaintRatio < 900 ? `最低維持率 ${f.minMaintRatio}% (<130%斷頭)` : '維持率: 安全';
@@ -2351,28 +2706,30 @@
 
       document.getElementById('house-count-badge').innerText = `持有 ${p.houses.length} 戶`;
       if (p.houses.length === 0) {
-        document.getElementById('house-list').innerHTML = `<div class="item-card"><div class="item-meta">目前無房產。踩中棋盤「房產/商辦」格可評估買進。</div></div>`;
+        document.getElementById('house-list').innerHTML = `<div class="item-card"><div class="item-meta">目前無房產。踩中棋盤「房產/商辦」格可評估買進（支援寬限期與交易成本）。</div></div>`;
       } else {
         document.getElementById('house-list').innerHTML = p.houses.map((h, idx) => {
           const curVal = Math.round(h.buyPrice * (gameState.houseMultiplier / h.buyHouseMult));
           const curRent = Math.round(h.baseRent * Math.pow(gameState.houseMultiplier / h.buyHouseMult, 0.75));
-          const gain = curVal - h.buyPrice;
+          const agentFee = Math.round(curVal * 0.04);
+          const gain = curVal - h.buyPrice - agentFee;
           const taxRate = getHouseTaxRate(h.monthsHeld, h.purchaseYear || 2021);
           const estTax = gain > 0 ? Math.round(gain * taxRate) : 0;
-          const netOut = curVal - h.loan - estTax;
+          const netOut = curVal - h.loan - agentFee - estTax;
+          const graceText = (h.graceMonthsLeft || 0) > 0 ? `寬限期剩 ${h.graceMonthsLeft}月` : '本息攤還中';
           return `
             <div class="item-card">
               <div class="item-header">
-                <span>${h.name} (${h.purchaseYear}年購入)</span>
-                <span class="badge ${taxRate >= 0.35 ? 'badge-tax' : 'badge-ok'}">持有 ${(h.monthsHeld/12).toFixed(1)}年 (稅率${Math.round(taxRate*100)}%)</span>
+                <span>${h.name} (${h.purchaseYear}年)</span>
+                <span class="badge ${taxRate >= 0.35 ? 'badge-tax' : 'badge-ok'}">${graceText} | 稅率${Math.round(taxRate*100)}%</span>
               </div>
               <div class="item-meta">
-                購入 ${fmtMoney(h.buyPrice)} → 現值 ${fmtMoney(curVal)}（價差 ${gain >= 0 ? '+' : ''}${fmtMoney(gain)}）<br>
-                當前月租 +${fmtMoney(curRent)} | 管理費 -${fmtMoney(h.mgmtFee)}/月 | 剩餘房貸 ${fmtMoney(h.loan)}
+                購入 ${fmtMoney(h.buyPrice)} → 現值 ${fmtMoney(curVal)}（持有 ${(h.monthsHeld/12).toFixed(1)}年）<br>
+                月租 +${fmtMoney(curRent)} | 持有成本/管理/囤房 -${fmtMoney(h.mgmtFee)}/月 | 房貸 ${fmtMoney(h.loan)}
               </div>
               <div class="btn-row">
                 <button class="sm-btn sell" onclick="sellHouse(gameState.players[0], ${idx})">
-                  出售（扣稅 ${fmtMoney(estTax)}，實拿 ${fmtMoney(netOut)}）
+                  出售（扣費稅 ${fmtMoney(agentFee + estTax)}，實拿 ${fmtMoney(netOut)}）
                 </button>
               </div>
             </div>
@@ -2380,13 +2737,32 @@
         }).join('');
       }
 
-      document.getElementById('nhi-status-title').innerText = `🏥 ${med.eraStageName} (CPI ${med.cpiIndex}x)`;
+      // 人生里程碑卡片
+      document.getElementById('milestone-list').innerHTML = MILESTONES.map(m => {
+        const lump = Math.round(p.currentSalary * m.costMult);
+        const mInc = Math.round((p.currentSalary * m.expDeltaMult) / 100) * 100;
+        return `
+          <div class="item-card">
+            <div class="item-header">
+              <span>${m.title}</span>
+              <span class="badge badge-warn">一次性 ${fmtMoney(lump)}${mInc > 0 ? ` / 月+${fmtMoney(mInc)}` : ''}</span>
+            </div>
+            <div class="item-meta">${m.desc}</div>
+            <div class="btn-row">
+              <button class="sm-btn info" onclick="triggerMilestone('${m.id}')">執行此人生決策</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('nhi-status-title').innerText = `🏥 ${med.eraStageName}`;
+      document.getElementById('cpi-real-badge').innerText = `CPI ${med.cpiIndex}x | 通膨目標 ${fmtMoney(f.inflationAdjustedTarget)}`;
       const insRatio = Math.round((f.insMonthly * 12 / Math.max(1, p.currentSalary * 12)) * 100);
       const ratioBadge = document.getElementById('ins-ratio-badge');
       ratioBadge.innerText = `保費佔年薪 ${insRatio}%`;
       ratioBadge.className = 'badge ' + (insRatio <= 10 ? 'badge-ok' : 'badge-tax');
       document.getElementById('ins-summary').innerText =
-        `當前若發生大病，健保後預估自費額約 ${fmtMoney(med.outOfPocketBill)}（自費比例 ${Math.round(med.selfPayRatio*100)}%）。早年投保可享平準低保費鎖定！`;
+        `當前若發生大病，健保後預估自費額約 ${fmtMoney(med.outOfPocketBill)}（自費比例 ${Math.round(med.selfPayRatio*100)}%）。已執行里程碑：${p.completedMilestones.length > 0 ? p.completedMilestones.join('、') : '尚無'}`;
 
       document.getElementById('insurance-list').innerHTML = INSURANCE_CATALOG.map(ins => {
         const active = p.insurances[ins.id];
@@ -2416,7 +2792,6 @@
         `;
       }).join('');
 
-      // 同步自訂歷年薪水面板數值
       if (document.activeElement !== document.getElementById('live-salary-input')) {
         document.getElementById('live-salary-input').value = p.currentSalary;
       }
@@ -2426,27 +2801,49 @@
           : ((getDefaultAnnualGrowth(p.job.id, gameState.year) ?? 0.03) * 100);
         document.getElementById('live-growth-input').value = effGrowth.toFixed(1);
       }
+      if (document.activeElement !== document.getElementById('live-bonus-months')) {
+        document.getElementById('live-bonus-months').value = p.bonusMonths ?? 2.0;
+      }
       if (document.activeElement !== document.getElementById('live-exp-input')) {
         document.getElementById('live-exp-input').value = p.currentBaseExp;
       }
       populateFastForwardOptions(gameState.year);
-      const logStr = p.salaryLog.slice(-5).map(s => `${s.year}年:${fmtMoney(s.salary)}(${s.note})`).join(' → ');
-      document.getElementById('salary-history-summary').innerText = `薪資軌跡：${logStr}`;
 
-      document.getElementById('salary-era-badge').innerText = `${p.name} | ${p.job.systemTag}`;
+      document.getElementById('yearly-salary-table').innerHTML = p.salaryHistory.map((item, idx) => `
+        <div class="sal-row">
+          <span><b>${item.year}年</b> <span style="color:#94a3b8;">(${item.note})</span></span>
+          <input type="number" step="1000" value="${item.salary}" onchange="editYearlySalary(${idx}, this.value)" />
+        </div>
+      `).join('');
+
+      document.getElementById('snapshot-count-badge').innerText = `${snapshots.length} 筆快照`;
+      document.getElementById('snapshot-list').innerHTML = snapshots.length === 0
+        ? `<div class="item-meta">尚無快照，輸入名稱後點「儲存目前快照」即可做 A/B 人生選擇對照。</div>`
+        : snapshots.map(s => `
+          <div class="sal-row">
+            <span><b>${s.label}</b> <span style="color:#94a3b8;">(${s.savedAt})</span><br><span style="color:#cbd5e1;">淨值 ${fmtMoney(s.netWorth)} | 被動 ${fmtMoney(s.passiveIncome)}/月</span></span>
+            <button class="sm-btn info" style="flex:0; min-width:54px; padding:4px 8px;" onclick="loadSnapshot(${s.id})">載入</button>
+          </div>
+        `).join('');
+
+      document.getElementById('salary-era-badge').innerText = `${p.name} | 分紅 ${p.bonusMonths}月`;
       document.getElementById('income-statement').innerHTML = `
         <div class="table-row"><span>主動薪資收入 (${gameState.year}年水準)</span><b class="val-pos">+${fmtMoney(f.activeSalary)}</b></div>
-        <div class="table-row"><span>被動收入（股息＋租金＋滿期金）</span><b class="val-pos">+${fmtMoney(f.passiveIncome)}</b></div>
+        <div class="table-row"><span>被動收入（股息扣補充保費＋租金＋滿期金）</span><b class="val-pos">+${fmtMoney(f.passiveIncome)}</b></div>
         <div class="table-row"><span>基本生活與家庭開銷</span><span class="val-neg">-${fmtMoney(p.currentBaseExp + p.extraMonthlyExp)}</span></div>
-        <div class="table-row"><span>房貸本息與管理費/囤房稅攤提</span><span class="val-neg">-${fmtMoney(f.mortgageMonthly + f.houseMgmtMonthly)}</span></div>
+        <div class="table-row"><span>勞/公保與健保自付額</span><span class="val-neg">-${fmtMoney(f.laborInsEmployee + f.healthInsEmployee)}</span></div>
+        <div class="table-row"><span>勞退個人自提（享綜所稅列舉扣抵）</span><span class="val-neg">-${fmtMoney(f.voluntaryPensionMonthly)}</span></div>
+        <div class="table-row"><span>房貸本息/寬限息＋修繕/管理/囤房</span><span class="val-neg">-${fmtMoney(f.mortgageMonthly + f.houseMgmtMonthly)}</span></div>
         <div class="table-row"><span>各類保險月繳支出（平準鎖定）</span><span class="val-neg">-${fmtMoney(f.insMonthly)}</span></div>
-        <div class="table-row"><span>信貸＋質押＋融資利息與經理費</span><span class="val-neg">-${fmtMoney(f.personalLoanPay + f.pledgeInterest + f.marginInterest)}</span></div>
+        <div class="table-row"><span>信貸＋質押＋融資利息</span><span class="val-neg">-${fmtMoney(f.personalLoanPay + f.pledgeInterest + f.marginInterest)}</span></div>
         <div class="table-row" style="border-top:1px solid #64748b; padding-top:5px;">
           <b>每月淨現金流</b><b class="${f.netCashflow >= 0 ? 'val-pos' : 'val-neg'}">${f.netCashflow >= 0 ? '+' : ''}${fmtMoney(f.netCashflow)}</b>
         </div>
       `;
 
       document.getElementById('debt-statement').innerHTML = `
+        <div class="table-row"><span>勞退專戶累積（雇主6%提撥＋複利）</span><b class="val-pos">${fmtMoney(p.laborPensionBalance)}</b></div>
+        <div class="table-row"><span>通膨調整後財務自由資產門檻</span><b class="val-gold">${fmtMoney(f.inflationAdjustedTarget)}</b></div>
         <div class="table-row"><span>無擔保信貸（上限月薪${p.job.creditMult}倍）</span><b>${fmtMoney(p.personalLoan)} / ${fmtMoney(p.currentSalary*p.job.creditMult)}</b></div>
         <div class="table-row"><span>股票質押借款 (維持率 ${f.pledgeRatio < 900 ? f.pledgeRatio+'%' : '無'})</span><b>${fmtMoney(p.pledgeLoan)}</b></div>
         <div class="table-row"><span>融資總借款 (維持率 ${f.marginRatio < 900 ? f.marginRatio+'%' : '無'})</span><b>${fmtMoney(f.totalMarginDebt)}</b></div>
