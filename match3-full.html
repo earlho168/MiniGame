@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>三消遊戲 - 平衡關卡與鎖頭版</title>
+<title>三消遊戲 - 200關休閒爽快版</title>
 <style>
   :root {
     --bg-color: #141420;
@@ -241,7 +241,6 @@
     box-shadow: 0 0 10px rgba(114, 239, 221, 0.45), inset 0 0 8px rgba(255, 255, 255, 0.35);
   }
 
-  /* 鎖頭狀態外觀 */
   .candy.locked {
     box-shadow: 0 0 0 2.5px #fbbf24, inset 0 0 0 2px #78350f, 0 4px 10px rgba(0,0,0,0.5);
   }
@@ -468,12 +467,12 @@
     max-width: calc(var(--cell-size) * 8 + var(--gap) * 9 + 16px);
   }
 
-  /* 設定面板 Modal */
+  /* 開局模式選擇畫面 & 設定面板 Modal */
   .modal-backdrop {
     position: fixed;
     inset: 0;
-    background: rgba(8, 8, 15, 0.78);
-    backdrop-filter: blur(4px);
+    background: rgba(8, 8, 15, 0.84);
+    backdrop-filter: blur(6px);
     display: none;
     align-items: center;
     justify-content: center;
@@ -491,10 +490,67 @@
     background: #1e1e30;
     border: 1px solid rgba(255, 255, 255, 0.14);
     border-radius: 18px;
-    padding: 18px;
-    box-shadow: 0 20px 48px rgba(0, 0, 0, 0.65);
-    max-height: 88vh;
+    padding: 20px;
+    box-shadow: 0 20px 48px rgba(0, 0, 0, 0.7);
+    max-height: 90vh;
     overflow-y: auto;
+  }
+
+  .start-title {
+    text-align: center;
+    font-size: 22px;
+    font-weight: 900;
+    margin: 0 0 6px;
+    color: #f9e2af;
+  }
+
+  .start-sub {
+    text-align: center;
+    font-size: 12.5px;
+    color: #a6adc8;
+    margin: 0 0 16px;
+  }
+
+  .mode-card-btn {
+    width: 100%;
+    text-align: left;
+    background: #292a40;
+    border: 1.5px solid rgba(255, 255, 255, 0.12);
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .mode-card-btn:hover {
+    border-color: #72efdd;
+    background: #31334d;
+  }
+
+  .mode-card-title {
+    font-size: 15px;
+    font-weight: 800;
+    color: #72efdd;
+  }
+
+  .mode-card-desc {
+    font-size: 12px;
+    color: #bac2de;
+    font-weight: 400;
+  }
+
+  .resume-btn {
+    width: 100%;
+    padding: 11px;
+    font-size: 13.5px;
+    margin-top: 4px;
+    background: #f9e2af;
+    color: #141420;
+  }
+  .resume-btn:hover {
+    background: #fdecc8;
   }
 
   .modal-title {
@@ -575,8 +631,9 @@
 <body class="skin-fruit">
 
   <div class="top-bar">
-    <span class="mode-badge" id="modeBadge">關卡制 • 標準</span>
+    <span class="mode-badge" id="modeBadge">關卡模式 • 標準</span>
     <div class="controls">
+      <button id="openStartBtn">🏠 選模式</button>
       <button id="openSettingsBtn" class="primary">⚙️ 設定</button>
       <button id="restartBtn">重開本局</button>
     </div>
@@ -585,12 +642,12 @@
   <div class="header">
     <div class="stats">
       <div class="stat-box">
-        <span class="stat-label" id="levelLabel">關卡</span>
-        <span class="stat-value" id="levelVal">1</span>
+        <span class="stat-label" id="levelLabel">關卡 (共200關)</span>
+        <span class="stat-value" id="levelVal">1 / 200</span>
       </div>
       <div class="stat-box">
-        <span class="stat-label" id="scoreLabel">分數 / 目標</span>
-        <span class="stat-value"><span id="score">0</span><small id="targetWrap" style="font-size:12px;color:#a6adc8;"> / <span id="target">500</span></small></span>
+        <span class="stat-label" id="scoreLabel">本關得分 / 目標</span>
+        <span class="stat-value"><span id="score">0</span><small id="targetWrap" style="font-size:12px;color:#a6adc8;"> / <span id="target">350</span></small></span>
       </div>
       <div class="stat-box">
         <span class="stat-label">剩餘果凍</span>
@@ -598,7 +655,7 @@
       </div>
       <div class="stat-box">
         <span class="stat-label">剩餘步數</span>
-        <span class="stat-value" id="movesLeft">28</span>
+        <span class="stat-value" id="movesLeft">34</span>
       </div>
     </div>
     <div class="progress-wrap" id="progressWrap">
@@ -616,7 +673,46 @@
     4連↔/↕雷射 • L/T型💥3×3炸彈 • 5連🌈全場同色 • 自動存檔
   </div>
 
-  <!-- 設定面板 -->
+  <!-- 進入遊戲前的模式選擇畫面 -->
+  <div class="modal-backdrop open" id="startModal">
+    <div class="modal-card">
+      <h2 class="start-title">🍬 寶石三消大冒險</h2>
+      <p class="start-sub">請選擇遊玩模式與初始偏好</p>
+
+      <button class="mode-card-btn" id="chooseStageBtn">
+        <span class="mode-card-title">🏆 關卡挑戰模式（共 200 關）</span>
+        <span class="mode-card-desc">前 10 關純享連消爽感，隨關卡平緩解鎖果凍、鎖頭與巧克力</span>
+      </button>
+
+      <button class="mode-card-btn" id="chooseFreeFixedBtn">
+        <span class="mode-card-title">♾️ 自由遊玩（單一難度）</span>
+        <span class="mode-card-desc">無障礙物干擾，專注連消與特殊寶石連鎖刷高分</span>
+      </button>
+
+      <button class="mode-card-btn" id="chooseFreeProgBtn">
+        <span class="mode-card-title">📈 自由遊玩（難度逐步增加）</span>
+        <span class="mode-card-desc">隨累積分數溫和提升難度階梯，逐步加入新顏色與挑戰</span>
+      </button>
+
+      <div class="setting-group" style="margin-top:12px;">
+        <span class="setting-label">初始難度與寶石外觀</span>
+        <div class="seg-row cols-3" id="startDiffGroup" style="margin-bottom:6px;">
+          <button class="seg-btn" data-val="easy">輕鬆</button>
+          <button class="seg-btn active" data-val="normal">標準</button>
+          <button class="seg-btn" data-val="hard">挑戰</button>
+        </div>
+        <div class="seg-row cols-3" id="startSkinGroup">
+          <button class="seg-btn active" data-val="fruit">🍓 水果</button>
+          <button class="seg-btn" data-val="gem">💎 晶石</button>
+          <button class="seg-btn" data-val="neon">🔮 霓虹</button>
+        </div>
+      </div>
+
+      <button class="resume-btn" id="resumeSaveBtn" style="display:none;">▶️ 繼續上次進度</button>
+    </div>
+  </div>
+
+  <!-- 遊戲內設定面板 -->
   <div class="modal-backdrop" id="settingsModal">
     <div class="modal-card">
       <div class="modal-title">
@@ -627,8 +723,8 @@
       <div class="setting-group">
         <span class="setting-label">1. 遊玩模式</span>
         <div class="seg-row" id="modeGroup">
-          <button class="seg-btn active" data-val="stage">關卡制（階梯挑戰）</button>
-          <button class="seg-btn" data-val="free">自由遊玩（無限刷分）</button>
+          <button class="seg-btn active" data-val="stage">關卡模式（200關）</button>
+          <button class="seg-btn" data-val="free">自由遊玩（刷分）</button>
         </div>
       </div>
 
@@ -678,8 +774,9 @@
 (() => {
   const ROWS = 8;
   const COLS = 8;
+  const MAX_STAGE = 200;
   const PARTICLE_COLORS = ['#ff595e', '#ffca3a', '#8ac926', '#1982c4', '#e0aaff', '#72efdd'];
-  const STORAGE_KEY = 'match3_pro_save_v4';
+  const STORAGE_KEY = 'match3_pro_save_v5';
 
   const SKINS = {
     fruit: { bodyClass: 'skin-fruit', icons: ['🍓', '🍊', '🍋', '🍏', '🫐', '🍇', '🍒'] },
@@ -687,11 +784,11 @@
     neon:  { bodyClass: 'skin-neon',  icons: ['🌞', '🔥', '⚡', '🍀', '🪐', '👾', '🌸'] }
   };
 
-  // 放緩後的難度參數（步數充裕、目標分數溫和上升）
+  // 大幅降低難度：充裕步數 + 溫和單關目標 + 高 DDA 輔助
   const DIFF_CONFIG = {
-    easy:   { label: '輕鬆', baseTypes: 5, baseMoves: 32, baseTarget: 400, targetStep: 320, ddaBoost: 0.58 },
-    normal: { label: '標準', baseTypes: 5, baseMoves: 28, baseTarget: 500, targetStep: 420, ddaBoost: 0.45 },
-    hard:   { label: '挑戰', baseTypes: 6, baseMoves: 24, baseTarget: 650, targetStep: 550, ddaBoost: 0.32 }
+    easy:   { label: '輕鬆', baseTypes: 5, baseMoves: 38, baseTarget: 280, targetStep: 18, ddaBoost: 0.65 },
+    normal: { label: '標準', baseTypes: 5, baseMoves: 34, baseTarget: 350, targetStep: 22, ddaBoost: 0.55 },
+    hard:   { label: '挑戰', baseTypes: 6, baseMoves: 30, baseTarget: 450, targetStep: 28, ddaBoost: 0.42 }
   };
 
   let gameMode = 'stage';
@@ -701,13 +798,13 @@
 
   let stage = 1;
   let freeTier = 1;
-  let score = 0;
+  let score = 0;            // 關卡制為「本關得分」，自由遊玩為「累積得分」
   let bestFreeScore = 0;
-  let movesLeft = 28;
+  let movesLeft = 34;
 
   let board = [];
   let jellyGrid = [];
-  let lockGrid = [];       // 鎖頭層: boolean
+  let lockGrid = [];
   let chocoGrid = [];
 
   let selected = null;
@@ -719,6 +816,7 @@
   let currentHint = null;
   let pointerStart = null;
   let draftSettings = null;
+  let hasSavedGame = false;
 
   const boardWrapper = document.getElementById('boardWrapper');
   const boardEl = document.getElementById('board');
@@ -738,6 +836,10 @@
   const toastEl = document.getElementById('toast');
   const restartBtn = document.getElementById('restartBtn');
 
+  const startModal = document.getElementById('startModal');
+  const openStartBtn = document.getElementById('openStartBtn');
+  const resumeSaveBtn = document.getElementById('resumeSaveBtn');
+
   const settingsModal = document.getElementById('settingsModal');
   const openSettingsBtn = document.getElementById('openSettingsBtn');
   const closeModalX = document.getElementById('closeModalX');
@@ -754,19 +856,22 @@
     return 1;
   }
 
-  // 前 3 關維持較少顏色，之後每 3 關/階梯才逐步加色，最高 7 色
+  // 200 關平滑加色曲線：前 20 關維持起始色數，之後每 35 關才多 1 色，最高 7 色
   function getActiveTypesCount() {
     const base = DIFF_CONFIG[difficulty].baseTypes;
     const lv = getEffectiveLevel();
-    const extra = lv <= 2 ? 0 : Math.floor((lv - 1) / 3);
-    return Math.min(7, base + extra);
+    if (gameMode === 'stage') {
+      const extra = lv <= 20 ? 0 : Math.floor((lv - 1) / 35);
+      return Math.min(7, base + extra);
+    }
+    if (freeGrowth === 'progressive') {
+      const extra = lv <= 3 ? 0 : Math.floor((lv - 1) / 4);
+      return Math.min(7, base + extra);
+    }
+    return base;
   }
 
-  // 仿 Candy Crush 溫和解鎖：
-  // Lv.1 ~ Lv.3：純糖果（無障礙物）
-  // Lv.4 ~ Lv.5：少量 1 層果凍
-  // Lv.6 ~ Lv.7：果凍 + 少量鎖頭 🔒
-  // Lv.8+：再加入極少量巧克力 🍫 與雙層果凍
+  // 200 關溫和障礙物解鎖計畫（前 10 關零障礙物）
   function getObstaclePlan() {
     const lv = getEffectiveLevel();
 
@@ -774,18 +879,35 @@
       return { jelly: 0, jellyLayers: 1, locks: 0, choco: 0 };
     }
 
-    if (lv <= 3) {
-      return { jelly: 0, jellyLayers: 1, locks: 0, choco: 0 };
+    if (gameMode === 'stage') {
+      if (lv <= 10) return { jelly: 0, jellyLayers: 1, locks: 0, choco: 0 };
+      if (lv <= 25) {
+        return { jelly: Math.min(7, 3 + Math.floor((lv - 11) / 3)), jellyLayers: 1, locks: 0, choco: 0 };
+      }
+      if (lv <= 45) {
+        return {
+          jelly: Math.min(10, 5 + Math.floor((lv - 26) / 4)),
+          jellyLayers: 1,
+          locks: Math.min(3, 1 + Math.floor((lv - 26) / 7)),
+          choco: 0
+        };
+      }
+      return {
+        jelly: Math.min(14, 7 + Math.floor((lv - 46) / 20)),
+        jellyLayers: lv >= 80 ? 2 : 1,
+        locks: Math.min(5, 2 + Math.floor((lv - 46) / 35)),
+        choco: Math.min(2, 1 + Math.floor((lv - 46) / 75))
+      };
+    } else {
+      // 自由遊玩逐步增加難度
+      if (lv <= 2) return { jelly: 0, jellyLayers: 1, locks: 0, choco: 0 };
+      if (lv <= 4) return { jelly: 4, jellyLayers: 1, locks: 0, choco: 0 };
+      if (lv <= 6) return { jelly: 6, jellyLayers: 1, locks: 2, choco: 0 };
+      return { jelly: 8, jellyLayers: 1, locks: 3, choco: 1 };
     }
-
-    const jelly = Math.min(16, 4 + (lv - 4) * 2);
-    const jellyLayers = lv >= 7 ? 2 : 1;
-    const locks = lv < 6 ? 0 : Math.min(5, 1 + Math.floor((lv - 6) / 2));
-    const choco = lv < 8 ? 0 : Math.min(2, 1 + Math.floor((lv - 8) / 3));
-
-    return { jelly, jellyLayers, locks, choco };
   }
 
+  // 單關目標分數（每關從 0 分開始累積，曲線平緩）
   function getTargetScore(stg = stage, diff = difficulty) {
     const cfg = DIFF_CONFIG[diff];
     return cfg.baseTarget + (stg - 1) * cfg.targetStep;
@@ -991,6 +1113,7 @@
     };
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      hasSavedGame = true;
     } catch (_) {}
   }
 
@@ -1005,7 +1128,7 @@
       freeGrowth = data.freeGrowth === 'progressive' ? 'progressive' : 'fixed';
       difficulty = DIFF_CONFIG[data.difficulty] ? data.difficulty : 'normal';
       skin = SKINS[data.skin] ? data.skin : 'fruit';
-      stage = data.stage || 1;
+      stage = Math.min(MAX_STAGE, Math.max(1, data.stage || 1));
       freeTier = data.freeTier || 1;
       score = data.score || 0;
       bestFreeScore = data.bestFreeScore || 0;
@@ -1015,10 +1138,9 @@
       vibEnabled = data.vibEnabled !== false;
       board = data.board;
       jellyGrid = Array.isArray(data.jellyGrid) ? data.jellyGrid : Array.from({ length: ROWS }, () => Array(COLS).fill(0));
-      lockGrid = Array.isArray(data.lockGrid)
-        ? data.lockGrid
-        : (Array.isArray(data.chainGrid) ? data.chainGrid : Array.from({ length: ROWS }, () => Array(COLS).fill(false)));
+      lockGrid = Array.isArray(data.lockGrid) ? data.lockGrid : Array.from({ length: ROWS }, () => Array(COLS).fill(false));
       chocoGrid = Array.isArray(data.chocoGrid) ? data.chocoGrid : Array.from({ length: ROWS }, () => Array(COLS).fill(false));
+      hasSavedGame = true;
       return true;
     } catch (_) {
       return false;
@@ -1037,20 +1159,22 @@
 
     if (gameMode === 'stage') {
       const target = getTargetScore(stage, difficulty);
-      modeBadge.textContent = `關卡制 • ${diffLabel}`;
-      levelLabel.textContent = '關卡';
-      levelVal.textContent = stage;
-      scoreLabel.textContent = '分數 / 目標';
+      modeBadge.textContent = `關卡模式 • ${diffLabel}`;
+      levelLabel.textContent = `關卡 (共${MAX_STAGE}關)`;
+      levelVal.textContent = `${stage} / ${MAX_STAGE}`;
+      scoreLabel.textContent = '本關得分 / 目標';
       scoreEl.textContent = score;
       targetWrap.style.display = 'inline';
       targetEl.textContent = target;
       progressWrap.style.display = 'block';
       progressBar.style.width = `${Math.min(100, Math.round((score / target) * 100))}%`;
-      footerInfo.textContent = `第 ${stage} 關 • ${getActiveTypesCount()} 種顏色 • 達成目標且清完果凍即過關`;
+      footerInfo.textContent = jellyLeft > 0
+        ? `第 ${stage} 關 • ${getActiveTypesCount()} 種顏色 • 達成目標且清完果凍即過關`
+        : `第 ${stage} 關 • ${getActiveTypesCount()} 種顏色 • 達到目標分數即可過關`;
     } else {
       const growthText = freeGrowth === 'progressive' ? `漸進 Lv.${freeTier}` : '單一難度';
       modeBadge.textContent = `自由遊玩 • ${diffLabel} • ${growthText}`;
-      levelLabel.textContent = freeGrowth === 'progressive' ? '難度階梯' : '最高分';
+      levelLabel.textContent = freeGrowth === 'progressive' ? '難度階梯' : '最高紀錄';
       levelVal.textContent = freeGrowth === 'progressive' ? `Lv.${freeTier}` : bestFreeScore;
       scoreLabel.textContent = '目前得分';
       scoreEl.textContent = score;
@@ -1075,7 +1199,7 @@
 
   function scheduleHint() {
     clearHint();
-    if (isBusy) return;
+    if (isBusy || startModal.classList.contains('open') || settingsModal.classList.contains('open')) return;
     hintTimer = setTimeout(() => {
       if (isBusy) return;
       const move = findBestHintMove(board);
@@ -1086,7 +1210,7 @@
           if (candy) candy.classList.add('hint-pulse');
         });
       }
-    }, 4500);
+    }, 4200);
   }
 
   function findBestHintMove(grid) {
@@ -1124,11 +1248,12 @@
     return fallbackMove;
   }
 
+  // 提高同色聚集機率（讓玩家更容易連消與產生特殊寶石）
   function pickCandyType(preferGrid = null, r = -1, c = -1) {
     const typesCount = getActiveTypesCount();
     const boostChance = DIFF_CONFIG[difficulty].ddaBoost;
 
-    if (preferGrid && noMatchStreak >= 2 && Math.random() < boostChance) {
+    if (preferGrid && (noMatchStreak >= 1 || Math.random() < 0.25) && Math.random() < boostChance) {
       const nearbyTypes = [];
       for (let dr = -1; dr <= 1; dr++) {
         for (let dc = -1; dc <= 1; dc++) {
@@ -1365,7 +1490,6 @@
     return { matchedCells: Array.from(allMatchedMap.values()), spawns };
   }
 
-  // 遞迴計算特殊寶石連鎖、鎖頭解鎖（本身被消 或 相鄰被消/炸到）與巧克力波及
   function expandSpecialTriggers(initialCoords, extraRainbowColor = null) {
     const toDestroy = new Set();
     const triggeredSpecials = new Set();
@@ -1591,29 +1715,42 @@
       const jellyLeft = countRemainingJelly();
 
       if (score >= target && jellyLeft === 0) {
-        stage++;
-        noMatchStreak = 0;
         triggerShake(true);
         playSpawnSound();
-        showToast(`🎉 過關！進入第 ${stage} 關`, 1400);
+
+        if (stage >= MAX_STAGE) {
+          showToast(`🏆 恭喜全破全部 ${MAX_STAGE} 關！`, 1800);
+          score = 0;
+          initBoard(false);
+          updateHUD();
+          saveProgress();
+          renderBoard();
+          await sleep(1000);
+          return;
+        }
+
+        stage++;
+        score = 0; // 下一關從 0 分重新計算本關目標
+        noMatchStreak = 0;
+        showToast(`🎉 過關！進入第 ${stage} / ${MAX_STAGE} 關`, 1300);
         initBoard(false);
         updateHUD();
         saveProgress();
         renderBoard();
-        await sleep(800);
+        await sleep(750);
         return;
       }
 
       if (movesLeft <= 0) {
-        showToast('步數用盡！重新挑戰本關', 1400);
+        showToast('步數用盡！重新挑戰本關', 1300);
         playTone(190, 0.35, 'sawtooth');
         vibrate([120, 60, 120]);
-        await sleep(1100);
+        await sleep(1000);
         resetCurrentBoard();
       }
     } else {
       if (freeGrowth === 'progressive') {
-        const nextTier = Math.floor(score / 2000) + 1;
+        const nextTier = Math.floor(score / 2500) + 1;
         if (nextTier > freeTier) {
           freeTier = nextTier;
           playSpawnSound();
@@ -1641,12 +1778,8 @@
   }
 
   function resetCurrentBoard() {
-    if (gameMode === 'stage') {
-      score = stage === 1 ? 0 : getTargetScore(stage - 1, difficulty);
-    } else {
-      score = 0;
-      freeTier = 1;
-    }
+    score = 0;
+    if (gameMode === 'free') freeTier = 1;
     noMatchStreak = 0;
     selected = null;
     updateHypeGlow(0);
@@ -1780,11 +1913,10 @@
         if (Math.random() < 0.55) spawnParticles(r, c, 6);
       });
 
-      score += finalCells.length * 15 * combo + destroyedChoco.size * 40 + unlockedCoords.size * 20;
+      score += finalCells.length * 18 * combo + destroyedChoco.size * 45 + unlockedCoords.size * 25;
       updateHUD();
       await sleep(240);
 
-      // 解鎖所有被波及或相鄰被消的鎖頭
       unlockedCoords.forEach(k => {
         const [ur, uc] = k.split(',').map(Number);
         lockGrid[ur][uc] = false;
@@ -1795,7 +1927,7 @@
         lockGrid[r][c] = false;
         if (jellyGrid[r][c] > 0) {
           jellyGrid[r][c] = Math.max(0, jellyGrid[r][c] - 1);
-          score += 25;
+          score += 30;
         }
       });
 
@@ -1893,6 +2025,76 @@
     }
   }
 
+  // --- 開局模式選擇畫面 ---
+  function syncStartModalUI() {
+    document.querySelectorAll('#startDiffGroup .seg-btn').forEach(b =>
+      b.classList.toggle('active', b.dataset.val === difficulty)
+    );
+    document.querySelectorAll('#startSkinGroup .seg-btn').forEach(b =>
+      b.classList.toggle('active', b.dataset.val === skin)
+    );
+    if (hasSavedGame) {
+      resumeSaveBtn.style.display = 'block';
+      const label = gameMode === 'stage'
+        ? `▶️ 繼續上次進度（第 ${stage} 關）`
+        : `▶️ 繼續上次進度（自由遊玩 ${score} 分）`;
+      resumeSaveBtn.textContent = label;
+    } else {
+      resumeSaveBtn.style.display = 'none';
+    }
+  }
+
+  function openStartScreen() {
+    if (isBusy) return;
+    clearHint();
+    syncStartModalUI();
+    startModal.classList.add('open');
+  }
+
+  function startSelectedMode(mode, growth = 'fixed') {
+    gameMode = mode;
+    freeGrowth = growth;
+    stage = 1;
+    freeTier = 1;
+    score = 0;
+    noMatchStreak = 0;
+    selected = null;
+    initBoard(false);
+    updateHUD();
+    renderBoard();
+    saveProgress();
+    startModal.classList.remove('open');
+    scheduleHint();
+  }
+
+  document.getElementById('chooseStageBtn').addEventListener('click', () => startSelectedMode('stage', 'fixed'));
+  document.getElementById('chooseFreeFixedBtn').addEventListener('click', () => startSelectedMode('free', 'fixed'));
+  document.getElementById('chooseFreeProgBtn').addEventListener('click', () => startSelectedMode('free', 'progressive'));
+
+  document.getElementById('startDiffGroup').addEventListener('click', (e) => {
+    const btn = e.target.closest('.seg-btn');
+    if (!btn) return;
+    difficulty = btn.dataset.val;
+    syncStartModalUI();
+  });
+
+  document.getElementById('startSkinGroup').addEventListener('click', (e) => {
+    const btn = e.target.closest('.seg-btn');
+    if (!btn) return;
+    skin = btn.dataset.val;
+    applySkinClass();
+    syncStartModalUI();
+  });
+
+  resumeSaveBtn.addEventListener('click', () => {
+    updateHUD();
+    renderBoard();
+    startModal.classList.remove('open');
+    scheduleHint();
+  });
+
+  openStartBtn.addEventListener('click', openStartScreen);
+
   // --- 設定面板 ---
   function syncModalUI() {
     document.querySelectorAll('#modeGroup .seg-btn').forEach(b =>
@@ -1910,7 +2112,7 @@
 
     freeGrowthGroup.style.display = draftSettings.gameMode === 'free' ? 'block' : 'none';
     growthNote.textContent = draftSettings.freeGrowth === 'progressive'
-      ? '逐步增加難度：每 2,000 分提升一階，逐步增加顏色與障礙物。'
+      ? '逐步增加難度：每 2,500 分提升一階，逐步增加顏色與障礙物。'
       : '單一難度：維持選定難度，手感穩定。';
 
     modalSoundBtn.textContent = `音效: ${draftSettings.soundEnabled ? '開' : '關'}`;
@@ -2061,13 +2263,13 @@
     resetCurrentBoard();
   });
 
+  // 啟動：預載存檔（若有）並在背景先繪製盤面，預設開啟開局模式選擇畫面
   if (!loadProgress()) {
     initBoard(false);
-    saveProgress();
   }
   updateHUD();
   renderBoard();
-  scheduleHint();
+  syncStartModalUI();
 })();
 </script>
 </body>
