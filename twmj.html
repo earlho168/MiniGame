@@ -6,12 +6,9 @@
 <title>台灣16張麻將</title>
 <style>
   :root {
-    --table-bg: #14532d;
     --table-radial: radial-gradient(circle at center, #166534 0%, #0f3d21 85%, #092915 100%);
     --tile-bg: #fdfbf7;
     --tile-border: #d6cfc2;
-    --tile-shadow: #9ca3af;
-    --tile-back: #1d4ed8;
     --gold: #fbbf24;
   }
   * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
@@ -26,50 +23,58 @@
     display: flex; flex-direction: column; justify-content: space-between;
   }
 
-  /* 頂部工具列 */
+  /* 頂部雙層橫排工具列（解決直向擠壓） */
   .top-bar {
-    display: flex; justify-content: space-between; align-items: center;
-    padding: 6px 12px; background: rgba(0,0,0,0.35); z-index: 20; font-size: 13px;
+    display: flex; flex-direction: column; gap: 5px;
+    padding: 6px 8px; background: rgba(0, 0, 0, 0.45); z-index: 20; font-size: 12px;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
   }
-  .top-bar .info-group { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .top-row-info {
+    display: flex; justify-content: space-between; align-items: center; gap: 4px;
+  }
   .badge {
-    background: rgba(255,255,255,0.12); padding: 3px 8px; border-radius: 6px;
-    border: 1px solid rgba(255,255,255,0.15);
+    background: rgba(255,255,255,0.1); padding: 2px 7px; border-radius: 5px;
+    border: 1px solid rgba(255,255,255,0.15); white-space: nowrap; font-size: 11px;
   }
   .badge strong { color: var(--gold); }
-  .controls { display: flex; gap: 6px; }
+  .top-row-btns {
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px;
+  }
   button.ctrl-btn {
     background: #1e293b; color: #f8fafc; border: 1px solid #475569;
-    padding: 4px 10px; border-radius: 6px; font-size: 12px; cursor: pointer;
+    padding: 5px 2px; border-radius: 6px; font-size: 11px; cursor: pointer;
+    white-space: nowrap; text-align: center;
   }
   button.ctrl-btn:hover { background: #334155; }
-  button.ctrl-btn.active { background: #b45309; border-color: #fbbf24; color: #fff; }
+  button.ctrl-btn.active { background: #b45309; border-color: #fbbf24; color: #fff; font-weight: bold; }
+  button.ctrl-btn.hint-on { background: #065f46; border-color: #34d399; color: #ecfdf5; font-weight: bold; }
 
   /* 牌桌主區域 */
   .table-area {
-    position: relative; flex: 1; width: 100%; height: 100%;
+    position: relative; flex: 1; width: 100%;
     display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
   }
 
   /* 中央風圈與海底指示 */
   .center-hub {
-    width: 150px; height: 150px; border-radius: 16px;
-    background: rgba(0, 0, 0, 0.35); border: 2px solid rgba(251, 191, 36, 0.35);
+    width: 124px; height: 124px; border-radius: 14px;
+    background: rgba(0, 0, 0, 0.38); border: 2px solid rgba(251, 191, 36, 0.35);
     display: flex; flex-direction: column; align-items: center; justify-content: center;
     position: relative; box-shadow: inset 0 0 15px rgba(0,0,0,0.5);
   }
   .wind-indicator {
-    position: absolute; font-size: 13px; font-weight: bold; color: #94a3b8;
-    padding: 2px 6px; border-radius: 4px;
+    position: absolute; font-size: 12px; font-weight: bold; color: #94a3b8;
+    padding: 1px 5px; border-radius: 4px;
   }
   .wind-indicator.turn { background: #dc2626; color: #fff; box-shadow: 0 0 8px #ef4444; }
   .wind-indicator.dealer::after { content: "莊"; font-size: 10px; margin-left: 2px; color: var(--gold); }
-  .w-top { top: 6px; }
-  .w-bottom { bottom: 6px; }
-  .w-left { left: 6px; }
-  .w-right { right: 6px; }
-  .center-stats { text-align: center; font-size: 12px; line-height: 1.5; }
-  .center-stats .rem { font-size: 18px; font-weight: bold; color: var(--gold); }
+  .w-top { top: 4px; }
+  .w-bottom { bottom: 4px; }
+  .w-left { left: 4px; }
+  .w-right { right: 4px; }
+  .center-stats { text-align: center; font-size: 11px; line-height: 1.4; }
+  .center-stats .rem { font-size: 17px; font-weight: bold; color: var(--gold); }
 
   /* 海底捨牌區 */
   .discards {
@@ -77,37 +82,37 @@
     pointer-events: none;
   }
   .discards-bottom {
-    bottom: calc(50% - 165px); left: 50%; transform: translateX(-50%);
-    width: 240px; justify-content: center;
+    bottom: calc(50% - 142px); left: 50%; transform: translateX(-50%);
+    width: 210px; justify-content: center;
   }
   .discards-top {
-    top: calc(50% - 165px); left: 50%; transform: translateX(-50%) rotate(180deg);
-    width: 240px; justify-content: center;
+    top: calc(50% - 142px); left: 50%; transform: translateX(-50%) rotate(180deg);
+    width: 210px; justify-content: center;
   }
   .discards-left {
-    left: calc(50% - 210px); top: 50%; transform: translateY(-50%) rotate(90deg);
-    width: 180px; justify-content: center;
+    left: calc(50% - 168px); top: 50%; transform: translateY(-50%) rotate(90deg);
+    width: 150px; justify-content: center;
   }
   .discards-right {
-    right: calc(50% - 210px); top: 50%; transform: translateY(-50%) rotate(-90deg);
-    width: 180px; justify-content: center;
+    right: calc(50% - 168px); top: 50%; transform: translateY(-50%) rotate(-90deg);
+    width: 150px; justify-content: center;
   }
 
   /* 麻將牌樣式 */
   .tile {
-    width: 38px; height: 52px; background: var(--tile-bg);
+    width: 36px; height: 50px; background: var(--tile-bg);
     border: 1px solid var(--tile-border); border-radius: 5px;
     box-shadow: 0 3px 0 #cbd5e1, 0 4px 5px rgba(0,0,0,0.4);
     display: inline-flex; flex-direction: column; align-items: center; justify-content: center;
-    font-weight: 900; position: relative; cursor: pointer;
+    font-weight: 900; position: relative; cursor: pointer; flex-shrink: 0;
     transition: transform 0.12s ease, box-shadow 0.12s ease;
   }
   .tile.small {
-    width: 24px; height: 34px; font-size: 12px; border-radius: 3px;
+    width: 22px; height: 32px; font-size: 11px; border-radius: 3px;
     box-shadow: 0 2px 0 #cbd5e1;
   }
   .tile.meld-tile {
-    width: 30px; height: 42px; font-size: 14px; cursor: default;
+    width: 26px; height: 36px; font-size: 13px; cursor: default;
   }
   .tile.back {
     background: linear-gradient(135deg, #1d4ed8, #1e3a8a);
@@ -117,93 +122,110 @@
     outline: 2px solid #facc15; box-shadow: 0 0 10px #facc15;
   }
   .tile.selected {
-    transform: translateY(-14px);
-    box-shadow: 0 14px 12px rgba(0,0,0,0.45), 0 0 0 2px #fbbf24;
+    transform: translateY(-12px);
+    box-shadow: 0 12px 10px rgba(0,0,0,0.45), 0 0 0 2px #fbbf24;
   }
-  .tile.drawn { margin-left: 10px; }
+  .tile.ai-suggest {
+    outline: 2px solid #34d399;
+    box-shadow: 0 0 12px rgba(52, 211, 153, 0.85), 0 3px 0 #059669;
+  }
+  .tile.ai-suggest::before {
+    content: "薦";
+    position: absolute; top: -11px; right: -2px;
+    background: #059669; color: #fff; font-size: 9px; line-height: 1;
+    padding: 2px 3px; border-radius: 3px; border: 1px solid #a7f3d0;
+    z-index: 5;
+  }
+  .tile.drawn { margin-left: 8px; }
 
   /* 牌面文字配色 */
-  .t-num { font-size: 15px; line-height: 1; }
-  .t-suit { font-size: 13px; line-height: 1; margin-top: 2px; }
-  .tile.small .t-num { font-size: 11px; }
-  .tile.small .t-suit { font-size: 10px; margin-top: 1px; }
-  .tile.meld-tile .t-num { font-size: 13px; }
-  .tile.meld-tile .t-suit { font-size: 11px; }
+  .t-num { font-size: 14px; line-height: 1; }
+  .t-suit { font-size: 12px; line-height: 1; margin-top: 2px; }
+  .tile.small .t-num { font-size: 10px; }
+  .tile.small .t-suit { font-size: 9px; margin-top: 1px; }
+  .tile.meld-tile .t-num { font-size: 12px; }
+  .tile.meld-tile .t-suit { font-size: 10px; }
 
   .c-wan { color: #b91c1c; }
   .c-tong { color: #1d4ed8; }
   .c-tiao { color: #15803d; }
   .c-wind { color: #1e293b; }
-  .c-zhong { color: #dc2626; font-size: 20px; }
-  .c-fa { color: #16a34a; font-size: 20px; }
-  .c-bai { color: #2563eb; font-size: 18px; border: 2px solid #2563eb; padding: 1px 3px; border-radius: 3px; }
-  .tile.small .c-zhong, .tile.small .c-fa { font-size: 14px; }
-  .tile.small .c-bai { font-size: 12px; padding: 0 2px; }
-  .c-flower { color: #9333ea; font-size: 15px; }
-  .tile.small .c-flower { font-size: 11px; }
+  .c-zhong { color: #dc2626; font-size: 18px; }
+  .c-fa { color: #16a34a; font-size: 18px; }
+  .c-bai { color: #2563eb; font-size: 16px; border: 2px solid #2563eb; padding: 1px 3px; border-radius: 3px; }
+  .tile.small .c-zhong, .tile.small .c-fa { font-size: 13px; }
+  .tile.small .c-bai { font-size: 11px; padding: 0 2px; }
+  .c-flower { color: #9333ea; font-size: 14px; }
+  .tile.small .c-flower { font-size: 10px; }
 
-  /* 各家手牌區 */
-  .player-zone { position: absolute; display: flex; align-items: center; gap: 8px; }
-  .zone-top { top: 8px; left: 50%; transform: translateX(-50%); flex-direction: row-reverse; }
-  .zone-left { left: 10px; top: 50%; transform: translateY(-50%); flex-direction: column; }
-  .zone-right { right: 10px; top: 50%; transform: translateY(-50%); flex-direction: column-reverse; }
+  /* 各家手牌區（優化橫向空間配置） */
+  .player-zone { position: absolute; display: flex; align-items: center; gap: 6px; }
+  .zone-top {
+    top: 6px; left: 50%; transform: translateX(-50%);
+    flex-direction: row-reverse; max-width: 96vw;
+  }
+  .zone-left { left: 6px; top: 50%; transform: translateY(-50%); flex-direction: column; }
+  .zone-right { right: 6px; top: 50%; transform: translateY(-50%); flex-direction: column-reverse; }
 
-  .ai-hand-h { display: flex; gap: 2px; }
-  .ai-hand-v { display: flex; flex-direction: column; gap: 2px; }
-  .ai-hand-v .tile.back { width: 28px; height: 18px; }
-  .ai-hand-h .tile.back { width: 22px; height: 32px; }
+  .ai-hand-h { display: flex; gap: 1px; }
+  .ai-hand-v { display: flex; flex-direction: column; gap: 1px; }
+  .ai-hand-v .tile.back { width: 24px; height: 14px; }
+  .ai-hand-h .tile.back { width: 17px; height: 26px; }
 
-  .melds-row { display: flex; gap: 6px; align-items: center; }
-  .meld-group { display: flex; gap: 1px; background: rgba(0,0,0,0.2); padding: 2px; border-radius: 4px; }
+  .melds-row { display: flex; gap: 4px; align-items: center; }
+  .meld-group { display: flex; gap: 1px; background: rgba(0,0,0,0.25); padding: 2px; border-radius: 4px; }
   .flowers-row { display: flex; gap: 2px; }
 
   /* 玩家底部主操作區 */
   .bottom-container {
-    width: 100%; padding: 6px 10px 12px;
-    background: linear-gradient(to top, rgba(0,0,0,0.65), transparent);
-    display: flex; flex-direction: column; align-items: center; gap: 6px; z-index: 15;
+    width: 100%; padding: 4px 6px 10px;
+    background: linear-gradient(to top, rgba(0,0,0,0.75), rgba(0,0,0,0.2) 85%, transparent);
+    display: flex; flex-direction: column; align-items: center; gap: 4px; z-index: 15;
   }
   .player-meta {
     width: 100%; max-width: 960px; display: flex; justify-content: space-between;
-    align-items: center; font-size: 13px; padding: 0 4px;
+    align-items: center; font-size: 11px; padding: 0 4px; flex-wrap: wrap; gap: 4px;
   }
   .hand-wrapper {
     display: flex; align-items: flex-end; justify-content: center;
-    flex-wrap: nowrap; max-width: 100%; overflow-x: auto; padding: 16px 6px 4px;
+    flex-wrap: nowrap; width: 100%; overflow-x: auto;
+    padding: 18px 4px 4px; /* 上方預留足夠空間避免上浮選牌與「薦」標籤被裁切 */
   }
 
-  /* 吃碰槓胡動作浮動按鈕列 */
+  /* 動態提示列（僅在有聽牌或AI建議時顯示） */
+  .ting-box {
+    background: rgba(15, 23, 42, 0.92); border: 1px solid #34d399;
+    border-radius: 7px; padding: 4px 10px; font-size: 12px;
+    display: none; align-items: center; gap: 6px; max-width: 95vw;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.5);
+  }
+  .ting-box.show { display: flex; }
+
+  /* 吃碰槓胡動作浮動按鈕列（提高位置避免遮擋籌碼與花牌） */
   .action-bar {
-    position: fixed; bottom: 105px; left: 50%; transform: translateX(-50%);
-    display: flex; gap: 10px; z-index: 30;
+    position: fixed; bottom: 132px; left: 50%; transform: translateX(-50%);
+    display: flex; gap: 8px; z-index: 30;
   }
   .act-btn {
-    padding: 10px 20px; font-size: 18px; font-weight: bold; border-radius: 10px;
-    border: 2px solid #fff; color: #fff; cursor: pointer;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.6); animation: popIn 0.15s ease-out;
+    padding: 8px 18px; font-size: 16px; font-weight: bold; border-radius: 10px;
+    border: 2px solid #fff; color: #fff; cursor: pointer; white-space: nowrap;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.65); animation: popIn 0.15s ease-out;
   }
   .act-hu { background: linear-gradient(135deg, #dc2626, #991b1b); border-color: #fde047; }
   .act-gang { background: linear-gradient(135deg, #7c3aed, #5b21b6); }
   .act-peng { background: linear-gradient(135deg, #2563eb, #1d4ed8); }
   .act-chi { background: linear-gradient(135deg, #059669, #047857); }
-  .act-pass { background: #475569; font-size: 15px; padding: 10px 14px; }
+  .act-pass { background: #475569; font-size: 14px; padding: 8px 14px; }
 
   @keyframes popIn {
     from { transform: scale(0.8); opacity: 0; }
     to { transform: scale(1); opacity: 1; }
   }
 
-  /* 聽牌提示欄 */
-  .ting-box {
-    background: rgba(15, 23, 42, 0.9); border: 1px solid #fbbf24;
-    border-radius: 8px; padding: 4px 12px; font-size: 13px;
-    display: flex; align-items: center; gap: 8px; min-height: 36px;
-  }
-
   /* 喊聲特效浮層 */
   .callout-toast {
     position: fixed; top: 42%; left: 50%; transform: translate(-50%, -50%);
-    font-size: 46px; font-weight: 900; color: #fde047;
+    font-size: 42px; font-weight: 900; color: #fde047;
     text-shadow: 0 4px 0 #991b1b, 0 0 20px rgba(0,0,0,0.9);
     pointer-events: none; z-index: 50; opacity: 0; transition: opacity 0.2s;
   }
@@ -217,27 +239,26 @@
   .modal-overlay.show { display: flex; }
   .modal-card {
     background: #1e293b; border: 2px solid #fbbf24; border-radius: 14px;
-    padding: 20px 24px; max-width: 92vw; width: 520px; color: #f8fafc;
+    padding: 18px 20px; max-width: 92vw; width: 500px; color: #f8fafc;
     box-shadow: 0 20px 40px rgba(0,0,0,0.7);
   }
-  .modal-card h2 { margin: 0 0 12px; color: #fbbf24; text-align: center; }
+  .modal-card h2 { margin: 0 0 10px; color: #fbbf24; text-align: center; }
   .tai-list {
-    background: rgba(0,0,0,0.3); border-radius: 8px; padding: 10px 14px;
-    margin: 12px 0; max-height: 180px; overflow-y: auto;
+    background: rgba(0,0,0,0.3); border-radius: 8px; padding: 8px 12px;
+    margin: 10px 0; max-height: 180px; overflow-y: auto;
   }
   .tai-row { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px dashed #334155; }
-  .modal-actions { display: flex; justify-content: center; gap: 12px; margin-top: 16px; }
+  .modal-actions { display: flex; justify-content: center; gap: 12px; margin-top: 14px; }
   .primary-btn {
     background: #d97706; color: #fff; border: none; padding: 10px 24px;
     border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer;
   }
-  .primary-btn:hover { background: #b45309; }
 
   /* 吃牌選擇子選單 */
   .chi-choices {
-    position: fixed; bottom: 165px; left: 50%; transform: translateX(-50%);
-    background: rgba(15, 23, 42, 0.95); border: 2px solid #10b981;
-    border-radius: 10px; padding: 8px 12px; display: flex; gap: 12px; z-index: 35;
+    position: fixed; bottom: 185px; left: 50%; transform: translateX(-50%);
+    background: rgba(15, 23, 42, 0.96); border: 2px solid #10b981;
+    border-radius: 10px; padding: 8px 12px; display: flex; gap: 10px; z-index: 35;
   }
   .chi-option {
     display: flex; gap: 2px; padding: 4px; border-radius: 6px; cursor: pointer;
@@ -246,34 +267,32 @@
   .chi-option:hover { border-color: #fbbf24; background: rgba(255,255,255,0.1); }
 
   @media (max-width: 680px) {
-    .tile { width: 26px; height: 38px; }
-    .t-num { font-size: 12px; }
-    .t-suit { font-size: 10px; }
-    .c-zhong, .c-fa { font-size: 14px; }
-    .c-bai { font-size: 12px; }
-    .tile.drawn { margin-left: 5px; }
-    .center-hub { width: 115px; height: 115px; }
-    .discards-bottom { bottom: calc(50% - 135px); width: 200px; }
-    .discards-top { top: calc(50% - 135px); width: 200px; }
-    .discards-left { left: calc(50% - 165px); width: 140px; }
-    .discards-right { right: calc(50% - 165px); width: 140px; }
+    .tile { width: 22px; height: 34px; border-radius: 4px; }
+    .t-num { font-size: 11px; }
+    .t-suit { font-size: 9px; margin-top: 1px; }
+    .c-zhong, .c-fa { font-size: 13px; }
+    .c-bai { font-size: 11px; padding: 0 2px; }
+    .tile.drawn { margin-left: 4px; }
+    .tile.small { width: 19px; height: 27px; }
+    .tile.meld-tile { width: 21px; height: 30px; }
   }
 </style>
 </head>
 <body>
 <div id="app">
-  <!-- 頂部資訊列 -->
+  <!-- 頂部雙層橫排工具列 -->
   <div class="top-bar">
-    <div class="info-group">
+    <div class="top-row-info">
       <span class="badge">風圈：<strong id="roundWindTxt">東風圈</strong></span>
       <span class="badge">莊家：<strong id="dealerTxt">玩家 (連0)</strong></span>
       <span class="badge">底/台：<strong>300 / 100</strong></span>
     </div>
-    <div class="controls">
+    <div class="top-row-btns">
+      <button class="ctrl-btn hint-on" id="btnHint">AI提示：開</button>
       <button class="ctrl-btn" id="btnAutoPlay">AI代打：關</button>
       <button class="ctrl-btn" id="btnSound">音效：開</button>
       <button class="ctrl-btn" id="btnFullscreen">全螢幕</button>
-      <button class="ctrl-btn" id="btnNewGame">重開新局</button>
+      <button class="ctrl-btn" id="btnNewGame">重開</button>
     </div>
   </div>
 
@@ -324,15 +343,15 @@
 
   <!-- 玩家底部操作區 -->
   <div class="bottom-container">
-    <div class="ting-box" id="tingBox">點擊手牌選擇，再次點擊打出；系統將自動提示聽牌資訊。</div>
+    <div class="ting-box" id="tingBox"></div>
     <div class="player-meta">
       <div>
         <span>籌碼：<strong id="score-0" style="color:#fbbf24;">10000</strong></span>
-        <span style="margin-left:10px;font-size:12px;color:#cbd5e1;">
+        <span style="margin-left:8px;color:#cbd5e1;">
           下家:<span id="score-1">10000</span> | 對家:<span id="score-2">10000</span> | 上家:<span id="score-3">10000</span>
         </span>
       </div>
-      <div style="display:flex;gap:8px;align-items:center;">
+      <div style="display:flex;gap:6px;align-items:center;">
         <div class="flowers-row" id="flowers-0"></div>
         <div class="melds-row" id="melds-0"></div>
       </div>
@@ -359,14 +378,6 @@
 </div>
 
 <script>
-/**
- * 台灣16張麻將 單檔核心引擎
- * 牌編碼 (0 ~ 33):
- * 0-8: 1萬~9萬 | 9-17: 1筒~9筒 | 18-26: 1條~9條
- * 27:東, 28:南, 29:西, 30:北, 31:中, 32:發, 33:白
- * 花牌 (34 ~ 41): 34:春, 35:夏, 36:秋, 37:冬, 38:梅, 39:蘭, 40:竹, 41:菊
- */
-
 const TILE_NAMES = [
   '1萬','2萬','3萬','4萬','5萬','6萬','7萬','8萬','9萬',
   '1筒','2筒','3筒','4筒','5筒','6筒','7筒','8筒','9筒',
@@ -377,7 +388,6 @@ const TILE_NAMES = [
 const NUM_CN = ['一','二','三','四','五','六','七','八','九'];
 const WIND_NAMES = ['東','南','西','北'];
 
-// Web Audio 合成音效
 class SoundFX {
   constructor() {
     this.enabled = true;
@@ -433,19 +443,20 @@ class SoundFX {
 }
 const sfx = new SoundFX();
 
-// 遊戲全域狀態
 const state = {
   scores: [10000, 10000, 10000, 10000],
   dealer: 0,
   streak: 0,
-  roundWind: 0, // 0:東, 1:南, 2:西, 3:北
+  roundWind: 0,
   wall: [],
   players: [],
   turn: 0,
-  lastDiscard: null, // { tile, from }
+  lastDiscard: null,
   selectedIdx: -1,
   waitingHumanAction: false,
   autoPlay: false,
+  aiHint: true,
+  suggestedTile: null,
   gameOver: false,
   timer: null
 };
@@ -453,16 +464,15 @@ const state = {
 function createPlayer(id) {
   return {
     id,
-    hand: [],      // 排序後手牌
-    drawnTile: null, // 剛摸進來的牌（分開顯示）
-    melds: [],     // { type: 'chi'|'peng'|'minggang'|'angang'|'jiagang', tiles: [], from }
+    hand: [],
+    drawnTile: null,
+    melds: [],
     discards: [],
     flowers: [],
-    passHuTiles: new Set() // 過水紀錄
+    passHuTiles: new Set()
   };
 }
 
-// 建立與洗牌 144 張
 function buildWall() {
   const deck = [];
   for (let t = 0; t <= 33; t++) {
@@ -476,7 +486,6 @@ function buildWall() {
   return deck;
 }
 
-// 取得全手牌（含剛摸的牌）
 function getFullHand(p) {
   const arr = [...p.hand];
   if (p.drawnTile !== null) arr.push(p.drawnTile);
@@ -491,7 +500,6 @@ function sortHand(p) {
   p.hand.sort((a, b) => a - b);
 }
 
-// 開始新局
 function startRound(resetAll = false) {
   clearTimeout(state.timer);
   if (resetAll) {
@@ -504,12 +512,12 @@ function startRound(resetAll = false) {
   state.players = [0, 1, 2, 3].map(createPlayer);
   state.lastDiscard = null;
   state.selectedIdx = -1;
+  state.suggestedTile = null;
   state.waitingHumanAction = false;
   state.gameOver = false;
   document.getElementById('resultModal').classList.remove('show');
   hideActions();
 
-  // 發牌：每人16張，莊家多1張
   for (let i = 0; i < 16; i++) {
     for (let p = 0; p < 4; p++) {
       const seat = (state.dealer + p) % 4;
@@ -518,13 +526,11 @@ function startRound(resetAll = false) {
   }
   state.players[state.dealer].drawnTile = state.wall.shift();
 
-  // 開門補花（由莊家依序補完）
   for (let i = 0; i < 4; i++) {
     const seat = (state.dealer + i) % 4;
     replaceFlowers(seat, true);
     sortHand(state.players[seat]);
   }
-  // 莊家將第17張分出當作剛進牌
   const dPlayer = state.players[state.dealer];
   dPlayer.drawnTile = dPlayer.hand.pop();
 
@@ -533,7 +539,6 @@ function startRound(resetAll = false) {
   enterSelfTurn(state.dealer, false);
 }
 
-// 補花邏輯（從牌尾 pop 補牌）
 function replaceFlowers(seat, isInitial = false) {
   const p = state.players[seat];
   let replaced = false;
@@ -542,7 +547,6 @@ function replaceFlowers(seat, isInitial = false) {
     const fIdx = full.findIndex(t => t >= 34);
     if (fIdx === -1) break;
     replaced = true;
-    // 移除花牌
     if (p.drawnTile !== null && p.drawnTile >= 34) {
       p.flowers.push(p.drawnTile);
       p.drawnTile = null;
@@ -550,7 +554,7 @@ function replaceFlowers(seat, isInitial = false) {
       const idx = p.hand.findIndex(t => t >= 34);
       p.flowers.push(p.hand.splice(idx, 1)[0]);
     }
-    if (state.wall.length <= 16) return replaced; // 鐵八墩流局邊界
+    if (state.wall.length <= 16) return replaced;
     const newTile = state.wall.pop();
     if (isInitial) p.hand.push(newTile);
     else p.drawnTile = newTile;
@@ -559,16 +563,14 @@ function replaceFlowers(seat, isInitial = false) {
   return replaced;
 }
 
-// 進入某家自己摸牌/出牌階段
 function enterSelfTurn(seat, needDraw = true) {
   if (state.gameOver) return;
   state.turn = seat;
   const p = state.players[seat];
-  p.passHuTiles.clear(); // 輪到自己摸牌即解除過水
+  p.passHuTiles.clear();
 
   let isFlowerDraw = false;
   if (needDraw) {
-    // 鐵八墩（保留16張）檢查
     if (state.wall.length <= 16) {
       handleDrawGame();
       return;
@@ -582,8 +584,15 @@ function enterSelfTurn(seat, needDraw = true) {
     }
   }
 
+  // 輪到玩家時更新 AI 建議牌
+  if (seat === 0) {
+    state.suggestedTile = aiChooseDiscard(p);
+  } else {
+    state.suggestedTile = null;
+  }
+
   renderAll();
-  updateTingHint();
+  updateStatusBanner();
 
   const fullHand = getFullHand(p);
   const canZimo = canHu(fullHand, p.melds.length);
@@ -600,37 +609,22 @@ function enterSelfTurn(seat, needDraw = true) {
       actions.push({ type: 'skip_self', label: '略過', cls: 'act-pass' });
       showActionButtons(actions, (act) => {
         hideActions();
-        if (act.type === 'zimo') {
-          declareHu(0, -1, true, isFlowerDraw);
-        } else if (act.type === 'angang') {
-          executeAnGang(0, act.tile);
-        } else if (act.type === 'jiagang') {
-          executeJiaGang(0, act.tile);
-        }
+        if (act.type === 'zimo') declareHu(0, -1, true, isFlowerDraw);
+        else if (act.type === 'angang') executeAnGang(0, act.tile);
+        else if (act.type === 'jiagang') executeJiaGang(0, act.tile);
       });
     }
   } else {
-    // AI 或代打決策
     state.timer = setTimeout(() => {
-      if (canZimo) {
-        declareHu(seat, -1, true, isFlowerDraw);
-        return;
-      }
-      if (anGangTiles.length > 0) {
-        executeAnGang(seat, anGangTiles[0]);
-        return;
-      }
-      if (jiaGangTiles.length > 0) {
-        executeJiaGang(seat, jiaGangTiles[0]);
-        return;
-      }
+      if (canZimo) { declareHu(seat, -1, true, isFlowerDraw); return; }
+      if (anGangTiles.length > 0) { executeAnGang(seat, anGangTiles[0]); return; }
+      if (jiaGangTiles.length > 0) { executeJiaGang(seat, jiaGangTiles[0]); return; }
       const discardTile = aiChooseDiscard(p);
       discardCard(seat, discardTile);
-    }, seat === 0 ? 350 : 500);
+    }, seat === 0 ? 350 : 480);
   }
 }
 
-// 打出一張牌
 function discardCard(seat, tile) {
   if (state.gameOver) return;
   hideActions();
@@ -645,19 +639,17 @@ function discardCard(seat, tile) {
   p.discards.push(tile);
   state.lastDiscard = { tile, from: seat };
   state.selectedIdx = -1;
+  if (seat === 0) state.suggestedTile = null;
   sfx.play('discard');
   renderAll();
-  if (seat === 0) updateTingHint();
+  if (seat === 0) updateStatusBanner();
 
-  // 檢查其他三家是否可胡、碰、槓、吃
   checkClaimsAfterDiscard(seat, tile);
 }
 
-// 檢查捨牌後的他家宣告（優先權：胡 > 碰/槓 > 吃）
 function checkClaimsAfterDiscard(fromSeat, tile) {
   const order = [1, 2, 3].map(offset => (fromSeat + offset) % 4);
 
-  // 1. 檢查胡牌（依逆時針截胡）
   for (const s of order) {
     const p = state.players[s];
     if (p.passHuTiles.has(tile)) continue;
@@ -669,9 +661,8 @@ function checkClaimsAfterDiscard(fromSeat, tile) {
           { type: 'pass', label: '過水', cls: 'act-pass' }
         ], (act) => {
           hideActions();
-          if (act.type === 'hu') {
-            declareHu(0, fromSeat, false, false);
-          } else {
+          if (act.type === 'hu') declareHu(0, fromSeat, false, false);
+          else {
             p.passHuTiles.add(tile);
             continueClaimsAfterHuCheck(fromSeat, tile);
           }
@@ -689,7 +680,6 @@ function checkClaimsAfterDiscard(fromSeat, tile) {
 function continueClaimsAfterHuCheck(fromSeat, tile) {
   const order = [1, 2, 3].map(offset => (fromSeat + offset) % 4);
 
-  // 2. 檢查碰 / 明槓
   for (const s of order) {
     const p = state.players[s];
     const cnt = getFullHand(p).filter(t => t === tile).length;
@@ -708,7 +698,6 @@ function continueClaimsAfterHuCheck(fromSeat, tile) {
         });
         return;
       } else {
-        // AI 碰牌判斷
         if (cnt >= 3 && state.wall.length > 16 && Math.random() < 0.7) {
           state.timer = setTimeout(() => executeMingGang(s, fromSeat, tile), 400);
           return;
@@ -721,7 +710,6 @@ function continueClaimsAfterHuCheck(fromSeat, tile) {
     }
   }
 
-  // 3. 檢查下家吃牌
   checkChiClaim(fromSeat, tile);
 }
 
@@ -758,11 +746,9 @@ function checkChiClaim(fromSeat, tile) {
     }
   }
 
-  // 無人攔牌，下家正常摸牌
   state.timer = setTimeout(() => enterSelfTurn(nextSeat, true), 250);
 }
 
-// 執行吃、碰、槓
 function executeChi(seat, fromSeat, tile, pair) {
   const p = state.players[seat];
   state.players[fromSeat].discards.pop();
@@ -817,7 +803,6 @@ function executeJiaGang(seat, tile) {
   showCallout('加槓！');
   renderAll();
 
-  // 搶槓胡檢查
   for (let offset = 1; offset <= 3; offset++) {
     const s = (seat + offset) % 4;
     const other = state.players[s];
@@ -851,7 +836,6 @@ function drawFromTailAfterGang(seat) {
   replaceFlowers(seat, false);
   renderAll();
 
-  // 槓上開花檢查
   if (canHu(getFullHand(p), p.melds.length)) {
     if (seat === 0 && !state.autoPlay) {
       showActionButtons([
@@ -870,10 +854,8 @@ function drawFromTailAfterGang(seat) {
   enterSelfTurn(seat, false);
 }
 
-// 取得可吃組合
 function getChiOptions(p, tile) {
-  if (tile >= 27) return []; // 字牌不可吃
-  const suitStart = Math.floor(tile / 9) * 9;
+  if (tile >= 27) return [];
   const num = tile % 9;
   const hand = getFullHand(p);
   const res = [];
@@ -905,15 +887,11 @@ function countTiles(arr) {
   return c;
 }
 
-/**
- * 17張胡牌演算法（回溯法拆解 5面子 + 1眼）
- */
 function canHu(tiles, meldCount) {
   if (tiles.length + meldCount * 3 !== 17) return false;
   const counts = countTiles(tiles);
   const needMelds = 5 - meldCount;
 
-  // 嘗試每一種數量 >= 2 的牌當作眼（將）
   for (let eye = 0; eye < 34; eye++) {
     if (counts[eye] >= 2) {
       counts[eye] -= 2;
@@ -932,14 +910,12 @@ function canFormMelds(counts, remMelds) {
   }
   if (first === -1) return true;
 
-  // 1. 嘗試組刻子
   if (counts[first] >= 3) {
     counts[first] -= 3;
     if (canFormMelds(counts, remMelds - 1)) { counts[first] += 3; return true; }
     counts[first] += 3;
   }
 
-  // 2. 嘗試組順子（僅限序數牌 0~26，且同花色連續）
   if (first < 27 && (first % 9) <= 6) {
     if (counts[first + 1] > 0 && counts[first + 2] > 0) {
       counts[first]--; counts[first + 1]--; counts[first + 2]--;
@@ -953,12 +929,10 @@ function canFormMelds(counts, remMelds) {
   return false;
 }
 
-// 計算聽牌列表與剩餘張數
 function getTingTiles(hand16, meldCount) {
   const tingList = [];
   for (let t = 0; t < 34; t++) {
     if (canHu([...hand16, t], meldCount)) {
-      // 計算場上已現張數
       let seen = hand16.filter(x => x === t).length;
       state.players.forEach(p => {
         seen += p.discards.filter(x => x === t).length;
@@ -973,33 +947,50 @@ function getTingTiles(hand16, meldCount) {
 }
 
 /**
- * 簡易 AI 決策：評估單張孤張價值，打出孤立度最高者
+ * 強化版 AI 出牌評估（優先保留能聽牌、進張最多之牌型）
  */
 function aiChooseDiscard(p) {
   const full = getFullHand(p);
   const counts = countTiles(full);
   let bestTile = full[full.length - 1];
-  let minScore = 9999;
+  let bestEval = -99999;
 
-  full.forEach(t => {
-    let score = 0;
-    if (counts[t] >= 3) score += 30;
-    else if (counts[t] === 2) score += 14;
+  const uniqueTiles = [...new Set(full)];
+  uniqueTiles.forEach(t => {
+    const sim = [...full];
+    sim.splice(sim.indexOf(t), 1);
+
+    // 1. 優先檢查打出後是否直接聽牌（且聽牌總剩餘張數越多越佳）
+    const tings = getTingTiles(sim, p.melds.length);
+    if (tings.length > 0) {
+      const totalLeft = tings.reduce((acc, x) => acc + x.left, 0);
+      const tingScore = 1000 + totalLeft * 25 + tings.length * 10;
+      if (tingScore > bestEval) {
+        bestEval = tingScore;
+        bestTile = t;
+      }
+      return;
+    }
+
+    // 2. 未聽牌則計算該張牌的孤立度（負分代表越該打掉）
+    let keepValue = 0;
+    if (counts[t] >= 3) keepValue += 35;
+    else if (counts[t] === 2) keepValue += 16;
 
     if (t < 27) {
       const n = t % 9;
-      if (n > 0 && counts[t - 1] > 0) score += 10;
-      if (n < 8 && counts[t + 1] > 0) score += 10;
-      if (n > 1 && counts[t - 2] > 0) score += 4;
-      if (n < 7 && counts[t + 2] > 0) score += 4;
-      // 中張價值略高於么九
-      if (n >= 2 && n <= 6) score += 2;
+      if (n > 0 && counts[t - 1] > 0) keepValue += 12;
+      if (n < 8 && counts[t + 1] > 0) keepValue += 12;
+      if (n > 1 && counts[t - 2] > 0) keepValue += 5;
+      if (n < 7 && counts[t + 2] > 0) keepValue += 5;
+      if (n >= 2 && n <= 6) keepValue += 3;
     } else {
-      // 字牌單張優先打出
-      if (counts[t] === 1) score -= 5;
+      if (counts[t] === 1) keepValue -= 8;
     }
-    if (score < minScore) {
-      minScore = score;
+
+    const discardScore = -keepValue;
+    if (discardScore > bestEval) {
+      bestEval = discardScore;
       bestTile = t;
     }
   });
@@ -1007,7 +998,6 @@ function aiChooseDiscard(p) {
 }
 
 function aiShouldPeng(p, tile) {
-  // 三元牌、風牌或手牌對子多時積極碰
   if (tile >= 27) return true;
   return Math.random() < 0.55;
 }
@@ -1016,9 +1006,6 @@ function aiShouldChi(p, tile, combos) {
   return combos.length > 0 && Math.random() < 0.35;
 }
 
-/**
- * 台數計算與結算
- */
 function declareHu(winner, loser, isZimo, isFlowerHu = false, isRobGang = false, isGangFlower = false) {
   state.gameOver = true;
   hideActions();
@@ -1027,7 +1014,7 @@ function declareHu(winner, loser, isZimo, isFlowerHu = false, isRobGang = false,
   const p = state.players[winner];
   const winTile = isZimo ? p.drawnTile : state.lastDiscard.tile;
   const fullHand = isZimo ? getFullHand(p) : [...getFullHand(p), winTile];
-  const seatWind = (winner - state.dealer + 4) % 4; // 0:東,1:南,2:西,3:北
+  const seatWind = (winner - state.dealer + 4) % 4;
 
   const tais = [];
   const isMenQing = p.melds.every(m => m.type === 'angang');
@@ -1046,26 +1033,21 @@ function declareHu(winner, loser, isZimo, isFlowerHu = false, isRobGang = false,
   if (isRobGang) tais.push({ name: '搶槓胡', tai: 1 });
   if (isGangFlower) tais.push({ name: '槓上開花', tai: 1 });
 
-  // 統計所有牌（含副露）
   const allTiles = [...fullHand];
   p.melds.forEach(m => allTiles.push(...m.tiles.slice(0, 3)));
   const allCounts = countTiles(allTiles);
 
-  // 三元牌刻子
   if (allCounts[31] >= 3) tais.push({ name: '紅中', tai: 1 });
   if (allCounts[32] >= 3) tais.push({ name: '青發', tai: 1 });
   if (allCounts[33] >= 3) tais.push({ name: '白板', tai: 1 });
 
-  // 風圈 / 風位刻子
   if (allCounts[27 + state.roundWind] >= 3) tais.push({ name: `風圈 (${WIND_NAMES[state.roundWind]})`, tai: 1 });
   if (allCounts[27 + seatWind] >= 3) tais.push({ name: `風位 (${WIND_NAMES[seatWind]})`, tai: 1 });
 
-  // 正花檢查 (座位風 0->春(34)/梅(38), 1->夏(35)/蘭(39)...)
   p.flowers.forEach(f => {
     if ((f - 34) % 4 === seatWind) tais.push({ name: `正花 (${TILE_NAMES[f]})`, tai: 1 });
   });
 
-  // 清一色 / 混一色
   const suits = new Set();
   let hasHonor = false;
   allTiles.forEach(t => {
@@ -1075,7 +1057,6 @@ function declareHu(winner, loser, isZimo, isFlowerHu = false, isRobGang = false,
   if (suits.size === 1 && !hasHonor) tais.push({ name: '清一色', tai: 8 });
   else if (suits.size === 1 && hasHonor) tais.push({ name: '混一色', tai: 4 });
 
-  // 碰碰胡判定（所有面子皆為刻子/槓）
   const isAllPung = p.melds.every(m => m.type !== 'chi') && checkAllPungHand(fullHand);
   if (isAllPung) tais.push({ name: '碰碰胡', tai: 4 });
 
@@ -1085,12 +1066,10 @@ function declareHu(winner, loser, isZimo, isFlowerHu = false, isRobGang = false,
   const baseAmt = 300 + totalTai * 100;
   const seatNames = ['玩家(你)', '下家', '對家', '上家'];
 
-  // 籌碼結算
   if (isZimo) {
     for (let s = 0; s < 4; s++) {
       if (s === winner) continue;
       let pay = baseAmt;
-      // 若輸家是莊家，需額外付莊家與連莊台
       if (s === state.dealer) pay += (1 + state.streak * 2) * 100;
       state.scores[s] -= pay;
       state.scores[winner] += pay;
@@ -1104,7 +1083,6 @@ function declareHu(winner, loser, isZimo, isFlowerHu = false, isRobGang = false,
     state.scores[winner] += pay;
   }
 
-  // 顯示結算視窗
   document.getElementById('resTitle').textContent = `${seatNames[winner]} ${isZimo ? '自摸' : '胡牌'}！`;
   document.getElementById('resSubtitle').textContent = isZimo ? '三家通賠' : `放槍者：${seatNames[loser]}`;
 
@@ -1117,7 +1095,6 @@ function declareHu(winner, loser, isZimo, isFlowerHu = false, isRobGang = false,
   document.getElementById('resTotal').textContent = `底 300 + ${totalTai} 台 = ${baseAmt} 元`;
   document.getElementById('resultModal').classList.add('show');
 
-  // 莊家輪替更新
   if (winner === state.dealer) {
     state.streak++;
   } else {
@@ -1141,7 +1118,7 @@ function checkAllPungHand(tiles) {
 function handleDrawGame() {
   state.gameOver = true;
   hideActions();
-  state.streak++; // 臭莊連莊
+  state.streak++;
   document.getElementById('resTitle').textContent = '流局（臭莊）';
   document.getElementById('resSubtitle').textContent = '牌牆已摸至鐵八墩，莊家連莊！';
   document.getElementById('resHand').innerHTML = '';
@@ -1150,9 +1127,6 @@ function handleDrawGame() {
   document.getElementById('resultModal').classList.add('show');
 }
 
-/**
- * UI 渲染與事件綁定
- */
 function createTileEl(code, extraClass = '') {
   const div = document.createElement('div');
   div.className = `tile ${extraClass}`;
@@ -1183,7 +1157,6 @@ function renderAll() {
   document.getElementById('dealerTxt').textContent = `${seatNames[state.dealer]} (連${state.streak})`;
   document.getElementById('wallCountTxt').textContent = Math.max(0, state.wall.length - 16);
 
-  // 更新風位與輪次指示
   for (let s = 0; s < 4; s++) {
     const ind = document.getElementById(`ind-${s}`);
     const windIdx = (s - state.dealer + 4) % 4;
@@ -1193,22 +1166,35 @@ function renderAll() {
     document.getElementById(`score-${s}`).textContent = state.scores[s];
   }
 
-  // 渲染玩家手牌 (seat 0)
+  // 渲染玩家手牌 (seat 0)，僅標記一張建議牌避免重複亮燈
   const p0 = state.players[0];
   const hand0El = document.getElementById('hand-0');
   hand0El.innerHTML = '';
+  let markedSuggest = false;
+  const showSuggest = state.aiHint && state.turn === 0 && !state.autoPlay && state.suggestedTile !== null;
+
   p0.hand.forEach((t, idx) => {
-    const el = createTileEl(t, state.selectedIdx === idx ? 'selected' : '');
+    let cls = state.selectedIdx === idx ? 'selected' : '';
+    if (showSuggest && !markedSuggest && t === state.suggestedTile) {
+      cls += ' ai-suggest';
+      markedSuggest = true;
+    }
+    const el = createTileEl(t, cls);
     el.onclick = () => onPlayerTileClick(idx, t);
     hand0El.appendChild(el);
   });
+
   if (p0.drawnTile !== null) {
-    const el = createTileEl(p0.drawnTile, `drawn ${state.selectedIdx === 99 ? 'selected' : ''}`);
+    let cls = `drawn ${state.selectedIdx === 99 ? 'selected' : ''}`;
+    if (showSuggest && !markedSuggest && p0.drawnTile === state.suggestedTile) {
+      cls += ' ai-suggest';
+      markedSuggest = true;
+    }
+    const el = createTileEl(p0.drawnTile, cls);
     el.onclick = () => onPlayerTileClick(99, p0.drawnTile);
     hand0El.appendChild(el);
   }
 
-  // 渲染 AI 手牌背面
   for (let s = 1; s <= 3; s++) {
     const p = state.players[s];
     const hEl = document.getElementById(`hand-${s}`);
@@ -1221,7 +1207,6 @@ function renderAll() {
     }
   }
 
-  // 渲染副露、花牌、海底捨牌
   for (let s = 0; s < 4; s++) {
     const p = state.players[s];
     const mEl = document.getElementById(`melds-${s}`);
@@ -1257,41 +1242,66 @@ function renderAll() {
 function onPlayerTileClick(idx, tile) {
   if (state.gameOver || state.turn !== 0 || state.waitingHumanAction || state.autoPlay) return;
   const p0 = state.players[0];
-  if (getFullHand(p0).length % 3 !== 2) return; // 非出牌張數 (17, 14, 11, 8, 5, 2)
+  if (getFullHand(p0).length % 3 !== 2) return;
 
   if (state.selectedIdx === idx) {
-    // 確認打出
     discardCard(0, tile);
   } else {
     state.selectedIdx = idx;
     renderAll();
-    // 預覽打出該張牌後的聽牌狀態
     const simHand = [...getFullHand(p0)];
     simHand.splice(simHand.indexOf(tile), 1);
     const tings = getTingTiles(simHand, p0.melds.length);
     const box = document.getElementById('tingBox');
     if (tings.length > 0) {
-      box.innerHTML = `<span style="color:#fbbf24;font-weight:bold;">打出【${TILE_NAMES[tile]}】聽牌：</span>` +
-        tings.map(x => `<span>${TILE_NAMES[x.tile]}(剩${x.left}張)</span>`).join('、');
+      box.innerHTML = `<span style="color:#fbbf24;font-weight:bold;">打【${TILE_NAMES[tile]}】聽：</span>` +
+        tings.map(x => `<span>${TILE_NAMES[x.tile]}(剩${x.left})</span>`).join('、');
+      box.classList.add('show');
     } else {
-      box.innerHTML = `已選取【<strong>${TILE_NAMES[tile]}</strong>】，再次點擊即可打出。`;
+      box.innerHTML = `已選【<strong>${TILE_NAMES[tile]}</strong>】，再點一次打出`;
+      box.classList.add('show');
     }
   }
 }
 
-function updateTingHint() {
+/**
+ * 動態更新底部狀態橫幅（不再常駐顯示「等待進張中」）
+ */
+function updateStatusBanner() {
   const p0 = state.players[0];
   const full = getFullHand(p0);
   const box = document.getElementById('tingBox');
+
+  // 1. 輪到玩家出牌且開啟 AI 提示
+  if (state.turn === 0 && !state.autoPlay && full.length % 3 === 2) {
+    if (state.aiHint && state.suggestedTile !== null) {
+      const sim = [...full];
+      sim.splice(sim.indexOf(state.suggestedTile), 1);
+      const tings = getTingTiles(sim, p0.melds.length);
+      if (tings.length > 0) {
+        box.innerHTML = `<span style="color:#34d399;font-weight:bold;">AI建議打【${TILE_NAMES[state.suggestedTile]}】聽：</span>` +
+          tings.map(x => `<span>${TILE_NAMES[x.tile]}(剩${x.left})</span>`).join('、');
+      } else {
+        box.innerHTML = `<span style="color:#34d399;font-weight:bold;">AI建議打出：</span>【${TILE_NAMES[state.suggestedTile]}】`;
+      }
+      box.classList.add('show');
+      return;
+    }
+    box.classList.remove('show');
+    return;
+  }
+
+  // 2. 非玩家回合時，僅在「已聽牌」才顯示聽牌清單，否則完全隱藏
   if (full.length % 3 === 1) {
     const tings = getTingTiles(full, p0.melds.length);
     if (tings.length > 0) {
-      box.innerHTML = `<span style="color:#4ade80;font-weight:bold;">目前聽牌中：</span>` +
-        tings.map(x => `<span>${TILE_NAMES[x.tile]}(剩${x.left}張)</span>`).join('、');
-    } else {
-      box.textContent = '等待進張中...';
+      box.innerHTML = `<span style="color:#4ade80;font-weight:bold;">聽牌中：</span>` +
+        tings.map(x => `<span>${TILE_NAMES[x.tile]}(剩${x.left})</span>`).join('、');
+      box.classList.add('show');
+      return;
     }
   }
+  box.classList.remove('show');
 }
 
 function showActionButtons(actions, callback) {
@@ -1337,6 +1347,14 @@ function showCallout(text) {
 }
 
 // 頂部控制按鈕事件
+document.getElementById('btnHint').onclick = function() {
+  state.aiHint = !state.aiHint;
+  this.textContent = `AI提示：${state.aiHint ? '開' : '關'}`;
+  this.classList.toggle('hint-on', state.aiHint);
+  renderAll();
+  updateStatusBanner();
+};
+
 document.getElementById('btnSound').onclick = function() {
   sfx.enabled = !sfx.enabled;
   this.textContent = `音效：${sfx.enabled ? '開' : '關'}`;
@@ -1346,6 +1364,8 @@ document.getElementById('btnAutoPlay').onclick = function() {
   state.autoPlay = !state.autoPlay;
   this.textContent = `AI代打：${state.autoPlay ? '開' : '關'}`;
   this.classList.toggle('active', state.autoPlay);
+  renderAll();
+  updateStatusBanner();
   if (state.autoPlay && state.turn === 0 && !state.gameOver) {
     hideActions();
     enterSelfTurn(0, false);
@@ -1363,7 +1383,6 @@ document.getElementById('btnFullscreen').onclick = function() {
 document.getElementById('btnNewGame').onclick = () => startRound(true);
 document.getElementById('btnNextRound').onclick = () => startRound(false);
 
-// 啟動遊戲
 startRound(true);
 </script>
 </body>
