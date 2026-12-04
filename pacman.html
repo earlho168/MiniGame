@@ -49,7 +49,7 @@
   }
   .stat-group {
     display: flex;
-    gap: 14px;
+    gap: 12px;
     align-items: center;
   }
   .stat-box {
@@ -57,12 +57,12 @@
     flex-direction: column;
   }
   .stat-label {
-    font-size: 11px;
+    font-size: 10px;
     color: #8c98c9;
     letter-spacing: 0.5px;
   }
   .stat-val {
-    font-size: 17px;
+    font-size: 16px;
     font-weight: 800;
     font-variant-numeric: tabular-nums;
     color: #fff;
@@ -113,16 +113,23 @@
     touch-action: none;
   }
 
-  /* 狀態列（生命、關卡、鬼魂模式提示） */
+  /* 狀態列（生命/血條、當前模式、鬼魂狀態） */
   #subbar {
     width: 100%;
     max-width: 560px;
-    padding: 4px 14px;
+    padding: 5px 14px;
     display: flex;
     justify-content: space-between;
     align-items: center;
     font-size: 13px;
     color: #a5b2e0;
+    gap: 8px;
+  }
+  #status-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1;
   }
   #lives-display {
     display: flex;
@@ -136,6 +143,48 @@
     border-radius: 50%;
     clip-path: polygon(100% 20%, 50% 50%, 100% 80%, 100% 100%, 0% 100%, 0% 0%, 100% 0%);
   }
+
+  /* 血條視覺元件 */
+  #hp-wrap {
+    display: none;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    max-width: 170px;
+  }
+  .hp-bar-bg {
+    flex: 1;
+    height: 12px;
+    background: #1b2140;
+    border: 1px solid #3c4a8a;
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .hp-bar-fill {
+    height: 100%;
+    width: 100%;
+    background: linear-gradient(90deg, #ff4d4d, #ffaa00 45%, #00e676 100%);
+    transition: width 0.2s ease;
+  }
+  #hp-text {
+    font-size: 12px;
+    font-weight: 800;
+    color: #00e676;
+    font-variant-numeric: tabular-nums;
+    min-width: 44px;
+  }
+
+  #god-badge {
+    display: none;
+    font-size: 12px;
+    font-weight: 800;
+    color: #ffd700;
+    background: rgba(255, 215, 0, 0.14);
+    border: 1px solid rgba(255, 215, 0, 0.45);
+    padding: 2px 8px;
+    border-radius: 8px;
+  }
+
   #mode-badge {
     padding: 2px 8px;
     border-radius: 10px;
@@ -143,24 +192,23 @@
     font-weight: 700;
     background: #1d254a;
     color: var(--accent);
+    white-space: nowrap;
   }
 
   /* 手機觸控虛擬方向鍵 */
   #controls {
     width: 100%;
     max-width: 560px;
-    padding: 6px 16px 14px;
+    padding: 4px 16px 10px;
     display: flex;
-    justify-content: space-between;
+    justify-content: center;
     align-items: center;
-    gap: 12px;
   }
   .dpad {
     display: grid;
     grid-template-columns: repeat(3, 56px);
-    grid-template-rows: repeat(2, 52px);
+    grid-template-rows: repeat(2, 50px);
     gap: 6px;
-    margin: 0 auto;
   }
   .d-btn {
     background: rgba(34, 43, 84, 0.85);
@@ -191,61 +239,157 @@
     margin-bottom: 4px;
   }
 
-  /* 覆蓋層（開始 / 暫停 / 結束） */
+  /* 覆蓋層（開始頁面 / 暫停 / 結束） */
   #overlay {
     position: absolute;
     inset: 0;
-    background: rgba(5, 7, 18, 0.84);
-    backdrop-filter: blur(4px);
+    background: rgba(6, 8, 20, 0.92);
+    backdrop-filter: blur(6px);
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     z-index: 20;
-    padding: 20px;
+    padding: 16px;
     text-align: center;
+    overflow-y: auto;
   }
   #overlay.hidden { display: none; }
+
+  .title-logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 4px;
+  }
+  .logo-pac {
+    width: 28px;
+    height: 28px;
+    background: var(--pac);
+    border-radius: 50%;
+    clip-path: polygon(100% 20%, 50% 50%, 100% 80%, 100% 100%, 0% 100%, 0% 0%, 100% 0%);
+    box-shadow: 0 0 12px rgba(255, 215, 0, 0.7);
+  }
   #overlay h1 {
-    margin: 0 0 8px;
-    font-size: 32px;
+    margin: 0;
+    font-size: 30px;
     color: var(--pac);
     text-shadow: 0 0 16px rgba(255, 215, 0, 0.5);
     letter-spacing: 2px;
   }
-  #overlay p {
-    margin: 4px 0 16px;
-    font-size: 14px;
+  #ov-desc {
+    margin: 4px 0 14px;
+    font-size: 13px;
     color: #cbd5f5;
-    line-height: 1.5;
-    max-width: 340px;
+    line-height: 1.45;
+    max-width: 360px;
   }
+
+  /* 模式選擇卡片組 */
+  .mode-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    width: 100%;
+    max-width: 360px;
+    margin-bottom: 14px;
+  }
+  .mode-card {
+    background: #141936;
+    border: 2px solid #2b366b;
+    border-radius: 12px;
+    padding: 10px 14px;
+    text-align: left;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .mode-card:hover {
+    border-color: #566cd6;
+  }
+  .mode-card.selected {
+    background: #1b244d;
+    border-color: #ffd700;
+    box-shadow: 0 0 14px rgba(255, 215, 0, 0.25);
+  }
+  .mc-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .mc-title {
+    font-size: 15px;
+    font-weight: 800;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .mc-sub {
+    font-size: 11.5px;
+    color: #9ba8db;
+    line-height: 1.35;
+  }
+  .mc-hi {
+    font-size: 11px;
+    font-weight: 700;
+    color: #ffd700;
+    background: rgba(255, 215, 0, 0.12);
+    padding: 3px 7px;
+    border-radius: 6px;
+    white-space: nowrap;
+  }
+
   .ghost-legend {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 8px 14px;
-    margin-bottom: 20px;
+    gap: 6px 12px;
+    margin-bottom: 16px;
     text-align: left;
-    font-size: 12px;
-    background: rgba(20, 26, 54, 0.9);
-    padding: 10px 14px;
+    font-size: 11.5px;
+    background: rgba(20, 26, 54, 0.85);
+    padding: 8px 12px;
     border-radius: 10px;
     border: 1px solid #2d386e;
+    width: 100%;
+    max-width: 360px;
   }
-  .g-item { display: flex; align-items: center; gap: 6px; }
-  .g-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .g-item { display: flex; align-items: center; gap: 6px; color: #d6defc; }
+  .g-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+
+  .btn-row {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
   .primary-btn {
     background: linear-gradient(135deg, #ffd700, #ffaa00);
     color: #111;
     border: none;
     border-radius: 999px;
-    padding: 12px 32px;
-    font-size: 17px;
+    padding: 11px 30px;
+    font-size: 16px;
     font-weight: 800;
     cursor: pointer;
     box-shadow: 0 4px 18px rgba(255, 195, 0, 0.45);
   }
   .primary-btn:active { transform: scale(0.96); }
+
+  .secondary-btn {
+    background: #1d254a;
+    color: #e2e8ff;
+    border: 1px solid #3f4f99;
+    border-radius: 999px;
+    padding: 11px 22px;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .secondary-btn:active { transform: scale(0.96); }
 
   @media (min-width: 768px) {
     .dpad {
@@ -273,6 +417,7 @@
     </div>
   </div>
   <div class="toolbar">
+    <button class="icon-btn" id="btn-home" title="回開始頁面">🏠</button>
     <button class="icon-btn" id="btn-pause" title="暫停/繼續">⏸</button>
     <button class="icon-btn" id="btn-sound" title="音效開關">🔊</button>
     <button class="icon-btn" id="btn-fs" title="全螢幕">⛶</button>
@@ -281,21 +426,65 @@
 
 <div id="stage-wrap">
   <canvas id="gameCanvas"></canvas>
+
+  <!-- 開始頁面 / 暫停 / 結束覆蓋層 -->
   <div id="overlay">
-    <h1 id="ov-title">PAC-MAN</h1>
-    <p id="ov-desc">滑動螢幕或使用下方方向鍵控制移動<br>吃光所有豆子過關，吃大力丸反擊鬼魂！</p>
+    <div class="title-logo">
+      <div class="logo-pac"></div>
+      <h1 id="ov-title">PAC-MAN</h1>
+    </div>
+    <p id="ov-desc">選擇遊玩模式，享受迷宮闖關的樂趣！</p>
+
+    <!-- 模式選擇區 -->
+    <div class="mode-cards" id="mode-selector">
+      <div class="mode-card selected" data-mode="classic">
+        <div class="mc-info">
+          <div class="mc-title">🕹️ 經典模式</div>
+          <div class="mc-sub">街機原味 3 條命，一碰即損命，10,000 分獎 1 命</div>
+        </div>
+        <div class="mc-hi" id="hi-classic">最高 0</div>
+      </div>
+
+      <div class="mode-card" data-mode="hp">
+        <div class="mc-info">
+          <div class="mc-title">❤️ 血條模式</div>
+          <div class="mc-sub">100 點血量；撞鬼扣 35 血並閃爍無敵，吃豆/水果可回血</div>
+        </div>
+        <div class="mc-hi" id="hi-hp">最高 0</div>
+      </div>
+
+      <div class="mode-card" data-mode="invincible">
+        <div class="mc-info">
+          <div class="mc-title">👑 無敵模式</div>
+          <div class="mc-sub">常駐金身護體不會陣亡，輕鬆掃光豆子體驗無限過關</div>
+        </div>
+        <div class="mc-hi" id="hi-invincible">最高 0</div>
+      </div>
+    </div>
+
     <div class="ghost-legend" id="ov-legend">
       <div class="g-item"><span class="g-dot" style="background:#ff0000"></span><b>Blinky</b>：直接追擊</div>
       <div class="g-item"><span class="g-dot" style="background:#ffb8ff"></span><b>Pinky</b>：前方4格包抄</div>
       <div class="g-item"><span class="g-dot" style="background:#00ffff"></span><b>Inky</b>：向量協同巡邏</div>
       <div class="g-item"><span class="g-dot" style="background:#ffb852"></span><b>Clyde</b>：靠近時撤退</div>
     </div>
-    <button class="primary-btn" id="btn-start">開始遊戲</button>
+
+    <div class="btn-row">
+      <button class="primary-btn" id="btn-start">開始遊戲</button>
+      <button class="secondary-btn hidden" id="btn-to-menu" style="display:none;">切換模式</button>
+    </div>
   </div>
 </div>
 
 <div id="subbar">
-  <div id="lives-display"></div>
+  <div id="status-left">
+    <div id="lives-display"></div>
+    <div id="hp-wrap">
+      <div class="hp-bar-bg"><div class="hp-bar-fill" id="hp-fill"></div></div>
+      <span id="hp-text">100/100</span>
+    </div>
+    <div id="god-badge">👑 無敵金身模式</div>
+  </div>
   <div id="mode-badge">SCATTER 散開</div>
 </div>
 
@@ -367,6 +556,12 @@
     playEatGhost() {
       this.playTone(220, 980, 0.28, 'sawtooth', 0.15);
     }
+    playHurt() {
+      this.playTone(320, 110, 0.22, 'sawtooth', 0.16);
+    }
+    playBounce() {
+      this.playTone(480, 640, 0.07, 'sine', 0.08);
+    }
     playFruit() {
       this.playTone(523, 659, 0.09, 'sine', 0.14, 0);
       this.playTone(659, 1046, 0.16, 'sine', 0.14, 0.09);
@@ -397,9 +592,7 @@
   const sound = new SoundEngine();
 
   /* =========================================================
-     2. 地圖定義 (21x25 經典比例高可玩性迷宮)
-     # = 牆壁, . = 豆子, o = 大力丸, ' ' = 空地,
-     = = 鬼屋門, - = 鬼屋內部, T = 傳送通道
+     2. 地圖定義 (21x23 經典比例高可玩性迷宮)
   ========================================================= */
   const RAW_MAP = [
     "#####################",
@@ -438,7 +631,6 @@
     NONE:  { x: 0,  y: 0,  name: 'NONE',  opp: 'NONE' }
   };
 
-  // 四鬼在 Scatter 模式的角落目標格
   const SCATTER_TARGETS = {
     blinky: { x: COLS - 2, y: 0 },
     pinky:  { x: 1,        y: 0 },
@@ -447,33 +639,41 @@
   };
 
   /* =========================================================
-     3. 遊戲狀態與變數
+     3. 遊戲模式與狀態變數
   ========================================================= */
   const canvas = document.getElementById('gameCanvas');
   const ctx = canvas.getContext('2d');
   let tileSize = 20;
 
+  // 遊玩模式：'classic' | 'hp' | 'invincible'
+  let playMode = 'classic';
+  const hiScores = {
+    classic: parseInt(localStorage.getItem('pacman_hi_classic') || '0', 10),
+    hp: parseInt(localStorage.getItem('pacman_hi_hp') || '0', 10),
+    invincible: parseInt(localStorage.getItem('pacman_hi_invincible') || '0', 10)
+  };
+
   let grid = [];
   let totalDots = 0;
   let dotsEaten = 0;
   let score = 0;
-  let hiScore = parseInt(localStorage.getItem('pacman_hiscore') || '0', 10);
   let level = 1;
   let lives = 3;
+  let hp = 100;
+  const MAX_HP = 100;
+  let hurtInvulnTimer = 0; // 血條模式受傷後的無敵保護時間
   let extraLifeAwarded = false;
 
   let gameState = 'TITLE'; // TITLE, READY, PLAYING, DYING, LEVEL_CLEAR, GAMEOVER, PAUSED
   let prevState = 'PLAYING';
   let stateTimer = 0;
 
-  // 全局鬼魂模式計時器 (Scatter / Chase 交替)
   let globalMode = 'SCATTER';
   let modeTimer = 0;
   let modeWaveIndex = 0;
   let frightenedTimer = 0;
   let ghostCombo = 0;
 
-  // 獎勵水果
   let fruit = { active: false, timer: 0, x: 10, y: 13, points: 100, symbol: '🍒' };
   const FRUITS = [
     { symbol: '🍒', points: 100 },
@@ -485,10 +685,8 @@
     { symbol: '🔑', points: 5000 }
   ];
 
-  // 漂浮得分文字
   let floatingTexts = [];
 
-  // 小精靈實體
   const pacman = {
     x: 10.5,
     y: 17.5,
@@ -499,7 +697,6 @@
     speed: 6.2
   };
 
-  // 四隻鬼魂實體
   let ghosts = [];
 
   /* =========================================================
@@ -537,6 +734,7 @@
     pacman.dir = DIRS.NONE;
     pacman.nextDir = DIRS.NONE;
     pacman.mouthAngle = 0.2;
+    hurtInvulnTimer = 0;
 
     const baseGhostSpeed = Math.min(7.2, 5.4 + (level - 1) * 0.25);
 
@@ -584,13 +782,14 @@
     score = 0;
     level = 1;
     lives = 3;
+    hp = MAX_HP;
     extraLifeAwarded = false;
     floatingTexts = [];
     buildMaze();
     resetPositions();
     updateHUD();
     gameState = 'READY';
-    stateTimer = 1.6;
+    stateTimer = 1.5;
     document.getElementById('overlay').classList.add('hidden');
     sound.playStart();
   }
@@ -598,21 +797,36 @@
   function nextLevel() {
     level++;
     floatingTexts = [];
+    // 過關時血條模式額外回復 20 點血量獎勵
+    if (playMode === 'hp' && hp < MAX_HP) {
+      hp = Math.min(MAX_HP, hp + 20);
+    }
     buildMaze();
     resetPositions();
     updateHUD();
     gameState = 'READY';
-    stateTimer = 1.5;
+    stateTimer = 1.4;
     sound.playStart();
   }
 
+  function openTitleScreen() {
+    gameState = 'TITLE';
+    updateTitleHiScores();
+    document.getElementById('ov-title').textContent = 'PAC-MAN';
+    document.getElementById('ov-desc').innerHTML = '選擇遊玩模式，享受迷宮闖關的樂趣！';
+    document.getElementById('mode-selector').style.display = 'flex';
+    document.getElementById('ov-legend').style.display = 'grid';
+    document.getElementById('btn-start').textContent = '開始遊戲';
+    document.getElementById('btn-to-menu').style.display = 'none';
+    document.getElementById('overlay').classList.remove('hidden');
+  }
+
   /* =========================================================
-     5. 地圖查詢與移動判定輔助函式
+     5. 地圖查詢與分數/血量管理
   ========================================================= */
   function getTile(col, row) {
     if (row < 0 || row >= ROWS) return '#';
     if (col < 0 || col >= COLS) {
-      // 傳送通道列允許超出邊界
       if (row === 11) return 'T';
       return '#';
     }
@@ -633,52 +847,52 @@
     return true;
   }
 
-  function addScore(pts, fx, fy) {
+  function addScore(pts, fx, fy, customColor = '#ffffff') {
     score += pts;
-    if (score > hiScore) {
-      hiScore = score;
-      localStorage.setItem('pacman_hiscore', String(hiScore));
+    if (score > hiScores[playMode]) {
+      hiScores[playMode] = score;
+      localStorage.setItem(`pacman_hi_${playMode}`, String(score));
     }
-    if (!extraLifeAwarded && score >= 10000) {
+    if (playMode === 'classic' && !extraLifeAwarded && score >= 10000) {
       extraLifeAwarded = true;
       lives++;
       sound.playExtraLife();
       floatingTexts.push({ text: '1UP!', x: pacman.x, y: pacman.y - 0.6, timer: 1.4, color: '#00ff88' });
     }
     if (fx !== undefined && fy !== undefined) {
-      floatingTexts.push({ text: `+${pts}`, x: fx, y: fy, timer: 1.0, color: '#ffffff' });
+      floatingTexts.push({ text: `+${pts}`, x: fx, y: fy, timer: 1.0, color: customColor });
     }
     updateHUD();
   }
 
+  function healHP(amount) {
+    if (playMode !== 'hp') return;
+    hp = Math.min(MAX_HP, hp + amount);
+    updateHUD();
+  }
+
   /* =========================================================
-     6. 四隻鬼魂的核心 AI 邏輯 (Target Tile 演算法)
+     6. 四隻鬼魂的核心 AI 邏輯
   ========================================================= */
   function getGhostTargetTile(ghost) {
-    // 1. 被吃掉：高速飛回鬼屋門口上方
     if (ghost.state === 'EATEN') {
       return { x: 10, y: 9 };
     }
 
-    // 2. 散開模式 (Scatter)：各自前往角落巡邏點
-    // 注意：Blinky 在場上豆子少於 20 顆時進入 Cruise Elroy 模式，無視 Scatter 持續追擊
     const isElroy = ghost.id === 'blinky' && (totalDots - dotsEaten) <= 20;
     if (globalMode === 'SCATTER' && !isElroy) {
       return SCATTER_TARGETS[ghost.id];
     }
 
-    // 3. 追擊模式 (Chase)：四隻鬼魂各自不同的演算法
     const pacTileX = Math.floor(pacman.x);
     const pacTileY = Math.floor(pacman.y);
     const dir = pacman.dir === DIRS.NONE ? DIRS.LEFT : pacman.dir;
 
     switch (ghost.id) {
       case 'blinky':
-        // 紅鬼：直接鎖定小精靈當前格子
         return { x: pacTileX, y: pacTileY };
 
       case 'pinky': {
-        // 粉紅鬼：鎖定小精靈前方 4 格 (保留原版朝上時左偏 4 格特性)
         let tx = pacTileX + dir.x * 4;
         let ty = pacTileY + dir.y * 4;
         if (dir === DIRS.UP) tx -= 4;
@@ -686,7 +900,6 @@
       }
 
       case 'inky': {
-        // 藍鬼：取小精靈前方 2 格作為基準點，從紅鬼畫向量延伸兩倍
         let pivotX = pacTileX + dir.x * 2;
         let pivotY = pacTileY + dir.y * 2;
         if (dir === DIRS.UP) pivotX -= 2;
@@ -700,7 +913,6 @@
       }
 
       case 'clyde': {
-        // 橘鬼：歐幾里得距離 > 8 格時直接追擊，<= 8 格時逃回左下角巡邏點
         const dist = Math.hypot(ghost.x - pacman.x, ghost.y - pacman.y);
         if (dist > 8) {
           return { x: pacTileX, y: pacTileY };
@@ -713,25 +925,21 @@
   }
 
   function chooseGhostDirection(ghost, tileX, tileY) {
-    // 原版街機優先順序：上 > 左 > 下 > 右
     const candidates = [DIRS.UP, DIRS.LEFT, DIRS.DOWN, DIRS.RIGHT];
     const validDirs = candidates.filter(d => {
-      if (d.name === ghost.dir.opp) return false; // 不可直接 180 度回頭
+      if (d.name === ghost.dir.opp) return false;
       return isWalkableForGhost(tileX + d.x, tileY + d.y, ghost);
     });
 
     if (validDirs.length === 0) {
-      // 死路才允許掉頭
       const opp = DIRS[ghost.dir.opp];
       return isWalkableForGhost(tileX + opp.x, tileY + opp.y, ghost) ? opp : ghost.dir;
     }
 
-    // 驚嚇模式：路口隨機選路
     if (ghost.state === 'FRIGHTENED') {
       return validDirs[Math.floor(Math.random() * validDirs.length)];
     }
 
-    // 計算距離目標格最近的相鄰格子
     const target = getGhostTargetTile(ghost);
     let bestDir = validDirs[0];
     let minDist = Infinity;
@@ -752,6 +960,10 @@
      7. 每幀更新邏輯 (Physics & AI Loop)
   ========================================================= */
   function updatePlaying(dt) {
+    if (hurtInvulnTimer > 0) {
+      hurtInvulnTimer = Math.max(0, hurtInvulnTimer - dt);
+    }
+
     // --- A. 全局 Scatter / Chase 時間表切換 ---
     if (frightenedTimer > 0) {
       frightenedTimer -= dt;
@@ -774,7 +986,6 @@
           globalMode = 'SCATTER';
           modeTimer = Math.max(2, 6 - level * 0.5);
         }
-        // 切換狀態時，所有正常鬼魂強制 180 度反轉
         ghosts.forEach(g => {
           if (!g.inHouse && g.state === 'NORMAL') {
             g.dir = DIRS[g.dir.opp];
@@ -785,17 +996,15 @@
       }
     }
 
-    // --- B. 小精靈移動與轉向預判 (Cornering) ---
+    // --- B. 小精靈移動與轉向預判 ---
     const pacSpeed = pacman.speed + Math.min(1.2, (level - 1) * 0.15);
     const curCol = Math.floor(pacman.x);
     const curRow = Math.floor(pacman.y);
     const centerX = curCol + 0.5;
     const centerY = curRow + 0.5;
 
-    // 嘗試執行意圖方向 (nextDir)
     if (pacman.nextDir !== DIRS.NONE && pacman.nextDir !== pacman.dir) {
       if (isWalkableForPacman(curCol + pacman.nextDir.x, curRow + pacman.nextDir.y)) {
-        // 允許在接近格子中心 0.32 格範圍內提前轉向（流暢過彎手感）
         if (Math.abs(pacman.x - centerX) < 0.32 && Math.abs(pacman.y - centerY) < 0.32) {
           pacman.dir = pacman.nextDir;
           if (pacman.dir.x !== 0) pacman.y = centerY;
@@ -804,32 +1013,26 @@
       }
     }
 
-    // 沿當前方向移動
     if (pacman.dir !== DIRS.NONE) {
       const nextX = pacman.x + pacman.dir.x * pacSpeed * dt;
       const nextY = pacman.y + pacman.dir.y * pacSpeed * dt;
 
-      // 檢查前方是否為牆壁
       const aheadCol = Math.floor(nextX + pacman.dir.x * 0.48);
       const aheadRow = Math.floor(nextY + pacman.dir.y * 0.48);
 
       if (isWalkableForPacman(aheadCol, aheadRow)) {
         pacman.x = nextX;
         pacman.y = nextY;
-        // 軌道自動對齊中心線
         if (pacman.dir.x !== 0) pacman.y += (centerY - pacman.y) * Math.min(1, dt * 18);
         if (pacman.dir.y !== 0) pacman.x += (centerX - pacman.x) * Math.min(1, dt * 18);
       } else {
-        // 貼齊牆前格子中心
         pacman.x = centerX;
         pacman.y = centerY;
       }
 
-      // 左右傳送通道穿越
       if (pacman.x < 0) pacman.x += COLS;
       if (pacman.x >= COLS) pacman.x -= COLS;
 
-      // 嘴巴開合動畫
       pacman.mouthAngle += pacman.mouthDir * dt * 4.5;
       if (pacman.mouthAngle >= 0.36) { pacman.mouthAngle = 0.36; pacman.mouthDir = -1; }
       if (pacman.mouthAngle <= 0.03) { pacman.mouthAngle = 0.03; pacman.mouthDir = 1; }
@@ -846,20 +1049,23 @@
 
         if (cell === '.') {
           addScore(10);
+          healHP(1);
           sound.playWaka();
         } else if (cell === 'o') {
           addScore(50);
+          healHP(10);
+          if (playMode === 'hp') {
+            floatingTexts.push({ text: '+10 HP', x: pacman.x, y: pacman.y - 0.5, timer: 0.9, color: '#00e676' });
+          }
           sound.playPowerPellet();
           triggerFrightenedMode();
         }
 
-        // 吃滿 50 顆與 120 顆豆子時生成獎勵水果
         if (dotsEaten === 50 || dotsEaten === 120) {
           const fData = FRUITS[Math.min(FRUITS.length - 1, level - 1)];
           fruit = { active: true, timer: 9.5, x: 10.5, y: 13.5, points: fData.points, symbol: fData.symbol };
         }
 
-        // 檢查是否全清過關
         if (dotsEaten >= totalDots) {
           gameState = 'LEVEL_CLEAR';
           stateTimer = 1.8;
@@ -868,7 +1074,6 @@
       }
     }
 
-    // 水果計時與碰撞
     if (fruit.active) {
       fruit.timer -= dt;
       if (fruit.timer <= 0) {
@@ -877,28 +1082,30 @@
         fruit.active = false;
         sound.playFruit();
         addScore(fruit.points, fruit.x, fruit.y);
+        if (playMode === 'hp') {
+          healHP(25);
+          floatingTexts.push({ text: '+25 HP', x: fruit.x, y: fruit.y - 0.6, timer: 1.0, color: '#00e676' });
+        }
       }
     }
 
-    // --- D. 更新四隻鬼魂 ---
+    // --- D. 更新四隻鬼魂與碰撞處理 ---
     for (const g of ghosts) {
       updateGhost(g, dt);
 
-      // 鬼魂與小精靈碰撞檢測
       const dist = Math.hypot(g.x - pacman.x, g.y - pacman.y);
       if (dist < 0.62) {
         if (g.state === 'FRIGHTENED') {
+          // 驚嚇模式：三種模式皆可反吃鬼魂賺連擊分
           g.state = 'EATEN';
           g.lastDecisionTile = '';
           ghostCombo++;
           const pts = 200 * Math.pow(2, ghostCombo - 1);
           sound.playEatGhost();
-          addScore(pts, g.x, g.y);
+          addScore(pts, g.x, g.y, '#00e5ff');
         } else if (g.state === 'NORMAL') {
-          gameState = 'DYING';
-          stateTimer = 1.3;
-          sound.playDeath();
-          return;
+          handleNormalGhostHit(g);
+          if (gameState === 'DYING') return;
         }
       }
     }
@@ -911,9 +1118,49 @@
     });
   }
 
+  function handleNormalGhostHit(ghost) {
+    // 1. 無敵模式：彈開鬼魂，無傷暢玩
+    if (playMode === 'invincible') {
+      if (hurtInvulnTimer <= 0) {
+        hurtInvulnTimer = 0.4;
+        ghost.dir = DIRS[ghost.dir.opp];
+        ghost.lastDecisionTile = '';
+        sound.playBounce();
+      }
+      return;
+    }
+
+    // 2. 血條模式：扣血並給予 1.8 秒無敵閃爍保護，HP 歸零才陣亡
+    if (playMode === 'hp') {
+      if (hurtInvulnTimer > 0) return;
+      const dmg = 35;
+      hp = Math.max(0, hp - dmg);
+      updateHUD();
+      floatingTexts.push({ text: `-${dmg} HP`, x: pacman.x, y: pacman.y - 0.5, timer: 1.1, color: '#ff4d4d' });
+
+      if (hp <= 0) {
+        gameState = 'DYING';
+        stateTimer = 1.3;
+        sound.playDeath();
+      } else {
+        hurtInvulnTimer = 1.8;
+        ghost.dir = DIRS[ghost.dir.opp];
+        ghost.lastDecisionTile = '';
+        sound.playHurt();
+      }
+      return;
+    }
+
+    // 3. 經典模式：一碰即陣亡
+    gameState = 'DYING';
+    stateTimer = 1.3;
+    sound.playDeath();
+  }
+
   function triggerFrightenedMode() {
-    // 隨關卡推進驚嚇時間縮短，Level 15+ 僅反轉不變藍
-    const duration = Math.max(0, 6.5 - (level - 1) * 0.45);
+    // 無敵或血條模式即使高關卡也保底至少 2.5 秒可反吃樂趣
+    const minDur = playMode === 'classic' ? 0 : 2.5;
+    const duration = Math.max(minDur, 6.5 - (level - 1) * 0.45);
     ghostCombo = 0;
 
     ghosts.forEach(g => {
@@ -934,10 +1181,8 @@
   }
 
   function updateGhost(g, dt) {
-    // 1. 鬼屋出籠邏輯
     if (g.inHouse) {
       if (dotsEaten >= g.releaseDots) {
-        // 先移動到中央 X=10.5，再往上走出鬼屋門 (Y=9.5)
         if (Math.abs(g.x - 10.5) > 0.08) {
           g.x += Math.sign(10.5 - g.x) * 3.2 * dt;
         } else {
@@ -951,7 +1196,6 @@
           }
         }
       } else {
-        // 在鬼屋內上下浮動
         g.y += g.dir.y * 1.8 * dt;
         if (g.y < 11.1) { g.y = 11.1; g.dir = DIRS.DOWN; }
         if (g.y > 11.9) { g.y = 11.9; g.dir = DIRS.UP; }
@@ -959,7 +1203,6 @@
       return;
     }
 
-    // 2. 計算當前速度 (傳送通道減速、驚嚇減速、被吃高速、Blinky殘豆加速)
     let curSpeed = g.speed;
     const gCol = Math.floor(g.x);
     const gRow = Math.floor(g.y);
@@ -975,7 +1218,6 @@
       curSpeed = g.speed * 1.08;
     }
 
-    // 3. 被吃狀態抵達鬼屋門口上方 -> 進入鬼屋重生
     if (g.state === 'EATEN' && Math.hypot(g.x - 10.5, g.y - 9.5) < 0.35) {
       g.x = 10.5;
       g.y = 11.5;
@@ -986,7 +1228,6 @@
       return;
     }
 
-    // 4. 在格子中心點進行路口尋路決策
     const cx = gCol + 0.5;
     const cy = gRow + 0.5;
     const tileKey = `${gCol},${gRow}`;
@@ -998,7 +1239,6 @@
       g.lastDecisionTile = tileKey;
     }
 
-    // 5. 移動與傳送通道
     g.x += g.dir.x * curSpeed * dt;
     g.y += g.dir.y * curSpeed * dt;
 
@@ -1015,7 +1255,6 @@
 
     const flashWall = (gameState === 'LEVEL_CLEAR' && Math.floor(stateTimer * 8) % 2 === 0);
 
-    // 1. 繪製迷宮牆壁、豆子、大力丸與鬼屋門
     for (let r = 0; r < ROWS; r++) {
       for (let c = 0; c < COLS; c++) {
         const ch = grid[r][c];
@@ -1037,7 +1276,6 @@
           ctx.arc(px + tileSize / 2, py + tileSize / 2, Math.max(2, tileSize * 0.11), 0, Math.PI * 2);
           ctx.fill();
         } else if (ch === 'o') {
-          // 大力丸呼吸閃爍效果
           const pulse = 0.26 + Math.sin(performance.now() * 0.008) * 0.06;
           ctx.fillStyle = '#ffd700';
           ctx.beginPath();
@@ -1047,7 +1285,6 @@
       }
     }
 
-    // 2. 繪製獎勵水果
     if (fruit.active) {
       ctx.font = `${Math.floor(tileSize * 0.85)}px sans-serif`;
       ctx.textAlign = 'center';
@@ -1055,15 +1292,12 @@
       ctx.fillText(fruit.symbol, fruit.x * tileSize, fruit.y * tileSize);
     }
 
-    // 3. 繪製小精靈
     drawPacman();
 
-    // 4. 繪製四隻鬼魂
     if (gameState !== 'DYING') {
       ghosts.forEach(drawGhost);
     }
 
-    // 5. 繪製漂浮分數
     floatingTexts.forEach(ft => {
       ctx.fillStyle = ft.color;
       ctx.font = `bold ${Math.max(11, Math.floor(tileSize * 0.65))}px sans-serif`;
@@ -1071,7 +1305,6 @@
       ctx.fillText(ft.text, ft.x * tileSize, ft.y * tileSize);
     });
 
-    // 6. READY! 準備提示文字
     if (gameState === 'READY') {
       ctx.fillStyle = '#ffd700';
       ctx.font = `bold ${Math.floor(tileSize * 0.9)}px sans-serif`;
@@ -1101,6 +1334,21 @@
       return;
     }
 
+    // 血條模式受傷無敵閃爍
+    if (playMode === 'hp' && hurtInvulnTimer > 0 && Math.floor(hurtInvulnTimer * 16) % 2 === 0) {
+      ctx.globalAlpha = 0.35;
+    }
+
+    // 無敵模式金色光環特效
+    if (playMode === 'invincible') {
+      const auraPulse = 1.28 + Math.sin(performance.now() * 0.01) * 0.12;
+      ctx.strokeStyle = 'rgba(255, 215, 0, 0.7)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius * auraPulse, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
     let rot = 0;
     if (pacman.dir === DIRS.DOWN) rot = Math.PI / 2;
     else if (pacman.dir === DIRS.LEFT) rot = Math.PI;
@@ -1114,6 +1362,7 @@
     ctx.arc(cx, cy, radius, rot + mouth * Math.PI, rot + (2 - mouth) * Math.PI);
     ctx.closePath();
     ctx.fill();
+    ctx.globalAlpha = 1.0;
   }
 
   function drawGhost(g) {
@@ -1121,11 +1370,9 @@
     const cy = g.y * tileSize;
     const r = tileSize * 0.44;
 
-    // 決定身體顏色
     if (g.state !== 'EATEN') {
       let bodyColor = g.color;
       if (g.state === 'FRIGHTENED') {
-        // 最後 2 秒白藍閃爍警告
         const blinking = frightenedTimer < 2.0 && Math.floor(frightenedTimer * 8) % 2 === 0;
         bodyColor = blinking ? '#ffffff' : '#1b3bff';
       }
@@ -1135,7 +1382,6 @@
       ctx.arc(cx, cy - r * 0.1, r, Math.PI, 0, false);
       ctx.lineTo(cx + r, cy + r * 0.85);
 
-      // 底部波浪裙擺
       const wave = Math.sin(performance.now() * 0.015) * (r * 0.12);
       ctx.lineTo(cx + r * 0.5, cy + r * 0.55 + wave);
       ctx.lineTo(cx, cy + r * 0.85 - wave);
@@ -1145,7 +1391,6 @@
       ctx.fill();
     }
 
-    // 驚嚇模式特殊表情
     if (g.state === 'FRIGHTENED') {
       const blinking = frightenedTimer < 2.0 && Math.floor(frightenedTimer * 8) % 2 === 0;
       ctx.fillStyle = blinking ? '#ff2222' : '#ffdfba';
@@ -1156,7 +1401,6 @@
       return;
     }
 
-    // 眼睛（包含方向視線偏移，被吃狀態只顯示眼睛）
     const lookX = g.dir.x * r * 0.18;
     const lookY = g.dir.y * r * 0.18;
 
@@ -1190,15 +1434,19 @@
     } else if (gameState === 'DYING') {
       stateTimer -= dt;
       if (stateTimer <= 0) {
-        lives--;
-        updateHUD();
-        if (lives <= 0) {
-          gameState = 'GAMEOVER';
-          showOverlay('GAME OVER', `最終得分：${score} 分（第 ${level} 關）`, '再玩一局');
+        if (playMode === 'classic') {
+          lives--;
+          updateHUD();
+          if (lives <= 0) {
+            showGameOver();
+          } else {
+            resetPositions();
+            gameState = 'READY';
+            stateTimer = 1.3;
+          }
         } else {
-          resetPositions();
-          gameState = 'READY';
-          stateTimer = 1.3;
+          // 血條模式 HP 歸零結束
+          showGameOver();
         }
       }
     } else if (gameState === 'LEVEL_CLEAR') {
@@ -1212,17 +1460,55 @@
     requestAnimationFrame(gameLoop);
   }
 
+  function showGameOver() {
+    gameState = 'GAMEOVER';
+    const modeNames = { classic: '經典模式', hp: '血條模式', invincible: '無敵模式' };
+    document.getElementById('ov-title').textContent = 'GAME OVER';
+    document.getElementById('ov-desc').innerHTML =
+      `【${modeNames[playMode]}】最終得分：<b>${score}</b> 分（抵達第 <b>${level}</b> 關）`;
+    document.getElementById('mode-selector').style.display = 'none';
+    document.getElementById('ov-legend').style.display = 'none';
+    document.getElementById('btn-start').textContent = '再玩一局';
+    document.getElementById('btn-to-menu').style.display = 'inline-block';
+    document.getElementById('overlay').classList.remove('hidden');
+  }
+
+  function updateTitleHiScores() {
+    document.getElementById('hi-classic').textContent = `最高 ${hiScores.classic}`;
+    document.getElementById('hi-hp').textContent = `最高 ${hiScores.hp}`;
+    document.getElementById('hi-invincible').textContent = `最高 ${hiScores.invincible}`;
+  }
+
   function updateHUD() {
     document.getElementById('score-el').textContent = score;
-    document.getElementById('hiscore-el').textContent = hiScore;
+    document.getElementById('hiscore-el').textContent = hiScores[playMode];
     document.getElementById('level-el').textContent = level;
 
     const livesWrap = document.getElementById('lives-display');
-    livesWrap.innerHTML = '';
-    for (let i = 0; i < Math.max(0, lives - 1); i++) {
-      const d = document.createElement('div');
-      d.className = 'life-icon';
-      livesWrap.appendChild(d);
+    const hpWrap = document.getElementById('hp-wrap');
+    const godBadge = document.getElementById('god-badge');
+
+    livesWrap.style.display = 'none';
+    hpWrap.style.display = 'none';
+    godBadge.style.display = 'none';
+
+    if (playMode === 'classic') {
+      livesWrap.style.display = 'flex';
+      livesWrap.innerHTML = '';
+      for (let i = 0; i < Math.max(0, lives - 1); i++) {
+        const d = document.createElement('div');
+        d.className = 'life-icon';
+        livesWrap.appendChild(d);
+      }
+    } else if (playMode === 'hp') {
+      hpWrap.style.display = 'flex';
+      const pct = Math.max(0, Math.min(100, (hp / MAX_HP) * 100));
+      document.getElementById('hp-fill').style.width = `${pct}%`;
+      const hpText = document.getElementById('hp-text');
+      hpText.textContent = `${hp}/${MAX_HP}`;
+      hpText.style.color = hp > 50 ? '#00e676' : (hp > 25 ? '#ffaa00' : '#ff4d4d');
+    } else if (playMode === 'invincible') {
+      godBadge.style.display = 'inline-block';
     }
   }
 
@@ -1243,16 +1529,19 @@
     }
   }
 
-  function showOverlay(title, desc, btnText) {
-    document.getElementById('ov-title').textContent = title;
-    document.getElementById('ov-desc').innerHTML = desc;
-    document.getElementById('btn-start').textContent = btnText;
-    document.getElementById('overlay').classList.remove('hidden');
-  }
-
   /* =========================================================
-     10. 操控綁定 (滑動手勢、虛擬按鍵、鍵盤與工具列)
+     10. 操控綁定 (模式卡片、滑動手勢、虛擬按鍵、鍵盤)
   ========================================================= */
+  // 模式選擇卡片點擊
+  document.querySelectorAll('.mode-card').forEach(card => {
+    card.addEventListener('click', () => {
+      document.querySelectorAll('.mode-card').forEach(c => c.classList.remove('selected'));
+      card.classList.add('selected');
+      playMode = card.dataset.mode;
+      updateHUD();
+    });
+  });
+
   function setDirection(dirKey) {
     if (!DIRS[dirKey]) return;
     sound.init();
@@ -1266,7 +1555,6 @@
     }
   }
 
-  // 虛擬方向鍵觸控 / 點擊
   document.querySelectorAll('.d-btn').forEach(btn => {
     const dir = btn.dataset.dir;
     const handler = (e) => {
@@ -1281,7 +1569,6 @@
     btn.addEventListener('mouseleave', () => btn.classList.remove('active'));
   });
 
-  // 畫布滑動手勢 (Swipe)
   let touchStartX = 0;
   let touchStartY = 0;
   canvas.addEventListener('touchstart', (e) => {
@@ -1308,7 +1595,6 @@
     }
   }, { passive: false });
 
-  // 鍵盤支援
   window.addEventListener('keydown', (e) => {
     const map = {
       ArrowUp: 'UP', KeyW: 'UP',
@@ -1324,12 +1610,17 @@
     }
   });
 
-  // 工具列按鈕
   function togglePause() {
     if (gameState === 'PLAYING' || gameState === 'READY') {
       prevState = gameState;
       gameState = 'PAUSED';
-      showOverlay('已暫停', '點擊下方按鈕繼續遊戲', '繼續遊戲');
+      document.getElementById('ov-title').textContent = '已暫停';
+      document.getElementById('ov-desc').innerHTML = '點擊下方按鈕繼續遊戲，或切換其他模式';
+      document.getElementById('mode-selector').style.display = 'none';
+      document.getElementById('ov-legend').style.display = 'none';
+      document.getElementById('btn-start').textContent = '繼續遊戲';
+      document.getElementById('btn-to-menu').style.display = 'inline-block';
+      document.getElementById('overlay').classList.remove('hidden');
     } else if (gameState === 'PAUSED') {
       gameState = prevState;
       document.getElementById('overlay').classList.add('hidden');
@@ -1346,6 +1637,8 @@
     }
   });
 
+  document.getElementById('btn-to-menu').addEventListener('click', openTitleScreen);
+  document.getElementById('btn-home').addEventListener('click', openTitleScreen);
   document.getElementById('btn-pause').addEventListener('click', togglePause);
 
   const btnSound = document.getElementById('btn-sound');
@@ -1363,9 +1656,10 @@
     }
   });
 
-  // 初始畫面準備
+  // 初始啟動於開始頁面
   buildMaze();
   resetPositions();
+  updateTitleHiScores();
   updateHUD();
   resizeCanvas();
   requestAnimationFrame(gameLoop);
