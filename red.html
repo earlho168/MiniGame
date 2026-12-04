@@ -14,14 +14,18 @@
   html, body {
     margin: 0;
     padding: 0;
+    position: fixed;
+    inset: 0;
     width: 100%;
-    height: 100%;
+    height: 100dvh;
     overflow: hidden;
     background: #0d3b26;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
   }
   canvas {
     display: block;
+    position: fixed;
+    inset: 0;
     width: 100%;
     height: 100%;
     touch-action: manipulation;
@@ -43,7 +47,7 @@
     padding: 18px 20px;
     max-width: 450px;
     width: 100%;
-    max-height: 94vh;
+    max-height: 94dvh;
     overflow-y: auto;
     color: #fff;
     box-shadow: 0 14px 40px rgba(0, 0, 0, 0.65);
@@ -61,7 +65,6 @@
     font-size: 13px;
     color: #cde6d8;
   }
-  /* 模式大頁籤 */
   .mode-tabs {
     display: flex;
     gap: 8px;
@@ -247,7 +250,7 @@
     gap: 6px;
     justify-content: center;
     margin: 12px 0;
-    max-height: 45vh;
+    max-height: 45dvh;
     overflow-y: auto;
   }
   .mini-card-badge {
@@ -273,7 +276,6 @@
 
     <button id="btnResumeGame" class="btn-resume hidden" onclick="resumeSavedGame()">▶ 繼續上次未完牌局</button>
 
-    <!-- 雙模式一鍵切換 -->
     <div class="mode-tabs">
       <div class="mode-tab active-classic" id="tabClassic" onclick="applyPresetMode('classic')">
         <strong>🏛️ 經典標準模式</strong>
@@ -285,7 +287,6 @@
       </div>
     </div>
 
-    <!-- 獨立模式戰績列 -->
     <div class="stats-bar">
       <div><span id="statModeLabel">經典</span>局數<strong id="statGames">0</strong></div>
       <div>勝場數<strong id="statWins">0</strong></div>
@@ -505,7 +506,7 @@ const SUITS = ['♠', '♥', '♦', '♣'];
 const RANKS = ['', 'A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
 
 let config = {
-  modeType: 'classic', // 'classic' | 'enhanced'
+  modeType: 'classic',
   numPlayers: 2,
   spadeA30: true,
   doubleRed5: true,
@@ -568,7 +569,6 @@ function onOptionChanged() {
     document.getElementById('tabEnhanced').className = 'mode-tab active-enhanced';
     document.getElementById('customBadge').textContent = '強化全開預設';
   } else {
-    // 只要開啟任一強化機制就歸類在強化榜單
     const hasAnyEnhanced = config.sweepBonus || config.redPairDouble || config.comboBonus;
     config.modeType = hasAnyEnhanced ? 'enhanced' : 'classic';
     document.getElementById('tabClassic').className = 'mode-tab' + (!hasAnyEnhanced ? ' active-classic' : '');
@@ -695,6 +695,7 @@ function startGame() {
 
   document.getElementById('startModal').classList.add('hidden');
   document.getElementById('endModal').classList.add('hidden');
+  scheduleResize();
 
   const deck = createDeck();
   const handSize = config.numPlayers === 2 ? 12 : 6;
@@ -760,6 +761,7 @@ function resumeSavedGame() {
 
     document.getElementById('startModal').classList.add('hidden');
     document.getElementById('endModal').classList.add('hidden');
+    scheduleResize();
 
     if (state.turn === 0) {
       state.phase = 'PLAYER_HAND';
@@ -775,12 +777,11 @@ function resumeSavedGame() {
   }
 }
 
-// ==================== 特殊獎勵判定（紅配紅 / 抄底清檯 / 連吃 Combo） ====================
+// ==================== 特殊獎勵判定 ====================
 function recordCaptureBonus(player, c1, c2, isPlayer) {
   let extra = 0;
   const messages = [];
 
-  // 1. 紅配紅加倍
   if (config.redPairDouble && isRed(c1) && isRed(c2)) {
     const base = getCardBaseScore(c1) + getCardBaseScore(c2);
     if (base > 0) {
@@ -789,7 +790,6 @@ function recordCaptureBonus(player, c1, c2, isPlayer) {
     }
   }
 
-  // 2. 連吃 Combo
   player.comboStreak = (player.comboStreak || 0) + 1;
   if (config.comboBonus && player.comboStreak >= 2) {
     const comboPts = 5;
@@ -797,7 +797,6 @@ function recordCaptureBonus(player, c1, c2, isPlayer) {
     messages.push(`⚡${player.comboStreak}連吃 +${comboPts}`);
   }
 
-  // 3. 抄底清檯
   const hasRemainingCards = state.deck.length > 0 || state.players.some(p => p.hand.length > 0);
   if (config.sweepBonus && state.table.length === 0 && hasRemainingCards) {
     extra += 10;
@@ -917,7 +916,7 @@ function executePlayerHandCapture(handIdx, tableIdx) {
 
 function executePlayerHandDiscard(handIdx) {
   const player = state.players[0];
-  player.comboStreak = 0; // 未吃到牌重置連吃
+  player.comboStreak = 0;
   const card = player.hand.splice(handIdx, 1)[0];
   state.table.push(card);
   sfx.place();
@@ -1133,7 +1132,6 @@ function finishGame() {
   const maxScore = Math.max(...results.map(r => r.total));
   const playerWon = results[0].total === maxScore;
 
-  // 依模式分開寫入戰績
   const allStats = loadAllStats();
   const key = config.modeType === 'enhanced' ? 'enhanced' : 'classic';
   allStats[key].games += 1;
@@ -1249,7 +1247,6 @@ function closeCapturedModal() {
   document.getElementById('capturedModal').classList.add('hidden');
 }
 
-// ==================== 關鍵高分牌記牌器判定 ====================
 function isCardAlreadyCaptured(suit, rank) {
   for (const p of state.players) {
     if (p.captured.some(c => c.suit === suit && c.rank === rank)) return true;
@@ -1257,7 +1254,7 @@ function isCardAlreadyCaptured(suit, rank) {
   return false;
 }
 
-// ==================== Canvas 繪圖與排版 ====================
+// ==================== Canvas 繪圖與排版（修正返回瀏覽器縮水問題） ====================
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 let width = 0, height = 0, dpr = 1;
@@ -1265,14 +1262,35 @@ let hitBoxes = [];
 
 function resize() {
   dpr = Math.min(window.devicePixelRatio || 1, 2);
-  width = window.innerWidth;
-  height = window.innerHeight;
-  canvas.width = width * dpr;
-  canvas.height = height * dpr;
+  const rect = canvas.getBoundingClientRect();
+  const newW = Math.max(1, Math.round(rect.width || window.innerWidth));
+  const newH = Math.max(1, Math.round(rect.height || window.innerHeight));
+
+  width = newW;
+  height = newH;
+  canvas.width = Math.round(width * dpr);
+  canvas.height = Math.round(height * dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
-window.addEventListener('resize', resize);
-resize();
+
+// 多階段延遲校正，解決退出全螢幕或返回瀏覽器時網址列動畫造成的尺寸延遲更新
+function scheduleResize() {
+  resize();
+  requestAnimationFrame(resize);
+  setTimeout(resize, 120);
+  setTimeout(resize, 320);
+}
+
+window.addEventListener('resize', scheduleResize);
+window.addEventListener('orientationchange', scheduleResize);
+document.addEventListener('fullscreenchange', scheduleResize);
+document.addEventListener('webkitfullscreenchange', scheduleResize);
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) scheduleResize();
+});
+window.addEventListener('pageshow', scheduleResize);
+
+scheduleResize();
 updateStatsUI();
 
 function drawRoundRect(x, y, w, h, r) {
@@ -1379,6 +1397,12 @@ function drawButton(id, label, x, y, w, h, bg = 'rgba(255,255,255,0.14)', textCo
 }
 
 function render(now) {
+  // 若偵測到實際顯示尺寸與 canvas 內部尺寸不一致，即時自我校正
+  const rect = canvas.getBoundingClientRect();
+  if (rect.width > 0 && rect.height > 0 && (Math.abs(rect.width - width) > 1 || Math.abs(rect.height - height) > 1)) {
+    resize();
+  }
+
   hitBoxes = [];
 
   const bgGrad = ctx.createRadialGradient(width / 2, height / 2, 40, width / 2, height / 2, Math.max(width, height) * 0.75);
@@ -1401,12 +1425,13 @@ function render(now) {
   drawButton('btnCaptured', `📋 ${p0Score}分`, 8, 7, 74, 30, 'rgba(255, 215, 0, 0.22)', '#ffd700');
 
   // 右上角功能按鈕
+  const isFull = !!(document.fullscreenElement || document.webkitFullscreenElement);
   const gap = 4;
   const btnH = 30;
   let bx = width - 46 - 8;
   drawButton('btnMenu', '重開', bx, 7, 46, btnH);
   bx -= (48 + gap);
-  drawButton('btnFull', '全螢幕', bx, 7, 48, btnH);
+  drawButton('btnFull', isFull ? '退出' : '全螢幕', bx, 7, 48, btnH);
   bx -= (34 + gap);
   drawButton('btnMute', sfx.muted ? '🔇' : '🔊', bx, 7, 34, btnH);
   bx -= (50 + gap);
@@ -1599,81 +1624,4 @@ function render(now) {
     hitBoxes.push({ id: 'handCard', index: idx, x: hx, y: hy, w: handCardW, h: handCardH + (isSel ? 12 : 0) });
   });
 
-  // 浮動得分特效
-  for (let i = state.floatingTexts.length - 1; i >= 0; i--) {
-    const ft = state.floatingTexts[i];
-    ctx.save();
-    ctx.globalAlpha = ft.alpha;
-    ctx.fillStyle = ft.color;
-    ctx.font = '900 21px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(ft.text, ft.x, ft.y);
-    ctx.restore();
-    ft.y += ft.vy;
-    ft.alpha -= 0.015;
-    if (ft.alpha <= 0) state.floatingTexts.splice(i, 1);
-  }
-
-  requestAnimationFrame(render);
-}
-requestAnimationFrame(render);
-
-// ==================== 觸控與滑鼠點擊事件 ====================
-function handlePointerDown(e) {
-  if (state.phase === 'MENU' || state.phase === 'GAME_OVER') return;
-  const rect = canvas.getBoundingClientRect();
-  const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-  const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-  const x = clientX - rect.left;
-  const y = clientY - rect.top;
-
-  for (let i = hitBoxes.length - 1; i >= 0; i--) {
-    const b = hitBoxes[i];
-    if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) {
-      if (b.id === 'btnMenu') { showStartModal(); return; }
-      if (b.id === 'btnMute') { sfx.muted = !sfx.muted; return; }
-      if (b.id === 'btnProxy') { toggleAIProxy(); return; }
-      if (b.id === 'btnHint') { triggerHint(); return; }
-      if (b.id === 'btnCaptured') { openCapturedModal(); return; }
-      if (b.id === 'btnFull') {
-        if (!document.fullscreenElement) {
-          document.documentElement.requestFullscreen().catch(() => {});
-        } else {
-          document.exitFullscreen().catch(() => {});
-        }
-        return;
-      }
-      if (b.id === 'btnDiscard') {
-        if (!state.aiProxy && state.phase === 'PLAYER_HAND' && state.selectedHandIdx !== -1) {
-          executePlayerHandDiscard(state.selectedHandIdx);
-        }
-        return;
-      }
-      if (b.id === 'handCard') {
-        selectPlayerHand(b.index);
-        return;
-      }
-      if (b.id === 'tableCard') {
-        if (!state.aiProxy && state.phase === 'PLAYER_SELECT_TABLE' && state.matchingTableIndices.includes(b.index)) {
-          executePlayerHandCapture(state.selectedHandIdx, b.index);
-          return;
-        }
-        if (!state.aiProxy && state.phase === 'PLAYER_DRAW_SELECT' && state.matchingTableIndices.includes(b.index)) {
-          executePlayerDrawCapture(b.index);
-          return;
-        }
-      }
-      if (b.id === 'tableArea') {
-        if (!state.aiProxy && state.phase === 'PLAYER_HAND' && state.selectedHandIdx !== -1 && state.matchingTableIndices.length === 0) {
-          executePlayerHandDiscard(state.selectedHandIdx);
-          return;
-        }
-      }
-    }
-  }
-}
-
-canvas.addEventListener('pointerdown', handlePointerDown);
-</script>
-</body>
-</html>
+  // 
