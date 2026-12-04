@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>2048 經典版</title>
+<title>2048 經典版（含互動教學模式）</title>
 <style>
   :root {
     --bg-color: #faf8ef;
@@ -13,6 +13,8 @@
     --cell-empty: rgba(238, 228, 218, 0.35);
     --btn-bg: #8f7a66;
     --btn-hover: #9f8b77;
+    --accent-blue: #3b82f6;
+    --accent-blue-hover: #2563eb;
     --gap: 12px;
     --board-size: min(92vw, 440px);
     --cell-size: calc((var(--board-size) - var(--gap) * 5) / 4);
@@ -44,7 +46,7 @@
     width: var(--board-size);
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 10px;
   }
 
   /* 頂部標題與分數欄 */
@@ -55,7 +57,7 @@
   }
 
   .title {
-    font-size: clamp(42px, 11vw, 60px);
+    font-size: clamp(40px, 10.5vw, 58px);
     font-weight: 800;
     line-height: 1;
     color: var(--text-dark);
@@ -72,7 +74,7 @@
     padding: 6px 14px;
     border-radius: 6px;
     text-align: center;
-    min-width: 78px;
+    min-width: 76px;
     position: relative;
   }
 
@@ -111,7 +113,8 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
+    flex-wrap: wrap;
   }
 
   .subtitle {
@@ -122,7 +125,7 @@
 
   .btn-group {
     display: flex;
-    gap: 6px;
+    gap: 5px;
     flex-shrink: 0;
   }
 
@@ -131,7 +134,7 @@
     color: var(--text-light);
     border: none;
     border-radius: 5px;
-    padding: 8px 12px;
+    padding: 7px 10px;
     font-size: 13px;
     font-weight: 700;
     cursor: pointer;
@@ -155,6 +158,78 @@
     transform: none;
   }
 
+  button.btn-tutorial {
+    background: var(--accent-blue);
+  }
+
+  button.btn-tutorial:hover {
+    background: var(--accent-blue-hover);
+  }
+
+  button.btn-tutorial.active {
+    background: #ef4444;
+  }
+
+  /* 教學引導橫幅卡片 */
+  .tutorial-banner {
+    display: none;
+    background: #ffffff;
+    border: 2px solid var(--accent-blue);
+    border-radius: 8px;
+    padding: 10px 12px;
+    box-shadow: 0 4px 12px rgba(59, 130, 246, 0.15);
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .tutorial-banner.active {
+    display: flex;
+  }
+
+  .tut-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .tut-badge {
+    background: var(--accent-blue);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 2px 8px;
+    border-radius: 99px;
+  }
+
+  .tut-direction-hint {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--accent-blue);
+    animation: pulseDir 1.1s infinite ease-in-out;
+  }
+
+  @keyframes pulseDir {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.06); opacity: 0.78; }
+  }
+
+  .tut-desc {
+    font-size: 13.5px;
+    color: #4b443e;
+    line-height: 1.45;
+  }
+
+  .tut-desc strong {
+    color: #d97706;
+  }
+
+  .tut-wrong-tip {
+    font-size: 12px;
+    font-weight: 700;
+    color: #dc2626;
+    min-height: 16px;
+  }
+
   /* 棋盤主體 */
   .game-board {
     position: relative;
@@ -164,6 +239,11 @@
     border-radius: 8px;
     padding: var(--gap);
     box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+    transition: box-shadow 0.25s;
+  }
+
+  .game-board.tutorial-mode {
+    box-shadow: 0 0 0 3px var(--accent-blue), 0 8px 22px rgba(59, 130, 246, 0.22);
   }
 
   .grid-bg {
@@ -188,6 +268,35 @@
     bottom: var(--gap);
     pointer-events: none;
   }
+
+  /* 教學方向大型浮水印箭頭 */
+  .tut-arrow-guide {
+    position: absolute;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    font-size: 84px;
+    font-weight: 900;
+    color: rgba(255, 255, 255, 0.42);
+    text-shadow: 0 2px 10px rgba(59, 130, 246, 0.45);
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  .tut-arrow-guide.active {
+    display: flex;
+  }
+
+  .tut-arrow-guide.dir-left  { animation: slideHintLeft 1.2s infinite ease-in-out; }
+  .tut-arrow-guide.dir-right { animation: slideHintRight 1.2s infinite ease-in-out; }
+  .tut-arrow-guide.dir-up    { animation: slideHintUp 1.2s infinite ease-in-out; }
+  .tut-arrow-guide.dir-down  { animation: slideHintDown 1.2s infinite ease-in-out; }
+
+  @keyframes slideHintLeft  { 0%,100% { transform: translateX(14px); opacity: 0.3; } 50% { transform: translateX(-18px); opacity: 0.85; } }
+  @keyframes slideHintRight { 0%,100% { transform: translateX(-14px); opacity: 0.3; } 50% { transform: translateX(18px); opacity: 0.85; } }
+  @keyframes slideHintUp    { 0%,100% { transform: translateY(14px); opacity: 0.3; } 50% { transform: translateY(-18px); opacity: 0.85; } }
+  @keyframes slideHintDown  { 0%,100% { transform: translateY(-14px); opacity: 0.3; } 50% { transform: translateY(18px); opacity: 0.85; } }
 
   /* 動態方塊 */
   .tile {
@@ -246,17 +355,19 @@
   .tile-2048 .tile-inner { background: #edc22e; color: #f9f6f2; font-size: calc(var(--cell-size) * 0.33); box-shadow: 0 0 28px rgba(243, 215, 116, 0.85); }
   .tile-super .tile-inner{ background: #3c3a32; color: #f9f6f2; font-size: calc(var(--cell-size) * 0.28); }
 
-  /* 勝利 / 結束遮罩 */
+  /* 勝利 / 結束 / 教學完成遮罩 */
   .overlay {
     position: absolute;
     inset: 0;
     border-radius: 8px;
-    background: rgba(238, 228, 218, 0.78);
+    background: rgba(238, 228, 218, 0.84);
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 16px;
+    text-align: center;
+    padding: 20px;
+    gap: 14px;
     z-index: 20;
     opacity: 0;
     pointer-events: none;
@@ -269,18 +380,35 @@
   }
 
   .overlay.win {
-    background: rgba(237, 194, 46, 0.55);
+    background: rgba(237, 194, 46, 0.65);
+  }
+
+  .overlay.tut-complete {
+    background: rgba(37, 99, 235, 0.86);
   }
 
   .overlay-title {
-    font-size: clamp(32px, 8vw, 46px);
+    font-size: clamp(28px, 7.5vw, 42px);
     font-weight: 800;
     color: var(--text-dark);
   }
 
-  .overlay.win .overlay-title {
+  .overlay.win .overlay-title,
+  .overlay.tut-complete .overlay-title {
     color: #ffffff;
     text-shadow: 0 2px 8px rgba(0,0,0,0.2);
+  }
+
+  .overlay-sub {
+    font-size: 14px;
+    color: #ffffff;
+    line-height: 1.5;
+    max-width: 88%;
+    display: none;
+  }
+
+  .overlay.tut-complete .overlay-sub {
+    display: block;
   }
 
   .overlay-btns {
@@ -307,7 +435,7 @@
     <div class="title">2048</div>
     <div class="scores-container">
       <div class="score-box" id="scoreBox">
-        <div class="score-label">分數</div>
+        <div class="score-label" id="scoreLabel">分數</div>
         <div class="score-value" id="scoreVal">0</div>
       </div>
       <div class="score-box">
@@ -318,13 +446,24 @@
   </div>
 
   <div class="controls">
-    <div class="subtitle">合併相同數字，挑戰 <strong>2048</strong>！</div>
+    <div class="subtitle" id="subtitleText">合併相同數字，挑戰 <strong>2048</strong>！</div>
     <div class="btn-group">
+      <button id="tutBtn" class="btn-tutorial" title="互動教學引導">教學</button>
       <button id="undoBtn" title="復原上一步 (Z)" disabled>悔棋</button>
       <button id="soundBtn" title="切換音效 (M)">🔊</button>
       <button id="fsBtn" title="切換全螢幕">⛶</button>
       <button id="newBtn">新局</button>
     </div>
+  </div>
+
+  <!-- 教學引導說明卡片 -->
+  <div class="tutorial-banner" id="tutorialBanner">
+    <div class="tut-top">
+      <span class="tut-badge" id="tutStepBadge">關卡 1 / 4</span>
+      <span class="tut-direction-hint" id="tutDirHint">請向左滑動 ⬅️</span>
+    </div>
+    <div class="tut-desc" id="tutDesc">說明文字</div>
+    <div class="tut-wrong-tip" id="tutWrongTip"></div>
   </div>
 
   <div class="game-board" id="gameBoard">
@@ -335,9 +474,11 @@
       <div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div>
     </div>
     <div class="tile-layer" id="tileLayer"></div>
+    <div class="tut-arrow-guide" id="tutArrowGuide">⬅</div>
 
     <div class="overlay" id="overlay">
       <div class="overlay-title" id="overlayTitle">遊戲結束！</div>
+      <div class="overlay-sub" id="overlaySub">你已掌握 2048 的合併規則與角落堆疊核心策略，現在開始挑戰你的最高紀錄吧！</div>
       <div class="overlay-btns">
         <button id="keepPlayingBtn" style="display:none;">繼續挑戰</button>
         <button id="retryBtn">再來一局</button>
@@ -414,7 +555,6 @@
     }
 
     playMerge(maxMergedVal) {
-      // 隨合成數字越高，音調越清亮
       const step = Math.min(Math.log2(maxMergedVal), 12);
       const baseFreq = 260 + step * 48;
       this.playTone(baseFreq, 0.13, 'sine', 0.18, baseFreq * 1.25);
@@ -422,6 +562,11 @@
 
     playInvalid() {
       this.playTone(120, 0.07, 'sawtooth', 0.06, 95);
+    }
+
+    playStepClear() {
+      this.playTone(587.33, 0.11, 'sine', 0.15);
+      this.playTone(880.00, 0.18, 'sine', 0.16, null, 0.09);
     }
 
     playWin() {
@@ -439,7 +584,79 @@
     }
   }
 
-  /* ==================== 遊戲核心狀態與動畫控制器 ==================== */
+  /* ==================== 互動教學模式關卡劇本 ==================== */
+  // 方向對照：0: 上, 1: 右, 2: 下, 3: 左
+  const DIR_META = {
+    0: { label: '向上滑動 ⬆️', arrow: '⬆', cls: 'dir-up' },
+    1: { label: '向右滑動 ➡️', arrow: '➡', cls: 'dir-right' },
+    2: { label: '向下滑動 ⬇️', arrow: '⬇', cls: 'dir-down' },
+    3: { label: '向左滑動 ⬅️', arrow: '⬅', cls: 'dir-left' }
+  };
+
+  const TUTORIAL_LESSONS = [
+    {
+      title: '第 1 課：基礎滑動與合併',
+      desc: '所有方塊會同時往滑動方向靠攏，<strong>相同數字碰撞會相加合併</strong>。試著將兩個 2 合併成 4！',
+      board: [
+        [0, 0, 0, 0],
+        [2, 0, 2, 0],
+        [0, 0, 0, 0],
+        [0, 0, 0, 0]
+      ],
+      steps: [
+        { dir: 3, hint: '請向左滑動 ⬅️，讓兩個 2 撞在一起！' }
+      ],
+      spawnAfterStep: false
+    },
+    {
+      title: '第 2 課：連續進階合併',
+      desc: '每次有效移動後，系統會在空格隨機生成 2 或 4。現在我們已有兩個 4，試著合成 <strong>8</strong>！',
+      board: [
+        [4, 0, 0, 0],
+        [0, 0, 0, 0],
+        [4, 0, 0, 2],
+        [0, 0, 0, 0]
+      ],
+      steps: [
+        { dir: 0, hint: '請向上滑動 ⬆️，將左側的兩個 4 合併成 8！' }
+      ],
+      spawnAfterStep: false
+    },
+    {
+      title: '第 3 課：關鍵規則「單次合併鎖定」',
+      desc: '同一列有四個 2 時，單次滑動<strong>每個方塊最多只合併一次</strong>，不會直接變成 8。滑看看驗證結果！',
+      board: [
+        [0, 0, 0, 0],
+        [2, 2, 2, 2],
+        [0, 0, 0, 0],
+        [0, 0, 0, 0]
+      ],
+      steps: [
+        { dir: 3, hint: '請向左滑動 ⬅️，觀察 [2, 2, 2, 2] 的變化！' },
+        { dir: 3, hint: '看！變成兩個 4 了。再向左滑一次 ⬅️ 合併成 8！' }
+      ],
+      spawnAfterStep: false
+    },
+    {
+      title: '第 4 課：致勝秘訣「角落固定＋連鎖合併」',
+      desc: '高手會把<strong>最大數字固定在角落（例如左上角）</strong>，並依大小順序排好，就能像骨牌一樣一路連鎖合併！',
+      board: [
+        [16, 8, 4, 2],
+        [0,  0, 0, 2],
+        [0,  0, 0, 0],
+        [0,  0, 0, 0]
+      ],
+      steps: [
+        { dir: 0, hint: '第 1 步：向上滑動 ⬆️，先合併最右邊的兩個 2！' },
+        { dir: 3, hint: '第 2 步：向左滑動 ⬅️，把剛合成的 4 併入左邊！' },
+        { dir: 3, hint: '第 3 步：再向左滑動 ⬅️，將兩個 8 合併成 16！' },
+        { dir: 3, hint: '最後一步：向左滑動 ⬅️，在左上角鎖定合成 32！' }
+      ],
+      spawnAfterStep: false
+    }
+  ];
+
+  /* ==================== 遊戲核心狀態與控制變數 ==================== */
   const sound = new SoundEngine();
   let grid = [];
   let score = 0;
@@ -451,17 +668,33 @@
   let nextTileId = 1;
   let isAnimating = false;
 
+  // 教學模式狀態
+  let isTutorial = false;
+  let tutLessonIdx = 0;
+  let tutStepIdx = 0;
+  let tutFinished = false;
+
   // DOM 元素參照
   const tileLayer = document.getElementById('tileLayer');
+  const scoreLabelEl = document.getElementById('scoreLabel');
   const scoreValEl = document.getElementById('scoreVal');
   const bestValEl = document.getElementById('bestVal');
   const scoreBoxEl = document.getElementById('scoreBox');
+  const subtitleText = document.getElementById('subtitleText');
+  const tutBtn = document.getElementById('tutBtn');
   const undoBtn = document.getElementById('undoBtn');
   const soundBtn = document.getElementById('soundBtn');
   const fsBtn = document.getElementById('fsBtn');
   const newBtn = document.getElementById('newBtn');
+  const tutorialBanner = document.getElementById('tutorialBanner');
+  const tutStepBadge = document.getElementById('tutStepBadge');
+  const tutDirHint = document.getElementById('tutDirHint');
+  const tutDesc = document.getElementById('tutDesc');
+  const tutWrongTip = document.getElementById('tutWrongTip');
+  const tutArrowGuide = document.getElementById('tutArrowGuide');
   const overlay = document.getElementById('overlay');
   const overlayTitle = document.getElementById('overlayTitle');
+  const overlaySub = document.getElementById('overlaySub');
   const keepPlayingBtn = document.getElementById('keepPlayingBtn');
   const retryBtn = document.getElementById('retryBtn');
   const gameBoard = document.getElementById('gameBoard');
@@ -508,6 +741,7 @@
   }
 
   function saveGame() {
+    if (isTutorial) return; // 教學模式不覆蓋實戰進度
     const payload = {
       grid: cloneGridState(grid),
       score,
@@ -564,6 +798,9 @@
   }
 
   function startNewGame() {
+    if (isTutorial) {
+      exitTutorial(false);
+    }
     grid = createEmptyGrid();
     score = 0;
     hasWon = false;
@@ -579,6 +816,90 @@
     syncOverlay();
   }
 
+  /* ==================== 教學模式控制邏輯 ==================== */
+  function startTutorial() {
+    isTutorial = true;
+    tutLessonIdx = 0;
+    tutStepIdx = 0;
+    tutFinished = false;
+    prevState = null;
+    isAnimating = false;
+
+    tutBtn.textContent = '結束教學';
+    tutBtn.classList.add('active');
+    tutorialBanner.classList.add('active');
+    gameBoard.classList.add('tutorial-mode');
+    scoreLabelEl.textContent = '教學分';
+    subtitleText.innerHTML = '跟著指示滑動，掌握核心規則！';
+
+    loadTutorialLesson(0);
+  }
+
+  function exitTutorial(restoreSaved = true) {
+    isTutorial = false;
+    tutFinished = false;
+    tutBtn.textContent = '教學';
+    tutBtn.classList.remove('active');
+    tutorialBanner.classList.remove('active');
+    tutArrowGuide.classList.remove('active');
+    gameBoard.classList.remove('tutorial-mode');
+    scoreLabelEl.textContent = '分數';
+    subtitleText.innerHTML = '合併相同數字，挑戰 <strong>2048</strong>！';
+    overlay.classList.remove('tut-complete');
+
+    if (restoreSaved) {
+      loadGame();
+    }
+  }
+
+  function loadTutorialLesson(lessonIdx) {
+    const lesson = TUTORIAL_LESSONS[lessonIdx];
+    tutLessonIdx = lessonIdx;
+    tutStepIdx = 0;
+    score = 0;
+    hasWon = false;
+    keepPlaying = false;
+    over = false;
+    prevState = null;
+
+    grid = createEmptyGrid();
+    for (let r = 0; r < SIZE; r++) {
+      for (let c = 0; c < SIZE; c++) {
+        const val = lesson.board[r][c];
+        if (val > 0) {
+          grid[r][c] = {
+            id: nextTileId++,
+            r,
+            c,
+            val,
+            isNew: true,
+            mergedFrom: null
+          };
+        }
+      }
+    }
+
+    updateTutorialUI('');
+    updateUI(0);
+    renderTiles();
+    syncOverlay();
+  }
+
+  function updateTutorialUI(wrongMsg = '') {
+    if (!isTutorial) return;
+    const lesson = TUTORIAL_LESSONS[tutLessonIdx];
+    const step = lesson.steps[tutStepIdx];
+    const dirInfo = DIR_META[step.dir];
+
+    tutStepBadge.textContent = `${lesson.title}（${tutLessonIdx + 1} / ${TUTORIAL_LESSONS.length}）`;
+    tutDirHint.textContent = dirInfo.label;
+    tutDesc.innerHTML = `${lesson.desc}<br><span style="color:#2563eb;font-weight:700;">👉 ${step.hint}</span>`;
+    tutWrongTip.textContent = wrongMsg;
+
+    tutArrowGuide.textContent = dirInfo.arrow;
+    tutArrowGuide.className = `tut-arrow-guide active ${dirInfo.cls}`;
+  }
+
   function showScoreAddition(points) {
     if (points <= 0) return;
     const el = document.createElement('div');
@@ -590,34 +911,42 @@
 
   function updateUI(addedPoints = 0) {
     scoreValEl.textContent = score;
-    if (score > bestScore) {
+    if (!isTutorial && score > bestScore) {
       bestScore = score;
       localStorage.setItem(STORAGE_BEST_KEY, String(bestScore));
     }
     bestValEl.textContent = bestScore;
-    undoBtn.disabled = !prevState;
+    undoBtn.disabled = isTutorial || !prevState;
     if (addedPoints > 0) showScoreAddition(addedPoints);
   }
 
   function syncOverlay() {
+    overlay.classList.remove('active', 'win', 'tut-complete');
+    keepPlayingBtn.style.display = 'none';
+
+    if (isTutorial) {
+      if (tutFinished) {
+        overlayTitle.textContent = '🎉 教學全部完成！';
+        overlay.classList.add('active', 'tut-complete');
+        retryBtn.textContent = '開始實戰';
+        tutArrowGuide.classList.remove('active');
+      }
+      return;
+    }
+
+    retryBtn.textContent = '再來一局';
     if (hasWon && !keepPlaying) {
       overlayTitle.textContent = '達成 2048！';
       overlay.classList.add('active', 'win');
       keepPlayingBtn.style.display = 'inline-flex';
     } else if (over) {
       overlayTitle.textContent = '遊戲結束！';
-      overlay.classList.remove('win');
       overlay.classList.add('active');
-      keepPlayingBtn.style.display = 'none';
-    } else {
-      overlay.classList.remove('active', 'win');
-      keepPlayingBtn.style.display = 'none';
     }
   }
 
   /* ==================== 座標計算與 DOM 動畫渲染 ==================== */
   function getCellOffset(index) {
-    // 依據 CSS 變數動態計算像素位移，確保任何螢幕尺寸與縮放皆精準對齊
     const layerWidth = tileLayer.clientWidth;
     const gap = 12;
     const cellSize = (layerWidth - gap * 3) / 4;
@@ -648,7 +977,6 @@
         if (!tile) continue;
 
         if (tile.mergedFrom) {
-          // 1. 先繪製兩個來源方塊從「舊位置」滑向「目標新位置」
           tile.mergedFrom.forEach(src => {
             const ghostEl = createTileElement(src, src.prevR, src.prevC);
             ghostEl.style.zIndex = '2';
@@ -663,12 +991,10 @@
             });
           });
 
-          // 2. 繪製合併後的新方塊（帶有縮放彈跳動畫）
           const mergedEl = createTileElement(tile, r, c, 'tile-merged');
           mergedEl.style.zIndex = '4';
           tileLayer.appendChild(mergedEl);
         } else {
-          // 一般移動或新生成的方塊
           const startR = tile.prevR !== undefined ? tile.prevR : r;
           const startC = tile.prevC !== undefined ? tile.prevC : c;
           const extra = tile.isNew ? 'tile-new' : '';
@@ -691,7 +1017,6 @@
   }
 
   /* ==================== 核心滑動與合併邏輯 ==================== */
-  // 方向向量：0: 上, 1: 右, 2: 下, 3: 左
   const VECTORS = {
     0: { r: -1, c: 0 },
     1: { r: 0, c: 1 },
@@ -743,7 +1068,21 @@
   }
 
   function move(direction) {
-    if (over || (hasWon && !keepPlaying) || isAnimating) return;
+    if (isAnimating) return;
+
+    // 教學模式方向檢查
+    if (isTutorial) {
+      if (tutFinished) return;
+      const lesson = TUTORIAL_LESSONS[tutLessonIdx];
+      const expectedDir = lesson.steps[tutStepIdx].dir;
+      if (direction !== expectedDir) {
+        sound.playInvalid();
+        updateTutorialUI(`⚠️ 這一步請「${DIR_META[expectedDir].label}」喔！`);
+        return;
+      }
+    } else {
+      if (over || (hasWon && !keepPlaying)) return;
+    }
 
     const vector = VECTORS[direction];
     const traversals = buildTraversals(vector);
@@ -752,7 +1091,6 @@
     let maxMergedVal = 0;
     let justWon = false;
 
-    // 備份移動前狀態供悔棋使用
     const snapshot = {
       grid: cloneGridState(grid),
       score,
@@ -760,7 +1098,6 @@
       keepPlaying
     };
 
-    // 重置本回合方塊標記
     for (let r = 0; r < SIZE; r++) {
       for (let c = 0; c < SIZE; c++) {
         if (grid[r][c]) {
@@ -780,7 +1117,6 @@
         const { farthest, next } = findFarthestPosition(r, c, vector);
         const targetNext = withinBounds(next.r, next.c) ? grid[next.r][next.c] : null;
 
-        // 檢查是否可與前方相同數字合併（且該目標本回合尚未合併過）
         if (targetNext && targetNext.val === tile.val && !targetNext.mergedFrom) {
           const mergedVal = tile.val * 2;
           const mergedTile = {
@@ -799,13 +1135,12 @@
 
           addedScore += mergedVal;
           if (mergedVal > maxMergedVal) maxMergedVal = mergedVal;
-          if (mergedVal === 2048 && !hasWon) {
+          if (!isTutorial && mergedVal === 2048 && !hasWon) {
             hasWon = true;
             justWon = true;
           }
           moved = true;
         } else {
-          // 僅滑動至最遠空格
           if (farthest.r !== r || farthest.c !== c) {
             grid[r][c] = null;
             grid[farthest.r][farthest.c] = tile;
@@ -822,16 +1157,54 @@
       return;
     }
 
-    // 確認有效移動，提交狀態並生成新方塊
-    prevState = snapshot;
     score += addedScore;
+
+    // 教學模式流程推進
+    if (isTutorial) {
+      const lesson = TUTORIAL_LESSONS[tutLessonIdx];
+      if (lesson.spawnAfterStep) addRandomTile();
+
+      if (maxMergedVal > 0) sound.playMerge(maxMergedVal);
+      else sound.playSlide();
+
+      updateUI(addedScore);
+      renderTiles();
+      tutWrongTip.textContent = '';
+
+      isAnimating = true;
+      setTimeout(() => {
+        isAnimating = false;
+        tutStepIdx++;
+        if (tutStepIdx < lesson.steps.length) {
+          updateTutorialUI('');
+        } else if (tutLessonIdx + 1 < TUTORIAL_LESSONS.length) {
+          sound.playStepClear();
+          tutWrongTip.style.color = '#16a34a';
+          tutWrongTip.textContent = '✅ 太棒了！正在進入下一課...';
+          tutArrowGuide.classList.remove('active');
+          isAnimating = true;
+          setTimeout(() => {
+            isAnimating = false;
+            tutWrongTip.style.color = '#dc2626';
+            loadTutorialLesson(tutLessonIdx + 1);
+          }, 950);
+        } else {
+          tutFinished = true;
+          sound.playWin();
+          syncOverlay();
+        }
+      }, 150);
+      return;
+    }
+
+    // 一般實戰模式流程
+    prevState = snapshot;
     addRandomTile();
 
     if (!canAnyMove()) {
       over = true;
     }
 
-    // 播放對應音效
     if (justWon) {
       sound.playWin();
     } else if (over) {
@@ -854,7 +1227,7 @@
   }
 
   function undoMove() {
-    if (!prevState || isAnimating) return;
+    if (isTutorial || !prevState || isAnimating) return;
     grid = createEmptyGrid();
     for (let r = 0; r < SIZE; r++) {
       for (let c = 0; c < SIZE; c++) {
@@ -937,8 +1310,22 @@
   }, { passive: true });
 
   // 按鈕事件
+  tutBtn.addEventListener('click', () => {
+    if (isTutorial) exitTutorial(true);
+    else startTutorial();
+  });
+
   newBtn.addEventListener('click', startNewGame);
-  retryBtn.addEventListener('click', startNewGame);
+
+  retryBtn.addEventListener('click', () => {
+    if (isTutorial && tutFinished) {
+      exitTutorial(false);
+      startNewGame();
+    } else {
+      startNewGame();
+    }
+  });
+
   undoBtn.addEventListener('click', undoMove);
 
   keepPlayingBtn.addEventListener('click', () => {
@@ -960,7 +1347,6 @@
     }
   });
 
-  // 視窗尺寸變動或從全螢幕返回時重新對齊方塊座標
   window.addEventListener('resize', () => {
     for (let r = 0; r < SIZE; r++) {
       for (let c = 0; c < SIZE; c++) {
