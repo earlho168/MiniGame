@@ -2,7 +2,7 @@
 <html lang="zh-TW">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>台灣16張麻將</title>
 <style>
   :root {
@@ -12,19 +12,31 @@
     --gold: #fbbf24;
   }
   * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
-  body {
+  html, body {
     margin: 0; padding: 0; background: #092915; color: #f8fafc;
     font-family: "Microsoft JhengHei", "PingFang TC", system-ui, sans-serif;
-    overflow: hidden; width: 100vw; height: 100vh;
+    overflow: hidden;
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
   }
   #app {
-    position: relative; width: 100%; height: 100%;
+    position: relative;
+    width: 100%;
+    height: 100%;
     background: var(--table-radial);
-    display: flex; flex-direction: column; justify-content: space-between;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
   }
 
-  /* 頂部雙層橫排工具列（解決直向擠壓） */
+  /* 頂部雙層橫排工具列 */
   .top-bar {
+    flex-shrink: 0;
     display: flex; flex-direction: column; gap: 5px;
     padding: 6px 8px; background: rgba(0, 0, 0, 0.45); z-index: 20; font-size: 12px;
     border-bottom: 1px solid rgba(255,255,255,0.1);
@@ -51,14 +63,14 @@
 
   /* 牌桌主區域 */
   .table-area {
-    position: relative; flex: 1; width: 100%;
+    position: relative; flex: 1; min-height: 0; width: 100%;
     display: flex; align-items: center; justify-content: center;
     overflow: hidden;
   }
 
   /* 中央風圈與海底指示 */
   .center-hub {
-    width: 124px; height: 124px; border-radius: 14px;
+    width: 120px; height: 120px; border-radius: 14px;
     background: rgba(0, 0, 0, 0.38); border: 2px solid rgba(251, 191, 36, 0.35);
     display: flex; flex-direction: column; align-items: center; justify-content: center;
     position: relative; box-shadow: inset 0 0 15px rgba(0,0,0,0.5);
@@ -82,20 +94,20 @@
     pointer-events: none;
   }
   .discards-bottom {
-    bottom: calc(50% - 142px); left: 50%; transform: translateX(-50%);
+    bottom: calc(50% - 135px); left: 50%; transform: translateX(-50%);
     width: 210px; justify-content: center;
   }
   .discards-top {
-    top: calc(50% - 142px); left: 50%; transform: translateX(-50%) rotate(180deg);
+    top: calc(50% - 135px); left: 50%; transform: translateX(-50%) rotate(180deg);
     width: 210px; justify-content: center;
   }
   .discards-left {
-    left: calc(50% - 168px); top: 50%; transform: translateY(-50%) rotate(90deg);
-    width: 150px; justify-content: center;
+    left: calc(50% - 162px); top: 50%; transform: translateY(-50%) rotate(90deg);
+    width: 145px; justify-content: center;
   }
   .discards-right {
-    right: calc(50% - 168px); top: 50%; transform: translateY(-50%) rotate(-90deg);
-    width: 150px; justify-content: center;
+    right: calc(50% - 162px); top: 50%; transform: translateY(-50%) rotate(-90deg);
+    width: 145px; justify-content: center;
   }
 
   /* 麻將牌樣式 */
@@ -122,8 +134,8 @@
     outline: 2px solid #facc15; box-shadow: 0 0 10px #facc15;
   }
   .tile.selected {
-    transform: translateY(-12px);
-    box-shadow: 0 12px 10px rgba(0,0,0,0.45), 0 0 0 2px #fbbf24;
+    transform: translateY(-11px);
+    box-shadow: 0 11px 10px rgba(0,0,0,0.45), 0 0 0 2px #fbbf24;
   }
   .tile.ai-suggest {
     outline: 2px solid #34d399;
@@ -158,7 +170,7 @@
   .c-flower { color: #9333ea; font-size: 14px; }
   .tile.small .c-flower { font-size: 10px; }
 
-  /* 各家手牌區（優化橫向空間配置） */
+  /* 各家手牌區 */
   .player-zone { position: absolute; display: flex; align-items: center; gap: 6px; }
   .zone-top {
     top: 6px; left: 50%; transform: translateX(-50%);
@@ -178,8 +190,9 @@
 
   /* 玩家底部主操作區 */
   .bottom-container {
+    flex-shrink: 0;
     width: 100%; padding: 4px 6px 10px;
-    background: linear-gradient(to top, rgba(0,0,0,0.75), rgba(0,0,0,0.2) 85%, transparent);
+    background: linear-gradient(to top, rgba(0,0,0,0.8), rgba(0,0,0,0.25) 85%, transparent);
     display: flex; flex-direction: column; align-items: center; gap: 4px; z-index: 15;
   }
   .player-meta {
@@ -189,19 +202,19 @@
   .hand-wrapper {
     display: flex; align-items: flex-end; justify-content: center;
     flex-wrap: nowrap; width: 100%; overflow-x: auto;
-    padding: 18px 4px 4px; /* 上方預留足夠空間避免上浮選牌與「薦」標籤被裁切 */
+    padding: 16px 4px 4px;
   }
 
-  /* 動態提示列（僅在有聽牌或AI建議時顯示） */
+  /* 動態提示列 */
   .ting-box {
     background: rgba(15, 23, 42, 0.92); border: 1px solid #34d399;
-    border-radius: 7px; padding: 4px 10px; font-size: 12px;
+    border-radius: 7px; padding: 3px 10px; font-size: 12px;
     display: none; align-items: center; gap: 6px; max-width: 95vw;
     box-shadow: 0 2px 8px rgba(0,0,0,0.5);
   }
   .ting-box.show { display: flex; }
 
-  /* 吃碰槓胡動作浮動按鈕列（提高位置避免遮擋籌碼與花牌） */
+  /* 吃碰槓胡動作浮動按鈕列 */
   .action-bar {
     position: fixed; bottom: 132px; left: 50%; transform: translateX(-50%);
     display: flex; gap: 8px; z-index: 30;
@@ -584,7 +597,6 @@ function enterSelfTurn(seat, needDraw = true) {
     }
   }
 
-  // 輪到玩家時更新 AI 建議牌
   if (seat === 0) {
     state.suggestedTile = aiChooseDiscard(p);
   } else {
@@ -946,9 +958,6 @@ function getTingTiles(hand16, meldCount) {
   return tingList;
 }
 
-/**
- * 強化版 AI 出牌評估（優先保留能聽牌、進張最多之牌型）
- */
 function aiChooseDiscard(p) {
   const full = getFullHand(p);
   const counts = countTiles(full);
@@ -960,7 +969,6 @@ function aiChooseDiscard(p) {
     const sim = [...full];
     sim.splice(sim.indexOf(t), 1);
 
-    // 1. 優先檢查打出後是否直接聽牌（且聽牌總剩餘張數越多越佳）
     const tings = getTingTiles(sim, p.melds.length);
     if (tings.length > 0) {
       const totalLeft = tings.reduce((acc, x) => acc + x.left, 0);
@@ -972,7 +980,6 @@ function aiChooseDiscard(p) {
       return;
     }
 
-    // 2. 未聽牌則計算該張牌的孤立度（負分代表越該打掉）
     let keepValue = 0;
     if (counts[t] >= 3) keepValue += 35;
     else if (counts[t] === 2) keepValue += 16;
@@ -1166,7 +1173,6 @@ function renderAll() {
     document.getElementById(`score-${s}`).textContent = state.scores[s];
   }
 
-  // 渲染玩家手牌 (seat 0)，僅標記一張建議牌避免重複亮燈
   const p0 = state.players[0];
   const hand0El = document.getElementById('hand-0');
   hand0El.innerHTML = '';
@@ -1264,15 +1270,11 @@ function onPlayerTileClick(idx, tile) {
   }
 }
 
-/**
- * 動態更新底部狀態橫幅（不再常駐顯示「等待進張中」）
- */
 function updateStatusBanner() {
   const p0 = state.players[0];
   const full = getFullHand(p0);
   const box = document.getElementById('tingBox');
 
-  // 1. 輪到玩家出牌且開啟 AI 提示
   if (state.turn === 0 && !state.autoPlay && full.length % 3 === 2) {
     if (state.aiHint && state.suggestedTile !== null) {
       const sim = [...full];
@@ -1291,7 +1293,6 @@ function updateStatusBanner() {
     return;
   }
 
-  // 2. 非玩家回合時，僅在「已聽牌」才顯示聽牌清單，否則完全隱藏
   if (full.length % 3 === 1) {
     const tings = getTingTiles(full, p0.melds.length);
     if (tings.length > 0) {
@@ -1346,7 +1347,6 @@ function showCallout(text) {
   setTimeout(() => el.classList.remove('show'), 750);
 }
 
-// 頂部控制按鈕事件
 document.getElementById('btnHint').onclick = function() {
   state.aiHint = !state.aiHint;
   this.textContent = `AI提示：${state.aiHint ? '開' : '關'}`;
