@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
   =============================================================================
-  台灣版《現金流》1980–2026 遊戲感優先＋投資體悟版
+  台灣版《現金流》1980–2026 遊戲感優先＋投資體悟版（正常人醫療機率修正版）
   Copyright © 2026 earlho@gmail.com. All Rights Reserved.
   版權所有人：earlho@gmail.com
   授權聲明：本專案僅供個人學習、研究與非商業性娛樂使用。嚴禁任何形式之商業用途、
@@ -1055,13 +1055,13 @@
       { type: 'market', name: '多空消息', icon: '📊', color: '#7c3aed' },
       { type: 'invest', name: '房產物件', icon: '🏠', color: '#0284c7' },
       { type: 'payday', name: '發薪日', icon: '💰', color: '#059669' },
-      { type: 'risk',   name: '黑天鵝', icon: '⚠️', color: '#dc2626' },
+      { type: 'risk',   name: '風險考驗', icon: '⚠️', color: '#dc2626' },
       { type: 'invest', name: '個股/正2', icon: '🚀', color: '#2563eb' },
       { type: 'market', name: '央行政策', icon: '🏛️', color: '#7c3aed' },
       { type: 'life',   name: '家庭責任', icon: '👨‍👩‍👧', color: '#d97706' },
       { type: 'payday', name: '發薪日', icon: '💰', color: '#059669' },
       { type: 'invest', name: '商辦/土地', icon: '🏢', color: '#0284c7' },
-      { type: 'risk',   name: '醫療意外', icon: '🏥', color: '#dc2626' },
+      { type: 'risk',   name: '健康風險', icon: '🏥', color: '#dc2626' },
       { type: 'market', name: '景氣循環', icon: '🌊', color: '#7c3aed' },
       { type: 'invest', name: '副業/投資', icon: '💼', color: '#2563eb' },
       { type: 'life',   name: '稅務帳單', icon: '🧾', color: '#d97706' }
@@ -1160,6 +1160,7 @@
         salaryModifier: 1.0,
         unemployedMonths: 0,
         sickHistory: false,
+        lastMajorSickMonth: -999,
         personalLoan: 0,
         pledgeLoan: 0,
         holdings,
@@ -1983,9 +1984,41 @@
         return;
       }
 
+      // 正常人生活節奏：75% 平安無事 / 20% 偶爾門診小病 / 5% 低機率住院（每24個月最多一次）
       if (tile.type === 'risk') {
-        p.sickHistory = true;
+        const roll = Math.random();
         const med = getMacroByYearMonth(gameState.year, gameState.month);
+        const canMajorSick = (gameState.totalMonthsElapsed - (p.lastMajorSickMonth ?? -999)) >= 24;
+
+        if (roll < 0.75) {
+          playSfx('cash');
+          showEventModal(`🍀 身體健康、一切平安！`, `
+            <p>這段期間精神飽滿、沒有大病小痛，能專心衝刺工作與投資布局。</p>
+          `, [
+            { label: '繼續前進', cls: 'buy', action: () => addLog('風險格判定：身體健康、平安無事。') }
+          ]);
+          return;
+        }
+
+        if (roll < 0.95 || !canMajorSick) {
+          const minorCost = Math.max(1000, Math.round((p.currentBaseExp * 0.08) / 100) * 100);
+          const covered = p.insurances.medical ? Math.round(minorCost * 0.7) : 0;
+          const netPay = Math.max(0, minorCost - covered);
+          p.cash -= netPay;
+          playSfx(netPay > 0 ? 'warn' : 'cash');
+          showEventModal(`🩺 偶爾小感冒或門診`, `
+            <div class="table-row"><span>門診與藥費</span><b>${fmtMoney(minorCost)}</b></div>
+            <div class="table-row"><span>醫療險補助</span><b class="val-pos">-${fmtMoney(covered)}</b></div>
+            <p style="margin-top:6px;">實付 <b>${fmtMoney(netPay)}</b>（輕微狀況，不列入重大病史）。</p>
+          `, [
+            { label: '繼續', cls: '', action: () => addLog(`門診小病，實支 ${fmtMoney(netPay)}。`) }
+          ]);
+          return;
+        }
+
+        p.sickHistory = true;
+        p.lastMajorSickMonth = gameState.totalMonthsElapsed;
+
         const nhiBadgeText = med.hasNHI
           ? `✅ 已實施全民健保（自費 ${Math.round(med.selfPayRatio*100)}%）`
           : `⚠️ 尚未開辦全民健保（無健保年代自費比例高達 75%）`;
@@ -1993,23 +2026,23 @@
         if (p.insurances.medical) {
           p.cash += med.insuredBonus;
           playSfx('cash');
-          showEventModal(`🛡️ 實支實付＋重大傷病險理賠啟動！`, `
+          showEventModal(`🛡️ 低機率住院狀況（醫療險啟動）`, `
             <div class="table-row"><span>時代醫療環境</span><b>${med.eraStageName} (CPI ${med.cpiIndex}x)</b></div>
             <div class="table-row"><span>健保後需自費金額</span><b>${fmtMoney(med.outOfPocketBill)}（保單全額理賠）</b></div>
-            <p style="color:#10b981; font-weight:700; margin-top:6px;">${nhiBadgeText}<br>商業醫療險全額吸收自費並額外發放 <b>${fmtMoney(med.insuredBonus)} 休養金</b>！</p>
+            <p style="color:#10b981; font-weight:700; margin-top:6px;">${nhiBadgeText}<br>醫療險吸收自費並另發 <b>${fmtMoney(med.insuredBonus)} 休養金</b>！</p>
           `, [
-            { label: '保險真重要', cls: 'buy', action: () => addLog(`【${med.eraStageName}】醫療險理賠 ${fmtMoney(med.outOfPocketBill)} 並額外入帳 ${fmtMoney(med.insuredBonus)}！`) }
+            { label: '還好有投保', cls: 'buy', action: () => addLog(`【${med.eraStageName}】住院由醫療險理賠，另領 ${fmtMoney(med.insuredBonus)}。`) }
           ]);
         } else {
           p.cash -= med.outOfPocketBill;
           playSfx('warn');
-          showEventModal(`🏥 突發住院手術（未投保商業醫療險）`, `
+          showEventModal(`🏥 低機率突發住院（未投保醫療險）`, `
             <div class="table-row"><span>時代醫療環境</span><b>${med.eraStageName} (CPI ${med.cpiIndex}x)</b></div>
             <div class="table-row"><span>本次實付自費金額</span><b class="val-neg">${fmtMoney(med.outOfPocketBill)}</b></div>
-            <p style="color:#fca5a5; margin-top:6px;">${nhiBadgeText}<br>因未投保商業醫療險，需自掏腰包支付 <b>${fmtMoney(med.outOfPocketBill)}</b>！</p>
+            <p style="color:#fca5a5; margin-top:6px;">${nhiBadgeText}<br>未投保商業醫療險，需自付 <b>${fmtMoney(med.outOfPocketBill)}</b>！</p>
           `, [
-            { label: '痛心付款', cls: 'sell', action: () => {
-              addLog(`【${med.eraStageName}】未保醫療險，自費支出 ${fmtMoney(med.outOfPocketBill)}！`);
+            { label: '確認扣款', cls: 'sell', action: () => {
+              addLog(`【${med.eraStageName}】未保醫療險，住院自費 ${fmtMoney(med.outOfPocketBill)}。`);
               checkMarginAndSolvency(p, false);
             }}
           ]);
@@ -2223,7 +2256,7 @@
       const ins = INSURANCE_CATALOG.find(i => i.id === id);
       if (!p.insurances[id]) {
         if ((id === 'medical' || id === 'life') && p.sickHistory) {
-          return alert('曾有重大傷病就醫紀錄，核保體況拒保！');
+          return alert('曾有重大住院紀錄，核保體況拒保！');
         }
         const currentRate = getInsMonthlyCost(ins, gameState.year, gameState.month);
         p.insurances[id] = true;
