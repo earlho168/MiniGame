@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>中國象棋 - 單檔 HTML 版</title>
+<title>中國象棋 - 單檔 HTML 完整版</title>
 <style>
   :root {
     --bg-color: #1c1917;
@@ -131,7 +131,7 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    max-width: 65%;
+    max-width: 64%;
   }
   /* 全螢幕與手機版微調 */
   body.pseudo-fullscreen {
@@ -182,7 +182,7 @@
 
 <footer>
   <div id="move-log">準備就緒，紅方先行</div>
-  <div id="eval-info">局勢：均勢</div>
+  <div id="eval-info">局勢：均勢 | 無吃子：0/60</div>
 </footer>
 
 <script>
@@ -229,7 +229,6 @@ const SoundFX = (() => {
     },
     select() { playTone(520, 'sine', 0.06, 0.12); },
     move() {
-      // 模擬木質棋子落盤聲
       playTone(180, 'triangle', 0.09, 0.35, 75);
       playTone(95, 'sine', 0.11, 0.4, 45);
     },
@@ -240,6 +239,11 @@ const SoundFX = (() => {
     check() {
       playTone(660, 'sine', 0.15, 0.25);
       setTimeout(() => playTone(880, 'sine', 0.22, 0.25), 110);
+    },
+    draw() {
+      [440, 493.88, 440].forEach((f, i) => {
+        setTimeout(() => playTone(f, 'triangle', 0.2, 0.2), i * 140);
+      });
     },
     win() {
       [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
@@ -258,9 +262,6 @@ const SoundFX = (() => {
  * ==========================================
  * 2. 象棋規則引擎與資料結構
  * ==========================================
- * 棋盤：10行(0..9) x 9列(0..8)
- * 正數為紅方 (1:帥 2:仕 3:相 4:傌 5:俥 6:炮 7:兵)
- * 負數為黑方 (-1:將 -2:士 -3:象 -4:馬 -5:車 -6:包 -7:卒)
  */
 const PIECE_NAMES = {
   1: '帥', 2: '仕', 3: '相', 4: '傌', 5: '俥', 6: '炮', 7: '兵',
@@ -292,7 +293,26 @@ function sameSide(p1, p2) {
   return (p1 > 0 && p2 > 0) || (p1 < 0 && p2 < 0);
 }
 
-// 產生單一棋子的「偽合法走法」（尚未過濾送將）
+function getBoardSignature(board, turn) {
+  let sig = turn === 1 ? 'R:' : 'B:';
+  for (let r = 0; r < 10; r++) {
+    for (let c = 0; c < 9; c++) {
+      sig += board[r][c] + ',';
+    }
+  }
+  return sig;
+}
+
+function hasInsufficientMaterial(board) {
+  for (let r = 0; r < 10; r++) {
+    for (let c = 0; c < 9; c++) {
+      const absP = Math.abs(board[r][c]);
+      if (absP >= 4) return false;
+    }
+  }
+  return true;
+}
+
 function getPseudoMovesForPiece(board, r, c) {
   const p = board[r][c];
   if (p === 0) return [];
@@ -401,7 +421,6 @@ function getPseudoMovesForPiece(board, r, c) {
   return moves;
 }
 
-// 檢查指定陣營的帥/將是否正在被攻擊（包含王不見王）
 function isInCheck(board, side) {
   let kr = -1, kc = -1;
   let ekr = -1, ekc = -1;
@@ -416,7 +435,6 @@ function isInCheck(board, side) {
   }
   if (kr === -1) return true;
 
-  // 王不見王檢查
   if (kc === ekc && ekr !== -1) {
     let blocked = false;
     const minR = Math.min(kr, ekr), maxR = Math.max(kr, ekr);
@@ -426,7 +444,6 @@ function isInCheck(board, side) {
     if (!blocked) return true;
   }
 
-  // 檢查敵方所有棋子是否可打到 (kr, kc)
   for (let r = 0; r < 10; r++) {
     for (let c = 0; c < 9; c++) {
       const p = board[r][c];
@@ -441,7 +458,6 @@ function isInCheck(board, side) {
   return false;
 }
 
-// 產生指定陣營所有完全合法的走法
 function generateLegalMoves(board, side) {
   const legal = [];
   for (let r = 0; r < 10; r++) {
@@ -467,14 +483,13 @@ function generateLegalMoves(board, side) {
 
 /**
  * ==========================================
- * 3. AI 搜尋與評估引擎 (Minimax + Alpha-Beta)
+ * 3. AI 搜尋與評估引擎 (Minimax + Alpha-Beta + 重複局面懲罰)
  * ==========================================
  */
 const PIECE_VALUES = {
   1: 10000, 2: 200, 3: 200, 4: 450, 5: 900, 6: 480, 7: 100
 };
 
-// 位置價值加成表（以紅方視角 r=0..9，黑方鏡像翻轉）
 const PST_PAWN = [
   [ 0,  3,  6,  9, 12,  9,  6,  3,  0],
   [18, 36, 56, 80, 95, 80, 56, 36, 18],
@@ -549,7 +564,6 @@ function evaluateBoard(board) {
   return score;
 }
 
-// 走法排序（MVV-LVA：優先搜尋吃高價值子的步法）
 function orderMoves(moves, board) {
   return moves.sort((a, b) => {
     const scoreA = a.captured !== 0 ? (PIECE_VALUES[Math.abs(a.captured)] * 10 - PIECE_VALUES[Math.abs(board[a.fr][a.fc])]) : 0;
@@ -558,14 +572,13 @@ function orderMoves(moves, board) {
   });
 }
 
-function alphaBeta(board, depth, alpha, beta, maximizingSide) {
+function alphaBeta(board, depth, alpha, beta, maximizingSide, seenSignatures) {
   if (depth === 0) {
     return evaluateBoard(board);
   }
 
   const moves = generateLegalMoves(board, maximizingSide);
   if (moves.length === 0) {
-    // 困斃或將死一律判負，加上 depth 鼓勵盡快將死、延緩被殺
     return maximizingSide === 1 ? (-90000 - depth * 100) : (90000 + depth * 100);
   }
 
@@ -579,7 +592,13 @@ function alphaBeta(board, depth, alpha, beta, maximizingSide) {
       board[m.tr][m.tc] = piece;
       board[m.fr][m.fc] = 0;
 
-      const ev = alphaBeta(board, depth - 1, alpha, beta, -1);
+      const sig = getBoardSignature(board, -1);
+      let ev;
+      if (seenSignatures && seenSignatures.has(sig)) {
+        ev = 0;
+      } else {
+        ev = alphaBeta(board, depth - 1, alpha, beta, -1, seenSignatures);
+      }
 
       board[m.fr][m.fc] = piece;
       board[m.tr][m.tc] = cap;
@@ -597,7 +616,13 @@ function alphaBeta(board, depth, alpha, beta, maximizingSide) {
       board[m.tr][m.tc] = piece;
       board[m.fr][m.fc] = 0;
 
-      const ev = alphaBeta(board, depth - 1, alpha, beta, 1);
+      const sig = getBoardSignature(board, 1);
+      let ev;
+      if (seenSignatures && seenSignatures.has(sig)) {
+        ev = 0;
+      } else {
+        ev = alphaBeta(board, depth - 1, alpha, beta, 1, seenSignatures);
+      }
 
       board[m.fr][m.fc] = piece;
       board[m.tr][m.tc] = cap;
@@ -610,17 +635,23 @@ function alphaBeta(board, depth, alpha, beta, maximizingSide) {
   }
 }
 
-function findBestMove(board, side, difficulty) {
+function findBestMove(board, side, difficulty, positionCounts) {
   const moves = generateLegalMoves(board, side);
   if (moves.length === 0) return null;
 
-  // 難度對應搜尋深度與隨機擾動
   const depthMap = { 1: 1, 2: 2, 3: 3 };
   const noiseMap = { 1: 140, 2: 25, 3: 0 };
   const depth = depthMap[difficulty] || 2;
   const noise = noiseMap[difficulty] || 0;
 
   orderMoves(moves, board);
+
+  const seenSignatures = new Set();
+  if (positionCounts) {
+    for (const [sig, count] of Object.entries(positionCounts)) {
+      if (count >= 1) seenSignatures.add(sig);
+    }
+  }
 
   let bestMove = moves[0];
   let bestScore = side === 1 ? -Infinity : Infinity;
@@ -631,7 +662,16 @@ function findBestMove(board, side, difficulty) {
     board[m.tr][m.tc] = piece;
     board[m.fr][m.fc] = 0;
 
-    let score = alphaBeta(board, depth - 1, -Infinity, Infinity, -side);
+    const nextSig = getBoardSignature(board, -side);
+    const repeatCount = (positionCounts && positionCounts[nextSig]) ? positionCounts[nextSig] : 0;
+
+    let score = alphaBeta(board, depth - 1, -Infinity, Infinity, -side, seenSignatures);
+
+    if (repeatCount > 0) {
+      const penalty = repeatCount * 180;
+      score += (side === 1 ? -penalty : penalty);
+    }
+
     if (noise > 0) {
       score += (Math.random() - 0.5) * noise;
     }
@@ -654,7 +694,6 @@ function findBestMove(board, side, difficulty) {
   return { move: bestMove, score: bestScore };
 }
 
-// 簡易中文縱線記譜法轉換（如：炮二平五）
 function formatMoveNotation(board, move) {
   const p = board[move.fr][move.fc];
   const side = p > 0 ? 1 : -1;
@@ -676,7 +715,6 @@ function formatMoveNotation(board, move) {
   } else {
     const isForward = side === 1 ? (move.tr < move.fr) : (move.tr > move.fr);
     action = isForward ? '進' : '退';
-    // 直線走子用步數，斜線走子（馬、相、士）用目標路數
     const type = Math.abs(p);
     if (type === 2 || type === 3 || type === 4) {
       target = endCol;
@@ -697,29 +735,42 @@ const ctx = canvas.getContext('2d');
 const container = document.getElementById('board-container');
 
 let board = cloneBoard(INITIAL_BOARD);
-let currentTurn = 1; // 1: 紅方(玩家), -1: 黑方(電腦)
-let selectedCell = null; // { r, c }
+let currentTurn = 1;
+let selectedCell = null;
 let legalMovesForSelected = [];
-let lastMove = null; // { fr, fc, tr, tc }
-let hintMove = null; // { fr, fc, tr, tc }
+let lastMove = null;
+let hintMove = null;
 let historyStack = [];
 let gameOver = false;
 let aiThinking = false;
 let aiProxyActive = false;
 let proxyTimer = null;
 
-// 尺寸參數
+// 和局與重複規則追蹤狀態
+let positionCounts = {};
+let checkHistory = [];
+let noCapturePlies = 0;
+
 let cellSize = 50;
 let padX = 35;
 let padY = 35;
 let pieceRadius = 21;
 
+function resetRuleTrackers() {
+  positionCounts = {};
+  checkHistory = [];
+  noCapturePlies = 0;
+  const initSig = getBoardSignature(board, currentTurn);
+  positionCounts[initSig] = 1;
+}
+
 function resizeCanvas() {
   const rect = container.getBoundingClientRect();
+  if (rect.width === 0 || rect.height === 0) return;
+
   const availW = rect.width - 12;
   const availH = rect.height - 12;
 
-  // 棋盤格為 8 寬 x 9 高，加上邊距約需 9.2 x 10.2 單位
   const sizeByW = availW / 9.3;
   const sizeByH = availH / 10.3;
   cellSize = Math.floor(Math.min(sizeByW, sizeByH));
@@ -735,8 +786,8 @@ function resizeCanvas() {
   const dpr = window.devicePixelRatio || 1;
   canvas.style.width = `${logicalW}px`;
   canvas.style.height = `${logicalH}px`;
-  canvas.width = logicalW * dpr;
-  canvas.height = logicalH * dpr;
+  canvas.width = Math.round(logicalW * dpr);
+  canvas.height = Math.round(logicalH * dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
   draw();
@@ -752,8 +803,20 @@ function getCoord(r, c) {
 function draw() {
   const w = padX * 2 + cellSize * 8;
   const h = padY * 2 + cellSize * 9;
+  const dpr = window.devicePixelRatio || 1;
 
-  // 1. 木紋底色與外框
+  // 防呆校準：避免行動瀏覽器切背景恢復後重置 Canvas Context 導致 DPR 縮放遺失
+  const expectedCanvasW = Math.round(w * dpr);
+  const expectedCanvasH = Math.round(h * dpr);
+  if (canvas.width !== expectedCanvasW || canvas.height !== expectedCanvasH) {
+    canvas.style.width = `${w}px`;
+    canvas.style.height = `${h}px`;
+    canvas.width = expectedCanvasW;
+    canvas.height = expectedCanvasH;
+  }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+
   const grad = ctx.createLinearGradient(0, 0, w, h);
   grad.addColorStop(0, '#ecc284');
   grad.addColorStop(0.5, '#dfa862');
@@ -761,17 +824,14 @@ function draw() {
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, w, h);
 
-  // 雙層邊框
   ctx.strokeStyle = '#5c3317';
   ctx.lineWidth = 3;
   ctx.strokeRect(padX - 6, padY - 6, cellSize * 8 + 12, cellSize * 9 + 12);
   ctx.lineWidth = 1.5;
   ctx.strokeRect(padX, padY, cellSize * 8, cellSize * 9);
 
-  // 2. 棋盤格線
   ctx.strokeStyle = '#5c3317';
   ctx.lineWidth = 1.2;
-  // 橫線 (10條)
   for (let r = 0; r < 10; r++) {
     const y = padY + r * cellSize;
     ctx.beginPath();
@@ -779,7 +839,6 @@ function draw() {
     ctx.lineTo(padX + cellSize * 8, y);
     ctx.stroke();
   }
-  // 直線 (兩側貫通，中間在楚河漢界斷開)
   for (let c = 0; c < 9; c++) {
     const x = padX + c * cellSize;
     if (c === 0 || c === 8) {
@@ -797,21 +856,17 @@ function draw() {
     }
   }
 
-  // 九宮格斜線
   ctx.beginPath();
-  // 黑方九宮
   ctx.moveTo(padX + 3 * cellSize, padY);
   ctx.lineTo(padX + 5 * cellSize, padY + 2 * cellSize);
   ctx.moveTo(padX + 5 * cellSize, padY);
   ctx.lineTo(padX + 3 * cellSize, padY + 2 * cellSize);
-  // 紅方九宮
   ctx.moveTo(padX + 3 * cellSize, padY + 7 * cellSize);
   ctx.lineTo(padX + 5 * cellSize, padY + 9 * cellSize);
   ctx.moveTo(padX + 5 * cellSize, padY + 7 * cellSize);
   ctx.lineTo(padX + 3 * cellSize, padY + 9 * cellSize);
   ctx.stroke();
 
-  // 兵/炮位折角標記
   const marks = [
     [2,1],[2,7],[3,0],[3,2],[3,4],[3,6],[3,8],
     [6,0],[6,2],[6,4],[6,6],[6,8],[7,1],[7,7]
@@ -820,7 +875,6 @@ function draw() {
     drawCornerMark(mr, mc);
   }
 
-  // 楚河漢界文字
   ctx.fillStyle = '#5c3317';
   ctx.font = `bold ${Math.floor(cellSize * 0.52)}px "KaiTi", "DFKai-SB", "BiauKai", serif`;
   ctx.textAlign = 'center';
@@ -829,20 +883,17 @@ function draw() {
   ctx.fillText('楚 河', padX + cellSize * 2, riverY);
   ctx.fillText('漢 界', padX + cellSize * 6, riverY);
 
-  // 3. 上一步移動軌跡高亮
   if (lastMove) {
     drawHighlightBox(lastMove.fr, lastMove.fc, 'rgba(37, 99, 235, 0.55)');
     drawHighlightBox(lastMove.tr, lastMove.tc, 'rgba(37, 99, 235, 0.85)');
   }
 
-  // 4. AI 提示高亮箭頭與框線
   if (hintMove) {
     drawHighlightBox(hintMove.fr, hintMove.fc, '#10b981');
     drawHighlightBox(hintMove.tr, hintMove.tc, '#10b981');
     drawArrow(hintMove.fr, hintMove.fc, hintMove.tr, hintMove.tc, 'rgba(16, 185, 129, 0.85)');
   }
 
-  // 5. 繪製所有棋子
   for (let r = 0; r < 10; r++) {
     for (let c = 0; c < 9; c++) {
       const p = board[r][c];
@@ -853,7 +904,6 @@ function draw() {
     }
   }
 
-  // 6. 可走位置提示圓點
   for (const m of legalMovesForSelected) {
     const { x, y } = getCoord(m.tr, m.tc);
     ctx.beginPath();
@@ -862,7 +912,6 @@ function draw() {
       ctx.arc(x, y, cellSize * 0.14, 0, Math.PI * 2);
       ctx.fill();
     } else {
-      // 可吃敵子外圈紅環
       ctx.strokeStyle = 'rgba(220, 38, 38, 0.9)';
       ctx.lineWidth = 3;
       ctx.arc(x, y, pieceRadius + 3, 0, Math.PI * 2);
@@ -898,13 +947,9 @@ function drawHighlightBox(r, c, color) {
   ctx.lineWidth = 2.8;
 
   ctx.beginPath();
-  // 左上
   ctx.moveTo(x - s, y - s + len); ctx.lineTo(x - s, y - s); ctx.lineTo(x - s + len, y - s);
-  // 右上
   ctx.moveTo(x + s - len, y - s); ctx.lineTo(x + s, y - s); ctx.lineTo(x + s, y - s + len);
-  // 左下
   ctx.moveTo(x - s, y + s - len); ctx.lineTo(x - s, y + s); ctx.lineTo(x - s + len, y + s);
-  // 右下
   ctx.moveTo(x + s - len, y + s); ctx.lineTo(x + s, y + s); ctx.lineTo(x + s, y + s - len);
   ctx.stroke();
 }
@@ -939,12 +984,10 @@ function drawPiece(r, c, piece, isSelected) {
   const isRed = piece > 0;
 
   ctx.save();
-  // 棋子陰影
   ctx.shadowColor = isSelected ? 'rgba(0,0,0,0.65)' : 'rgba(0,0,0,0.45)';
   ctx.shadowBlur = isSelected ? 10 : 5;
   ctx.shadowOffsetY = isSelected ? 6 : 3;
 
-  // 棋子底盤
   const pGrad = ctx.createRadialGradient(x - pieceRadius * 0.25, drawY - pieceRadius * 0.25, pieceRadius * 0.1, x, drawY, pieceRadius);
   pGrad.addColorStop(0, '#fffbeb');
   pGrad.addColorStop(0.75, '#f3d5a5');
@@ -955,17 +998,14 @@ function drawPiece(r, c, piece, isSelected) {
   ctx.arc(x, drawY, pieceRadius, 0, Math.PI * 2);
   ctx.fill();
 
-  // 清除陰影畫刻線
   ctx.shadowColor = 'transparent';
 
-  // 外圈與內圈刻痕
   ctx.strokeStyle = isRed ? '#b91c1c' : '#1e293b';
   ctx.lineWidth = 1.8;
   ctx.beginPath();
   ctx.arc(x, drawY, pieceRadius * 0.84, 0, Math.PI * 2);
   ctx.stroke();
 
-  // 選中發光外環
   if (isSelected) {
     ctx.strokeStyle = '#f59e0b';
     ctx.lineWidth = 3;
@@ -974,7 +1014,6 @@ function drawPiece(r, c, piece, isSelected) {
     ctx.stroke();
   }
 
-  // 棋子文字
   ctx.fillStyle = isRed ? '#b91c1c' : '#1e293b';
   ctx.font = `bold ${Math.floor(pieceRadius * 1.15)}px "KaiTi", "DFKai-SB", "BiauKai", serif`;
   ctx.textAlign = 'center';
@@ -986,7 +1025,7 @@ function drawPiece(r, c, piece, isSelected) {
 
 /**
  * ==========================================
- * 5. 遊戲流程與互動控制
+ * 5. 遊戲流程、和局/長將裁決與互動控制
  * ==========================================
  */
 const statusBadge = document.getElementById('status-badge');
@@ -1001,6 +1040,15 @@ function updateUI() {
   btnUndo.disabled = historyStack.length === 0 || aiThinking;
   btnHint.disabled = gameOver || currentTurn !== 1 || aiThinking || aiProxyActive;
 
+  const fullRounds = Math.floor(noCapturePlies / 2);
+  const rawScore = evaluateBoard(board);
+  let scoreText = '均勢';
+  if (rawScore > 150) scoreText = `紅優 (+${rawScore})`;
+  else if (rawScore < -150) scoreText = `黑優 (${rawScore})`;
+  else scoreText = `均勢 (${rawScore >= 0 ? '+' : ''}${rawScore})`;
+
+  evalInfo.textContent = `${scoreText} | 無吃子：${fullRounds}/60`;
+
   if (gameOver) return;
 
   if (aiThinking) {
@@ -1013,28 +1061,59 @@ function updateUI() {
     statusBadge.textContent = '黑方回合';
     statusBadge.style.background = '#1e293b';
   }
+}
 
-  // 更新局勢分數顯示
-  const rawScore = evaluateBoard(board);
-  if (rawScore > 150) evalInfo.textContent = `局勢：紅方佔優 (+${rawScore})`;
-  else if (rawScore < -150) evalInfo.textContent = `局勢：黑方佔優 (${rawScore})`;
-  else evalInfo.textContent = `局勢：均勢 (${rawScore >= 0 ? '+' : ''}${rawScore})`;
+function finishGameAsDraw(reasonText, lastLogPrefix) {
+  gameOver = true;
+  stopProxy();
+  SoundFX.draw();
+  statusBadge.textContent = '雙方和局';
+  statusBadge.style.background = '#475569';
+  moveLog.textContent = `${lastLogPrefix} — ${reasonText}`;
+  draw();
+  updateUI();
+}
+
+function finishGameAsWin(winnerSide, reasonText, lastLogPrefix) {
+  gameOver = true;
+  stopProxy();
+  if (winnerSide === 1) {
+    SoundFX.win();
+    statusBadge.textContent = '紅方勝利！';
+    statusBadge.style.background = '#15803d';
+  } else {
+    SoundFX.lose();
+    statusBadge.textContent = '黑方勝利！';
+    statusBadge.style.background = '#dc2626';
+  }
+  moveLog.textContent = `${lastLogPrefix} — ${reasonText}`;
+  draw();
+  updateUI();
 }
 
 function executeMove(move) {
   const notation = formatMoveNotation(board, move);
   const sideLabel = currentTurn === 1 ? '紅：' : '黑：';
+  const moveDesc = `${sideLabel}${notation}`;
 
-  // 儲存歷史紀錄以便悔棋
   historyStack.push({
     board: cloneBoard(board),
     turn: currentTurn,
-    lastMove: lastMove ? { ...lastMove } : null
+    lastMove: lastMove ? { ...lastMove } : null,
+    positionCounts: { ...positionCounts },
+    checkHistory: checkHistory.map(item => ({ ...item })),
+    noCapturePlies
   });
 
   const captured = board[move.tr][move.tc];
   board[move.tr][move.tc] = board[move.fr][move.fc];
   board[move.fr][move.fc] = 0;
+
+  if (captured !== 0) {
+    noCapturePlies = 0;
+  } else {
+    noCapturePlies++;
+  }
 
   lastMove = { fr: move.fr, fc: move.fc, tr: move.tr, tc: move.tc };
   selectedCell = null;
@@ -1045,42 +1124,59 @@ function executeMove(move) {
   const nextMoves = generateLegalMoves(board, nextTurn);
   const inCheck = isInCheck(board, nextTurn);
 
-  // 播放對應音效
+  // 1. 檢查將死 / 困斃
   if (nextMoves.length === 0) {
-    gameOver = true;
-    stopProxy();
-    if (nextTurn === -1) {
-      SoundFX.win();
-      statusBadge.textContent = '紅方勝利！';
-      statusBadge.style.background = '#15803d';
-      moveLog.textContent = `${sideLabel}${notation} — 絕殺！紅方獲勝！`;
+    const winReason = currentTurn === 1 ? '絕殺！紅方獲勝！' : '絕殺！黑方獲勝！';
+    finishGameAsWin(currentTurn, winReason, moveDesc);
+    return;
+  }
+
+  const sig = getBoardSignature(board, nextTurn);
+  positionCounts[sig] = (positionCounts[sig] || 0) + 1;
+  checkHistory.push({ side: currentTurn, isCheck: inCheck, sig });
+
+  // 2. 檢查三次重複局面
+  if (positionCounts[sig] >= 3) {
+    const myRecentChecks = checkHistory.filter(h => h.side === currentTurn).slice(-3);
+    const isPerpetualCheck = myRecentChecks.length === 3 && myRecentChecks.every(h => h.isCheck);
+
+    if (isPerpetualCheck) {
+      const foulSideName = currentTurn === 1 ? '紅方' : '黑方';
+      const winSideName = currentTurn === 1 ? '黑方' : '紅方';
+      finishGameAsWin(-currentTurn, `${foulSideName}長將違例判負，${winSideName}獲勝！`, moveDesc);
     } else {
-      SoundFX.lose();
-      statusBadge.textContent = '黑方勝利！';
-      statusBadge.style.background = '#dc2626';
-      moveLog.textContent = `${sideLabel}${notation} — 絕殺！黑方獲勝！`;
+      finishGameAsDraw('三次重複局面（不變作和），雙方和局！', moveDesc);
     }
-    draw();
-    updateUI();
+    return;
+  }
+
+  // 3. 檢查雙方無進攻子力
+  if (hasInsufficientMaterial(board)) {
+    finishGameAsDraw('雙方無進攻子力，自動判和！', moveDesc);
+    return;
+  }
+
+  // 4. 檢查自然限著
+  if (noCapturePlies >= 120) {
+    finishGameAsDraw('連續 60 回合無吃子（自然限著），雙方和局！', moveDesc);
     return;
   }
 
   if (inCheck) {
     SoundFX.check();
-    moveLog.textContent = `${sideLabel}${notation}（將軍！）`;
+    moveLog.textContent = `${moveDesc}（將軍！）`;
   } else if (captured !== 0) {
     SoundFX.capture();
-    moveLog.textContent = `${sideLabel}${notation}（吃${PIECE_NAMES[captured]}）`;
+    moveLog.textContent = `${moveDesc}（吃${PIECE_NAMES[captured]}）`;
   } else {
     SoundFX.move();
-    moveLog.textContent = `${sideLabel}${notation}`;
+    moveLog.textContent = moveDesc;
   }
 
   currentTurn = nextTurn;
   draw();
   updateUI();
 
-  // 觸發下一手（黑方 AI 或 紅方 AI 代理）
   scheduleNextTurn();
 }
 
@@ -1088,20 +1184,18 @@ function scheduleNextTurn() {
   if (gameOver) return;
 
   if (currentTurn === -1) {
-    // 電腦黑方思考
     aiThinking = true;
     updateUI();
     setTimeout(() => {
       if (gameOver || currentTurn !== -1) return;
       const diff = parseInt(difficultySelect.value, 10);
-      const res = findBestMove(board, -1, diff);
+      const res = findBestMove(board, -1, diff, positionCounts);
       aiThinking = false;
       if (res && res.move) {
         executeMove(res.move);
       }
     }, 280);
   } else if (currentTurn === 1 && aiProxyActive) {
-    // AI 代理替玩家走紅方
     aiThinking = true;
     updateUI();
     proxyTimer = setTimeout(() => {
@@ -1111,9 +1205,8 @@ function scheduleNextTurn() {
         return;
       }
       const diff = parseInt(difficultySelect.value, 10);
-      // 代理模式至少用業餘以上棋力確保流暢
       const proxyDiff = Math.max(2, diff);
-      const res = findBestMove(board, 1, proxyDiff);
+      const res = findBestMove(board, 1, proxyDiff, positionCounts);
       aiThinking = false;
       if (res && res.move) {
         executeMove(res.move);
@@ -1135,7 +1228,6 @@ canvas.addEventListener('pointerdown', (e) => {
 
   if (!inBounds(r, c)) return;
 
-  // 檢查是否點擊了已選棋子的合法目標格
   if (selectedCell) {
     const targetMove = legalMovesForSelected.find(m => m.tr === r && m.tc === c);
     if (targetMove) {
@@ -1144,7 +1236,6 @@ canvas.addEventListener('pointerdown', (e) => {
     }
   }
 
-  // 點擊己方（紅方）棋子
   const clickedPiece = board[r][c];
   if (clickedPiece > 0) {
     selectedCell = { r, c };
@@ -1153,7 +1244,6 @@ canvas.addEventListener('pointerdown', (e) => {
     SoundFX.select();
     draw();
   } else {
-    // 點擊空格或敵子（非合法目標）取消選取
     if (selectedCell) {
       selectedCell = null;
       legalMovesForSelected = [];
@@ -1174,17 +1264,17 @@ document.getElementById('btn-new').addEventListener('click', () => {
   historyStack = [];
   gameOver = false;
   aiThinking = false;
+  resetRuleTrackers();
   moveLog.textContent = '新局開始，紅方先行';
   draw();
   updateUI();
 });
 
-// 悔棋按鈕（一次退回玩家與電腦各一步，回到紅方回合）
+// 悔棋按鈕
 btnUndo.addEventListener('click', () => {
   if (historyStack.length === 0 || aiThinking) return;
   stopProxy();
 
-  // 若目前是紅方回合且歷史紀錄 >= 2 步，連退兩步回到上一次紅方行動前
   let stepsToUndo = (currentTurn === 1 && historyStack.length >= 2) ? 2 : 1;
   let prevState = null;
   while (stepsToUndo > 0 && historyStack.length > 0) {
@@ -1196,6 +1286,9 @@ btnUndo.addEventListener('click', () => {
     board = prevState.board;
     currentTurn = prevState.turn;
     lastMove = prevState.lastMove;
+    positionCounts = prevState.positionCounts;
+    checkHistory = prevState.checkHistory;
+    noCapturePlies = prevState.noCapturePlies;
     selectedCell = null;
     legalMovesForSelected = [];
     hintMove = null;
@@ -1211,7 +1304,7 @@ btnUndo.addEventListener('click', () => {
 btnHint.addEventListener('click', () => {
   if (gameOver || currentTurn !== 1 || aiThinking || aiProxyActive) return;
   const diff = Math.max(2, parseInt(difficultySelect.value, 10));
-  const res = findBestMove(board, 1, diff);
+  const res = findBestMove(board, 1, diff, positionCounts);
   if (res && res.move) {
     hintMove = res.move;
     selectedCell = { r: res.move.fr, c: res.move.fc };
@@ -1259,7 +1352,7 @@ btnSound.addEventListener('click', () => {
   btnSound.textContent = on ? '🔊' : '🔇';
 });
 
-// 全螢幕切換（含 iOS/行動裝置滿版降級相容）
+// 全螢幕切換
 const btnFullscreen = document.getElementById('btn-fullscreen');
 btnFullscreen.addEventListener('click', async () => {
   try {
@@ -1278,7 +1371,6 @@ btnFullscreen.addEventListener('click', async () => {
       btnFullscreen.textContent = '⛶ 全螢幕';
     }
   } catch (err) {
-    // 若瀏覽器權限阻擋原生全螢幕，改用 CSS 滿版模式
     document.body.classList.toggle('pseudo-fullscreen');
     const isPseudo = document.body.classList.contains('pseudo-fullscreen');
     btnFullscreen.textContent = isPseudo ? '⛶ 退出全螢幕' : '⛶ 全螢幕';
@@ -1294,9 +1386,19 @@ document.addEventListener('fullscreenchange', () => {
   setTimeout(resizeCanvas, 60);
 });
 
+// 監聽視窗縮放、分頁切換與背景恢復，防止行動瀏覽器重置 DPR 縮放導致棋盤縮小
 window.addEventListener('resize', resizeCanvas);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') {
+    setTimeout(resizeCanvas, 50);
+  }
+});
+window.addEventListener('pageshow', () => {
+  setTimeout(resizeCanvas, 50);
+});
 
 // 初始化啟動
+resetRuleTrackers();
 resizeCanvas();
 updateUI();
 </script>
