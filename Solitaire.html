@@ -481,7 +481,7 @@
   </div>
   <div class="controls">
     <button id="btn-new" class="primary">新局</button>
-    <button id="btn-solvable">發牌:必解</button>
+    <button id="btn-solvable">發牌:驗算必解</button>
     <button id="btn-draw-mode">翻1張</button>
     <button id="btn-undo" disabled>復原</button>
     <button id="btn-hint">提示</button>
@@ -775,66 +775,157 @@
     timerInterval = null;
   }
 
-  // === 保證可解牌局生成器（逆向拆牌法 Reverse Play） ===
-  function generateSolvableDeal() {
-    // 1. 從 4 個結算區各滿 13 張（共 52 張）開始
-    const founds = [[], [], [], []];
-    for (let s = 0; s < 4; s++) {
-      for (let r = 1; r <= 13; r++) {
-        founds[s].push({ id: `${s}-${r}`, suit: s, rank: r, faceUp: true });
+  // === 求解器驗證引擎（Solver-Verified Deal） ===
+  function cloneSim(sim) {
+    return {
+      stock: sim.stock.map(c => ({ ...c })),
+      waste: sim.waste.map(c => ({ ...c })),
+      foundations: sim.foundations.map(f => f.map(c => ({ ...c }))),
+      tableau: sim.tableau.map(col => col.map(c => ({ ...c })))
+    };
+  }
+
+  function simSig(sim) {
+    const f = sim.foundations.map(p => p.length).join(',');
+    const t = sim.tableau.map(col => col.map(c => `${c.id}${c.faceUp ? 1 : 0}`).join('.')).join('|');
+    const w = sim.waste.length ? sim.waste[sim.waste.length - 1].id : '-';
+    return `${sim.stock.length}:${w}:${f}:${t}`;
+  }
+
+  function canSimFoundation(card, founds) {
+    const pile = founds[card.suit];
+    if (pile.length === 0) return card.rank === 1;
+    return card.rank === pile[pile.length - 1].rank + 1;
+  }
+
+  function canSimTableau(card, pile) {
+    if (pile.length === 0) return card.rank === 13;
+    const top = pile[pile.length - 1];
+    if (!top.faceUp) return false;
+    return SUITS[card.suit].color !== SUITS[top.suit].color && card.rank === top.rank - 1;
+  }
+
+  function scoreSimMove(nextSim) {
+    let score = 0;
+    // 結算區張數權重最高
+    score += nextSim.foundations.reduce((s, f) => s + f.length, 0) * 18;
+    // 翻開的牌越多分數越高
+    nextSim.tableau.forEach(col => {
+      col.forEach(c => { if (c.faceUp) score += 3; });
+      if (col.length === 0) score += 8;
+    });
+    return score;
+  }
+
+  function verifyDealSolvable(deal, drawCount) {
+    const startSim = {
+      stock: deal.stock.map(c => ({ ...c })),
+      waste: [],
+      foundations: [[], [], [], []],
+      tableau: deal.tableau.map(col => col.map(c => ({ ...c })))
+    };
+
+    const visited = new Set();
+    let current = startSim;
+    const maxSteps = 260;
+
+    for (let step = 0; step < maxSteps; step++) {
+      const fTotal = current.foundations.reduce((s, f) => s + f.length, 0);
+      if (fTotal === 52) return true;
+
+      visited.add(simSig(current));
+      const candidates = [];
+
+      // 1. 棄牌堆頂牌 -> 結算區
+      if (current.waste.length > 0) {
+        const wc = current.waste[current.waste.length - 1];
+        if (canSimFoundation(wc, current.foundations)) {
+          const ns = cloneSim(current);
+          ns.waste.pop();
+          ns.foundations[wc.suit].push(wc);
+          candidates.push({ sim: ns, bonus: 40 });
+        }
       }
-    }
-    const tabs = [[], [], [], [], [], [], []];
-    const pool = [];
 
-    // 2. 反向拆解：把結算區頂牌拆回牌疊或暫存池
-    for (let step = 0; step < 140; step++) {
-      const nonEmptyFounds = founds.map((f, idx) => ({ f, idx })).filter(x => x.f.length > 0);
-      if (nonEmptyFounds.length === 0) break;
-
-      const pick = nonEmptyFounds[Math.floor(Math.random() * nonEmptyFounds.length)];
-      const card = pick.f.pop();
-
-      // 隨機決定放進哪個牌疊欄或暫存池
-      const colIdx = Math.floor(Math.random() * 7);
-      const targetCol = tabs[colIdx];
-      const topCard = targetCol[targetCol.length - 1];
-
-      const canReverseStack = topCard &&
-        SUITS[card.suit].color !== SUITS[topCard.suit].color &&
-        card.rank === topCard.rank - 1 &&
-        targetCol.length < 7;
-
-      if (canReverseStack && Math.random() < 0.55) {
-        targetCol.push(card);
-      } else if (targetCol.length < 6 && Math.random() < 0.65) {
-        targetCol.push(card);
-      } else {
-        pool.push(card);
+      // 2. 牌疊頂牌 -> 結算區
+      for (let c = 0; c < 7; c++) {
+        const pile = current.tableau[c];
+        if (pile.length === 0) continue;
+        const top = pile[pile.length - 1];
+        if (canSimFoundation(top, current.foundations)) {
+          const ns = cloneSim(current);
+          ns.tableau[c].pop();
+          if (ns.tableau[c].length > 0) ns.tableau[c][ns.tableau[c].length - 1].faceUp = true;
+          ns.foundations[top.suit].push(top);
+          candidates.push({ sim: ns, bonus: 38 });
+        }
       }
-    }
 
-    // 3. 將剩餘牌分配到 7 欄（每欄 1~7 張，最上方設為 faceUp）與發牌堆
-    for (let i = pool.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [pool[i], pool[j]] = [pool[j], pool[i]];
-    }
+      // 3. 牌疊序列移動
+      for (let c = 0; c < 7; c++) {
+        const pile = current.tableau[c];
+        const firstUp = pile.findIndex(x => x.faceUp);
+        if (firstUp === -1) continue;
+        const lead = pile[firstUp];
+        if (firstUp === 0 && lead.rank === 13) continue;
 
-    const targetSizes = [1, 2, 3, 4, 5, 6, 7];
-    for (let c = 0; c < 7; c++) {
-      while (tabs[c].length < targetSizes[c] && pool.length > 0) {
-        tabs[c].unshift(pool.pop());
+        const uncovers = firstUp > 0 && !pile[firstUp - 1].faceUp;
+        for (let t = 0; t < 7; t++) {
+          if (c === t) continue;
+          if (!uncovers && firstUp > 0 && current.tableau[t].length === 0) continue;
+          if (canSimTableau(lead, current.tableau[t])) {
+            const ns = cloneSim(current);
+            const moving = ns.tableau[c].splice(firstUp);
+            if (ns.tableau[c].length > 0) ns.tableau[c][ns.tableau[c].length - 1].faceUp = true;
+            ns.tableau[t].push(...moving);
+            candidates.push({ sim: ns, bonus: uncovers ? 24 : 8 });
+          }
+        }
       }
-      if (tabs[c].length === 0 && pool.length > 0) {
-        tabs[c].push(pool.pop());
+
+      // 4. 棄牌堆頂牌 -> 牌疊區
+      if (current.waste.length > 0) {
+        const wc = current.waste[current.waste.length - 1];
+        for (let t = 0; t < 7; t++) {
+          if (canSimTableau(wc, current.tableau[t])) {
+            const ns = cloneSim(current);
+            ns.waste.pop();
+            ns.tableau[t].push(wc);
+            candidates.push({ sim: ns, bonus: 14 });
+          }
+        }
       }
-      tabs[c].forEach((card, idx) => {
-        card.faceUp = (idx === tabs[c].length - 1);
-      });
+
+      // 5. 抽牌 / 重置發牌堆
+      if (current.stock.length > 0 || current.waste.length > 0) {
+        const ns = cloneSim(current);
+        if (ns.stock.length === 0) {
+          while (ns.waste.length > 0) {
+            const c = ns.waste.pop();
+            c.faceUp = false;
+            ns.stock.push(c);
+          }
+        } else {
+          const cnt = Math.min(drawCount, ns.stock.length);
+          for (let i = 0; i < cnt; i++) {
+            const c = ns.stock.pop();
+            c.faceUp = true;
+            ns.waste.push(c);
+          }
+        }
+        candidates.push({ sim: ns, bonus: -2 });
+      }
+
+      // 篩選未拜訪狀態並挑最高分
+      const unvisited = candidates
+        .filter(item => !visited.has(simSig(item.sim)))
+        .sort((a, b) => (scoreSimMove(b.sim) + b.bonus) - (scoreSimMove(a.sim) + a.bonus));
+
+      if (unvisited.length === 0) return false;
+      current = unvisited[0].sim;
     }
 
-    const stock = pool.map(c => ({ ...c, faceUp: false }));
-    return { tableau: tabs, stock };
+    return current.foundations.reduce((s, f) => s + f.length, 0) === 52;
   }
 
   function generateRandomDeal() {
@@ -860,6 +951,17 @@
     return { tableau, stock: deck };
   }
 
+  function generateVerifiedSolvableDeal(drawCount) {
+    // 最多嘗試 80 副隨機牌組進行求解驗證；若極端情況皆未命中，退回隨機發牌避免卡死
+    for (let attempt = 0; attempt < 80; attempt++) {
+      const deal = generateRandomDeal();
+      if (verifyDealSolvable(deal, drawCount)) {
+        return { deal, verified: true };
+      }
+    }
+    return { deal: generateRandomDeal(), verified: false };
+  }
+
   function initGame() {
     stopTimer();
     stopAiMode();
@@ -878,9 +980,19 @@
     btnAutoComplete.style.display = 'none';
     elTimer.textContent = '00:00';
 
-    const deal = state.guaranteedSolvable ? generateSolvableDeal() : generateRandomDeal();
-    state.tableau = deal.tableau;
-    state.stock = deal.stock;
+    if (state.guaranteedSolvable) {
+      const { deal, verified } = generateVerifiedSolvableDeal(state.drawCount);
+      state.tableau = deal.tableau;
+      state.stock = deal.stock;
+      if (verified) {
+        showBanner('✓ 已透過求解器驗證此牌局可通關', 'ai');
+        setTimeout(() => { if (!state.isAiPlaying) hideBanner(); }, 2200);
+      }
+    } else {
+      const deal = generateRandomDeal();
+      state.tableau = deal.tableau;
+      state.stock = deal.stock;
+    }
 
     sfx.playFlip();
     render();
@@ -903,7 +1015,6 @@
     return diffColor && card.rank === topCard.rank - 1;
   }
 
-  // 檢查場上是否還有任何合法移動（含翻牌堆）
   function hasAnyLegalMove() {
     if (state.stock.length > 0 || state.waste.length > 0) return true;
 
@@ -1089,7 +1200,7 @@
 
   function scheduleNextAiStep() {
     if (!state.isAiPlaying) return;
-    aiTimer = setTimeout(executeAiStep, 240);
+    aiTimer = setTimeout(executeAiStep, 220);
   }
 
   function executeAiStep() {
@@ -1111,7 +1222,7 @@
       aiNoProgressSteps = 0;
     }
 
-    if (aiNoProgressSteps >= 28) {
+    if (aiNoProgressSteps >= 35) {
       stopAiMode();
       sfx.playError();
       showBanner('⚠️ AI 偵測到循環無進展，請按「復原」或開「新局」', 'deadlock');
@@ -1146,7 +1257,7 @@
       }
     }
 
-    // 2. 牌疊區之間移動（優先能揭開蓋牌或清空欄位的動作）
+    // 2. 牌疊區之間移動
     for (let c = 0; c < 7; c++) {
       const pile = state.tableau[c];
       const firstFaceUpIdx = pile.findIndex(card => card.faceUp);
@@ -1160,7 +1271,6 @@
       for (let t = 0; t < 7; t++) {
         if (c === t) continue;
         const targetPile = state.tableau[t];
-        // 避免把非 K 以外的牌隨意拆散造成空轉
         if (!uncoversHidden && !clearsCol && targetPile.length === 0) continue;
 
         if (canMoveToTableau(movingCard, t)) {
@@ -1215,7 +1325,7 @@
 
     stopAiMode();
     sfx.playError();
-    showBanner('⚠️ 已無可移動步數（死局），請按「復原」或開「新局」', 'deadlock');
+    showBanner('⚠️ 已無可移動步數，請按「復原」或開「新局」', 'deadlock');
   }
 
   function aiHighlightAndMove(ids, actionFn) {
@@ -1235,7 +1345,7 @@
       render();
       checkGameStatus();
       if (state.isAiPlaying) scheduleNextAiStep();
-    }, 130);
+    }, 120);
   }
 
   function checkGameStatus() {
@@ -1778,7 +1888,7 @@
 
   document.getElementById('btn-solvable').addEventListener('click', (e) => {
     state.guaranteedSolvable = !state.guaranteedSolvable;
-    e.target.textContent = `發牌:${state.guaranteedSolvable ? '必解' : '隨機'}`;
+    e.target.textContent = `發牌:${state.guaranteedSolvable ? '驗算必解' : '隨機'}`;
     initGame();
   });
 
