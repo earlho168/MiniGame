@@ -2,15 +2,18 @@
 <html lang="zh-TW">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>三消遊戲 - 200關特殊合體技完全版</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<title>三消遊戲 - 200關平板滿版與全螢幕版</title>
 <style>
   :root {
     --bg-color: #141420;
     --panel-color: #212134;
     --board-bg: #0e0e18;
-    --cell-size: min(10.5vw, 54px);
+    --cell-size: 48px;
     --gap: 4px;
+    --board-outer-width: calc(var(--cell-size) * 8 + var(--gap) * 9 + 16px);
   }
 
   * {
@@ -20,9 +23,16 @@
     -webkit-touch-callout: none;
   }
 
-  body {
+  html, body {
     margin: 0;
-    min-height: 100vh;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  body {
     background: radial-gradient(circle at top, #23233d, var(--bg-color) 70%);
     color: #f4f4f8;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -30,9 +40,8 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    padding: 12px;
+    padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
     touch-action: none;
-    overflow: hidden;
     transition: box-shadow 0.25s ease;
   }
 
@@ -42,27 +51,32 @@
 
   .top-bar {
     width: 100%;
-    max-width: calc(var(--cell-size) * 8 + var(--gap) * 9 + 16px);
+    max-width: var(--board-outer-width);
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 8px;
-    margin-bottom: 8px;
+    gap: 6px;
+    margin-bottom: 6px;
+    flex-shrink: 0;
   }
 
   .mode-badge {
     background: rgba(114, 239, 221, 0.14);
     border: 1px solid rgba(114, 239, 221, 0.45);
     color: #72efdd;
-    padding: 5px 10px;
+    padding: 4px 9px;
     border-radius: 999px;
     font-size: 12px;
     font-weight: 800;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .controls {
     display: flex;
-    gap: 6px;
+    gap: 5px;
+    flex-shrink: 0;
   }
 
   button {
@@ -70,11 +84,12 @@
     color: #fff;
     border: none;
     border-radius: 8px;
-    padding: 7px 10px;
+    padding: 6px 9px;
     font-size: 12px;
     font-weight: 700;
     cursor: pointer;
     transition: background 0.15s, transform 0.1s;
+    white-space: nowrap;
   }
 
   button:hover { background: #505372; }
@@ -84,15 +99,20 @@
     color: #0e0e18;
   }
   button.primary:hover { background: #94f7e8; }
+  button.fs-active {
+    background: #f9e2af;
+    color: #141420;
+  }
 
   .header {
     width: 100%;
-    max-width: calc(var(--cell-size) * 8 + var(--gap) * 9 + 16px);
+    max-width: var(--board-outer-width);
     background: var(--panel-color);
     border-radius: 14px;
-    padding: 10px 14px;
-    margin-bottom: 10px;
+    padding: 8px 14px;
+    margin-bottom: 8px;
     box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+    flex-shrink: 0;
   }
 
   .stats {
@@ -113,15 +133,15 @@
   }
 
   .stat-value {
-    font-size: 17px;
+    font-size: clamp(15px, 2.3vw, 20px);
     font-weight: 800;
     color: #f9e2af;
   }
 
   .progress-wrap {
-    margin-top: 8px;
+    margin-top: 6px;
     background: rgba(0, 0, 0, 0.35);
-    height: 8px;
+    height: 7px;
     border-radius: 999px;
     overflow: hidden;
   }
@@ -139,6 +159,7 @@
     padding: 8px;
     border-radius: 16px;
     box-shadow: 0 14px 36px rgba(0, 0, 0, 0.6);
+    flex-shrink: 0;
   }
 
   .board-wrapper.shake {
@@ -200,7 +221,7 @@
     position: absolute;
     bottom: 1px;
     left: 2px;
-    font-size: 10px;
+    font-size: clamp(10px, calc(var(--cell-size) * 0.2), 14px);
     font-weight: 900;
     line-height: 1;
     padding: 1px 3px;
@@ -283,7 +304,7 @@
     position: absolute;
     top: -7px;
     left: -7px;
-    font-size: 14px;
+    font-size: clamp(13px, calc(var(--cell-size) * 0.28), 18px);
     background: #1e1b2e;
     border: 1.5px solid #fbbf24;
     border-radius: 50%;
@@ -326,10 +347,10 @@
     right: -4px;
     background: #ffffff;
     color: #11111b;
-    font-size: 11px;
+    font-size: clamp(11px, calc(var(--cell-size) * 0.22), 15px);
     font-weight: 900;
-    width: 17px;
-    height: 17px;
+    width: clamp(17px, calc(var(--cell-size) * 0.34), 24px);
+    height: clamp(17px, calc(var(--cell-size) * 0.34), 24px);
     border-radius: 50%;
     display: flex;
     align-items: center;
@@ -346,7 +367,7 @@
     position: absolute;
     bottom: -5px;
     right: -5px;
-    font-size: 13px;
+    font-size: clamp(13px, calc(var(--cell-size) * 0.26), 18px);
     z-index: 6;
   }
 
@@ -519,7 +540,7 @@
     top: 16px;
     left: 50%;
     transform: translateX(-50%) translateY(-14px);
-    width: min(92vw, 370px);
+    width: min(92vw, 390px);
     background: rgba(24, 24, 39, 0.97);
     border: 2px solid #72efdd;
     border-radius: 16px;
@@ -576,11 +597,17 @@
   }
 
   .footer-info {
-    margin-top: 10px;
+    margin-top: 6px;
     font-size: 11.5px;
     color: #9399b2;
     text-align: center;
-    max-width: calc(var(--cell-size) * 8 + var(--gap) * 9 + 16px);
+    max-width: var(--board-outer-width);
+    flex-shrink: 0;
+  }
+
+  /* 網頁滿版全螢幕模式（隱藏頁尾文字騰出更多高度） */
+  body.pseudo-fullscreen .footer-info {
+    display: none;
   }
 
   /* 開局模式選擇畫面 & 設定面板 Modal */
@@ -602,13 +629,13 @@
 
   .modal-card {
     width: 100%;
-    max-width: 400px;
+    max-width: 420px;
     background: #1e1e30;
     border: 1px solid rgba(255, 255, 255, 0.14);
     border-radius: 18px;
     padding: 20px;
     box-shadow: 0 20px 48px rgba(0, 0, 0, 0.7);
-    max-height: 90vh;
+    max-height: 90dvh;
     overflow-y: auto;
   }
 
@@ -638,6 +665,7 @@
     display: flex;
     flex-direction: column;
     gap: 4px;
+    white-space: normal;
   }
 
   .mode-card-btn:hover {
@@ -756,16 +784,17 @@
     <div class="inspect-tip">放開手指或點擊任意處關閉說明</div>
   </div>
 
-  <div class="top-bar">
+  <div class="top-bar" id="topBar">
     <span class="mode-badge" id="modeBadge">關卡模式 • 標準</span>
     <div class="controls">
-      <button id="openStartBtn">🏠 選模式</button>
+      <button id="fullscreenBtn">⛶ 全螢幕</button>
+      <button id="openStartBtn">🏠 模式</button>
       <button id="openSettingsBtn" class="primary">⚙️ 設定</button>
-      <button id="restartBtn">重開本局</button>
+      <button id="restartBtn">重開</button>
     </div>
   </div>
 
-  <div class="header">
+  <div class="header" id="headerPanel">
     <div class="stats">
       <div class="stat-box">
         <span class="stat-label" id="levelLabel">關卡 (共200關)</span>
@@ -943,7 +972,10 @@
   let longPressTimer = null;
   let draftSettings = null;
   let hasSavedGame = false;
+  let isPseudoFullscreen = false;
 
+  const topBar = document.getElementById('topBar');
+  const headerPanel = document.getElementById('headerPanel');
   const boardWrapper = document.getElementById('boardWrapper');
   const boardEl = document.getElementById('board');
   const fxLayer = document.getElementById('fxLayer');
@@ -961,6 +993,7 @@
   const footerInfo = document.getElementById('footerInfo');
   const toastEl = document.getElementById('toast');
   const restartBtn = document.getElementById('restartBtn');
+  const fullscreenBtn = document.getElementById('fullscreenBtn');
 
   const inspectCard = document.getElementById('inspectCard');
   const inspectTitle = document.getElementById('inspectTitle');
@@ -980,6 +1013,91 @@
   const modalVibBtn = document.getElementById('modalVibBtn');
   const applyNewBoardBtn = document.getElementById('applyNewBoardBtn');
   const saveOnlyBtn = document.getElementById('saveOnlyBtn');
+
+  // --- 平板 / 手機 / 桌面 自動滿版縮放計算 ---
+  function updateResponsiveBoardSize() {
+    const vw = window.visualViewport ? window.visualViewport.width : window.innerWidth;
+    const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+
+    const topH = topBar.offsetHeight || 36;
+    const headerH = headerPanel.offsetHeight || 66;
+    const footerH = isPseudoFullscreen ? 0 : (footerInfo.offsetHeight || 20);
+    const verticalReserve = topH + headerH + footerH + 42; // 含上下安全邊距與棋盤內外框
+    const horizontalReserve = 36; // 含左右邊距與棋盤 padding
+
+    const availW = Math.max(240, vw - horizontalReserve);
+    const availH = Math.max(240, vh - verticalReserve);
+    const maxBoardBox = Math.min(availW, availH, 760); // 平板與桌機最高放大到 760px 滿版視覺
+
+    const gap = maxBoardBox >= 520 ? 6 : 4;
+    const cellSize = Math.floor((maxBoardBox - gap * (COLS - 1)) / COLS);
+
+    document.documentElement.style.setProperty('--gap', `${gap}px`);
+    document.documentElement.style.setProperty('--cell-size', `${cellSize}px`);
+  }
+
+  // --- 全螢幕切換功能（支援原生 Fullscreen API 與平板網頁滿版模式） ---
+  function isNativeFullscreen() {
+    return !!(
+      document.fullscreenElement ||
+      document.webkitFullscreenElement ||
+      document.mozFullScreenElement ||
+      document.msFullscreenElement
+    );
+  }
+
+  function updateFullscreenBtnUI() {
+    const active = isNativeFullscreen() || isPseudoFullscreen;
+    fullscreenBtn.textContent = active ? '⛶ 退出' : '⛶ 全螢幕';
+    fullscreenBtn.classList.toggle('fs-active', active);
+    document.body.classList.toggle('pseudo-fullscreen', active);
+    requestAnimationFrame(updateResponsiveBoardSize);
+  }
+
+  async function toggleFullscreen() {
+    const docEl = document.documentElement;
+
+    if (isNativeFullscreen()) {
+      try {
+        if (document.exitFullscreen) await document.exitFullscreen();
+        else if (document.webkitExitFullscreen) await document.webkitExitFullscreen();
+      } catch (_) {}
+      isPseudoFullscreen = false;
+      updateFullscreenBtnUI();
+      return;
+    }
+
+    if (isPseudoFullscreen) {
+      isPseudoFullscreen = false;
+      updateFullscreenBtnUI();
+      return;
+    }
+
+    try {
+      if (docEl.requestFullscreen) {
+        await docEl.requestFullscreen();
+      } else if (docEl.webkitRequestFullscreen) {
+        await docEl.webkitRequestFullscreen();
+      } else {
+        throw new Error('Fallback to pseudo fullscreen');
+      }
+      isPseudoFullscreen = true;
+    } catch (_) {
+      // iPad Safari 等不支援系統全螢幕的平板瀏覽器，自動啟用網頁滿版模式
+      isPseudoFullscreen = true;
+      showToast('已切換為平板滿版模式', 900);
+    }
+    updateFullscreenBtnUI();
+  }
+
+  fullscreenBtn.addEventListener('click', toggleFullscreen);
+  document.addEventListener('fullscreenchange', updateFullscreenBtnUI);
+  document.addEventListener('webkitfullscreenchange', updateFullscreenBtnUI);
+  window.addEventListener('resize', updateResponsiveBoardSize);
+  window.addEventListener('orientationchange', () => setTimeout(updateResponsiveBoardSize, 120));
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', updateResponsiveBoardSize);
+  }
 
   function getEffectiveLevel() {
     if (gameMode === 'stage') return stage;
@@ -1366,8 +1484,8 @@
 
     if (gameMode === 'stage') {
       const target = getTargetScore(stage, difficulty);
-      modeBadge.textContent = `關卡模式 • ${diffLabel}`;
-      levelLabel.textContent = `關卡 (共${MAX_STAGE}關)`;
+      modeBadge.textContent = `關卡 • ${diffLabel}`;
+      levelLabel.textContent = `關卡 (${MAX_STAGE}關)`;
       levelVal.textContent = `${stage} / ${MAX_STAGE}`;
       scoreLabel.textContent = '本關得分 / 目標';
       scoreEl.textContent = score;
@@ -1379,8 +1497,8 @@
         ? `第 ${stage} 關 • 特殊糖果互換觸發合體技 • 達標且清完果凍過關`
         : `第 ${stage} 關 • 特殊糖果互換觸發合體技 • 達到目標分數即過關`;
     } else {
-      const growthText = freeGrowth === 'progressive' ? `漸進 Lv.${freeTier}` : '單一難度';
-      modeBadge.textContent = `自由遊玩 • ${diffLabel} • ${growthText}`;
+      const growthText = freeGrowth === 'progressive' ? `Lv.${freeTier}` : '單一難度';
+      modeBadge.textContent = `自由 • ${diffLabel} • ${growthText}`;
       levelLabel.textContent = freeGrowth === 'progressive' ? '難度階梯' : '最高紀錄';
       levelVal.textContent = freeGrowth === 'progressive' ? `Lv.${freeTier}` : bestFreeScore;
       scoreLabel.textContent = '目前得分';
@@ -1392,6 +1510,7 @@
 
     jellyLeftEl.textContent = jellyLeft;
     movesLeftEl.textContent = movesLeft;
+    requestAnimationFrame(updateResponsiveBoardSize);
   }
 
   // --- 自動提醒 ---
@@ -1720,7 +1839,6 @@
     const sB = b.special;
     if (!sA && !sB) return null;
 
-    // 至少其中一顆是彩虹球，或兩顆都是特殊糖果，才觸發合體技
     if (sA !== 'B' && sB !== 'B' && !(sA && sB)) return null;
 
     const coords = [];
@@ -1758,7 +1876,6 @@
           const cell = board[r][c];
           if (cell && !chocoGrid[r][c] && cell.type === targetColor) {
             coords.push({ r, c });
-            // 若彩虹與雷射或炸彈交換，先把場上同色糖果全部變身成該特殊糖果！
             if (targetSpecial === 'H' || targetSpecial === 'V') {
               cell.special = Math.random() < 0.5 ? 'H' : 'V';
               transformedCoords.add(`${r},${c}`);
@@ -1787,10 +1904,8 @@
       return { coords, customFx, isMega, rainbowAll: false };
     }
 
-    // 以下為兩顆非彩虹特殊糖果的合體（以玩家滑入的目標格 r2, c2 為中心）
     const cr = r2;
     const cc = c2;
-    // 先把兩顆合體糖果本身清除（避免重複觸發）
     board[r1][c1].special = null;
     board[r2][c2].special = null;
     coords.push({ r: r1, c: c1 }, { r: r2, c: c2 });
@@ -1798,7 +1913,7 @@
     const isLaserA = sA === 'H' || sA === 'V';
     const isLaserB = sB === 'H' || sB === 'V';
 
-    // 3. ⚡ 雷射 + ⚡ 雷射：十字光束（整列 + 整行）
+    // 3. ⚡ 雷射 + ⚡ 雷射：十字光束
     if (isLaserA && isLaserB) {
       showToast('⚡ 十字雷射光束！', 1100);
       for (let col = 0; col < COLS; col++) coords.push({ r: cr, c: col });
@@ -1823,7 +1938,7 @@
       return { coords, customFx, isMega: true, rainbowAll: false };
     }
 
-    // 5. ⚡ 雷射 + 💥 炸彈：巨型十字雷射（3 整列 + 3 整行）
+    // 5. ⚡ 雷射 + 💥 炸彈：巨型十字雷射
     if ((isLaserA && sB === 'W') || (sA === 'W' && isLaserB)) {
       showToast('⚡💥 巨型十字雷射！', 1200);
       for (let dr = -1; dr <= 1; dr++) {
@@ -2165,7 +2280,6 @@
 
     [board[r1][c1], board[r2][c2]] = [board[r2][c2], board[r1][c1]];
 
-    // 檢查 6 種特殊糖果合體技
     const comboResult = await resolveSpecialCombo(r1, c1, r2, c2);
     let analysis = analyzeMatches(board, [{ r: r1, c: c1 }, { r: r2, c: c2 }], swapDir);
 
@@ -2641,6 +2755,7 @@
   updateHUD();
   renderBoard();
   syncStartModalUI();
+  updateResponsiveBoardSize();
 })();
 </script>
 </body>
