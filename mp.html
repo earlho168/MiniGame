@@ -591,7 +591,6 @@
 <div id="main-container">
   <div id="canvas-wrapper">
     <canvas id="boardCanvas"></canvas>
-    <!-- 中央主動彈出的行動決策卡片 -->
     <div id="floating-prompt"></div>
   </div>
 
@@ -675,6 +674,8 @@
 </div>
 
 <script>
+const SAVE_KEY = 'monopoly_deluxe_save_v1';
+
 class SoundFX {
   constructor() {
     this.enabled = true;
@@ -865,12 +866,96 @@ const game = {
   activeCardBanner: null,
   aiTimer: null,
   autoEndTimer: null,
+  stepInterval: null,
+  diceInterval: null,
   boardSize: 320,
-  skipBuyCurrentTile: false
+  dpr: 1,
+  skipBuyCurrentTile: false,
+  logs: []
 };
 
 const canvas = document.getElementById('boardCanvas');
 const ctx = canvas.getContext('2d');
+
+/**
+ * 自動存檔與讀檔引擎（localStorage）
+ */
+function saveGameState() {
+  if (!game.players.length || game.phase === 'GAMEOVER') {
+    if (game.phase === 'GAMEOVER') localStorage.removeItem(SAVE_KEY);
+    return;
+  }
+  try {
+    const payload = {
+      mapKey: game.mapKey,
+      difficulty: game.difficulty,
+      players: game.players,
+      boardOwnership: game.board.map(t => ({ owner: t.owner, houses: t.houses })),
+      currentIndex: game.currentIndex,
+      doublesCount: game.doublesCount,
+      speedMult: game.speedMult,
+      aiProxyP1: game.aiProxyP1,
+      logs: game.logs.slice(0, 25)
+    };
+    localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
+  } catch (e) {}
+}
+
+function loadSavedGame() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return false;
+    const data = JSON.parse(raw);
+    if (!data || !MAPS[data.mapKey] || !Array.isArray(data.players) || data.players.length < 2) return false;
+
+    const alive = data.players.filter(p => !p.bankrupt);
+    if (alive.length <= 1) return false;
+
+    game.mapKey = data.mapKey;
+    game.difficulty = data.difficulty || 'normal';
+    game.players = data.players;
+    const mapDef = MAPS[game.mapKey];
+    game.board = mapDef.tiles.map((t, idx) => ({
+      ...t,
+      index: idx,
+      owner: data.boardOwnership[idx]?.owner ?? null,
+      houses: data.boardOwnership[idx]?.houses ?? 0
+    }));
+
+    game.currentIndex = data.currentIndex % game.players.length;
+    if (game.players[game.currentIndex].bankrupt) {
+      const nextAlive = game.players.findIndex(p => !p.bankrupt);
+      if (nextAlive !== -1) game.currentIndex = nextAlive;
+    }
+
+    game.doublesCount = data.doublesCount || 0;
+    game.speedMult = data.speedMult || 1;
+    game.aiProxyP1 = !!data.aiProxyP1;
+    game.logs = Array.isArray(data.logs) ? data.logs : [];
+    game.phase = 'IDLE';
+    game.activeCardBanner = null;
+    game.selectedTileIndex = null;
+
+    updateAiProxyButton();
+    document.getElementById('btn-speed').textContent = `⏩ ${game.speedMult}x`;
+    const diffShort = { easy: '簡單', normal: '普通', hard: '困難' }[game.difficulty];
+    document.getElementById('header-info').textContent = `${mapDef.shortName}｜${diffShort}`;
+
+    const logBox = document.getElementById('game-log');
+    logBox.innerHTML = '';
+    [...game.logs].reverse().forEach(msg => renderLogItem(msg));
+    addLog('💾 已自動恢復上次遊玩進度！');
+
+    document.getElementById('setup-modal').style.display = 'none';
+    document.getElementById('win-modal').style.display = 'none';
+    resizeCanvas();
+    renderUI();
+    beginTurn();
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
 
 document.querySelectorAll('.radio-group').forEach(group => {
   group.addEventListener('click', e => {
@@ -885,9 +970,17 @@ function getSelectedVal(groupId) {
   return document.querySelector(`#${groupId} .radio-btn.selected`).dataset.val;
 }
 
-function startNewGame() {
+function clearAllTimers() {
   clearTimeout(game.aiTimer);
   clearTimeout(game.autoEndTimer);
+  clearInterval(game.stepInterval);
+  clearInterval(game.diceInterval);
+}
+
+function startNewGame() {
+  clearAllTimers();
+  localStorage.removeItem(SAVE_KEY);
+
   game.mapKey = document.getElementById('cfg-map').value;
   const playerCount = parseInt(getSelectedVal('cfg-players'), 10);
   const p1Mode = getSelectedVal('cfg-p1-mode');
@@ -927,6 +1020,7 @@ function startNewGame() {
   game.phase = 'IDLE';
   game.activeCardBanner = null;
   game.selectedTileIndex = null;
+  game.logs = [];
 
   const diffShort = { easy: '簡單', normal: '普通', hard: '困難' }[game.difficulty];
   document.getElementById('header-info').textContent = `${mapDef.shortName}｜${diffShort}`;
@@ -935,18 +1029,25 @@ function startNewGame() {
   document.getElementById('win-modal').style.display = 'none';
 
   addLog(`🎮 【${mapDef.name}】開局！初始資金 $${startMoney.toLocaleString()}。`);
+  saveGameState();
   resizeCanvas();
   renderUI();
   beginTurn();
 }
 
-function addLog(msg) {
+function renderLogItem(msg) {
   const logBox = document.getElementById('game-log');
   const div = document.createElement('div');
   div.className = 'log-entry';
   div.textContent = msg;
   logBox.insertBefore(div, logBox.firstChild);
   if (logBox.children.length > 40) logBox.removeChild(logBox.lastChild);
+}
+
+function addLog(msg) {
+  game.logs.unshift(msg);
+  if (game.logs.length > 40) game.logs.pop();
+  renderLogItem(msg);
 }
 
 function currentPlayer() {
@@ -959,35 +1060,61 @@ function isCurrentControlledByAI() {
   return p.id === 0 ? game.aiProxyP1 : p.isAI;
 }
 
+// 修正：進入回合時嚴格檢查破產與勝利，避免任何狀態卡死
 function beginTurn() {
   if (game.phase === 'GAMEOVER') return;
+  clearTimeout(game.aiTimer);
   clearTimeout(game.autoEndTimer);
+
+  const alive = game.players.filter(p => !p.bankrupt);
+  if (alive.length <= 1) {
+    checkVictory();
+    return;
+  }
+
   const p = currentPlayer();
-  if (p.bankrupt) {
+  if (!p || p.bankrupt) {
     nextPlayer();
     return;
   }
+
   game.phase = 'IDLE';
   game.skipBuyCurrentTile = false;
+  saveGameState();
   renderUI();
 
   if (p.inJail) {
     addLog(`🔒 ${p.name} 拘留中（第 ${p.jailTurns + 1} 回合）。`);
   }
   if (isCurrentControlledByAI()) {
-    scheduleAI(() => handleRollDice(), 600);
+    scheduleAI(() => handleRollDice(), 550);
   }
 }
 
-function scheduleAI(fn, baseMs = 550) {
+function scheduleAI(fn, baseMs = 500) {
   clearTimeout(game.aiTimer);
+  const scheduledPlayerIdx = game.currentIndex;
   game.aiTimer = setTimeout(() => {
-    if (game.phase !== 'GAMEOVER' && isCurrentControlledByAI()) fn();
+    if (game.phase === 'GAMEOVER') return;
+    // 防止非同步延遲觸發到已經換人或破產的回合
+    if (game.currentIndex !== scheduledPlayerIdx) return;
+    const p = currentPlayer();
+    if (!p || p.bankrupt) {
+      nextPlayer();
+      return;
+    }
+    if (isCurrentControlledByAI()) fn();
   }, baseMs / game.speedMult);
 }
 
 function handleRollDice() {
   if (game.phase !== 'IDLE') return;
+  const p = currentPlayer();
+  if (!p || p.bankrupt) {
+    nextPlayer();
+    return;
+  }
+
   game.phase = 'ROLLING';
   renderUI();
   sfx.dice();
@@ -998,12 +1125,13 @@ function handleRollDice() {
   d2El.classList.add('rolling');
 
   let ticks = 0;
-  const anim = setInterval(() => {
+  clearInterval(game.diceInterval);
+  game.diceInterval = setInterval(() => {
     d1El.textContent = Math.floor(Math.random() * 6) + 1;
     d2El.textContent = Math.floor(Math.random() * 6) + 1;
     ticks++;
     if (ticks >= 6) {
-      clearInterval(anim);
+      clearInterval(game.diceInterval);
       d1El.classList.remove('rolling');
       d2El.classList.remove('rolling');
       const d1 = Math.floor(Math.random() * 6) + 1;
@@ -1017,6 +1145,11 @@ function handleRollDice() {
 
 function resolveDiceResult(d1, d2) {
   const p = currentPlayer();
+  if (!p || p.bankrupt) {
+    nextPlayer();
+    return;
+  }
+
   const sum = d1 + d2;
   const isDouble = (d1 === d2);
   addLog(`🎲 ${p.name} 擲出 ${d1}+${d2}=${sum}${isDouble ? '（雙骰）' : ''}`);
@@ -1036,6 +1169,8 @@ function resolveDiceResult(d1, d2) {
           p.inJail = false;
           p.jailTurns = 0;
           movePlayerSteps(p, sum, false);
+        } else {
+          nextPlayer();
         }
       } else {
         game.doublesCount = 0;
@@ -1067,9 +1202,10 @@ function movePlayerSteps(p, steps, bonusTurn) {
   const dir = steps >= 0 ? 1 : -1;
   let remaining = Math.abs(steps);
 
-  const stepInterval = setInterval(() => {
+  clearInterval(game.stepInterval);
+  game.stepInterval = setInterval(() => {
     if (remaining <= 0) {
-      clearInterval(stepInterval);
+      clearInterval(game.stepInterval);
       onLanded(p, bonusTurn);
       return;
     }
@@ -1084,7 +1220,7 @@ function movePlayerSteps(p, steps, bonusTurn) {
       adjustMoney(p, goBonus, null);
     }
     drawBoard();
-  }, 150 / game.speedMult);
+  }, 145 / game.speedMult);
 }
 
 function onLanded(p, bonusTurn) {
@@ -1129,6 +1265,10 @@ function onLanded(p, bonusTurn) {
         card.money > 0 ? sfx.coin() : sfx.bad();
         adjustMoney(p, card.money, null);
       }
+      if (p.bankrupt) {
+        if (game.phase !== 'GAMEOVER') nextPlayer();
+        return;
+      }
       if (card.goToJail) {
         sendToJail(p);
         return;
@@ -1143,14 +1283,20 @@ function onLanded(p, bonusTurn) {
         movePlayerSteps(p, card.moveRel, bonusTurn);
         return;
       }
-      if (!p.bankrupt) enterActionPhase(bonusTurn);
-    }, 1050 / game.speedMult);
+      enterActionPhase(bonusTurn);
+    }, 1000 / game.speedMult);
     return;
   } else {
     addLog(`📍 ${p.name} 抵達【${tile.name}】`);
   }
 
-  if (!p.bankrupt) enterActionPhase(bonusTurn);
+  // 若落地付租金或繳稅導致破產，立刻跳下一位避免卡住
+  if (p.bankrupt) {
+    if (game.phase !== 'GAMEOVER') nextPlayer();
+    return;
+  }
+
+  enterActionPhase(bonusTurn);
 }
 
 function sendToJail(p) {
@@ -1188,6 +1334,7 @@ function getHouseCost(tile) {
 function adjustMoney(p, delta, creditor) {
   p.money += delta;
   if (p.money >= 0) {
+    saveGameState();
     renderUI();
     return;
   }
@@ -1215,15 +1362,16 @@ function adjustMoney(p, delta, creditor) {
       game.board.forEach(t => { if (t.owner === p.id) { t.owner = null; t.houses = 0; } });
       addLog(`💀 ${p.name} 破產！地產已充公拍賣！`);
     }
+    saveGameState();
     renderUI();
     drawBoard();
     checkVictory();
   } else {
+    saveGameState();
     renderUI();
   }
 }
 
-// 取得目前可執行的後續行動（買地 / 連續蓋房）
 function getAvailableActions(p) {
   const tile = game.board[p.pos];
   const canBuy = !game.skipBuyCurrentTile &&
@@ -1232,7 +1380,6 @@ function getAvailableActions(p) {
                  p.money >= tile.price;
 
   const buildableCandidates = getBuildableTiles(p.id).filter(t => p.money >= getHouseCost(t));
-  // 優先選腳下這格，否則挑最高價地段
   const nextBuildTarget = buildableCandidates.find(t => t.index === p.pos) ||
                           buildableCandidates.sort((a, b) => b.price - a.price)[0] || null;
 
@@ -1244,16 +1391,20 @@ function getAvailableActions(p) {
   };
 }
 
-// 進入行動階段：若無任何其他選擇，自動結束回合
 function enterActionPhase(bonusTurn = false) {
   if (game.phase === 'GAMEOVER') return;
+  const p = currentPlayer();
+  if (!p || p.bankrupt) {
+    nextPlayer();
+    return;
+  }
+
   game.phase = 'ACTION';
   game.pendingBonusTurn = bonusTurn;
 
-  const p = currentPlayer();
   if (isCurrentControlledByAI()) {
     renderUI();
-    scheduleAI(() => runAIDecisions(), 500);
+    scheduleAI(() => runAIDecisions(), 450);
     return;
   }
 
@@ -1263,18 +1414,21 @@ function enterActionPhase(bonusTurn = false) {
 function checkAutoEndOrRender() {
   clearTimeout(game.autoEndTimer);
   const p = currentPlayer();
-  const actions = getAvailableActions(p);
+  if (!p || p.bankrupt) {
+    nextPlayer();
+    return;
+  }
 
+  const actions = getAvailableActions(p);
   renderUI();
 
-  // 判斷後續若已無「買地」也無「蓋房」選擇 -> 自動結束回合
   if (!actions.canBuy && !actions.canBuild) {
     document.getElementById('turn-hint').textContent = '無其他可執行動作，自動結束...';
     game.autoEndTimer = setTimeout(() => {
       if (game.phase === 'ACTION' && !isCurrentControlledByAI()) {
         handleEndTurn();
       }
-    }, 850 / game.speedMult);
+    }, 800 / game.speedMult);
   }
 }
 
@@ -1288,8 +1442,8 @@ function handleBuyProperty() {
   tile.owner = p.id;
   sfx.coin();
   addLog(`🤝 ${p.name} 買下【${tile.name}】（-$${tile.price}）`);
+  saveGameState();
 
-  // 買下後若剛好湊齊同色系，立即檢查是否可連續蓋房，否則自動結束回合
   if (!isCurrentControlledByAI()) {
     checkAutoEndOrRender();
   } else {
@@ -1319,8 +1473,8 @@ function handleBuildHouse() {
   game.selectedTileIndex = target.index;
   sfx.build();
   addLog(`🏗️ ${p.name} 在【${target.name}】蓋了${target.houses === 5 ? '豪華旅館' : '第' + target.houses + '棟房'}`);
+  saveGameState();
 
-  // 蓋完一棟後，若資金與上限仍允許，會繼續停留在蓋房提示讓玩家連續蓋房；若已無選擇則自動結束
   if (!isCurrentControlledByAI()) {
     checkAutoEndOrRender();
   } else {
@@ -1329,10 +1483,13 @@ function handleBuildHouse() {
 }
 
 function handleEndTurn() {
-  if (game.phase !== 'ACTION') return;
+  if (game.phase === 'GAMEOVER') return;
   clearTimeout(game.autoEndTimer);
-  if (game.pendingBonusTurn && !currentPlayer().inJail && !currentPlayer().bankrupt) {
-    addLog(`✨ ${currentPlayer().name} 獲得雙骰獎勵回合！`);
+  clearTimeout(game.aiTimer);
+
+  const p = currentPlayer();
+  if (p && game.pendingBonusTurn && !p.inJail && !p.bankrupt) {
+    addLog(`✨ ${p.name} 獲得雙骰獎勵回合！`);
     beginTurn();
   } else {
     game.doublesCount = 0;
@@ -1341,6 +1498,16 @@ function handleEndTurn() {
 }
 
 function nextPlayer() {
+  if (game.phase === 'GAMEOVER') return;
+  clearTimeout(game.aiTimer);
+  clearTimeout(game.autoEndTimer);
+
+  const alive = game.players.filter(p => !p.bankrupt);
+  if (alive.length <= 1) {
+    checkVictory();
+    return;
+  }
+
   const total = game.players.length;
   for (let i = 1; i <= total; i++) {
     const idx = (game.currentIndex + i) % total;
@@ -1356,8 +1523,8 @@ function checkVictory() {
   const alive = game.players.filter(p => !p.bankrupt);
   if (alive.length <= 1) {
     game.phase = 'GAMEOVER';
-    clearTimeout(game.aiTimer);
-    clearTimeout(game.autoEndTimer);
+    clearAllTimers();
+    localStorage.removeItem(SAVE_KEY);
     sfx.win();
     const w = alive[0];
     const assets = game.board.filter(t => t.owner === w.id).reduce((s, t) => s + t.price + t.houses * getHouseCost(t), 0);
@@ -1374,6 +1541,10 @@ function checkVictory() {
 function runAIDecisions() {
   if (game.phase !== 'ACTION') return;
   const p = currentPlayer();
+  if (!p || p.bankrupt) {
+    nextPlayer();
+    return;
+  }
   const tile = game.board[p.pos];
 
   const maxEnemyRent = Math.max(400, ...game.board.filter(t => t.owner !== null && t.owner !== p.id).map(t => calculateRent(t)));
@@ -1394,23 +1565,21 @@ function runAIDecisions() {
     handleBuildHouse();
   }
 
-  scheduleAI(() => handleEndTurn(), 420);
+  scheduleAI(() => handleEndTurn(), 380);
 }
 
 /**
- * 中央主動彈出行動浮動卡片控制器
+ * 中央主動彈出行動浮動卡片
  */
 function updateFloatingPrompt() {
   const promptEl = document.getElementById('floating-prompt');
   const p = currentPlayer();
 
-  // 若遊戲未開始、結束、AI 控制中、或正在顯示機會命運大卡，則隱藏浮動操作卡
-  if (!p || game.phase === 'GAMEOVER' || isCurrentControlledByAI() || game.activeCardBanner) {
+  if (!p || p.bankrupt || game.phase === 'GAMEOVER' || isCurrentControlledByAI() || game.activeCardBanner) {
     promptEl.style.display = 'none';
     return;
   }
 
-  // 1. 回合開始 -> 主動跳出「擲骰」卡
   if (game.phase === 'IDLE') {
     promptEl.style.display = 'flex';
     promptEl.innerHTML = `
@@ -1423,7 +1592,6 @@ function updateFloatingPrompt() {
     return;
   }
 
-  // 2. 行動階段 -> 主動跳出「買地」或「連續蓋房」卡
   if (game.phase === 'ACTION') {
     const actions = getAvailableActions(p);
 
@@ -1467,7 +1635,7 @@ function skipBuyAndCheck() {
 }
 
 /**
- * Canvas 渲染與自適應防縮小引擎
+ * 修正：防退出全螢幕縮小的 Canvas 渲染引擎
  */
 function resizeCanvas() {
   const wrapper = document.getElementById('canvas-wrapper');
@@ -1478,13 +1646,12 @@ function resizeCanvas() {
   const dpr = Math.min(window.devicePixelRatio || 1, 3);
 
   game.boardSize = size;
+  game.dpr = dpr;
   canvas.style.width = `${size}px`;
   canvas.style.height = `${size}px`;
   canvas.width = Math.round(size * dpr);
   canvas.height = Math.round(size * dpr);
 
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.scale(dpr, dpr);
   drawBoard();
 }
 
@@ -1519,6 +1686,15 @@ function getTileRect(idx, boardSize) {
 function drawBoard() {
   if (!game.board.length) return;
   const size = game.boardSize;
+
+  // 關鍵修正：確保 canvas 內部解析度與變換矩陣在任何視窗狀態下都與 DPR 同步
+  const dpr = Math.min(window.devicePixelRatio || 1, 3);
+  const expectedPx = Math.round(size * dpr);
+  if (canvas.width !== expectedPx || canvas.height !== expectedPx) {
+    canvas.width = expectedPx;
+    canvas.height = expectedPx;
+  }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, size, size);
 
   const mapDef = MAPS[game.mapKey];
@@ -1763,7 +1939,6 @@ function drawCenterOverlay(ix, iy, iw, ih) {
     return;
   }
 
-  // 當沒有浮動操作卡遮擋時，點擊格子可顯示地契詳情
   const promptVisible = document.getElementById('floating-prompt').style.display !== 'none';
   if (!promptVisible && game.selectedTileIndex !== null) {
     const t = game.board[game.selectedTileIndex];
@@ -1828,7 +2003,7 @@ function renderUI() {
   });
 
   const p = currentPlayer();
-  const isHumanTurn = p && !isCurrentControlledByAI() && game.phase !== 'GAMEOVER';
+  const isHumanTurn = p && !p.bankrupt && !isCurrentControlledByAI() && game.phase !== 'GAMEOVER';
 
   document.getElementById('btn-roll').disabled = !(isHumanTurn && game.phase === 'IDLE');
   document.getElementById('btn-end').disabled = !(isHumanTurn && game.phase === 'ACTION');
@@ -1844,6 +2019,7 @@ function renderUI() {
 
   const hint = document.getElementById('turn-hint');
   if (game.phase === 'GAMEOVER') hint.textContent = '遊戲結束';
+  else if (p && p.bankrupt) hint.textContent = '切換下一位玩家...';
   else if (isCurrentControlledByAI()) hint.textContent = `🤖 ${p.name} 思考中...`;
   else if (game.phase === 'IDLE') hint.textContent = '請點擊「擲骰」';
   else if (game.phase === 'ACTION') hint.textContent = canBuy || canBuild ? '請選擇買地或加蓋' : '準備結束回合...';
@@ -1883,6 +2059,7 @@ document.getElementById('btn-ai-proxy').addEventListener('click', () => {
   clearTimeout(game.autoEndTimer);
   updateAiProxyButton();
   addLog(game.aiProxyP1 ? '🤖 已開啟玩家 1 AI 自動代理。' : '👤 已切回手動操作。');
+  saveGameState();
   renderUI();
   if (game.aiProxyP1 && game.currentIndex === 0) {
     if (game.phase === 'IDLE') scheduleAI(() => handleRollDice(), 250);
@@ -1894,6 +2071,7 @@ document.getElementById('btn-speed').addEventListener('click', e => {
   const speeds = [1, 2, 4];
   game.speedMult = speeds[(speeds.indexOf(game.speedMult) + 1) % speeds.length];
   e.target.textContent = `⏩ ${game.speedMult}x`;
+  saveGameState();
 });
 
 document.getElementById('btn-sound').addEventListener('click', e => {
@@ -1923,6 +2101,7 @@ canvas.addEventListener('click', e => {
   }
 });
 
+// 監聽容器與視窗變化，徹底防止返回瀏覽器時棋盤縮小
 const wrapperObserver = new ResizeObserver(() => {
   requestAnimationFrame(resizeCanvas);
 });
@@ -1930,17 +2109,24 @@ wrapperObserver.observe(document.getElementById('canvas-wrapper'));
 
 window.addEventListener('resize', resizeCanvas);
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden) setTimeout(resizeCanvas, 150);
+  if (!document.hidden) {
+    requestAnimationFrame(resizeCanvas);
+    setTimeout(resizeCanvas, 200);
+  }
 });
 document.addEventListener('fullscreenchange', () => {
-  setTimeout(resizeCanvas, 100);
+  requestAnimationFrame(resizeCanvas);
+  setTimeout(resizeCanvas, 120);
   setTimeout(resizeCanvas, 350);
 });
 
 window.addEventListener('load', () => {
-  const mapDef = MAPS.taipei;
-  game.board = mapDef.tiles.map((t, idx) => ({ ...t, index: idx, owner: null, houses: 0 }));
-  resizeCanvas();
+  // 優先嘗試自動恢復上次進度；若無存檔則顯示開局設定
+  if (!loadSavedGame()) {
+    const mapDef = MAPS.taipei;
+    game.board = mapDef.tiles.map((t, idx) => ({ ...t, index: idx, owner: null, houses: 0 }));
+    resizeCanvas();
+  }
 });
 </script>
 </body>
