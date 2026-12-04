@@ -15,7 +15,7 @@
   body {
     background-color: #000;
     color: #fff;
-    font-family: 'Courier New', Courier, monospace, sans-serif;
+    font-family: 'Microsoft JhengHei', 'Noto Sans TC', 'Courier New', monospace, sans-serif;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -72,7 +72,7 @@
     image-rendering: crisp-edges;
   }
 
-  /* 底部實體按鍵列：完全依照截圖順序排列 */
+  /* 底部中文化實體按鍵列 */
   #controls {
     display: grid;
     grid-template-columns: 0.85fr 0.9fr 1.15fr 1.15fr 1.15fr 1.15fr 1fr;
@@ -82,14 +82,14 @@
     border-top: 2px solid #222;
   }
   .btn {
-    border: 2px solid rgba(255,255,255,0.25);
+    border: 2px solid rgba(255,255,255,0.28);
     border-radius: 5px;
-    padding: 8px 2px;
-    font-family: Arial, Helvetica, sans-serif;
+    padding: 7px 2px;
+    font-family: 'Microsoft JhengHei', 'Noto Sans TC', sans-serif;
     font-weight: 900;
-    font-size: 11px;
+    font-size: 12px;
     color: #fff;
-    text-shadow: 1px 1px 1px #000;
+    text-shadow: 1px 1px 2px #000;
     cursor: pointer;
     display: flex;
     flex-direction: column;
@@ -98,6 +98,11 @@
     line-height: 1.25;
     text-align: center;
     transition: filter 0.1s, transform 0.05s;
+  }
+  .btn span.sub {
+    font-size: 10px;
+    font-weight: 700;
+    color: #fff3b0;
   }
   .btn:active:not(:disabled) {
     transform: translateY(2px);
@@ -108,7 +113,6 @@
     cursor: not-allowed;
   }
 
-  /* 對應照片按鍵顏色 */
   .btn-coin   { background: #1e8449; border-color: #2ecc71; }
   .btn-bet    { background: #5b2c6f; border-color: #a569bd; }
   .btn-take   { background: #b9770e; border-color: #f5b041; }
@@ -127,7 +131,8 @@
 
   @media (max-width: 600px) {
     #controls { gap: 3px; padding: 4px; }
-    .btn { font-size: 9.5px; padding: 10px 1px; }
+    .btn { font-size: 10.5px; padding: 9px 1px; }
+    .btn span.sub { font-size: 9px; }
   }
 </style>
 </head>
@@ -135,7 +140,7 @@
 
 <div id="cabinet">
   <div id="topbar">
-    <div><strong style="color:#5ef2f2;">ED-96</strong> <span style="color:#ffd700;">CHERRY MASTER</span></div>
+    <div><strong style="color:#5ef2f2;">ED-96</strong> <span style="color:#ffd700;">櫻桃水果盤</span></div>
     <div class="tool-group">
       <span>咬度: <strong id="rtp-label" style="color:#2ecc71;">標準 (92%)</strong></span>
       <button class="mini-btn" id="btn-rtp">切換水位</button>
@@ -148,13 +153,13 @@
   </div>
 
   <div id="controls">
-    <button class="btn btn-coin" id="btnCoin">COIN<br>+100 [8]</button>
-    <button class="btn btn-bet" id="btnBet">BET<br>[+]</button>
-    <button class="btn btn-take" id="btnTake">TAKE<br>STOP ALL</button>
-    <button class="btn btn-stop1" id="btnStop1">DOUBLE<br>STOP 1</button>
-    <button class="btn btn-stop2" id="btnStop2">BIG<br>STOP 2</button>
-    <button class="btn btn-stop3" id="btnStop3">SMALL/INFO<br>STOP 3</button>
-    <button class="btn btn-start" id="btnStart">START<br>[Enter]</button>
+    <button class="btn btn-coin" id="btnCoin">投幣<span class="sub">+100 [8]</span></button>
+    <button class="btn btn-bet" id="btnBet">押注<span class="sub">[+]</span></button>
+    <button class="btn btn-take" id="btnTake">得分<span class="sub">全停</span></button>
+    <button class="btn btn-stop1" id="btnStop1">比倍<span class="sub">左停 [1]</span></button>
+    <button class="btn btn-stop2" id="btnStop2">猜大<span class="sub">中停 [2]</span></button>
+    <button class="btn btn-stop3" id="btnStop3">猜小 / 說明<span class="sub">右停 [3]</span></button>
+    <button class="btn btn-start" id="btnStart">開始<span class="sub">[Enter]</span></button>
   </div>
 </div>
 
@@ -255,7 +260,7 @@ const REEL_STRIPS = [
 
 /**
  * ==========================================
- * 3. 遊戲狀態機 (對齊截圖數據與名稱)
+ * 3. 遊戲狀態機
  * ==========================================
  */
 const RTP_MODES = [
@@ -266,11 +271,11 @@ const RTP_MODES = [
 
 const state = {
   credit: 667,
-  betPerLine: 8, // 8 * 8 = 64 (與截圖 BET 64 一致)
+  betPerLine: 8,
   win: 0,
   pool: 300,
-  cbCount: 10,   // 左下角 CB 10
-  fruitsNum: 1,  // 右上角 FRUITS 1
+  cbCount: 10,
+  fruitsNum: 1,
   rtpIndex: 1,
   totalIn: 0,
   totalOut: 0,
@@ -287,7 +292,6 @@ const state = {
     { pos: 1, targetIdx: 1, spinning: false, stopTimer: 0, speed: 0 },
     { pos: 0, targetIdx: 0, spinning: false, stopTimer: 0, speed: 0 }
   ],
-  // 預設盤面致敬截圖：上排三李子、中排兩李子一櫻桃、下排橘子鈴鐺西瓜
   grid: [
     ['PLUM',   'PLUM', 'PLUM'],
     ['PLUM',   'PLUM', 'CHERRY'],
@@ -417,7 +421,7 @@ function detectPinch(grid) {
     if (cnt === 8) {
       for (let r = 0; r < 3; r++) {
         for (let c = 0; c < 3; c++) {
-          if (grid[r][c] !== sym) return { row: r, col: c, symbol: sym, lineName: 'ALL FRUITS' };
+          if (grid[r][c] !== sym) return { row: r, col: c, symbol: sym, lineName: '全盤大獎' };
         }
       }
     }
@@ -462,10 +466,10 @@ function evaluateBoard() {
   if (!hasCherryLine) {
     if (cherryTotal >= 2) {
       totalWin += 5 * bet;
-      state.specialNote = '2 CHERRIES BONUS';
+      state.specialNote = '雙櫻桃紅利 +5X';
     } else if (state.grid[0][0] === 'CHERRY' || state.grid[1][0] === 'CHERRY' || state.grid[2][0] === 'CHERRY') {
       totalWin += 2 * bet;
-      state.specialNote = '1 CHERRY BONUS';
+      state.specialNote = '單櫻桃紅利 +2X';
     }
   }
 
@@ -474,10 +478,10 @@ function evaluateBoard() {
   const firstSym = flat[0];
   if (flat.every(s => s === firstSym)) {
     totalWin += SYMBOLS[firstSym].payout * bet * 5;
-    state.specialNote = `ALL ${SYMBOLS[firstSym].name} BONUS!`;
+    state.specialNote = `全盤 ${SYMBOLS[firstSym].name} 大獎!`;
   } else if (flat.every(s => s.startsWith('BAR'))) {
     totalWin += 50 * bet;
-    state.specialNote = 'ALL BAR BONUS!';
+    state.specialNote = '全盤 BAR 大獎!';
   }
 
   // 4. 左側三大累積紅利
@@ -488,7 +492,7 @@ function evaluateBoard() {
         state.cherryCountdown = 3;
         state.feverSpinsLeft = 5;
         state.cbCount++;
-        state.specialNote = 'CHERRY BONUS FEVER!';
+        state.specialNote = '櫻桃紅利啟動！免費5轉';
       }
     }
 
@@ -497,7 +501,7 @@ function evaluateBoard() {
       state.bellCountdown--;
       if (state.bellCountdown <= 0) {
         totalWin += state.pool;
-        state.specialNote = `POOL TAKE +${state.pool}!`;
+        state.specialNote = `吸取彩池 +${state.pool}!`;
         state.pool = 300;
         state.bellCountdown = 1;
       }
@@ -509,7 +513,7 @@ function evaluateBoard() {
       if (state.bar1Lights >= 5) {
         totalWin += 100 * bet;
         state.bar1Lights %= 5;
-        state.specialNote = '1-BAR BONUS!';
+        state.specialNote = '1-BAR 滿燈紅利!';
       }
     }
   }
@@ -528,7 +532,7 @@ function evaluateBoard() {
 
 /**
  * ==========================================
- * 5. 操作指令 (對應截圖按鈕)
+ * 5. 操作指令
  * ==========================================
  */
 function insertCoin() {
@@ -663,7 +667,7 @@ function handleDoubleOrStop1() {
     state.phase = 'DOUBLE_UP';
     state.doubleCard = null;
     state.doubleStreak = 0;
-    state.doubleMsg = 'SELECT BIG OR SMALL';
+    state.doubleMsg = '請選擇 猜大 (8-13) 或 猜小 (1-6)';
     sfx.bet();
     updateButtons();
   }
@@ -680,7 +684,6 @@ function handleSmallInfoOrStop3() {
   if (state.phase === 'SPINNING') { stopReel(2); return; }
   if (state.phase === 'PINCH') { stopPinch(); return; }
   if (state.phase === 'DOUBLE_UP') { guessDouble('SMALL'); return; }
-  // 閒置時按 SMALL/INFO 開啟賠率說明表
   if (state.phase === 'HELP') {
     state.phase = prevPhase;
   } else if (state.phase === 'IDLE') {
@@ -698,15 +701,15 @@ function guessDouble(choice) {
     sfx.doubleWin();
     state.win *= 2;
     state.doubleStreak++;
-    state.doubleMsg = `CARD [${card}] WIN!`;
+    state.doubleMsg = `開出 [${card}] 猜中！獎金翻倍！`;
     if (state.doubleStreak >= 5) {
       state.win += 1500;
-      state.doubleMsg = '5 STREAK! EX.BONUS +1500!';
+      state.doubleMsg = '連過 5 關！加贈 EX.BONUS +1500！';
       state.doubleStreak = 0;
     }
   } else {
     sfx.doubleLose();
-    state.doubleMsg = card === 7 ? 'CARD [7] HOUSE WIN!' : `CARD [${card}] LOSE!`;
+    state.doubleMsg = card === 7 ? '開出 [7] 莊家通吃！' : `開出 [${card}] 猜錯了！`;
     state.win = 0;
     state.doubleStreak = 0;
     setTimeout(() => {
@@ -722,29 +725,25 @@ function guessDouble(choice) {
 
 /**
  * ==========================================
- * 6. 1:1 實機畫面還原繪製引擎 (白底高對比 + 青綠框架)
+ * 6. 1:1 實機畫面還原繪製引擎
  * ==========================================
  */
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 
-// 繪製正宗青綠色立體雙層外框 (Bevel Cyan Frame)
 function drawCyanFrame(x, y, w, h, fillBg = null) {
   if (fillBg) {
     ctx.fillStyle = fillBg;
     ctx.fillRect(x, y, w, h);
   }
-  // 外亮青邊
   ctx.strokeStyle = '#68f7f7';
   ctx.lineWidth = 3;
   ctx.strokeRect(x + 1.5, y + 1.5, w - 3, h - 3);
-  // 內深青邊
   ctx.strokeStyle = '#158996';
   ctx.lineWidth = 2;
   ctx.strokeRect(x + 4, y + 4, w - 8, h - 8);
 }
 
-// 繪製高飽和明亮水果與 7 / BAR 圖示 (專為白底滾筒調校)
 function drawSymbol(ctx, symKey, x, y, w, h, scale = 1.0) {
   const cx = x + w / 2;
   const cy = y + h / 2;
@@ -795,7 +794,6 @@ function drawSymbol(ctx, symKey, x, y, w, h, scale = 1.0) {
       break;
     }
     case 'CHERRY': {
-      // 棕色粗枝幹 (還原截圖右側櫻桃樹枝風格)
       ctx.strokeStyle = '#8b4513';
       ctx.lineWidth = 4;
       ctx.beginPath();
@@ -803,7 +801,6 @@ function drawSymbol(ctx, symKey, x, y, w, h, scale = 1.0) {
       ctx.lineTo(cx + r * 0.85, cy - r * 0.15);
       ctx.stroke();
 
-      // 兩條果梗
       ctx.strokeStyle = '#a0522d';
       ctx.lineWidth = 2.5;
       ctx.beginPath();
@@ -813,7 +810,6 @@ function drawSymbol(ctx, symKey, x, y, w, h, scale = 1.0) {
       ctx.lineTo(cx + r * 0.25, cy + r * 0.3);
       ctx.stroke();
 
-      // 鋸齒綠葉
       ctx.fillStyle = '#22a638';
       ctx.strokeStyle = '#0d4f18';
       ctx.lineWidth = 1.5;
@@ -822,7 +818,6 @@ function drawSymbol(ctx, symKey, x, y, w, h, scale = 1.0) {
       ctx.fill();
       ctx.stroke();
 
-      // 兩顆飽滿紅櫻桃
       [[-0.36, 0.28], [0.24, 0.38]].forEach(([dx, dy]) => {
         const bx = cx + r * dx, by = cy + r * dy, br = r * 0.44;
         const grad = ctx.createRadialGradient(bx - 4, by - 4, 2, bx, by, br);
@@ -852,7 +847,6 @@ function drawSymbol(ctx, symKey, x, y, w, h, scale = 1.0) {
       ctx.lineWidth = 1.8;
       ctx.stroke();
 
-      // 蒂頭
       ctx.fillStyle = '#22a638';
       ctx.beginPath();
       ctx.arc(cx, cy - r * 0.72, 4, 0, Math.PI * 2);
@@ -860,7 +854,6 @@ function drawSymbol(ctx, symKey, x, y, w, h, scale = 1.0) {
       break;
     }
     case 'PLUM': {
-      // 還原截圖中的深紫羅蘭橫橢圓李子
       const grad = ctx.createRadialGradient(cx - r * 0.2, cy - r * 0.25, 4, cx, cy, r * 0.95);
       grad.addColorStop(0, '#9b72cf');
       grad.addColorStop(0.45, '#6c43a8');
@@ -873,7 +866,6 @@ function drawSymbol(ctx, symKey, x, y, w, h, scale = 1.0) {
       ctx.lineWidth = 2;
       ctx.stroke();
 
-      // 右側果蒂
       ctx.strokeStyle = '#d98a3c';
       ctx.lineWidth = 3.5;
       ctx.beginPath();
@@ -883,7 +875,6 @@ function drawSymbol(ctx, symKey, x, y, w, h, scale = 1.0) {
       break;
     }
     case 'BELL': {
-      // 還原截圖中寬大金黃鈴鐺
       const grad = ctx.createLinearGradient(cx - r * 0.85, cy, cx + r * 0.85, cy);
       grad.addColorStop(0, '#d48806');
       grad.addColorStop(0.35, '#fff566');
@@ -900,7 +891,6 @@ function drawSymbol(ctx, symKey, x, y, w, h, scale = 1.0) {
       ctx.lineWidth = 2;
       ctx.stroke();
 
-      // 鈴舌
       ctx.fillStyle = '#fa8c16';
       ctx.beginPath();
       ctx.arc(cx, cy + r * 0.64, r * 0.24, 0, Math.PI * 2);
@@ -909,8 +899,6 @@ function drawSymbol(ctx, symKey, x, y, w, h, scale = 1.0) {
       break;
     }
     case 'MELON': {
-      // 還原截圖中切開露出紅肉與黑籽的西瓜
-      // 外綠皮
       ctx.fillStyle = '#1b8a2e';
       ctx.beginPath();
       ctx.ellipse(cx + r * 0.15, cy, r * 0.78, r * 0.82, 0, 0, Math.PI * 2);
@@ -919,7 +907,6 @@ function drawSymbol(ctx, symKey, x, y, w, h, scale = 1.0) {
       ctx.lineWidth = 2;
       ctx.stroke();
 
-      // 深綠虎斑條紋
       ctx.strokeStyle = '#06330e';
       ctx.lineWidth = 3;
       [-0.2, 0.15, 0.45].forEach(ox => {
@@ -929,7 +916,6 @@ function drawSymbol(ctx, symKey, x, y, w, h, scale = 1.0) {
         ctx.stroke();
       });
 
-      // 左側切面：白皮 + 紅瓜肉
       ctx.fillStyle = '#d9f7be';
       ctx.beginPath();
       ctx.ellipse(cx - r * 0.32, cy, r * 0.46, r * 0.76, 0, 0, Math.PI * 2);
@@ -941,7 +927,6 @@ function drawSymbol(ctx, symKey, x, y, w, h, scale = 1.0) {
       ctx.ellipse(cx - r * 0.34, cy, r * 0.36, r * 0.65, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // 黑西瓜籽
       ctx.fillStyle = '#000';
       [[-0.42, -0.25], [-0.26, -0.1], [-0.45, 0.12], [-0.28, 0.28]].forEach(([sx, sy]) => {
         ctx.beginPath();
@@ -955,7 +940,7 @@ function drawSymbol(ctx, symKey, x, y, w, h, scale = 1.0) {
 }
 
 function drawArcadeText(text, x, y, size, color, align = 'left', bold = true) {
-  ctx.font = `${bold ? '900' : '700'} ${size}px "Courier New", monospace`;
+  ctx.font = `${bold ? '900' : '700'} ${size}px "Courier New", "Microsoft JhengHei", monospace`;
   ctx.textAlign = align;
   ctx.textBaseline = 'middle';
   ctx.fillStyle = color;
@@ -966,22 +951,21 @@ function render() {
   state.tick++;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-  // 純黑街機底色
   ctx.fillStyle = '#000000';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  // 1. 頂部標題欄 (y: 0 ~ 28)
+  // 1. 頂部標題欄
   drawArcadeText('EX.BONUS  01500-03000  FRUITS', 36, 15, 22, '#4ef28a', 'left');
   drawArcadeText(String(state.fruitsNum), 750, 15, 22, '#ffffff', 'right');
 
-  // 2. 左側資訊面板 (x: 10 ~ 164)
+  // 2. 左側資訊面板
   drawArcadeText('ED-96', 86, 48, 30, '#ffffff', 'center');
 
   const bonusActive = getTotalBet() >= 16;
   ctx.save();
   ctx.globalAlpha = bonusActive ? 1.0 : 0.45;
 
-  // 2a. Cherry Bonus 粉紅盒
+  // 2a. Cherry Bonus
   drawCyanFrame(10, 72, 152, 134, '#11161d');
   ctx.fillStyle = '#d6456b';
   ctx.fillRect(15, 77, 142, 32);
@@ -998,12 +982,12 @@ function render() {
   drawSymbol(ctx, 'CHERRY', 82, 173, 30, 28, 0.9);
   drawSymbol(ctx, 'CHERRY', 114, 173, 30, 28, 0.9);
 
-  // MIN. BET 16 提示
+  // MIN. BET 16
   drawArcadeText('MIN. BET', 58, 220, 15, '#ffffff', 'center');
   drawArcadeText('16', 124, 220, 19, '#ff4d6d', 'center');
   drawArcadeText('FOR ANY BONUS', 86, 237, 13, '#ffffff', 'center');
 
-  // 2b. Bell Bonus 黃色盒
+  // 2b. Bell Bonus
   drawCyanFrame(10, 248, 152, 114, '#11161d');
   ctx.fillStyle = '#e6c229';
   ctx.fillRect(15, 253, 142, 30);
@@ -1015,7 +999,7 @@ function render() {
   drawSymbol(ctx, 'BELL', 82, 326, 32, 30, 0.95);
   drawSymbol(ctx, 'BELL', 116, 326, 32, 30, 0.95);
 
-  // 2c. 1Bar Bonus 藍綠盒
+  // 2c. 1Bar Bonus
   drawCyanFrame(10, 370, 152, 82, '#11161d');
   ctx.fillStyle = '#38a3a5';
   ctx.fillRect(15, 375, 142, 28);
@@ -1042,22 +1026,20 @@ function render() {
   drawArcadeText('CREDIT', 78, 508, 24, '#ffffff', 'center');
   drawArcadeText(String(state.credit), 130, 545, 32, '#ffffff', 'right');
 
-  // 3. 中央 3x3 白底滾輪視窗區 (x: 184 ~ 756, y: 34 ~ 496)
+  // 3. 中央 3x3 白底滾輪視窗區
   const gridX = 186, gridY = 36, gridW = 568, gridH = 456;
   const gap = 12;
   const cellW = (gridW - gap * 2) / 3;
   const cellH = (gridH - gap * 2) / 3;
 
-  // 先畫斜線與直線連接紅線 (在格子間隙中露出)
+  // 斜線連接紅線
   ctx.strokeStyle = '#d62828';
   ctx.lineWidth = 3;
-  // 左上到右下斜線
   ctx.beginPath();
   ctx.moveTo(gridX + cellW, gridY + cellH);
   ctx.lineTo(gridX + cellW + gap, gridY + cellH + gap);
   ctx.moveTo(gridX + cellW * 2 + gap, gridY + cellH * 2 + gap);
   ctx.lineTo(gridX + cellW * 2 + gap * 2, gridY + cellH * 2 + gap * 2);
-  // 左下到右上斜線
   ctx.moveTo(gridX + cellW, gridY + cellH * 2 + gap * 2);
   ctx.lineTo(gridX + cellW + gap, gridY + cellH * 2 + gap);
   ctx.moveTo(gridX + cellW * 2 + gap, gridY + cellH + gap);
@@ -1075,7 +1057,6 @@ function render() {
     ctx.fillRect(164, lbl.y - 16, 20, 32);
     drawArcadeText(lbl.num, 174, lbl.y + 1, 21, '#000000', 'center');
   });
-  // 左下斜線編號 5
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(160, 502, 24, 24);
   drawArcadeText('5', 172, 515, 19, '#000000', 'center');
@@ -1091,14 +1072,13 @@ function render() {
     }
   }
 
-  // 繪製 9 個獨立白底青框視窗 (包含上下露出半截相鄰水果的實機細節！)
+  // 繪製 9 個獨立白底青框視窗
   for (let r = 0; r < 3; r++) {
     for (let c = 0; c < 3; c++) {
       const cx = gridX + c * (cellW + gap);
       const cy = gridY + r * (cellH + gap);
       const reel = state.reels[c];
 
-      // 青綠外框
       drawCyanFrame(cx - 4, cy - 4, cellW + 8, cellH + 8, '#000');
 
       ctx.save();
@@ -1106,7 +1086,6 @@ function render() {
       ctx.rect(cx + 2, cy + 2, cellW - 4, cellH - 4);
       ctx.clip();
 
-      // 純白滾輪帶底色
       ctx.fillStyle = '#f8f9fa';
       ctx.fillRect(cx, cy, cellW, cellH);
 
@@ -1127,7 +1106,6 @@ function render() {
         drawSymbol(ctx, SYMBOL_KEYS[idx], cx, cy - frac * cellH, cellW, cellH, 1.0);
         drawSymbol(ctx, SYMBOL_KEYS[(idx + 1) % SYMBOL_KEYS.length], cx, cy + (1 - frac) * cellH, cellW, cellH, 1.0);
       } else {
-        // 靜止狀態：中央主水果 + 上下緣各露出 18% 相鄰水果半截 (完全還原照片！)
         const strip = REEL_STRIPS[c];
         const stopIdx = reel.targetIdx;
         const prevSym = strip[(stopIdx + r - 1 + strip.length) % strip.length];
@@ -1139,7 +1117,6 @@ function render() {
         drawSymbol(ctx, nextSym, cx, cy + cellH * 0.84, cellW, cellH, 0.95);
       }
 
-      // 滾筒上下緣微陰影 (保留實體圓筒立體感但不變黑)
       const shade = ctx.createLinearGradient(cx, cy, cx, cy + cellH);
       shade.addColorStop(0, 'rgba(0,0,0,0.38)');
       shade.addColorStop(0.14, 'rgba(0,0,0,0)');
@@ -1150,7 +1127,6 @@ function render() {
 
       ctx.restore();
 
-      // 聽牌粉紅閃爍框
       if (isPinchTarget) {
         const blink = Math.floor(state.tick / 6) % 2 === 0;
         ctx.strokeStyle = blink ? '#ff2a6d' : '#ffeb3b';
@@ -1160,31 +1136,41 @@ function render() {
     }
   }
 
-  // 繪製貫穿中獎格子的經典紅線 (如照片上排三李子貫穿紅線)
+  // 修正後的中獎紅線繪製：依照起點格子與終點格子的實際中心座標連線（支援橫線、直線、斜線）
   if (state.winningLines.length > 0 && (Math.floor(state.tick / 10) % 2 === 0)) {
     state.winningLines.forEach(w => {
       const [p0, , p2] = w.line.coords;
-      const x1 = gridX + p0[1] * (cellW + gap) + 8;
-      const y1 = gridY + p0[0] * (cellH + gap) + cellH / 2;
-      const x2 = gridX + p2[1] * (cellW + gap) + cellW - 8;
-      const y2 = gridY + p2[0] * (cellH + gap) + cellH / 2;
+      const c1x = gridX + p0[1] * (cellW + gap) + cellW / 2;
+      const c1y = gridY + p0[0] * (cellH + gap) + cellH / 2;
+      const c2x = gridX + p2[1] * (cellW + gap) + cellW / 2;
+      const c2y = gridY + p2[0] * (cellH + gap) + cellH / 2;
 
+      // 沿連線方向向外延伸少許長度，完整貫穿三顆水果
+      const angle = Math.atan2(c2y - c1y, c2x - c1x);
+      const extend = 48;
+      const x1 = c1x - Math.cos(angle) * extend;
+      const y1 = c1y - Math.sin(angle) * extend;
+      const x2 = c2x + Math.cos(angle) * extend;
+      const y2 = c2y + Math.sin(angle) * extend;
+
+      ctx.save();
       ctx.strokeStyle = '#ff1e1e';
-      ctx.lineWidth = 4;
+      ctx.lineWidth = 5;
+      ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.moveTo(x1, y1);
       ctx.lineTo(x2, y2);
       ctx.stroke();
+      ctx.restore();
     });
   }
 
-  // 4. 比倍大小視窗 (DOUBLE UP)
+  // 4. 比倍大小視窗
   if (state.phase === 'DOUBLE_UP') {
     drawCyanFrame(gridX + 60, gridY + 50, gridW - 120, gridH - 100, '#0b132b');
-    drawArcadeText('DOUBLE UP', gridX + gridW / 2, gridY + 95, 28, '#ffd700', 'center');
-    drawArcadeText(`WIN: ${state.win}   STREAK: ${state.doubleStreak}/5`, gridX + gridW / 2, gridY + 132, 18, '#4ef28a', 'center');
+    drawArcadeText('比倍猜大小', gridX + gridW / 2, gridY + 95, 28, '#ffd700', 'center');
+    drawArcadeText(`目前獎金: ${state.win}   連勝: ${state.doubleStreak}/5`, gridX + gridW / 2, gridY + 132, 18, '#4ef28a', 'center');
 
-    // 白底撲克牌
     const cw = 96, ch = 130;
     const cx = gridX + gridW / 2 - cw / 2, cy = gridY + 155;
     ctx.fillStyle = '#ffffff';
@@ -1197,52 +1183,51 @@ function render() {
       (state.doubleCard === 1 ? 'A' : (state.doubleCard === 11 ? 'J' : (state.doubleCard === 12 ? 'Q' : (state.doubleCard === 13 ? 'K' : String(state.doubleCard)))));
     drawArcadeText(cardLabel, cx + cw / 2, cy + ch / 2 + 4, 54, state.doubleCard === 7 ? '#000' : '#e60000', 'center');
 
-    drawArcadeText(state.doubleMsg || 'BIG (8-13)  OR  SMALL (1-6)', gridX + gridW / 2, gridY + 318, 18, '#68f7f7', 'center');
-    drawArcadeText('7 = HOUSE WIN', gridX + gridW / 2, gridY + 350, 15, '#ff4d6d', 'center');
+    drawArcadeText(state.doubleMsg || '猜大 (8-13)  或  猜小 (1-6)', gridX + gridW / 2, gridY + 318, 18, '#68f7f7', 'center');
+    drawArcadeText('開出 7 為莊家通吃', gridX + gridW / 2, gridY + 350, 15, '#ff4d6d', 'center');
   }
 
-  // 5. 賠率說明表 (按 SMALL/INFO 開啟)
+  // 5. 賠率說明表
   if (state.phase === 'HELP') {
     drawCyanFrame(40, 46, 688, 440, '#090d16');
-    drawArcadeText('ED-96 CHERRY MASTER PAYTABLE', 384, 80, 22, '#ffd700', 'center');
+    drawArcadeText('ED-96 櫻桃水果盤 賠率表', 384, 80, 22, '#ffd700', 'center');
     const lines = [
-      '7 - 7 - 7  ........ 200 X',
-      '3BAR - 3BAR ....... 100 X',
-      '2BAR - 2BAR .......  50 X',
-      '1BAR - 1BAR .......  25 X',
-      'MELON (西瓜) ......  20 X',
-      'BELL  (鈴鐺) ......  16 X',
-      'PLUM  (李子) ......  14 X',
-      'ORANGE(橘子) ......  10 X',
-      'CHERRY(櫻桃) ......   8 X (2顆 5X / 左排1顆 2X)',
-      'ALL FRUITS (全盤) . 單線倍率 x 5 倍'
+      '7 - 7 - 7  ........ 200 倍',
+      '3BAR 連線 ......... 100 倍',
+      '2BAR 連線 .........  50 倍',
+      '1BAR 連線 .........  25 倍',
+      '西瓜 連線 .........  20 倍',
+      '鈴鐺 連線 .........  16 倍',
+      '李子 連線 .........  14 倍',
+      '橘子 連線 .........  10 倍',
+      '櫻桃 連線 .........   8 倍 (任意2顆 5倍 / 左排1顆 2倍)',
+      '全盤同水果 ........ 單線倍率 x 5 倍'
     ];
     lines.forEach((t, i) => {
       drawArcadeText(t, 95, 130 + i * 30, 17, '#ffffff', 'left');
     });
-    drawArcadeText('PRESS [SMALL/INFO] TO EXIT', 384, 456, 18, '#4ef28a', 'center');
+    drawArcadeText('再按一次「猜小 / 說明」關閉視窗', 384, 456, 18, '#4ef28a', 'center');
   }
 
-  // 6. 底部狀態與 POOL / BET 儀表 (y: 500 ~ 570)
+  // 6. 底部狀態與 POOL / BET 儀表
   if (state.win > 0) {
     drawArcadeText('YOU WIN', 310, 514, 22, '#ff2a38', 'center');
     drawArcadeText(String(state.win), 510, 514, 22, '#ffffff', 'right');
     const blink = Math.floor(state.tick / 10) % 2 === 0;
     if (blink) {
-      drawArcadeText('TAKE SCORE', 375, 550, 32, '#ffd700', 'center');
+      drawArcadeText('請按「得分」或「比倍」', 375, 550, 26, '#ffd700', 'center');
     }
   } else if (state.phase === 'PINCH') {
     const blink = Math.floor(state.tick / 6) % 2 === 0;
-    drawArcadeText(blink ? 'PINCH! PRESS STOP!' : `CHANCE: ${state.pinchCell.lineName}`, 375, 534, 26, '#ff4d6d', 'center');
+    drawArcadeText(blink ? '聽牌補牌！請按停止鍵！' : `聽牌線別：${state.pinchCell.lineName}`, 375, 534, 24, '#ff4d6d', 'center');
   } else if (state.feverSpinsLeft > 0) {
-    drawArcadeText(`CHERRY BONUS FREE: ${state.feverSpinsLeft}`, 375, 534, 24, '#4ef28a', 'center');
+    drawArcadeText(`櫻桃紅利免費轉：剩 ${state.feverSpinsLeft} 次`, 375, 534, 24, '#4ef28a', 'center');
   } else if (state.specialNote) {
     drawArcadeText(state.specialNote, 375, 534, 24, '#ffd700', 'center');
   } else {
-    drawArcadeText('INSERT COIN OR PRESS START', 375, 534, 21, '#68f7f7', 'center');
+    drawArcadeText('請投幣或按「開始」進行遊戲', 375, 534, 21, '#68f7f7', 'center');
   }
 
-  // 右下 POOL 與 BET (完全對齊照片位置與顏色)
   drawArcadeText('POOL', 612, 514, 20, '#ffffff', 'center');
   drawArcadeText(String(state.pool), 612, 548, 30, '#ffffff', 'center');
 
