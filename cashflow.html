@@ -1,0 +1,1840 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>台灣版現金流：財務自由之路</title>
+  <style>
+    :root {
+      --bg-dark: #0f172a;
+      --bg-panel: #1e293b;
+      --bg-card: #334155;
+      --border: #475569;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent-gold: #f59e0b;
+      --accent-green: #10b981;
+      --accent-red: #ef4444;
+      --accent-blue: #3b82f6;
+      --accent-purple: #8b5cf6;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+    }
+
+    /* 主容器強制鎖定滿版，避免瀏覽器返回或旋轉後縮小 */
+    #app-root {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      max-width: 540px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-dark);
+      padding-top: var(--safe-top);
+      padding-bottom: var(--safe-bottom);
+      overflow: hidden;
+      box-shadow: 0 0 30px rgba(0, 0, 0, 0.7);
+    }
+
+    /* 頂部控制列 */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      background: #0b1120;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+      gap: 6px;
+    }
+
+    .top-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--accent-gold);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .top-btns {
+      display: flex;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      border-radius: 6px;
+      padding: 5px 9px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* 財務摘要儀表板 */
+    .dashboard {
+      background: var(--bg-panel);
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .dash-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .stat-box {
+      background: rgba(15, 23, 42, 0.7);
+      border: 1px solid rgba(71, 85, 105, 0.5);
+      border-radius: 6px;
+      padding: 5px 6px;
+      text-align: center;
+    }
+
+    .stat-label {
+      font-size: 10px;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+    }
+
+    .stat-val {
+      font-size: 12px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .val-pos { color: var(--accent-green); }
+    .val-neg { color: var(--accent-red); }
+    .val-gold { color: var(--accent-gold); }
+
+    /* 雙軌勝利進度條 */
+    .goal-bars {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .goal-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+    }
+
+    .goal-name {
+      width: 82px;
+      flex-shrink: 0;
+      color: var(--text-muted);
+    }
+
+    .progress-track {
+      flex: 1;
+      height: 8px;
+      background: #0f172a;
+      border-radius: 4px;
+      overflow: hidden;
+      border: 1px solid #334155;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      transition: width 0.35s ease;
+    }
+
+    .fill-cashflow { background: linear-gradient(90deg, #059669, #10b981); }
+    .fill-networth { background: linear-gradient(90deg, #d97706, #f59e0b); }
+
+    .goal-pct {
+      width: 38px;
+      text-align: right;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 主內容切換區 */
+    .main-viewport {
+      flex: 1;
+      position: relative;
+      overflow-y: auto;
+      overflow-x: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .tab-pane {
+      display: none;
+      flex: 1;
+      flex-direction: column;
+      padding: 10px 12px;
+      overflow-y: auto;
+    }
+
+    .tab-pane.active {
+      display: flex;
+    }
+
+    /* 棋盤視覺化區塊 */
+    .board-wrapper {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      max-height: 330px;
+      margin: 0 auto 8px auto;
+      flex-shrink: 0;
+    }
+
+    #board-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      border-radius: 12px;
+      background: #0b1120;
+      border: 1px solid var(--border);
+    }
+
+    /* 中央控制與日誌 */
+    .action-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 1;
+      min-height: 140px;
+    }
+
+    .turn-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .log-box {
+      flex: 1;
+      background: #0f172a;
+      border-radius: 6px;
+      padding: 8px;
+      font-size: 12px;
+      line-height: 1.45;
+      overflow-y: auto;
+      max-height: 130px;
+      border: 1px solid #1e293b;
+    }
+
+    .log-item {
+      margin-bottom: 5px;
+      padding-bottom: 4px;
+      border-bottom: 1px dashed rgba(71, 85, 105, 0.4);
+    }
+
+    .primary-btn {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 700;
+      color: #fff;
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
+    }
+
+    .primary-btn:disabled {
+      background: #475569;
+      color: #94a3b8;
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+
+    /* 底部導覽列 */
+    .bottom-nav {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      background: #0b1120;
+      border-top: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .nav-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      padding: 8px 4px;
+      font-size: 11px;
+      font-weight: 600;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      cursor: pointer;
+    }
+
+    .nav-btn.active {
+      color: var(--accent-gold);
+      background: rgba(245, 158, 11, 0.08);
+      border-top: 2px solid var(--accent-gold);
+    }
+
+    .nav-icon {
+      font-size: 16px;
+    }
+
+    /* 列表與卡片樣式 */
+    .section-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent-gold);
+      margin: 8px 0 6px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .item-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      margin-bottom: 8px;
+      font-size: 12px;
+    }
+
+    .item-header {
+      display: flex;
+      justify-content: space-between;
+      font-weight: 700;
+      font-size: 13px;
+      margin-bottom: 4px;
+    }
+
+    .item-meta {
+      color: var(--text-muted);
+      font-size: 11px;
+      line-height: 1.5;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .sm-btn {
+      flex: 1;
+      padding: 6px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-main);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .sm-btn.buy { background: #059669; border-color: #10b981; }
+    .sm-btn.sell { background: #dc2626; border-color: #ef4444; }
+    .sm-btn.warn { background: #d97706; border-color: #f59e0b; }
+
+    /* 彈窗系統 (開始畫面 / 事件卡 / 結算) */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.88);
+      backdrop-filter: blur(4px);
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-overlay.hidden {
+      display: none;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 440px;
+      max-height: 88dvh;
+      overflow-y: auto;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.8);
+    }
+
+    .modal-title {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--accent-gold);
+      margin-bottom: 10px;
+      text-align: center;
+    }
+
+    .option-group {
+      margin-bottom: 12px;
+    }
+
+    .option-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+
+    .radio-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .choice-card {
+      background: #0f172a;
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+      cursor: pointer;
+      font-size: 12px;
+    }
+
+    .choice-card.selected {
+      border-color: var(--accent-gold);
+      background: rgba(245, 158, 11, 0.12);
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 10px;
+      font-weight: 700;
+    }
+
+    .badge-tax { background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
+    .badge-ok { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; }
+    .badge-warn { background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
+
+    .table-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 5px 0;
+      border-bottom: 1px solid rgba(71, 85, 105, 0.3);
+      font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div id="app-root">
+    <!-- 頂部狀態列 -->
+    <div class="top-bar">
+      <div class="top-title">
+        <span>🇹🇼 台灣現金流</span>
+        <span id="time-badge" class="badge badge-warn">第1年 1月</span>
+      </div>
+      <div class="top-btns">
+        <button class="icon-btn" id="btn-sound" onclick="toggleSound()">🔊 音效</button>
+        <button class="icon-btn" id="btn-fullscreen" onclick="toggleFullscreen()">⛶ 全螢幕</button>
+        <button class="icon-btn" onclick="openStartModal()">⚙️ 模式</button>
+      </div>
+    </div>
+
+    <!-- 核心財務儀表板 -->
+    <div class="dashboard">
+      <div class="dash-grid">
+        <div class="stat-box">
+          <div class="stat-label">手頭現金</div>
+          <div class="stat-val val-gold" id="ui-cash">$0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">月現金流</div>
+          <div class="stat-val val-pos" id="ui-cashflow">+$0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">被動月收</div>
+          <div class="stat-val" id="ui-passive">$0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">淨流動資產</div>
+          <div class="stat-val" id="ui-networth">$0</div>
+        </div>
+      </div>
+
+      <div class="goal-bars">
+        <div class="goal-row">
+          <div class="goal-name">被動收入自由</div>
+          <div class="progress-track">
+            <div class="progress-fill fill-cashflow" id="bar-cashflow"></div>
+          </div>
+          <div class="goal-pct val-pos" id="pct-cashflow">0%</div>
+        </div>
+        <div class="goal-row">
+          <div class="goal-name">4%淨值自由</div>
+          <div class="progress-track">
+            <div class="progress-fill fill-networth" id="bar-networth"></div>
+          </div>
+          <div class="goal-pct val-gold" id="pct-networth">0%</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 主要操作分頁區 -->
+    <div class="main-viewport">
+      <!-- Tab 1: 棋盤與行動 -->
+      <div class="tab-pane active" id="pane-board">
+        <div class="board-wrapper">
+          <canvas id="board-canvas"></canvas>
+        </div>
+        <div class="action-card">
+          <div class="turn-header">
+            <span id="turn-indicator">輪到你行動</span>
+            <span id="market-idx" style="font-size:11px; color:#94a3b8;">台股指數: 100% | 房貸利率: 2.3%</span>
+          </div>
+          <div class="log-box" id="game-log"></div>
+          <button class="primary-btn" id="btn-roll" onclick="playerRoll()">🎲 擲骰前進（推進 1 個月）</button>
+        </div>
+      </div>
+
+      <!-- Tab 2: 資產與房產管理 -->
+      <div class="tab-pane" id="pane-assets">
+        <div class="section-title">
+          <span>📈 台股 ETF 與質押管理</span>
+          <span id="pledge-status" style="font-size:11px; color:#94a3b8;">維持率: 無質押</span>
+        </div>
+        <div id="stock-list"></div>
+
+        <div class="section-title">
+          <span>🏠 房地產與房地合一稅 2.0 監控</span>
+          <span id="house-count-badge" style="font-size:11px; color:#94a3b8;">持有 0 戶</span>
+        </div>
+        <div id="house-list"></div>
+      </div>
+
+      <!-- Tab 3: 保險與風險護盾 -->
+      <div class="tab-pane" id="pane-insurance">
+        <div class="item-card" style="background: rgba(30, 41, 59, 0.9);">
+          <div class="item-header">
+            <span>🛡️ 台灣雙十原則保費檢核</span>
+            <span id="ins-ratio-badge" class="badge badge-ok">0% / 10%</span>
+          </div>
+          <div class="item-meta" id="ins-summary">
+            年保費支出：$0（每年報稅可享最高 $24,000 人身保險列舉扣除額）。
+          </div>
+        </div>
+        <div id="insurance-list"></div>
+      </div>
+
+      <!-- Tab 4: 財務報表與對手戰況 -->
+      <div class="tab-pane" id="pane-report">
+        <div class="section-title"><span>📊 個人月度損益表（單位：新台幣）</span></div>
+        <div class="item-card" id="income-statement"></div>
+
+        <div class="section-title"><span>🏦 負債與信貸槓桿</span></div>
+        <div class="item-card" id="debt-statement"></div>
+
+        <div class="section-title" id="ai-section-title"><span>🤖 對手財務自由進度</span></div>
+        <div id="ai-ranking"></div>
+      </div>
+    </div>
+
+    <!-- 底部導覽切換列 -->
+    <div class="bottom-nav">
+      <button class="nav-btn active" onclick="switchTab('board', this)">
+        <span class="nav-icon">🎲</span><span>行動棋盤</span>
+      </button>
+      <button class="nav-btn" onclick="switchTab('assets', this)">
+        <span class="nav-icon">🏢</span><span>股房資產</span>
+      </button>
+      <button class="nav-btn" onclick="switchTab('insurance', this)">
+        <span class="nav-icon">🛡️</span><span>保險規劃</span>
+      </button>
+      <button class="nav-btn" onclick="switchTab('report', this)">
+        <span class="nav-icon">📑</span><span>報表/排行</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- 遊戲模式與職業選擇彈窗 -->
+  <div class="modal-overlay" id="start-modal">
+    <div class="modal-box">
+      <div class="modal-title">🇹🇼 台灣版《現金流》設定</div>
+
+      <div class="option-group">
+        <div class="option-label">1. 選擇遊戲模式</div>
+        <div class="radio-grid" id="mode-choices">
+          <div class="choice-card selected" data-val="solo" onclick="selectChoice('mode', this)">
+            <div style="font-weight:700; color:#f59e0b;">👤 單人極限挑戰</div>
+            <div style="font-size:11px; color:#94a3b8; margin-top:3px;">專注個人資產配置，無需等待 AI 回合，目標 15 年內財務自由。</div>
+          </div>
+          <div class="choice-card" data-val="ai4" onclick="selectChoice('mode', this)">
+            <div style="font-weight:700; color:#38bdf8;">🤖 4人AI競速對決</div>
+            <div style="font-size:11px; color:#94a3b8; margin-top:3px;">與「存股族、質押派、包租公」三種 AI 同場比拚誰先逃出老鼠圈。</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="option-group">
+        <div class="option-label">2. 選擇你的台灣職業起點</div>
+        <div class="radio-grid" id="job-choices">
+          <div class="choice-card selected" data-val="engineer" onclick="selectChoice('job', this)">
+            <div style="font-weight:700;">💻 竹科資深工程師</div>
+            <div style="font-size:11px; color:#94a3b8;">月薪 $110,000 | 支出 $68,000<br>現金 $450,000（高薪高稅負）</div>
+          </div>
+          <div class="choice-card" data-val="public" onclick="selectChoice('job', this)">
+            <div style="font-weight:700;">🏛️ 國營/公教人員</div>
+            <div style="font-size:11px; color:#94a3b8;">月薪 $65,000 | 支出 $38,000<br>現金 $350,000（免疫失業卡）</div>
+          </div>
+          <div class="choice-card" data-val="office" onclick="selectChoice('job', this)">
+            <div style="font-weight:700;">📋 行政小資上班族</div>
+            <div style="font-size:11px; color:#94a3b8;">月薪 $45,000 | 支出 $28,000<br>現金 $250,000（低門檻好破關）</div>
+          </div>
+          <div class="choice-card" data-val="freelance" onclick="selectChoice('job', this)">
+            <div style="font-weight:700;">🎨 自由接案/自營商</div>
+            <div style="font-size:11px; color:#94a3b8;">底薪 $55,000±浮動 | 支出 $35,000<br>現金 $500,000（高現金低借貸）</div>
+          </div>
+        </div>
+      </div>
+
+      <button class="primary-btn" onclick="startNewGame()">🚀 開始台灣財務自由挑戰</button>
+    </div>
+  </div>
+
+  <!-- 事件與決策彈窗 -->
+  <div class="modal-overlay hidden" id="event-modal">
+    <div class="modal-box" id="event-modal-content"></div>
+  </div>
+
+  <script>
+    // ================= 音效引擎 (Web Audio API) =================
+    let soundEnabled = true;
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    let audioCtx = null;
+
+    function playTone(freq, type = 'sine', duration = 0.12, vol = 0.15) {
+      if (!soundEnabled) return;
+      try {
+        if (!audioCtx) audioCtx = new AudioCtx();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {}
+    }
+
+    function playSfx(kind) {
+      if (kind === 'dice') {
+        playTone(420, 'triangle', 0.08);
+        setTimeout(() => playTone(560, 'triangle', 0.09), 70);
+      } else if (kind === 'cash') {
+        playTone(660, 'sine', 0.12);
+        setTimeout(() => playTone(880, 'sine', 0.18), 90);
+      } else if (kind === 'warn') {
+        playTone(220, 'sawtooth', 0.22, 0.18);
+        setTimeout(() => playTone(180, 'sawtooth', 0.25, 0.18), 140);
+      } else if (kind === 'win') {
+        [523, 659, 784, 1046].forEach((f, idx) => {
+          setTimeout(() => playTone(f, 'triangle', 0.25, 0.2), idx * 120);
+        });
+      }
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById('btn-sound').innerText = soundEnabled ? '🔊 音效' : '🔇 靜音';
+    }
+
+    // ================= 視口防縮小與全螢幕鎖定 =================
+    function enforceViewportLayout() {
+      const root = document.getElementById('app-root');
+      const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+      const vw = window.visualViewport ? window.visualViewport.width : window.innerWidth;
+      document.documentElement.style.height = vh + 'px';
+      document.body.style.height = vh + 'px';
+      root.style.height = vh + 'px';
+      root.style.width = Math.min(vw, 540) + 'px';
+      resizeBoardCanvas();
+    }
+
+    function scheduleViewportSync() {
+      enforceViewportLayout();
+      [60, 180, 400, 800].forEach(delay => setTimeout(enforceViewportLayout, delay));
+    }
+
+    function toggleFullscreen() {
+      const docEl = document.documentElement;
+      if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+        const req = docEl.requestFullscreen || docEl.webkitRequestFullscreen;
+        if (req) req.call(docEl).catch(() => {});
+      } else {
+        const exit = document.exitFullscreen || document.webkitExitFullscreen;
+        if (exit) exit.call(document).catch(() => {});
+      }
+      scheduleViewportSync();
+    }
+
+    ['resize', 'orientationchange', 'fullscreenchange', 'webkitfullscreenchange', 'pageshow'].forEach(evt => {
+      window.addEventListener(evt, scheduleViewportSync);
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) scheduleViewportSync();
+    });
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', scheduleViewportSync);
+    }
+
+    // ================= 遊戲核心資料定義 =================
+    const JOBS = {
+      engineer: { id: 'engineer', name: '竹科資深工程師', salary: 110000, baseExp: 68000, cash: 450000, loanRate: 0.023, immuneLayoff: false },
+      public:   { id: 'public',   name: '國營/公教人員', salary: 65000,  baseExp: 38000, cash: 350000, loanRate: 0.021, immuneLayoff: true },
+      office:   { id: 'office',   name: '行政小資上班族', salary: 45000,  baseExp: 28000, cash: 250000, loanRate: 0.025, immuneLayoff: false },
+      freelance:{ id: 'freelance',name: '自由接案/自營商', salary: 55000,  baseExp: 35000, cash: 500000, loanRate: 0.028, immuneLayoff: false, volatileIncome: true }
+    };
+
+    const BOARD_TILES = [
+      { type: 'payday', name: '發薪日', icon: '💰', color: '#059669' },
+      { type: 'invest', name: '投資機會', icon: '📈', color: '#2563eb' },
+      { type: 'life',   name: '生活支出', icon: '🛍️', color: '#d97706' },
+      { type: 'market', name: '市場波動', icon: '📊', color: '#7c3aed' },
+      { type: 'invest', name: '房產/副業', icon: '🏠', color: '#2563eb' },
+      { type: 'payday', name: '發薪日', icon: '💰', color: '#059669' },
+      { type: 'risk',   name: '風險黑天鵝', icon: '⚠️', color: '#dc2626' },
+      { type: 'invest', name: '投資機會', icon: '📈', color: '#2563eb' },
+      { type: 'market', name: '央行/政策', icon: '🏛️', color: '#7c3aed' },
+      { type: 'life',   name: '家庭開銷', icon: '👨‍👩‍👧', color: '#d97706' },
+      { type: 'payday', name: '發薪日', icon: '💰', color: '#059669' },
+      { type: 'invest', name: '大買賣', icon: '🏢', color: '#2563eb' },
+      { type: 'risk',   name: '意外/醫療', icon: '🏥', color: '#dc2626' },
+      { type: 'market', name: '景氣循環', icon: '🌊', color: '#7c3aed' },
+      { type: 'invest', name: '投資機會', icon: '📈', color: '#2563eb' },
+      { type: 'life',   name: '稅務/帳單', icon: '🧾', color: '#d97706' }
+    ];
+
+    const INSURANCE_CATALOG = [
+      {
+        id: 'medical',
+        name: '實支實付醫療 + 重大傷病險',
+        monthlyCost: 2800,
+        deductible: true,
+        desc: '抵禦住院手術與癌症標靶治療（免除 $25萬~$70萬 巨額醫療費並獲休養金）。確診重病後將無法再投保。'
+      },
+      {
+        id: 'life',
+        name: '定期壽險 + 意外失能扶助險',
+        monthlyCost: 1500,
+        deductible: true,
+        desc: '發生職災或重大車禍失能時，每月發放 $35,000 失能扶助金填補主動薪資缺口。'
+      },
+      {
+        id: 'saving',
+        name: '6年期利率變動型儲蓄險',
+        monthlyCost: 15000,
+        deductible: true,
+        isSaving: true,
+        desc: '強制月存 $15,000 鎖死 72 個月（6年）。未滿期解約本金打 75 折；滿期後轉為抗跌保本資產並年領 2% 生存金。'
+      },
+      {
+        id: 'landlord',
+        name: '住宅火險地震 + 房東租霸險',
+        monthlyCost: 600,
+        deductible: false,
+        desc: '持有房產必備護盾。免疫地震裝修損失與惡質房客欠租破壞（免除 $12萬~$25萬 損失）。'
+      }
+    ];
+
+    let selectedMode = 'solo';
+    let selectedJob = 'engineer';
+    let gameState = null;
+
+    function selectChoice(group, el) {
+      const container = group === 'mode' ? document.getElementById('mode-choices') : document.getElementById('job-choices');
+      container.querySelectorAll('.choice-card').forEach(c => c.classList.remove('selected'));
+      el.classList.add('selected');
+      if (group === 'mode') selectedMode = el.dataset.val;
+      else selectedJob = el.dataset.val;
+    }
+
+    function openStartModal() {
+      document.getElementById('start-modal').classList.remove('hidden');
+    }
+
+    function createPlayer(id, name, isAI, aiStyle, jobKey, color) {
+      const j = JOBS[jobKey];
+      return {
+        id, name, isAI, aiStyle, color,
+        job: j,
+        pos: 0,
+        cash: j.cash,
+        extraMonthlyExp: 0,
+        salaryModifier: 1.0,
+        unemployedMonths: 0,
+        sickHistory: false,
+        personalLoan: 0,
+        pledgeLoan: 0,
+        stocks: {
+          highDiv: { name: '高股息ETF (00878模擬)', shares: 0, avgCost: 22000, yieldRate: 0.065 }, // 每張2.2萬
+          growth:  { name: '市值型ETF (0050模擬)', shares: 0, avgCost: 180000, yieldRate: 0.022 }  // 每張18萬
+        },
+        houses: [],
+        insurances: {
+          medical: false,
+          life: false,
+          saving: false,
+          savingMonths: 0,
+          savingValue: 0,
+          landlord: false
+        },
+        escaped: false,
+        bankrupt: false
+      };
+    }
+
+    function startNewGame() {
+      document.getElementById('start-modal').classList.add('hidden');
+      const players = [
+        createPlayer(0, '你 (' + JOBS[selectedJob].name.slice(0, 4) + ')', false, null, selectedJob, '#f59e0b')
+      ];
+      if (selectedMode === 'ai4') {
+        players.push(createPlayer(1, 'AI-存股達人', true, 'dividend', 'public', '#10b981'));
+        players.push(createPlayer(2, 'AI-質押槓桿王', true, 'leverage', 'engineer', '#3b82f6'));
+        players.push(createPlayer(3, 'AI-雙北包租公', true, 'landlord', 'freelance', '#a855f7'));
+      }
+
+      gameState = {
+        mode: selectedMode,
+        month: 1,
+        marketMultiplier: 1.0,
+        houseMultiplier: 1.0,
+        interestAdd: 0,
+        currentTurn: 0,
+        players,
+        logs: ['歡迎來到台灣版《現金流》！達成「被動月收 ≥ 總支出」或「淨流動資產 ≥ 年支出×25」即刻財務自由。']
+      };
+
+      scheduleViewportSync();
+      updateAllUI();
+      playSfx('cash');
+    }
+
+    // ================= 核心財務計算引擎 =================
+    function fmtMoney(num) {
+      const sign = num < 0 ? '-' : '';
+      const abs = Math.abs(Math.round(num));
+      if (abs >= 100000000) return sign + '$' + (abs / 100000000).toFixed(2) + '億';
+      if (abs >= 10000) return sign + '$' + (abs / 10000).toFixed(1) + '萬';
+      return sign + '$' + abs.toLocaleString();
+    }
+
+    function getStockPrice(type) {
+      const base = type === 'highDiv' ? 22000 : 180000;
+      const beta = type === 'highDiv' ? 0.75 : 1.15;
+      const mult = 1 + (gameState.marketMultiplier - 1) * beta;
+      return Math.max(5000, Math.round(base * mult));
+    }
+
+    function getHouseTaxRate(monthsHeld) {
+      if (monthsHeld < 24) return 0.45;
+      if (monthsHeld < 60) return 0.35;
+      if (monthsHeld < 120) return 0.20;
+      return 0.15;
+    }
+
+    function calcPlayerFinance(p) {
+      // 主動薪資
+      let activeSalary = p.unemployedMonths > 0 ? 0 : Math.round(p.job.salary * p.salaryModifier);
+      if (p.salaryModifier < 1 && p.insurances.life) {
+        activeSalary += 35000; // 失能險理賠補貼
+      }
+
+      // 股票市值與股息
+      const hdPrice = getStockPrice('highDiv');
+      const grPrice = getStockPrice('growth');
+      const stockMarketVal = p.stocks.highDiv.shares * hdPrice + p.stocks.growth.shares * grPrice;
+
+      // 股息估算（含二代健保補充保費 2.11% 估算）
+      const rawDivMonthly = (p.stocks.highDiv.shares * hdPrice * p.stocks.highDiv.yieldRate +
+                             p.stocks.growth.shares * grPrice * p.stocks.growth.yieldRate) / 12;
+      const netDivMonthly = rawDivMonthly > 20000 ? rawDivMonthly * 0.9789 : rawDivMonthly;
+
+      // 儲蓄險滿期生存金
+      const savingBonusMonthly = (p.insurances.saving && p.insurances.savingMonths >= 72)
+        ? Math.round(p.insurances.savingValue * 0.02 / 12) : 0;
+
+      // 房產租金與持有成本（管理費、房貸、囤房稅攤提）
+      let grossRent = 0;
+      let mortgageMonthly = 0;
+      let houseMgmtMonthly = 0;
+      let houseEquity = 0;
+
+      p.houses.forEach((h, idx) => {
+        const curVal = Math.round(h.buyPrice * gameState.houseMultiplier);
+        houseEquity += Math.max(0, curVal - h.loan);
+        if (h.vacantMonths <= 0) grossRent += h.rent;
+
+        const rate = (p.job.loanRate + gameState.interestAdd) / 12;
+        const mPay = Math.round(h.loan * (rate + 1 / 360)); // 本息攤還近似
+        mortgageMonthly += mPay;
+
+        // 第二戶以上囤房稅 2.0 累進加重
+        const hoardFactor = idx === 0 ? 1 : (1 + idx * 0.65);
+        const taxMonthly = Math.round((h.buyPrice * 0.0012 * hoardFactor) / 12);
+        houseMgmtMonthly += h.mgmtFee + taxMonthly;
+      });
+
+      const passiveIncome = Math.round(netDivMonthly + grossRent + savingBonusMonthly);
+      const totalIncome = activeSalary + passiveIncome;
+
+      // 保險月支出
+      let insMonthly = 0;
+      INSURANCE_CATALOG.forEach(ins => {
+        if (p.insurances[ins.id]) {
+          if (ins.id === 'saving' && p.insurances.savingMonths >= 72) return; // 6年期滿免再繳
+          insMonthly += ins.monthlyCost;
+        }
+      });
+
+      // 信貸與質押利息
+      const personalLoanPay = Math.round(p.personalLoan * 0.018); // 月付約1.8%
+      const pledgeInterest = Math.round(p.pledgeLoan * (0.028 + gameState.interestAdd) / 12);
+
+      const totalExpense = p.job.baseExp + p.extraMonthlyExp + mortgageMonthly + houseMgmtMonthly + insMonthly + personalLoanPay + pledgeInterest;
+      const netCashflow = totalIncome - totalExpense;
+
+      // 淨流動資產（現金 + 股票市值 + 儲蓄險保價金 - 信貸 - 質押）
+      const netLiquidAssets = p.cash + stockMarketVal + p.insurances.savingValue - p.personalLoan - p.pledgeLoan;
+      const annualExpense = totalExpense * 12;
+
+      // 雙軌進度
+      const cfPct = Math.min(100, Math.max(0, Math.round((passiveIncome / Math.max(1, totalExpense)) * 100)));
+      const nwPct = Math.min(100, Math.max(0, Math.round((netLiquidAssets / Math.max(1, annualExpense * 25)) * 100)));
+
+      // 質押維持率
+      const maintenanceRatio = p.pledgeLoan > 0 ? Math.round((stockMarketVal / p.pledgeLoan) * 100) : 999;
+
+      return {
+        activeSalary, passiveIncome, totalIncome, totalExpense, netCashflow,
+        stockMarketVal, houseEquity, netLiquidAssets, annualExpense,
+        mortgageMonthly, houseMgmtMonthly, insMonthly, personalLoanPay, pledgeInterest,
+        cfPct, nwPct, maintenanceRatio,
+        isFree: (passiveIncome >= totalExpense) || (netLiquidAssets >= annualExpense * 25)
+      };
+    }
+
+    // ================= 棋盤繪製 (Canvas) =================
+    function resizeBoardCanvas() {
+      const canvas = document.getElementById('board-canvas');
+      if (!canvas) return;
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      drawBoard();
+    }
+
+    function drawBoard() {
+      const canvas = document.getElementById('board-canvas');
+      if (!canvas || !gameState) return;
+      const ctx = canvas.getContext('2d');
+      const dpr = window.devicePixelRatio || 1;
+      const w = canvas.width / dpr;
+      const h = canvas.height / dpr;
+
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, w, h);
+
+      // 16格環狀座標 (5x5外圈)
+      const pad = 8;
+      const cellW = (w - pad * 2) / 5;
+      const cellH = (h - pad * 2) / 5;
+      const coords = [
+        [0,0],[1,0],[2,0],[3,0],[4,0],
+        [4,1],[4,2],[4,3],[4,4],
+        [3,4],[2,4],[1,4],[0,4],
+        [0,3],[0,2],[0,1]
+      ];
+
+      BOARD_TILES.forEach((tile, i) => {
+        const [gx, gy] = coords[i];
+        const x = pad + gx * cellW;
+        const y = pad + gy * cellH;
+
+        ctx.fillStyle = '#1e293b';
+        ctx.strokeStyle = tile.color;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.roundRect(x + 2, y + 2, cellW - 4, cellH - 4, 6);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.font = '15px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(tile.icon, x + cellW / 2, y + cellH * 0.48);
+
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = 'bold 9px sans-serif';
+        ctx.fillText(tile.name, x + cellW / 2, y + cellH * 0.82);
+      });
+
+      // 中央資訊區
+      const cx = pad + cellW * 1.1;
+      const cy = pad + cellH * 1.1;
+      const cw = cellW * 2.8;
+      const ch = cellH * 2.8;
+
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+      ctx.beginPath();
+      ctx.roundRect(cx, cy, cw, ch, 10);
+      ctx.fill();
+
+      const me = gameState.players[0];
+      const f = calcPlayerFinance(me);
+      ctx.fillStyle = '#f59e0b';
+      ctx.font = 'bold 13px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('自由度最高進度', cx + cw / 2, cy + 26);
+
+      ctx.fillStyle = '#10b981';
+      ctx.font = 'bold 26px sans-serif';
+      ctx.fillText(Math.max(f.cfPct, f.nwPct) + '%', cx + cw / 2, cy + 60);
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '10px sans-serif';
+      ctx.fillText(`目前職業：${me.job.name}`, cx + cw / 2, cy + 84);
+      ctx.fillText(`持有房產：${me.houses.length} 戶 | ETF：${me.stocks.highDiv.shares + me.stocks.growth.shares} 張`, cx + cw / 2, cy + 102);
+
+      // 繪製玩家棋子
+      gameState.players.forEach((p, idx) => {
+        if (p.bankrupt) return;
+        const [gx, gy] = coords[p.pos % 16];
+        const offsetX = (idx % 2 === 0 ? -10 : 10);
+        const offsetY = (idx < 2 ? -8 : 10);
+        const px = pad + gx * cellW + cellW / 2 + offsetX;
+        const py = pad + gy * cellH + cellH / 2 + offsetY;
+
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(px, py, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#fff';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      });
+
+      ctx.restore();
+    }
+
+    // ================= 回合推進與事件引擎 =================
+    function addLog(msg) {
+      gameState.logs.unshift(`[第${Math.ceil(gameState.month/12)}年${((gameState.month-1)%12)+1}月] ${msg}`);
+      if (gameState.logs.length > 40) gameState.logs.pop();
+      const box = document.getElementById('game-log');
+      box.innerHTML = gameState.logs.map(l => `<div class="log-item">${l}</div>`).join('');
+    }
+
+    function playerRoll() {
+      const p = gameState.players[0];
+      if (p.escaped || p.bankrupt) return;
+      document.getElementById('btn-roll').disabled = true;
+      playSfx('dice');
+
+      const steps = Math.floor(Math.random() * 4) + 1;
+      advanceMonthForPlayer(p, steps, false);
+    }
+
+    function advanceMonthForPlayer(p, steps, isAI) {
+      // 時間推進（以主角行動為月度基準）
+      if (p.id === 0) {
+        gameState.month++;
+        // 每年第12個月觸發台灣報稅季
+        if (gameState.month % 12 === 0) {
+          handleAnnualTax(p, isAI);
+        }
+      }
+
+      // 狀態倒數更新
+      if (p.unemployedMonths > 0) p.unemployedMonths--;
+      p.houses.forEach(h => {
+        h.monthsHeld++;
+        if (h.vacantMonths > 0) h.vacantMonths--;
+      });
+      if (p.insurances.saving) {
+        p.insurances.savingMonths++;
+        if (p.insurances.savingMonths <= 72) {
+          p.insurances.savingValue += 14200; // 扣掉初期附加費用後累積保價金
+        }
+      }
+
+      // 每月固定現金流結算（發薪與扣款）
+      const f = calcPlayerFinance(p);
+      let actualCf = f.netCashflow;
+      if (p.job.volatileIncome && p.unemployedMonths === 0) {
+        const bonus = Math.round((Math.random() - 0.35) * 35000);
+        actualCf += bonus;
+      }
+      p.cash += actualCf;
+
+      if (p.id === 0) {
+        addLog(`擲出 ${steps} 步，月結算淨現金流 ${actualCf >= 0 ? '+' : ''}${fmtMoney(actualCf)}。`);
+      }
+
+      p.pos = (p.pos + steps) % BOARD_TILES.length;
+      const tile = BOARD_TILES[p.pos];
+
+      checkMarginAndSolvency(p, isAI);
+      if (checkVictory(p)) return;
+
+      if (!isAI) {
+        triggerTileEvent(p, tile);
+      } else {
+        aiHandleTile(p, tile);
+      }
+    }
+
+    function handleAnnualTax(p, isAI) {
+      const f = calcPlayerFinance(p);
+      const annualActive = f.activeSalary * 12;
+      // 保險列舉扣除額最高 $24,000
+      let insDeduct = 0;
+      INSURANCE_CATALOG.forEach(ins => {
+        if (p.insurances[ins.id] && ins.deductible) insDeduct += ins.monthlyCost * 12;
+      });
+      insDeduct = Math.min(24000, insDeduct);
+
+      const taxable = Math.max(0, annualActive - 446000 - insDeduct);
+      const taxRate = taxable > 1330000 ? 0.20 : (taxable > 590000 ? 0.12 : 0.05);
+      const incomeTax = Math.round(taxable * taxRate);
+
+      if (incomeTax > 0) {
+        p.cash -= incomeTax;
+        if (!isAI) {
+          addLog(`🧾 5月報稅季：綜所稅扣除保險列舉 ${fmtMoney(insDeduct)} 後，實繳 ${fmtMoney(incomeTax)}。`);
+        }
+      }
+    }
+
+    function checkMarginAndSolvency(p, isAI) {
+      const f = calcPlayerFinance(p);
+      // 1. 檢查股票質押維持率 (<130% 斷頭)
+      if (p.pledgeLoan > 0 && f.maintenanceRatio < 130) {
+        const needCash = Math.round(p.pledgeLoan * 0.25);
+        if (p.cash >= needCash) {
+          p.cash -= needCash;
+          p.pledgeLoan -= needCash;
+          if (!isAI) addLog(`⚠️ 股價下跌導致維持率低於130%，自動動用現金 ${fmtMoney(needCash)} 補繳維持率！`);
+        } else {
+          // 強制斷頭平倉
+          p.stocks.highDiv.shares = 0;
+          p.stocks.growth.shares = 0;
+          p.pledgeLoan = 0;
+          if (!isAI) {
+            playSfx('warn');
+            addLog(`💥 慘遭斷頭！質押維持率跌破 130% 且現金不足，持股已遭券商強制市價平倉！`);
+          }
+        }
+      }
+
+      // 2. 現金為負數時自動救援或破產
+      if (p.cash < 0) {
+        const maxLoan = p.job.salary * 22;
+        const deficit = Math.abs(p.cash);
+        if (p.personalLoan + deficit <= maxLoan) {
+          p.personalLoan += deficit;
+          p.cash = 0;
+          if (!isAI) addLog(`🚨 現金透支！銀行自動核發高利信貸 ${fmtMoney(deficit)} 填補缺口。`);
+        } else {
+          // 強制賣股求現
+          if (p.stocks.highDiv.shares > 0 || p.stocks.growth.shares > 0) {
+            const gain = p.stocks.highDiv.shares * getStockPrice('highDiv') + p.stocks.growth.shares * getStockPrice('growth') - p.pledgeLoan;
+            p.stocks.highDiv.shares = 0;
+            p.stocks.growth.shares = 0;
+            p.pledgeLoan = 0;
+            p.cash += Math.max(0, gain);
+            if (!isAI) addLog(`🚨 資金鏈緊繃，強制出清所有 ETF 變現求生！`);
+          }
+          if (p.cash < 0 && p.houses.length > 0) {
+            sellHouse(p, 0, true);
+          }
+          if (p.cash < 0) {
+            p.bankrupt = true;
+            if (!isAI) {
+              playSfx('warn');
+              showResultModal(false, '現金流徹底斷裂且無資產可變現，宣告財務破產！');
+            }
+          }
+        }
+      }
+    }
+
+    function checkVictory(p) {
+      const f = calcPlayerFinance(p);
+      if (f.isFree && !p.escaped) {
+        p.escaped = true;
+        if (p.id === 0) {
+          playSfx('win');
+          const reason = f.passiveIncome >= f.totalExpense
+            ? `被動月收入 (${fmtMoney(f.passiveIncome)}) 已正式超越月總支出 (${fmtMoney(f.totalExpense)})！`
+            : `淨流動資產 (${fmtMoney(f.netLiquidAssets)}) 已達年總支出 25 倍 (4% 法則達標)！`;
+          showResultModal(true, reason);
+          return true;
+        } else {
+          addLog(`🏆 對手【${p.name}】已率先達成財務自由！你仍可繼續完成你的目標。`);
+        }
+      }
+      return false;
+    }
+
+    // ================= 玩家事件卡系統 =================
+    function triggerTileEvent(p, tile) {
+      if (tile.type === 'payday') {
+        playSfx('cash');
+        addLog(`💰 經過發薪日，額外獲得績效獎金 ${fmtMoney(Math.round(p.job.salary * 0.25))}！`);
+        p.cash += Math.round(p.job.salary * 0.25);
+        finishPlayerTurn();
+        return;
+      }
+
+      if (tile.type === 'invest') {
+        const roll = Math.random();
+        if (roll < 0.38) {
+          // 高股息 ETF
+          const price = getStockPrice('highDiv');
+          const lot = 5; // 一次買5張
+          const cost = price * lot;
+          const estDiv = Math.round(cost * 0.065 / 12);
+          showEventModal(`📈 投資機會：高股息 ETF (00878模擬)`, `
+            <p>目前市價每張 <b>${fmtMoney(price)}</b>，可購入 <b>${lot} 張</b>。</p>
+            <div class="table-row"><span>所需現金</span><b>${fmtMoney(cost)}</b></div>
+            <div class="table-row"><span>預估新增月被動收入</span><b class="val-pos">+${fmtMoney(estDiv)}/月</b></div>
+            <p style="font-size:11px; color:#94a3b8;">註：單筆股利超過2萬需扣2.11%二代健保補充保費。</p>
+          `, [
+            { label: `買進 ${lot} 張 (${fmtMoney(cost)})`, cls: 'buy', disabled: p.cash < cost, action: () => {
+              p.cash -= cost;
+              p.stocks.highDiv.shares += lot;
+              addLog(`買進 ${lot} 張高股息 ETF，花費 ${fmtMoney(cost)}。`);
+              playSfx('cash');
+            }},
+            { label: '略過機會', cls: '', action: () => {} }
+          ]);
+        } else if (roll < 0.72) {
+          // 市值型 ETF
+          const price = getStockPrice('growth');
+          const lot = 2;
+          const cost = price * lot;
+          showEventModal(`🚀 投資機會：市值型 ETF (0050模擬)`, `
+            <p>目前市價每張 <b>${fmtMoney(price)}</b>，可購入 <b>${lot} 張</b>。</p>
+            <div class="table-row"><span>所需現金</span><b>${fmtMoney(cost)}</b></div>
+            <div class="table-row"><span>配息率</span><span>約 2.2%（低配息高複利）</span></div>
+            <p style="font-size:11px; color:#94a3b8;">台灣無證券交易所得稅，適合衝刺「4%淨值自由軌」。</p>
+          `, [
+            { label: `買進 ${lot} 張 (${fmtMoney(cost)})`, cls: 'buy', disabled: p.cash < cost, action: () => {
+              p.cash -= cost;
+              p.stocks.growth.shares += lot;
+              addLog(`買進 ${lot} 張市值型 ETF，花費 ${fmtMoney(cost)}。`);
+              playSfx('cash');
+            }},
+            { label: '略過機會', cls: '', action: () => {} }
+          ]);
+        } else {
+          // 台灣房地產物件
+          const isNorth = Math.random() < 0.55;
+          const basePrice = isNorth ? 14000000 : 8500000;
+          const buyPrice = Math.round(basePrice * gameState.houseMultiplier);
+          const ltv = p.houses.length >= 1 ? 0.5 : 0.8; // 央行第二戶限貸5成
+          const downPay = Math.round(buyPrice * (1 - ltv));
+          const loan = buyPrice - downPay;
+          const rent = isNorth ? 26000 : 23000;
+          const mgmtFee = isNorth ? 3500 : 2200;
+          const title = isNorth ? '雙北捷運小兩房收租物件' : '中南部學區電梯收租宅';
+
+          showEventModal(`🏠 房產物件：${title}`, `
+            <div class="table-row"><span>總價</span><b>${fmtMoney(buyPrice)}</b></div>
+            <div class="table-row"><span>貸款成數 (${p.houses.length >= 1 ? '第二戶限貸5成' : '首購8成'})</span><b>${Math.round(ltv*100)}% (${fmtMoney(loan)})</b></div>
+            <div class="table-row"><span>自備頭期款</span><b class="val-gold">${fmtMoney(downPay)}</b></div>
+            <div class="table-row"><span>預估月租金 / 管理費</span><span>+${fmtMoney(rent)} / -${fmtMoney(mgmtFee)}</span></div>
+            <p style="font-size:11px; color:#fca5a5;">⚠️ 警告：台灣住宅前期多為負現金流，且 5 年內出售將課徵 35%～45% 房地合一重稅！</p>
+          `, [
+            { label: `簽約買房 (付頭期 ${fmtMoney(downPay)})`, cls: 'buy', disabled: p.cash < downPay, action: () => {
+              p.cash -= downPay;
+              p.houses.push({
+                name: title,
+                buyPrice,
+                loan,
+                rent,
+                mgmtFee,
+                monthsHeld: 0,
+                vacantMonths: 0
+              });
+              addLog(`買下【${title}】，總價 ${fmtMoney(buyPrice)}，進入 5 年房地合一重稅閉鎖期。`);
+              playSfx('cash');
+            }},
+            { label: '放棄物件', cls: '', action: () => {} }
+          ]);
+        }
+        return;
+      }
+
+      if (tile.type === 'market') {
+        const mRoll = Math.random();
+        if (mRoll < 0.35) {
+          gameState.marketMultiplier = +(gameState.marketMultiplier * 1.18).toFixed(2);
+          playSfx('cash');
+          showEventModal(`📈 AI 科技狂潮！台股大盤大漲 18%`, `<p>半導體與 AI 供應鏈營收創高，你手中的 ETF 市值大幅躍升！</p>`, [
+            { label: '太棒了！', cls: 'buy', action: () => addLog('市場利多：台股大漲 18%。') }
+          ]);
+        } else if (mRoll < 0.70) {
+          gameState.marketMultiplier = +(gameState.marketMultiplier * 0.76).toFixed(2);
+          playSfx('warn');
+          showEventModal(`📉 系統性股災！台股重挫 24%`, `<p>國際利空引發外資大舉提款，台股指數暴跌！若有股票質押請注意維持率。</p>`, [
+            { label: '面對現實', cls: 'sell', action: () => {
+              addLog('市場股災：台股重挫 24%！');
+              checkMarginAndSolvency(p, false);
+            }}
+          ]);
+        } else {
+          gameState.houseMultiplier = +(gameState.houseMultiplier * 1.12).toFixed(2);
+          gameState.interestAdd = +(gameState.interestAdd + 0.0025).toFixed(4);
+          showEventModal(`🏛️ 央行升息一碼 ＋ 重劃區建設利多`, `<p>房貸利率微幅上升 0.25%，同時全台房價指數上漲 12%。</p>`, [
+            { label: '了解', cls: '', action: () => addLog('央行升息一碼，房價指數同步上揚 12%。') }
+          ]);
+        }
+        return;
+      }
+
+      if (tile.type === 'life') {
+        const lRoll = Math.random();
+        if (lRoll < 0.4) {
+          const cost = 45000;
+          p.cash -= cost;
+          playSfx('warn');
+          showEventModal(`🛍️ 額外消費：旗艦手機與家電汰換`, `<p>忍不住刷卡升級最新設備，一次性支出 <b>${fmtMoney(cost)}</b>。</p>`, [
+            { label: '確認扣款', cls: '', action: () => addLog(`額外消費支出 ${fmtMoney(cost)}。`) }
+          ]);
+        } else if (lRoll < 0.75) {
+          p.extraMonthlyExp += 6000;
+          playSfx('warn');
+          showEventModal(`👨‍👩‍👧 家庭責任增加：孩子才藝補習費`, `<p>教育與生活開銷升級，每月固定支出永久增加 <b>+$6,000</b>！</p>`, [
+            { label: '甜蜜的負擔', cls: '', action: () => addLog('每月固定支出永久增加 $6,000。') }
+          ]);
+        } else {
+          if (p.houses.length > 0) {
+            const h = p.houses[0];
+            if (p.insurances.landlord) {
+              showEventModal(`🛡️ 房東租霸險理賠啟動！`, `<p>【${h.name}】遭遇惡質房客破壞裝潢，但因已投保租霸險，<b>$150,000 修繕費全額理賠</b>！</p>`, [
+                { label: '還好有保險', cls: 'buy', action: () => addLog('租霸險成功理賠 $150,000 修繕費！') }
+              ]);
+            } else {
+              h.vacantMonths = 2;
+              p.cash -= 65000;
+              playSfx('warn');
+              showEventModal(`🏚️ 房客退租與管線漏水修繕`, `<p>【${h.name}】空置 2 個月（無租金但照繳房貸管理費），並支付修繕費 <b>$65,000</b>。</p>`, [
+                { label: '認賠修繕', cls: 'sell', action: () => addLog('房產空置2個月並支出修繕費 $65,000。') }
+              ]);
+            }
+          } else {
+            p.cash -= 25000;
+            showEventModal(`🚗 汽機車保養與年度牌照燃料稅`, `<p>支付交通工具年度稅費與保養 <b>$25,000</b>。</p>`, [
+              { label: '確認', cls: '', action: () => addLog('支付交通稅費與保養 $25,000。') }
+            ]);
+          }
+        }
+        return;
+      }
+
+      if (tile.type === 'risk') {
+        const rRoll = Math.random();
+        if (rRoll < 0.5) {
+          // 重大醫療事件
+          p.sickHistory = true;
+          if (p.insurances.medical) {
+            p.cash += 100000;
+            playSfx('cash');
+            showEventModal(`🛡️ 實支實付＋重大傷病險理賠！`, `<p>突發住院手術需自費 $380,000，保險全額理賠並額外給付 <b>$100,000 休養一次金</b>！</p>`, [
+              { label: '保險救了現金流', cls: 'buy', action: () => addLog('重大醫療事件獲保險全額理賠並入帳 $100,000！') }
+            ]);
+          } else {
+            p.cash -= 380000;
+            playSfx('warn');
+            showEventModal(`🏥 突發住院與自費標靶手術！`, `<p>因未投保醫療險，必須自掏腰包支付 <b>$380,000</b> 醫療費，且未來將因體況異常被拒保！</p>`, [
+              { label: '痛心付款', cls: 'sell', action: () => {
+                addLog('未保醫療險，自費醫療支出 $380,000！');
+                checkMarginAndSolvency(p, false);
+              }}
+            ]);
+          }
+        } else {
+          // 景氣裁員 / 無薪假
+          if (p.job.immuneLayoff) {
+            showEventModal(`🏛️ 企業無薪假風暴（公教國營免疫）`, `<p>民間企業掀起裁員潮，但你的公教/國營身分穩定不受影響！</p>`, [
+              { label: '穩定就是力量', cls: 'buy', action: () => addLog('免疫企業無薪假事件。') }
+            ]);
+          } else {
+            p.unemployedMonths = 2;
+            playSfx('warn');
+            showEventModal(`📉 產業庫存調整：無薪假停薪 2 個月`, `<p>未來 2 個月主動薪資歸零，但房貸、管理費與保費仍須照常支付！</p>`, [
+              { label: '靠緊急預備金撐過去', cls: 'sell', action: () => addLog('遭遇無薪假，未來 2 個月主動薪資為 0。') }
+            ]);
+          }
+        }
+      }
+    }
+
+    function showEventModal(title, bodyHtml, buttons) {
+      const modal = document.getElementById('event-modal');
+      const box = document.getElementById('event-modal-content');
+      box.innerHTML = `
+        <div class="modal-title">${title}</div>
+        <div style="font-size:13px; line-height:1.6; margin-bottom:14px;">${bodyHtml}</div>
+        <div class="btn-row" id="modal-btn-row"></div>
+      `;
+      const btnRow = box.querySelector('#modal-btn-row');
+      buttons.forEach(b => {
+        const btn = document.createElement('button');
+        btn.className = `sm-btn ${b.cls || ''}`;
+        btn.style.padding = '10px';
+        btn.style.fontSize = '13px';
+        btn.innerText = b.label;
+        btn.disabled = !!b.disabled;
+        btn.onclick = () => {
+          modal.classList.add('hidden');
+          b.action();
+          finishPlayerTurn();
+        };
+        btnRow.appendChild(btn);
+      });
+      modal.classList.remove('hidden');
+    }
+
+    function finishPlayerTurn() {
+      checkMarginAndSolvency(gameState.players[0], false);
+      checkVictory(gameState.players[0]);
+      updateAllUI();
+
+      if (gameState.mode === 'ai4') {
+        document.getElementById('turn-indicator').innerText = 'AI 對手行動中...';
+        setTimeout(() => {
+          for (let i = 1; i < gameState.players.length; i++) {
+            const ai = gameState.players[i];
+            if (!ai.escaped && !ai.bankrupt) {
+              const s = Math.floor(Math.random() * 4) + 1;
+              advanceMonthForPlayer(ai, s, true);
+            }
+          }
+          document.getElementById('turn-indicator').innerText = '輪到你行動';
+          document.getElementById('btn-roll').disabled = false;
+          updateAllUI();
+        }, 450);
+      } else {
+        document.getElementById('btn-roll').disabled = false;
+      }
+    }
+
+    // ================= AI 對手決策引擎 =================
+    function aiHandleTile(ai, tile) {
+      // AI 基礎保險配置
+      if (!ai.insurances.medical && ai.cash > 150000) ai.insurances.medical = true;
+      if (ai.houses.length > 0 && !ai.insurances.landlord) ai.insurances.landlord = true;
+
+      if (tile.type === 'invest') {
+        if (ai.aiStyle === 'dividend') {
+          const price = getStockPrice('highDiv');
+          if (ai.cash > price * 5 + 120000) {
+            ai.cash -= price * 5;
+            ai.stocks.highDiv.shares += 5;
+          }
+        } else if (ai.aiStyle === 'leverage') {
+          const price = getStockPrice('growth');
+          if (ai.cash > price * 2 + 100000) {
+            ai.cash -= price * 2;
+            ai.stocks.growth.shares += 2;
+            // 適度開質押再買
+            const f = calcPlayerFinance(ai);
+            if (f.maintenanceRatio > 220) {
+              const addLoan = Math.round(price * 2 * 0.45);
+              ai.pledgeLoan += addLoan;
+              ai.stocks.growth.shares += 1;
+            }
+          }
+        } else if (ai.aiStyle === 'landlord') {
+          // 滿5年獲利了結轉高股息
+          ai.houses.forEach((h, idx) => {
+            if (h.monthsHeld >= 60 && gameState.houseMultiplier > 1.05) {
+              sellHouse(ai, idx, true);
+            }
+          });
+          const buyPrice = Math.round(9000000 * gameState.houseMultiplier);
+          const downPay = Math.round(buyPrice * (ai.houses.length >= 1 ? 0.5 : 0.2));
+          if (ai.cash > downPay + 150000 && ai.houses.length < 2) {
+            ai.cash -= downPay;
+            ai.houses.push({
+              name: 'AI收租屋', buyPrice, loan: buyPrice - downPay,
+              rent: 24000, mgmtFee: 2500, monthsHeld: 0, vacantMonths: 0
+            });
+          }
+        }
+      } else if (tile.type === 'market') {
+        // AI 踩到市場格微幅波動
+        gameState.marketMultiplier = +(gameState.marketMultiplier * (0.95 + Math.random() * 0.12)).toFixed(2);
+      }
+      checkMarginAndSolvency(ai, true);
+      checkVictory(ai);
+    }
+
+    // ================= 玩家主動資產與保險操作 =================
+    function tradeStock(type, delta) {
+      const p = gameState.players[0];
+      const price = getStockPrice(type);
+      if (delta > 0) {
+        if (p.cash < price) return alert('現金不足！');
+        p.cash -= price;
+        p.stocks[type].shares += 1;
+        playSfx('cash');
+        addLog(`市價買進 1 張 ${p.stocks[type].name}（${fmtMoney(price)}）。`);
+      } else {
+        if (p.stocks[type].shares <= 0) return;
+        p.stocks[type].shares -= 1;
+        p.cash += price;
+        // 若有質押，強制優先償還部分質押金維持安全線
+        if (p.pledgeLoan > 0) {
+          const repay = Math.min(p.pledgeLoan, Math.round(price * 0.6));
+          p.pledgeLoan -= repay;
+          p.cash -= repay;
+        }
+        playSfx('cash');
+        addLog(`市價賣出 1 張 ${p.stocks[type].name}，入帳 ${fmtMoney(price)}。`);
+      }
+      updateAllUI();
+    }
+
+    function adjustPledge(amount) {
+      const p = gameState.players[0];
+      const f = calcPlayerFinance(p);
+      if (amount > 0) {
+        const maxPledge = Math.floor(f.stockMarketVal * 0.6);
+        if (p.pledgeLoan + amount > maxPledge) {
+          return alert(`超過股票市值 6 成質押上限！（目前最高可貸 ${fmtMoney(maxPledge)}）`);
+        }
+        p.pledgeLoan += amount;
+        p.cash += amount;
+        playSfx('cash');
+        addLog(`辦理股票質押借款 ${fmtMoney(amount)}（利率 2.8%）。`);
+      } else {
+        const repay = Math.min(p.pledgeLoan, Math.abs(amount), p.cash);
+        if (repay <= 0) return alert('無可償還之質押金額或現金不足！');
+        p.pledgeLoan -= repay;
+        p.cash -= repay;
+        playSfx('cash');
+        addLog(`償還股票質押借款 ${fmtMoney(repay)}。`);
+      }
+      updateAllUI();
+    }
+
+    function sellHouse(p, index, silent = false) {
+      const h = p.houses[index];
+      if (!h) return;
+      const sellPrice = Math.round(h.buyPrice * gameState.houseMultiplier);
+      const grossGain = sellPrice - h.buyPrice;
+      const taxRate = getHouseTaxRate(h.monthsHeld);
+      const tax = grossGain > 0 ? Math.round(grossGain * taxRate) : 0;
+      const netProceeds = sellPrice - h.loan - tax;
+
+      p.cash += netProceeds;
+      p.houses.splice(index, 1);
+
+      if (!silent) {
+        playSfx('cash');
+        addLog(`出售【${h.name}】（持有 ${(h.monthsHeld/12).toFixed(1)} 年），適用 ${Math.round(taxRate*100)}% 房地合一稅（扣稅 ${fmtMoney(tax)}），稅後淨拿回 ${fmtMoney(netProceeds)}。`);
+        updateAllUI();
+      }
+    }
+
+    function toggleInsurance(id) {
+      const p = gameState.players[0];
+      if (!p.insurances[id]) {
+        if ((id === 'medical' || id === 'life') && p.sickHistory) {
+          return alert('因曾有重大傷病就醫紀錄，核保未通過（體況拒保）！');
+        }
+        p.insurances[id] = true;
+        playSfx('cash');
+        addLog(`成功投保【${INSURANCE_CATALOG.find(i => i.id === id).name}】。`);
+      } else {
+        if (id === 'saving' && p.insurances.savingMonths < 72) {
+          const refund = Math.round(p.insurances.savingValue * 0.75);
+          p.cash += refund;
+          p.insurances.savingValue = 0;
+          p.insurances.savingMonths = 0;
+          playSfx('warn');
+          addLog(`⚠️ 提前解約6年期儲蓄險！本金打75折，僅領回解約金 ${fmtMoney(refund)}。`);
+        } else {
+          addLog(`已解除【${INSURANCE_CATALOG.find(i => i.id === id).name}】。`);
+        }
+        p.insurances[id] = false;
+      }
+      updateAllUI();
+    }
+
+    function repayPersonalLoan() {
+      const p = gameState.players[0];
+      const pay = Math.min(p.personalLoan, p.cash, 100000);
+      if (pay <= 0) return;
+      p.personalLoan -= pay;
+      p.cash -= pay;
+      playSfx('cash');
+      addLog(`提前清償信用貸款 ${fmtMoney(pay)}。`);
+      updateAllUI();
+    }
+
+    function showResultModal(isWin, reason) {
+      const p = gameState.players[0];
+      const f = calcPlayerFinance(p);
+      showEventModal(
+        isWin ? '🎉 恭喜逃出老鼠賽跑圈！達成財務自由' : '💔 財務破產出局',
+        `
+          <p style="font-size:14px; font-weight:700; color:${isWin ? '#10b981' : '#ef4444'};">${reason}</p>
+          <div class="table-row"><span>總耗時</span><b>${Math.floor(gameState.month/12)} 年 ${gameState.month%12} 個月</b></div>
+          <div class="table-row"><span>最終被動月收入</span><b>${fmtMoney(f.passiveIncome)} / 月</b></div>
+          <div class="table-row"><span>最終月總支出</span><b>${fmtMoney(f.totalExpense)} / 月</b></div>
+          <div class="table-row"><span>最終淨流動資產</span><b>${fmtMoney(f.netLiquidAssets)}</b></div>
+        `,
+        [{ label: '🔄 重新選擇職業/模式', cls: 'buy', action: () => openStartModal() }]
+      );
+    }
+
+    // ================= UI 渲染同步 =================
+    function switchTab(tabName, btnEl) {
+      document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('pane-' + tabName).classList.add('active');
+      btnEl.classList.add('active');
+      if (tabName === 'board') resizeBoardCanvas();
+    }
+
+    function updateAllUI() {
+      if (!gameState) return;
+      const p = gameState.players[0];
+      const f = calcPlayerFinance(p);
+
+      // 頂部時間與大盤
+      const yr = Math.floor((gameState.month - 1) / 12) + 1;
+      const mo = ((gameState.month - 1) % 12) + 1;
+      document.getElementById('time-badge').innerText = `第${yr}年 ${mo}月`;
+      document.getElementById('market-idx').innerText = `台股: ${Math.round(gameState.marketMultiplier*100)}% | 房價: ${Math.round(gameState.houseMultiplier*100)}%`;
+
+      // 儀表板
+      document.getElementById('ui-cash').innerText = fmtMoney(p.cash);
+      const cfEl = document.getElementById('ui-cashflow');
+      cfEl.innerText = (f.netCashflow >= 0 ? '+' : '') + fmtMoney(f.netCashflow);
+      cfEl.className = 'stat-val ' + (f.netCashflow >= 0 ? 'val-pos' : 'val-neg');
+
+      document.getElementById('ui-passive').innerText = fmtMoney(f.passiveIncome);
+      document.getElementById('ui-networth').innerText = fmtMoney(f.netLiquidAssets);
+
+      document.getElementById('bar-cashflow').style.width = f.cfPct + '%';
+      document.getElementById('pct-cashflow').innerText = f.cfPct + '%';
+      document.getElementById('bar-networth').style.width = f.nwPct + '%';
+      document.getElementById('pct-networth').innerText = f.nwPct + '%';
+
+      // 股票清單
+      const pledgeEl = document.getElementById('pledge-status');
+      if (p.pledgeLoan > 0) {
+        pledgeEl.innerText = `維持率: ${f.maintenanceRatio}% (低於130%斷頭)`;
+        pledgeEl.style.color = f.maintenanceRatio < 150 ? '#ef4444' : '#f59e0b';
+      } else {
+        pledgeEl.innerText = '維持率: 無質押';
+        pledgeEl.style.color = '#94a3b8';
+      }
+
+      const hdPrice = getStockPrice('highDiv');
+      const grPrice = getStockPrice('growth');
+      document.getElementById('stock-list').innerHTML = `
+        <div class="item-card">
+          <div class="item-header">
+            <span>高股息 ETF (00878模擬)</span>
+            <span class="val-gold">持有 ${p.stocks.highDiv.shares} 張</span>
+          </div>
+          <div class="item-meta">現價：${fmtMoney(hdPrice)}/張 | 市值：${fmtMoney(p.stocks.highDiv.shares * hdPrice)} | 年化殖利率 6.5%</div>
+          <div class="btn-row">
+            <button class="sm-btn buy" onclick="tradeStock('highDiv', 1)">+1 張買進</button>
+            <button class="sm-btn sell" onclick="tradeStock('highDiv', -1)">-1 張賣出</button>
+          </div>
+        </div>
+        <div class="item-card">
+          <div class="item-header">
+            <span>市值型 ETF (0050模擬)</span>
+            <span class="val-gold">持有 ${p.stocks.growth.shares} 張</span>
+          </div>
+          <div class="item-meta">現價：${fmtMoney(grPrice)}/張 | 市值：${fmtMoney(p.stocks.growth.shares * grPrice)} | 高資本利得複利</div>
+          <div class="btn-row">
+            <button class="sm-btn buy" onclick="tradeStock('growth', 1)">+1 張買進</button>
+            <button class="sm-btn sell" onclick="tradeStock('growth', -1)">-1 張賣出</button>
+          </div>
+        </div>
+        <div class="item-card">
+          <div class="item-header">
+            <span>🏦 股票質押貸款（最高貸市值6成）</span>
+            <span>已貸 ${fmtMoney(p.pledgeLoan)}</span>
+          </div>
+          <div class="item-meta">質押年利率 ${(2.8 + gameState.interestAdd*100).toFixed(2)}%，只繳息不還本。股災跌破 130% 維持率將強制斷頭。</div>
+          <div class="btn-row">
+            <button class="sm-btn warn" onclick="adjustPledge(100000)">質押借 +10萬</button>
+            <button class="sm-btn" onclick="adjustPledge(-100000)">償還 -10萬</button>
+          </div>
+        </div>
+      `;
+
+      // 房產清單
+      document.getElementById('house-count-badge').innerText = `持有 ${p.houses.length} 戶`;
+      if (p.houses.length === 0) {
+        document.getElementById('house-list').innerHTML = `<div class="item-card"><div class="item-meta">目前名下無房產。踩中「房產/大買賣」格可評估購入。</div></div>`;
+      } else {
+        document.getElementById('house-list').innerHTML = p.houses.map((h, idx) => {
+          const curVal = Math.round(h.buyPrice * gameState.houseMultiplier);
+          const gain = curVal - h.buyPrice;
+          const taxRate = getHouseTaxRate(h.monthsHeld);
+          const estTax = gain > 0 ? Math.round(gain * taxRate) : 0;
+          const netOut = curVal - h.loan - estTax;
+          return `
+            <div class="item-card">
+              <div class="item-header">
+                <span>${h.name}</span>
+                <span class="badge ${taxRate >= 0.35 ? 'badge-tax' : 'badge-ok'}">持有 ${(h.monthsHeld/12).toFixed(1)}年 (稅率${Math.round(taxRate*100)}%)</span>
+              </div>
+              <div class="item-meta">
+                購入價 ${fmtMoney(h.buyPrice)} → 現值 ${fmtMoney(curVal)}（帳面價差 ${gain >= 0 ? '+' : ''}${fmtMoney(gain)}）<br>
+                月租金 +${fmtMoney(h.rent)} | 管理費 -${fmtMoney(h.mgmtFee)}/月 | 剩餘房貸 ${fmtMoney(h.loan)}
+              </div>
+              <div class="btn-row">
+                <button class="sm-btn sell" onclick="sellHouse(gameState.players[0], ${idx})">
+                  出售（扣稅 ${fmtMoney(estTax)}，實拿 ${fmtMoney(netOut)}）
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // 保險清單
+      const insRatio = Math.round((f.insMonthly * 12 / Math.max(1, p.job.salary * 12)) * 100);
+      const ratioBadge = document.getElementById('ins-ratio-badge');
+      ratioBadge.innerText = `保費佔年薪 ${insRatio}% (建議 ≤10%)`;
+      ratioBadge.className = 'badge ' + (insRatio <= 10 ? 'badge-ok' : 'badge-tax');
+      document.getElementById('ins-summary').innerText = `每月總保費：${fmtMoney(f.insMonthly)}（年繳 ${fmtMoney(f.insMonthly*12)}）。每年5月報稅自動計入最高 $24,000 保險列舉扣除額。`;
+
+      document.getElementById('insurance-list').innerHTML = INSURANCE_CATALOG.map(ins => {
+        const active = p.insurances[ins.id];
+        let extraInfo = '';
+        if (ins.id === 'saving' && active) {
+          extraInfo = `<div style="color:#f59e0b; margin-top:4px;">已繳 ${p.insurances.savingMonths}/72 個月 | 累積保價金：${fmtMoney(p.insurances.savingValue)}</div>`;
+        }
+        return `
+          <div class="item-card">
+            <div class="item-header">
+              <span>${ins.name}</span>
+              <span class="val-gold">${fmtMoney(ins.monthlyCost)}/月</span>
+            </div>
+            <div class="item-meta">${ins.desc}${extraInfo}</div>
+            <div class="btn-row">
+              <button class="sm-btn ${active ? 'sell' : 'buy'}" onclick="toggleInsurance('${ins.id}')">
+                ${active ? (ins.id === 'saving' && p.insurances.savingMonths < 72 ? '提前解約 (本金打75折)' : '解除保單') : '立即投保'}
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // 報表與排行
+      document.getElementById('income-statement').innerHTML = `
+        <div class="table-row"><span>主動薪資收入</span><b class="val-pos">+${fmtMoney(f.activeSalary)}</b></div>
+        <div class="table-row"><span>被動收入（股息＋租金＋滿期金）</span><b class="val-pos">+${fmtMoney(f.passiveIncome)}</b></div>
+        <div class="table-row"><span>基本生活與家庭開銷</span><span class="val-neg">-${fmtMoney(p.job.baseExp + p.extraMonthlyExp)}</span></div>
+        <div class="table-row"><span>房貸本息與管理費/囤房稅攤提</span><span class="val-neg">-${fmtMoney(f.mortgageMonthly + f.houseMgmtMonthly)}</span></div>
+        <div class="table-row"><span>各類保險月繳支出</span><span class="val-neg">-${fmtMoney(f.insMonthly)}</span></div>
+        <div class="table-row"><span>信貸月付與股票質押利息</span><span class="val-neg">-${fmtMoney(f.personalLoanPay + f.pledgeInterest)}</span></div>
+        <div class="table-row" style="border-top:1px solid #64748b; padding-top:6px;">
+          <b>每月淨現金流</b><b class="${f.netCashflow >= 0 ? 'val-pos' : 'val-neg'}">${f.netCashflow >= 0 ? '+' : ''}${fmtMoney(f.netCashflow)}</b>
+        </div>
+      `;
+
+      document.getElementById('debt-statement').innerHTML = `
+        <div class="table-row"><span>無擔保信用貸款（上限月薪22倍）</span><b>${fmtMoney(p.personalLoan)} / ${fmtMoney(p.job.salary*22)}</b></div>
+        <div class="table-row"><span>股票質押借款</span><b>${fmtMoney(p.pledgeLoan)}</b></div>
+        ${p.personalLoan > 0 ? `<div class="btn-row"><button class="sm-btn buy" onclick="repayPersonalLoan()">提前償還信貸 (最高10萬)</button></div>` : ''}
+      `;
+
+      const aiSec = document.getElementById('ai-section-title');
+      const aiRank = document.getElementById('ai-ranking');
+      if (gameState.mode === 'solo') {
+        aiSec.style.display = 'none';
+        aiRank.innerHTML = '';
+      } else {
+        aiSec.style.display = 'flex';
+        aiRank.innerHTML = gameState.players.map(pl => {
+          const pf = calcPlayerFinance(pl);
+          const best = Math.max(pf.cfPct, pf.nwPct);
+          return `
+            <div class="item-card">
+              <div class="item-header">
+                <span style="color:${pl.color};">● ${pl.name}</span>
+                <span>${pl.bankrupt ? '💀 破產' : (pl.escaped ? '🏆 已自由' : `自由度 ${best}%`)}</span>
+              </div>
+              <div class="item-meta">被動月收 ${fmtMoney(pf.passiveIncome)} | 淨流動資產 ${fmtMoney(pf.netLiquidAssets)}</div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      drawBoard();
+    }
+
+    // 啟動初始化
+    window.addEventListener('DOMContentLoaded', () => {
+      scheduleViewportSync();
+      openStartModal();
+    });
+  </script>
+</body>
+</html>
