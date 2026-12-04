@@ -16,6 +16,7 @@
     --red-ink: #c81d11;
     --black-ink: #1e242b;
     --accent-gold: #f5b942;
+    --hint-cyan: #00e5ff;
   }
 
   * {
@@ -40,7 +41,6 @@
     overflow-x: hidden;
   }
 
-  /* 全螢幕或擬似全螢幕狀態 */
   body.is-fullscreen {
     padding: 0;
     justify-content: space-between;
@@ -62,7 +62,7 @@
 
   .app-container {
     width: 100%;
-    max-width: 860px;
+    max-width: 880px;
     padding: 10px 14px;
     display: flex;
     flex-direction: column;
@@ -110,7 +110,7 @@
     border: 1px solid #8a5a32;
     border-radius: 8px;
     padding: 6px 10px;
-    font-size: 0.86rem;
+    font-size: 0.85rem;
     font-family: inherit;
     cursor: pointer;
     transition: all 0.15s ease;
@@ -129,6 +129,24 @@
     background: linear-gradient(180deg, #b83227, #8a1f17);
     border-color: #e05a4f;
     font-weight: bold;
+  }
+
+  button.hint-btn {
+    background: #1d4654;
+    border-color: #38bdf8;
+    color: #e0f2fe;
+  }
+
+  button.hint-btn:hover {
+    background: #255b6e;
+  }
+
+  button.proxy-active {
+    background: linear-gradient(180deg, #0d9488, #0f766e);
+    border-color: #5eead4;
+    color: #ffffff;
+    font-weight: bold;
+    box-shadow: 0 0 10px rgba(94, 234, 212, 0.45);
   }
 
   /* 狀態與玩家資訊欄 */
@@ -210,13 +228,13 @@
 
   .turn-banner {
     text-align: center;
-    font-size: 0.95rem;
+    font-size: 0.92rem;
     font-weight: bold;
     color: var(--accent-gold);
     padding: 4px 12px;
     background: rgba(0,0,0,0.4);
     border-radius: 20px;
-    min-width: 140px;
+    min-width: 150px;
   }
 
   /* 棋盤外框與木紋 */
@@ -272,6 +290,35 @@
     z-index: 1;
   }
 
+  /* AI 提示高亮框 */
+  .cell.hint-from::before,
+  .cell.hint-to::before {
+    content: "";
+    position: absolute;
+    inset: 3px;
+    border-radius: 10px;
+    pointer-events: none;
+    z-index: 6;
+    animation: hintGlow 1s infinite alternate ease-in-out;
+  }
+
+  .cell.hint-from::before {
+    border: 3px solid var(--hint-cyan);
+    background: rgba(0, 229, 255, 0.18);
+    box-shadow: 0 0 14px var(--hint-cyan);
+  }
+
+  .cell.hint-to::before {
+    border: 3px dashed #38bdf8;
+    background: rgba(56, 189, 248, 0.28);
+    box-shadow: 0 0 16px #38bdf8;
+  }
+
+  @keyframes hintGlow {
+    0% { opacity: 0.65; transform: scale(0.96); }
+    100% { opacity: 1; transform: scale(1.02); }
+  }
+
   /* 合法移動提示點 */
   .cell.valid-move::before {
     content: "";
@@ -290,7 +337,7 @@
     50% { transform: scale(1.16); opacity: 1; }
   }
 
-  /* 象棋子本體：明確給予寬高，避免任何瀏覽器縮成 0 */
+  /* 象棋子本體 */
   .piece {
     position: relative;
     width: 54px;
@@ -307,7 +354,6 @@
     z-index: 2;
   }
 
-  /* 蓋牌樣式 */
   .piece.hidden {
     background: radial-gradient(circle at 32% 30%, #8b5a2b, #543214 80%, #3b210b 100%);
     box-shadow:
@@ -335,7 +381,6 @@
     border-color: var(--accent-gold);
   }
 
-  /* 翻開棋子樣式 */
   .piece.revealed {
     background: radial-gradient(circle at 35% 30%, #fff6df 0%, var(--piece-light) 68%, #dfb97c 100%);
     box-shadow:
@@ -364,7 +409,6 @@
     text-shadow: 0 1px 0 rgba(255,255,255,0.7);
   }
 
-  /* 選取中棋子 */
   .piece.selected {
     transform: translateY(-6px) scale(1.08);
     box-shadow:
@@ -374,7 +418,6 @@
     z-index: 10;
   }
 
-  /* 可吃目標高亮 */
   .cell.valid-capture .piece {
     box-shadow:
       0 4px 0 var(--piece-shadow),
@@ -388,7 +431,6 @@
     50% { transform: scale(1.06); }
   }
 
-  /* 翻牌動畫 */
   .anim-flip {
     animation: flipCard 0.36s cubic-bezier(0.34, 1.56, 0.64, 1);
   }
@@ -399,7 +441,6 @@
     100% { transform: scale(1) translateY(0); }
   }
 
-  /* 吃子震動動畫 */
   .anim-slam {
     animation: slamImpact 0.32s cubic-bezier(0.22, 1, 0.36, 1);
   }
@@ -570,6 +611,8 @@
         <option value="ai-normal">人機 (普通 AI)</option>
         <option value="pvp">雙人同機對戰</option>
       </select>
+      <button id="hintBtn" class="hint-btn" title="請 AI 推薦目前最佳走法">💡 AI 提示</button>
+      <button id="proxyBtn" title="由 AI 自動代打玩家 1">🤖 AI 代理: 關</button>
       <button id="soundBtn" title="切換音效">🔊 音效開</button>
       <button id="fullscreenBtn" title="切換全螢幕模式">⛶ 全螢幕</button>
       <button id="newGameBtn" class="primary">新局洗牌</button>
@@ -663,6 +706,25 @@ class SoundFX {
     osc.stop(now + 0.07);
   }
 
+  playHint() {
+    if (!this.enabled) return;
+    this.init();
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    [660, 880].forEach((freq, idx) => {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now + idx * 0.08);
+      gain.gain.setValueAtTime(0.16, now + idx * 0.08);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.14);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now + idx * 0.08);
+      osc.stop(now + idx * 0.08 + 0.14);
+    });
+  }
+
   playFlip() {
     if (!this.enabled) return;
     this.init();
@@ -754,9 +816,6 @@ class SoundFX {
   }
 }
 
-/**
- * 暗棋核心邏輯與介面控制
- */
 const PIECE_DEFS = [
   { color: 'RED', rank: 7, name: '帥', count: 1, val: 1000 },
   { color: 'RED', rank: 6, name: '仕', count: 2, val: 520 },
@@ -785,11 +844,13 @@ class DarkChessGame {
     this.selected = null;
     this.chainPos = null;
     this.lastMove = null;
+    this.hintAction = null; // AI 提示高亮 { from?, to, type }
     this.animCell = null;
     this.deadPieces = [];
     this.noActionCount = 0;
     this.gameOver = false;
     this.aiTimer = null;
+    this.aiProxyEnabled = false; // 玩家 1 AI 代理開關
     this.isPseudoFullscreen = false;
 
     this.bindUI();
@@ -807,6 +868,12 @@ class DarkChessGame {
     });
     document.getElementById('modeSelect').addEventListener('change', () => {
       this.initGame();
+    });
+    document.getElementById('hintBtn').addEventListener('click', () => {
+      this.requestAIHint();
+    });
+    document.getElementById('proxyBtn').addEventListener('click', () => {
+      this.toggleAIProxy();
     });
     document.getElementById('soundBtn').addEventListener('click', (e) => {
       this.sfx.enabled = !this.sfx.enabled;
@@ -828,10 +895,72 @@ class DarkChessGame {
       this.render();
     });
 
-    // 監聽視窗尺寸與全螢幕變化，動態調整棋子精確像素大小
     window.addEventListener('resize', () => this.resizePieces());
     document.addEventListener('fullscreenchange', () => this.syncFullscreenState());
     document.addEventListener('webkitfullscreenchange', () => this.syncFullscreenState());
+  }
+
+  /**
+   * 切換玩家 1 AI 代理模式
+   */
+  toggleAIProxy() {
+    if (this.gameOver) return;
+    this.aiProxyEnabled = !this.aiProxyEnabled;
+    this.hintAction = null;
+    this.sfx.playSelect();
+    this.updateProxyButtonUI();
+    this.render();
+
+    if (this.aiProxyEnabled && this.isAITurn(this.turn)) {
+      this.scheduleAI();
+    } else if (!this.aiProxyEnabled && this.turn === 0) {
+      clearTimeout(this.aiTimer);
+    }
+  }
+
+  updateProxyButtonUI() {
+    const btn = document.getElementById('proxyBtn');
+    btn.classList.toggle('proxy-active', this.aiProxyEnabled);
+    btn.textContent = this.aiProxyEnabled ? '🤖 AI 代理: 開' : '🤖 AI 代理: 關';
+  }
+
+  /**
+   * 請求 AI 提示最佳走法
+   */
+  requestAIHint() {
+    if (this.gameOver) return;
+    if (this.isAITurn(this.turn)) return; // AI 思考中不重複觸發
+
+    const actions = this.getAllLegalActions(this.turn);
+    if (actions.length === 0) return;
+
+    const best = this.pickBestAction(actions, this.turn, true);
+    if (!best || !best.action) return;
+
+    this.hintAction = best.action;
+    this.sfx.playHint();
+
+    // 若是移動或吃子，順便幫玩家選取該起手棋子，方便直接點擊目標格
+    if (best.action.from) {
+      this.selected = { r: best.action.from.r, c: best.action.from.c };
+    } else {
+      this.selected = null;
+    }
+
+    const labelMap = {
+      'flip': '建議翻開此子',
+      'move': '建議移動至此',
+      'capture': '建議吃掉此子！',
+      'blind-capture': '建議炮轟暗子！'
+    };
+    this.spawnFloatText(best.action.to.r, best.action.to.c, labelMap[best.action.type] || 'AI 建議');
+    this.render();
+  }
+
+  isAITurn(playerIdx) {
+    if (playerIdx === 0) return this.aiProxyEnabled;
+    if (playerIdx === 1) return this.isAIEnabled;
+    return false;
   }
 
   toggleFullscreen() {
@@ -841,7 +970,6 @@ class DarkChessGame {
     if (!isNativeFS && !this.isPseudoFullscreen) {
       if (docEl.requestFullscreen) {
         docEl.requestFullscreen().catch(() => {
-          // 若 iOS Safari 等不支援原生 Fullscreen API，啟用滿版模式
           this.isPseudoFullscreen = true;
           this.syncFullscreenState();
         });
@@ -870,9 +998,6 @@ class DarkChessGame {
     setTimeout(() => this.resizePieces(), 60);
   }
 
-  /**
-   * 依據棋盤實際渲染大小計算每顆棋子的精確寬高，保證在任何瀏覽器都不會出現高度為 0 的情況
-   */
   resizePieces() {
     const boardEl = document.getElementById('board');
     if (!boardEl) return;
@@ -913,6 +1038,10 @@ class DarkChessGame {
     document.getElementById('gameOverModal').classList.remove('show');
     document.getElementById('fxLayer').innerHTML = '';
 
+    // 新局重置 AI 代理狀態
+    this.aiProxyEnabled = false;
+    this.updateProxyButtonUI();
+
     const pool = [];
     let id = 0;
     for (const def of PIECE_DEFS) {
@@ -947,6 +1076,7 @@ class DarkChessGame {
     this.selected = null;
     this.chainPos = null;
     this.lastMove = null;
+    this.hintAction = null;
     this.animCell = null;
     this.deadPieces = [];
     this.noActionCount = 0;
@@ -1042,8 +1172,9 @@ class DarkChessGame {
 
   handleCellClick(r, c) {
     if (this.gameOver) return;
-    if (this.isAIEnabled && this.turn === 1) return;
+    if (this.isAITurn(this.turn)) return; // AI 或代理思考中鎖定點擊
 
+    this.hintAction = null;
     const clickedPiece = this.board[r][c];
     const myColor = this.playerColors[this.turn];
 
@@ -1094,6 +1225,7 @@ class DarkChessGame {
 
   executeAction(action) {
     this.animCell = null;
+    this.hintAction = null;
 
     if (action.type === 'flip') {
       const { r, c } = action.to;
@@ -1175,7 +1307,7 @@ class DarkChessGame {
           this.selected = { r: to.r, c: to.c };
           this.spawnFloatText(to.r, to.c, '連殺！');
           this.render();
-          if (this.isAIEnabled && this.turn === 1) {
+          if (this.isAITurn(this.turn)) {
             this.scheduleAI();
           }
           return;
@@ -1206,7 +1338,7 @@ class DarkChessGame {
 
     this.render();
 
-    if (this.isAIEnabled && this.turn === 1 && !this.gameOver) {
+    if (this.isAITurn(this.turn) && !this.gameOver) {
       this.scheduleAI();
     }
   }
@@ -1263,19 +1395,25 @@ class DarkChessGame {
   }
 
   getPlayerTitle(idx) {
-    if (idx === 0) return '玩家 1';
+    if (idx === 0) return this.aiProxyEnabled ? '玩家 1 (AI代理)' : '玩家 1';
     return this.isAIEnabled ? '電腦 AI' : '玩家 2';
   }
 
   scheduleAI() {
     clearTimeout(this.aiTimer);
+    const activeTurn = this.turn;
+    const delay = this.aiProxyEnabled && this.isAIEnabled ? 420 : 520;
+
     this.aiTimer = setTimeout(() => {
-      if (this.gameOver || this.turn !== 1) return;
-      const actions = this.getAllLegalActions(1);
+      if (this.gameOver || this.turn !== activeTurn || !this.isAITurn(activeTurn)) return;
+      const actions = this.getAllLegalActions(activeTurn);
       if (actions.length === 0) return;
 
+      // 代理或提示一律使用進階思考演算法
+      const forceHard = activeTurn === 0 || this.aiDifficulty === 'hard';
+
       if (this.chainPos) {
-        const bestCap = this.pickBestAction(actions);
+        const bestCap = this.pickBestAction(actions, activeTurn, forceHard);
         if (bestCap && bestCap.score > 50) {
           this.executeAction(bestCap.action);
         } else {
@@ -1286,17 +1424,20 @@ class DarkChessGame {
         return;
       }
 
-      const best = this.pickBestAction(actions);
+      const best = this.pickBestAction(actions, activeTurn, forceHard);
       this.executeAction(best.action);
-    }, 520);
+    }, delay);
   }
 
-  pickBestAction(actions) {
-    const aiColor = this.playerColors[1];
-    const enemyColor = aiColor === 'RED' ? 'BLACK' : 'RED';
-    const isHard = this.aiDifficulty === 'hard';
+  /**
+   * 通用 AI 最佳行動評估（同時支援電腦對手、AI 代理與 AI 提示）
+   */
+  pickBestAction(actions, playerIdx, isHard = true) {
+    const myColor = this.playerColors[playerIdx];
+    const enemyColor = myColor === 'RED' ? 'BLACK' : 'RED';
 
-    if (!aiColor) {
+    // 首翻尚未定色時，優先翻中央或隨機蓋牌
+    if (!myColor) {
       const randAction = actions[Math.floor(Math.random() * actions.length)];
       return { action: randAction, score: 0 };
     }
@@ -1305,26 +1446,26 @@ class DarkChessGame {
     let bestActions = [];
 
     for (const act of actions) {
-      let score = (Math.random() - 0.5) * (isHard ? 18 : 85);
+      let score = (Math.random() - 0.5) * (isHard ? 14 : 85);
 
       if (act.type === 'capture') {
         const attacker = this.board[act.from.r][act.from.c];
         const target = this.board[act.to.r][act.to.c];
-        score += target.val * 1.6;
-        if (attacker.rank === 1 && target.rank === 7) score += 900;
+        score += target.val * 1.65;
+        if (attacker.rank === 1 && target.rank === 7) score += 950;
 
         if (isHard) {
           const dangerAfter = this.evaluateSquareDanger(act.to.r, act.to.c, attacker, act.from);
           score -= dangerAfter * 0.85;
         }
       } else if (act.type === 'blind-capture') {
-        score += 120;
+        score += 115;
       } else if (act.type === 'move') {
         const attacker = this.board[act.from.r][act.from.c];
         if (isHard) {
           const currentDanger = this.evaluateSquareDanger(act.from.r, act.from.c, attacker, null);
           const nextDanger = this.evaluateSquareDanger(act.to.r, act.to.c, attacker, act.from);
-          score += (currentDanger - nextDanger) * 0.9;
+          score += (currentDanger - nextDanger) * 0.92;
           score += this.evaluateChasePotential(act.to.r, act.to.c, attacker, enemyColor);
         }
       } else if (act.type === 'flip') {
@@ -1337,9 +1478,9 @@ class DarkChessGame {
             if (nr >= 0 && nr < this.rows && nc >= 0 && nc < this.cols) {
               const adj = this.board[nr][nc];
               if (adj && adj.revealed && adj.color === enemyColor && adj.rank >= 5) {
-                score -= 65;
+                score -= 68;
               }
-              if (adj && adj.revealed && adj.color === aiColor && adj.rank === 2) {
+              if (adj && adj.revealed && adj.color === myColor && adj.rank === 2) {
                 score -= 25;
               }
             }
@@ -1469,6 +1610,16 @@ class DarkChessGame {
           if (isFrom || isTo) cell.classList.add('last-move');
         }
 
+        // 標記 AI 提示位置
+        if (this.hintAction) {
+          if (this.hintAction.from && this.hintAction.from.r === r && this.hintAction.from.c === c) {
+            cell.classList.add('hint-from');
+          }
+          if (this.hintAction.to && this.hintAction.to.r === r && this.hintAction.to.c === c) {
+            cell.classList.add('hint-to');
+          }
+        }
+
         const moveHint = validMoves.find(m => m.to.r === r && m.to.c === c);
         if (moveHint) {
           cell.classList.add(moveHint.type === 'move' ? 'valid-move' : 'valid-capture');
@@ -1516,6 +1667,7 @@ class DarkChessGame {
       }
     }
 
+    document.getElementById('p0Name').textContent = this.aiProxyEnabled ? '玩家 1 (AI代理)' : '玩家 1';
     document.getElementById('p1Name').textContent = this.isAIEnabled ? '電腦 AI' : '玩家 2';
 
     [0, 1].forEach(idx => {
