@@ -3,12 +3,12 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>1942 太平洋空戰 — 街機直向射擊</title>
+<title>1942 太平洋海空決戰 — 多機型與海空魔王版</title>
 <style>
   :root {
-    --bg-deep: #09131d;
-    --panel-bg: rgba(12, 24, 38, 0.88);
-    --panel-border: rgba(125, 196, 255, 0.24);
+    --bg-deep: #07111a;
+    --panel-bg: rgba(11, 22, 36, 0.9);
+    --panel-border: rgba(125, 196, 255, 0.25);
     --accent: #ffcc33;
     --accent-red: #ff4747;
     --accent-cyan: #4dd0e1;
@@ -73,12 +73,12 @@
 
   .hud-label {
     font-size: 10px;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.05em;
     color: var(--text-muted);
   }
 
   .hud-value {
-    font-size: 14px;
+    font-size: 13.5px;
     font-weight: 700;
     color: var(--text-main);
   }
@@ -91,7 +91,7 @@
 
   .hud-actions {
     display: flex;
-    gap: 6px;
+    gap: 5px;
   }
 
   .icon-btn {
@@ -127,18 +127,20 @@
 
   .stage-banner {
     position: absolute;
-    top: 22%;
+    top: 20%;
     left: 50%;
     transform: translate(-50%, -50%) scale(0.92);
-    background: rgba(7, 17, 29, 0.86);
-    border: 1px solid rgba(255, 204, 51, 0.55);
+    background: rgba(7, 17, 29, 0.88);
+    border: 1px solid rgba(255, 204, 51, 0.6);
     border-radius: 10px;
-    padding: 12px 24px;
+    padding: 12px 22px;
     text-align: center;
     opacity: 0;
     pointer-events: none;
     transition: opacity 0.25s, transform 0.25s;
     z-index: 8;
+    width: max-content;
+    max-width: 90%;
   }
 
   .stage-banner.show {
@@ -147,30 +149,31 @@
   }
 
   .stage-banner-title {
-    font-size: 20px;
+    font-size: 19px;
     font-weight: 800;
     color: var(--accent);
-    letter-spacing: 0.08em;
+    letter-spacing: 0.06em;
   }
 
   .stage-banner-sub {
     font-size: 12px;
-    color: var(--text-muted);
+    color: #d8e6f3;
     margin-top: 4px;
   }
 
   .overlay {
     position: absolute;
     inset: 0;
-    background: rgba(6, 15, 26, 0.86);
-    backdrop-filter: blur(4px);
+    background: rgba(6, 15, 26, 0.9);
+    backdrop-filter: blur(5px);
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    padding: 20px;
+    padding: 16px;
     text-align: center;
     z-index: 15;
+    overflow-y: auto;
   }
 
   .overlay.hidden {
@@ -178,28 +181,103 @@
   }
 
   .title-badge {
-    font-size: 12px;
+    font-size: 11px;
     font-weight: 700;
-    letter-spacing: 0.18em;
+    letter-spacing: 0.16em;
     color: var(--accent-cyan);
-    margin-bottom: 6px;
+    margin-bottom: 4px;
   }
 
   .overlay h1 {
-    margin: 0 0 8px;
-    font-size: 32px;
+    margin: 0 0 6px;
+    font-size: 28px;
     font-weight: 900;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.05em;
     color: var(--accent);
     text-shadow: 0 3px 12px rgba(255, 204, 51, 0.35);
   }
 
   .overlay p {
-    margin: 0 0 14px;
-    font-size: 13px;
-    line-height: 1.6;
+    margin: 0 0 12px;
+    font-size: 12.5px;
+    line-height: 1.5;
     color: #cfe0ef;
-    max-width: 390px;
+    max-width: 400px;
+  }
+
+  .section-label {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--accent-cyan);
+    margin-bottom: 6px;
+    letter-spacing: 0.08em;
+    width: 100%;
+    max-width: 410px;
+    text-align: left;
+  }
+
+  /* 戰機選擇網格 */
+  .aircraft-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+    width: 100%;
+    max-width: 410px;
+    margin-bottom: 12px;
+  }
+
+  .plane-card {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1.5px solid rgba(255, 255, 255, 0.16);
+    border-radius: 9px;
+    padding: 7px 4px;
+    color: var(--text-main);
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    transition: all 0.15s;
+  }
+
+  .plane-card img {
+    width: 34px;
+    height: 34px;
+    object-fit: contain;
+  }
+
+  .plane-card .p-name {
+    font-size: 12px;
+    font-weight: 800;
+  }
+
+  .plane-card .p-tag {
+    font-size: 9.5px;
+    color: var(--text-muted);
+    line-height: 1.1;
+  }
+
+  .plane-card.selected {
+    background: rgba(77, 208, 225, 0.16);
+    border-color: var(--accent-cyan);
+    box-shadow: 0 0 12px rgba(77, 208, 225, 0.25);
+  }
+
+  .plane-card.selected .p-name {
+    color: var(--accent-cyan);
+  }
+
+  .plane-spec-bar {
+    width: 100%;
+    max-width: 410px;
+    background: rgba(0, 0, 0, 0.35);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 8px;
+    padding: 7px 10px;
+    margin-bottom: 12px;
+    font-size: 11.5px;
+    color: #e2eef8;
+    text-align: left;
   }
 
   .mode-switch {
@@ -207,15 +285,15 @@
     grid-template-columns: 1fr 1fr;
     gap: 8px;
     width: 100%;
-    max-width: 380px;
-    margin-bottom: 14px;
+    max-width: 410px;
+    margin-bottom: 12px;
   }
 
   .mode-btn {
     background: rgba(255, 255, 255, 0.06);
     border: 1.5px solid rgba(255, 255, 255, 0.18);
     border-radius: 10px;
-    padding: 10px 8px;
+    padding: 8px 6px;
     color: var(--text-main);
     cursor: pointer;
     transition: all 0.15s;
@@ -226,12 +304,12 @@
   }
 
   .mode-btn .m-title {
-    font-size: 14px;
+    font-size: 13.5px;
     font-weight: 800;
   }
 
   .mode-btn .m-sub {
-    font-size: 11px;
+    font-size: 10.5px;
     color: var(--text-muted);
   }
 
@@ -247,15 +325,15 @@
 
   .legend-box {
     width: 100%;
-    max-width: 380px;
+    max-width: 410px;
     background: rgba(255, 255, 255, 0.05);
     border: 1px solid rgba(255, 255, 255, 0.12);
     border-radius: 10px;
-    padding: 11px 14px;
-    margin-bottom: 18px;
+    padding: 9px 12px;
+    margin-bottom: 14px;
     text-align: left;
-    font-size: 12px;
-    line-height: 1.6;
+    font-size: 11.5px;
+    line-height: 1.55;
     color: var(--text-main);
   }
 
@@ -268,8 +346,8 @@
     color: #16191d;
     border: none;
     border-radius: 10px;
-    padding: 12px 28px;
-    font-size: 16px;
+    padding: 11px 30px;
+    font-size: 15.5px;
     font-weight: 800;
     cursor: pointer;
     box-shadow: 0 6px 20px rgba(245, 159, 0, 0.35);
@@ -288,8 +366,8 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
-    padding: 8px 12px;
+    gap: 8px;
+    padding: 8px 10px;
     background: var(--panel-bg);
     border-top: 1px solid var(--panel-border);
     z-index: 10;
@@ -302,7 +380,7 @@
     border: 1px solid rgba(255, 255, 255, 0.18);
     background: rgba(255, 255, 255, 0.08);
     color: var(--text-main);
-    font-size: 14px;
+    font-size: 13.5px;
     font-weight: 700;
     cursor: pointer;
     touch-action: none;
@@ -337,8 +415,8 @@
       <span class="hud-value gold" id="hudScore">0</span>
     </div>
     <div class="hud-item">
-      <span class="hud-label">HIGH</span>
-      <span class="hud-value" id="hudHigh">0</span>
+      <span class="hud-label">WEAPON</span>
+      <span class="hud-value" id="hudWeapon" style="color:#4dd0e1;">機砲 Lv1</span>
     </div>
     <div class="hud-item">
       <span class="hud-label">STAGE</span>
@@ -346,7 +424,7 @@
     </div>
     <div class="hud-item">
       <span class="hud-label" id="hudStatusLabel">LIVES / ROLL</span>
-      <span class="hud-value roll" id="hudLivesRoll">♥3  R:3</span>
+      <span class="hud-value roll" id="hudLivesRoll">♥3 R:3</span>
     </div>
     <div class="hud-actions">
       <button class="icon-btn" id="btnMute" title="音效開關">🔊</button>
@@ -362,10 +440,43 @@
     </div>
 
     <div class="overlay" id="overlay">
-      <div class="title-badge">ARCADE VERTICAL SHOOTER</div>
-      <h1 id="overlayTitle">1942 空戰</h1>
-      <p id="overlayDesc">駕駛 SVG 二戰雙尾桁戰機突破敵機編隊！全滅<strong>紅色編隊</strong>奪取 <strong>POW</strong> 道具，善用<strong>翻滾無敵</strong>穿越彈幕。</p>
+      <div class="title-badge">AIR & NAVAL ARCADE SHOOTER</div>
+      <h1 id="overlayTitle">1942 海空決戰</h1>
+      <p id="overlayDesc">選擇戰機與模式！迎戰<strong>戰列艦、航母與巨型轟炸機</strong>，全滅<strong>紅機編隊</strong>搶奪多樣武裝。</p>
 
+      <div class="section-label" id="planeSectionLabel">1. 選擇出擊戰機</div>
+      <div class="aircraft-grid" id="aircraftGrid">
+        <button type="button" class="plane-card selected" data-plane="P38">
+          <img id="thumbP38" alt="P-38" />
+          <span class="p-name">P-38</span>
+          <span class="p-tag">均衡雙尾</span>
+        </button>
+        <button type="button" class="plane-card" data-plane="P51">
+          <img id="thumbP51" alt="P-51" />
+          <span class="p-name">P-51</span>
+          <span class="p-tag">極速機動</span>
+        </button>
+        <button type="button" class="plane-card" data-plane="F16">
+          <span class="p-name" style="margin-top:2px;">F-16</span>
+          <img id="thumbF16" alt="F-16" style="order:-1;" />
+          <span class="p-tag">高速連射</span>
+        </button>
+        <button type="button" class="plane-card" data-plane="F22">
+          <img id="thumbF22" alt="F-22" />
+          <span class="p-name">F-22</span>
+          <span class="p-tag">重裝高傷</span>
+        </button>
+        <button type="button" class="plane-card" data-plane="F35">
+          <img id="thumbF35" alt="F-35" />
+          <span class="p-name">F-35</span>
+          <span class="p-tag">追蹤飛彈</span>
+        </button>
+      </div>
+      <div class="plane-spec-bar" id="planeSpecBar">
+        <strong>P-38 閃電式：</strong>雙尾桁經典機型，火力、航速與防禦全方位均衡。
+      </div>
+
+      <div class="section-label" id="modeSectionLabel">2. 選擇生存模式</div>
       <div class="mode-switch" id="modeSwitch">
         <button type="button" class="mode-btn selected" data-mode="arcade">
           <span class="m-title">街機一擊必殺</span>
@@ -373,14 +484,14 @@
         </button>
         <button type="button" class="mode-btn" data-mode="hp">
           <span class="m-title">血條模式</span>
-          <span class="m-sub">100 HP · 可吃維修包補血</span>
+          <span class="m-sub">血量制 · 可吃維修包補血</span>
         </button>
       </div>
 
       <div class="legend-box" id="overlayLegend">
-        <div><strong>移動 / 射擊：</strong>方向鍵／WASD 或畫面拖曳移動；空白鍵／Z 自動連射。</div>
-        <div><strong>翻滾無敵（R）：</strong>按 <strong>Shift / X</strong> 或下方<strong>翻滾</strong>鍵，360° 翻滾期間無敵可穿彈幕。</div>
-        <div><strong>紅機掉 POW：</strong>整隊<strong>紅機</strong>擊落後掉 <strong>POW</strong>，可升級火力、召喚雙僚機、補翻滾或回血。</div>
+        <div><strong>多樣武器 POW：</strong>全滅<strong>紅機</strong>掉落，含<strong>散彈、雷射、追蹤飛彈、雙僚機與維修包</strong>。</div>
+        <div><strong>海空雙棲魔王：</strong>依序迎戰<strong>大和戰列艦、空中要塞、航空母艦與隱形轟炸機</strong>。</div>
+        <div><strong>翻滾無敵（R）：</strong>按 <strong>Shift / X</strong> 或下方<strong>翻滾</strong>鍵，無敵穿越密集彈幕。</div>
       </div>
       <button class="primary-btn" id="startBtn">出擊開始</button>
     </div>
@@ -396,6 +507,9 @@
 
 <script>
 (() => {
+  // ==============================
+  // Web Audio 合成音效引擎
+  // ==============================
   class SoundEngine {
     constructor() {
       this.ctx = null;
@@ -425,25 +539,44 @@
       return this.muted;
     }
 
-    playShoot(powerLevel = 1) {
+    playShoot(weaponType = 'vulcan') {
       const ctx = this.ensureContext();
       if (!ctx) return;
       try {
         const now = ctx.currentTime;
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
-        osc.type = powerLevel >= 3 ? 'sawtooth' : 'square';
-        const startFreq = powerLevel >= 3 ? 760 : 640;
-        osc.frequency.setValueAtTime(startFreq, now);
-        osc.frequency.exponentialRampToValueAtTime(190, now + 0.065);
 
-        gain.gain.setValueAtTime(0.055, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
+        if (weaponType === 'laser') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(1180, now);
+          osc.frequency.exponentialRampToValueAtTime(320, now + 0.08);
+          gain.gain.setValueAtTime(0.06, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.085);
+        } else if (weaponType === 'missile') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(420, now);
+          osc.frequency.exponentialRampToValueAtTime(780, now + 0.09);
+          gain.gain.setValueAtTime(0.065, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.095);
+        } else if (weaponType === 'spread') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.exponentialRampToValueAtTime(150, now + 0.075);
+          gain.gain.setValueAtTime(0.06, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+        } else {
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(680, now);
+          osc.frequency.exponentialRampToValueAtTime(190, now + 0.06);
+          gain.gain.setValueAtTime(0.05, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
+        }
 
         osc.connect(gain);
         gain.connect(ctx.destination);
         osc.start(now);
-        osc.stop(now + 0.07);
+        osc.stop(now + 0.1);
       } catch (_) {}
     }
 
@@ -458,10 +591,8 @@
         osc.frequency.setValueAtTime(220, now);
         osc.frequency.exponentialRampToValueAtTime(880, now + 0.22);
         osc.frequency.exponentialRampToValueAtTime(340, now + 0.45);
-
         gain.gain.setValueAtTime(0.14, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.46);
-
         osc.connect(gain);
         gain.connect(ctx.destination);
         osc.start(now);
@@ -474,7 +605,7 @@
       if (!ctx) return;
       try {
         const now = ctx.currentTime;
-        const duration = large ? 0.35 : 0.16;
+        const duration = large ? 0.38 : 0.16;
         const sampleRate = ctx.sampleRate || 44100;
         const bufferSize = Math.max(1, Math.floor(sampleRate * duration));
         const buffer = ctx.createBuffer(1, bufferSize, sampleRate);
@@ -488,11 +619,11 @@
 
         const filter = ctx.createBiquadFilter();
         filter.type = 'lowpass';
-        filter.frequency.setValueAtTime(large ? 520 : 950, now);
-        filter.frequency.exponentialRampToValueAtTime(90, now + duration);
+        filter.frequency.setValueAtTime(large ? 480 : 950, now);
+        filter.frequency.exponentialRampToValueAtTime(80, now + duration);
 
         const gain = ctx.createGain();
-        gain.gain.setValueAtTime(large ? 0.2 : 0.1, now);
+        gain.gain.setValueAtTime(large ? 0.22 : 0.1, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
 
         noise.connect(filter);
@@ -569,155 +700,285 @@
   }
 
   // ==============================
-  // SVG 二戰戰機圖庫（轉為快取 Image）
+  // SVG 圖庫（5款戰機 + 敵機 + 海空4款魔王）
   // ==============================
+  function svgToDataUrl(svgMarkup) {
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgMarkup.trim());
+  }
+
   function svgToImage(svgMarkup) {
     const img = new Image();
-    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgMarkup.trim());
+    img.src = svgToDataUrl(svgMarkup);
     return img;
   }
 
-  const PLANE_SPRITES = {
-    // P-38 雙尾桁閃電式戰機（玩家 Super Ace）
-    player: svgToImage(`
+  const SVG_SOURCES = {
+    // 1. P-38 閃電式（雙尾桁）
+    P38: `
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-        <defs>
-          <linearGradient id="pFuselage" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stop-color="#cfd8dc"/>
-            <stop offset="50%" stop-color="#ffffff"/>
-            <stop offset="100%" stop-color="#b0bec5"/>
-          </linearGradient>
-          <linearGradient id="pWing" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#eceff1"/>
-            <stop offset="100%" stop-color="#90a4ae"/>
-          </linearGradient>
-        </defs>
-        <!-- 雙尾桁 -->
-        <path d="M36 36 L44 36 L45 104 L35 104 Z" fill="url(#pFuselage)" stroke="#37474f" stroke-width="2"/>
-        <path d="M84 36 L92 36 L93 104 L83 104 Z" fill="url(#pFuselage)" stroke="#37474f" stroke-width="2"/>
-        <!-- 水平尾翼 -->
-        <path d="M24 94 L104 94 L100 105 L28 105 Z" fill="url(#pWing)" stroke="#37474f" stroke-width="2"/>
-        <!-- 垂直尾舵 -->
-        <path d="M37 86 L43 86 L42 110 L38 110 Z" fill="#d32f2f"/>
-        <path d="M85 86 L91 86 L90 110 L86 110 Z" fill="#d32f2f"/>
-        <!-- 主機翼 -->
-        <path d="M10 56 L118 56 L112 72 L16 72 Z" fill="url(#pWing)" stroke="#263238" stroke-width="2.2"/>
-        <!-- 機翼紅條與徽章 -->
-        <rect x="15" y="58" width="14" height="5" fill="#e53935"/>
-        <rect x="99" y="58" width="14" height="5" fill="#e53935"/>
-        <circle cx="25" cy="66" r="5" fill="#1565c0" stroke="#ffffff" stroke-width="1.2"/>
-        <polygon points="25,62.5 26.2,65 29,65.2 26.8,67 27.5,69.7 25,68.2 22.5,69.7 23.2,67 21,65.2 23.8,65" fill="#ffffff"/>
-        <circle cx="103" cy="66" r="5" fill="#1565c0" stroke="#ffffff" stroke-width="1.2"/>
-        <polygon points="103,62.5 104.2,65 107,65.2 104.8,67 105.5,69.7 103,68.2 100.5,69.7 101.2,67 99,65.2 101.8,65" fill="#ffffff"/>
-        <!-- 雙引擎機鼻紅塗裝 -->
+        <path d="M36 36 L44 36 L45 104 L35 104 Z" fill="#cfd8dc" stroke="#263238" stroke-width="2"/>
+        <path d="M84 36 L92 36 L93 104 L83 104 Z" fill="#cfd8dc" stroke="#263238" stroke-width="2"/>
+        <path d="M24 94 L104 94 L100 105 L28 105 Z" fill="#b0bec5" stroke="#263238" stroke-width="2"/>
+        <path d="M10 56 L118 56 L112 72 L16 72 Z" fill="#eceff1" stroke="#263238" stroke-width="2.2"/>
+        <rect x="16" y="59" width="14" height="5" fill="#e53935"/>
+        <rect x="98" y="59" width="14" height="5" fill="#e53935"/>
         <path d="M36 36 Q40 20 44 36 Z" fill="#e53935"/>
         <path d="M84 36 Q88 20 92 36 Z" fill="#e53935"/>
-        <!-- 中央座艙機身 -->
-        <path d="M64 14 L71 38 L70 86 L58 86 L57 38 Z" fill="url(#pFuselage)" stroke="#263238" stroke-width="2.2"/>
-        <path d="M64 14 L68 25 L60 25 Z" fill="#e53935"/>
-        <!-- 座艙玻璃 -->
+        <path d="M64 14 L71 38 L70 86 L58 86 L57 38 Z" fill="#ffffff" stroke="#263238" stroke-width="2.2"/>
         <ellipse cx="64" cy="46" rx="4.5" ry="9" fill="#29b6f6" stroke="#1a237e" stroke-width="1.3"/>
       </svg>
-    `),
+    `,
 
-    // 僚機（海軍藍塗裝）
-    wingman: svgToImage(`
+    // 2. P-51 野馬式（銀翼黃鼻單引擎）
+    P51: `
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-        <path d="M38 38 L45 38 L46 102 L37 102 Z" fill="#90caf9" stroke="#0d47a1" stroke-width="2"/>
-        <path d="M83 38 L90 38 L91 102 L82 102 Z" fill="#90caf9" stroke="#0d47a1" stroke-width="2"/>
-        <path d="M26 94 L102 94 L98 104 L30 104 Z" fill="#64b5f6" stroke="#0d47a1" stroke-width="2"/>
-        <path d="M14 58 L114 58 L108 72 L20 72 Z" fill="#42a5f5" stroke="#0d47a1" stroke-width="2.2"/>
-        <path d="M64 16 L70 40 L69 84 L59 84 L58 40 Z" fill="#bbdefb" stroke="#0d47a1" stroke-width="2.2"/>
-        <ellipse cx="64" cy="46" rx="4.2" ry="8" fill="#ffe082" stroke="#0d47a1" stroke-width="1.2"/>
+        <path d="M38 96 L90 96 L84 106 L44 106 Z" fill="#b0bec5" stroke="#263238" stroke-width="2"/>
+        <path d="M12 52 L116 55 L110 72 L18 72 Z" fill="#e0e0e0" stroke="#263238" stroke-width="2.2"/>
+        <rect x="18" y="56" width="12" height="12" fill="#1565c0"/>
+        <rect x="98" y="56" width="12" height="12" fill="#1565c0"/>
+        <path d="M64 12 L73 34 L71 108 L64 116 L57 108 L55 34 Z" fill="#f5f5f5" stroke="#263238" stroke-width="2.2"/>
+        <!-- 野馬經典紅黃棋盤機鼻 -->
+        <path d="M64 12 L71 28 L57 28 Z" fill="#fdd835"/>
+        <rect x="57" y="28" width="14" height="7" fill="#e53935"/>
+        <ellipse cx="64" cy="54" rx="5" ry="11" fill="#29b6f6" stroke="#0d47a1" stroke-width="1.4"/>
       </svg>
-    `),
+    `,
 
-    // 一般敵機（俯衝戰鬥機）
-    enemyBlue: svgToImage(`
+    // 3. F-16 戰隼式（單發三角翼＋翼尖飛彈）
+    F16: `
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-        <defs>
-          <linearGradient id="eBlue" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#5c7cfa"/>
-            <stop offset="100%" stop-color="#364fc7"/>
-          </linearGradient>
-        </defs>
         <!-- 尾翼 -->
-        <path d="M36 22 L92 22 L86 33 L42 33 Z" fill="#4c6ef5" stroke="#1e293b" stroke-width="2"/>
-        <!-- 主翼 -->
-        <path d="M14 52 L114 52 L104 68 L24 68 Z" fill="url(#eBlue)" stroke="#1e293b" stroke-width="2.4"/>
+        <path d="M36 92 L92 92 L86 108 L42 108 Z" fill="#78909c" stroke="#1c2833" stroke-width="2"/>
+        <!-- 主三角翼 -->
+        <path d="M16 74 L54 44 L74 44 L112 74 L112 82 L16 82 Z" fill="#90a4ae" stroke="#1c2833" stroke-width="2.2"/>
+        <!-- 翼尖響尾蛇飛彈 -->
+        <rect x="13" y="62" width="4" height="24" rx="2" fill="#eceff1" stroke="#c62828" stroke-width="1"/>
+        <rect x="111" y="62" width="4" height="24" rx="2" fill="#eceff1" stroke="#c62828" stroke-width="1"/>
         <!-- 機身 -->
+        <path d="M64 10 L73 40 L72 106 L56 106 L55 40 Z" fill="#b0bec5" stroke="#1c2833" stroke-width="2.2"/>
+        <!-- 氣泡式座艙罩 -->
+        <ellipse cx="64" cy="40" rx="5.5" ry="13" fill="#ffb300" stroke="#263238" stroke-width="1.4"/>
+        <!-- 尾噴口火光 -->
+        <polygon points="58,106 70,106 64,120" fill="#ff7043"/>
+      </svg>
+    `,
+
+    // 4. F-22 猛禽式（雙發隱形鑽石翼＋雙傾斜尾翼）
+    F22: `
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+        <!-- 水平尾翼 -->
+        <path d="M30 96 L98 96 L90 112 L38 112 Z" fill="#455a64" stroke="#101820" stroke-width="2"/>
+        <!-- 隱形鑽石主翼 -->
+        <path d="M10 74 L50 42 L78 42 L118 74 L106 86 L22 86 Z" fill="#546e7a" stroke="#101820" stroke-width="2.4"/>
+        <!-- 機身稜線 -->
+        <path d="M64 8 L77 38 L76 106 L52 106 L51 38 Z" fill="#607d8b" stroke="#101820" stroke-width="2.4"/>
+        <path d="M64 8 L72 34 L56 34 Z" fill="#37474f"/>
+        <!-- 金色隱形鍍膜座艙 -->
+        <ellipse cx="64" cy="38" rx="6" ry="13" fill="#ffd54f" stroke="#263238" stroke-width="1.5"/>
+        <!-- 雙引擎噴口 -->
+        <polygon points="54,106 62,106 58,121" fill="#4fc3f7"/>
+        <polygon points="66,106 74,106 70,121" fill="#4fc3f7"/>
+      </svg>
+    `,
+
+    // 5. F-35 閃電 II（寬機身單發隱形機）
+    F35: `
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+        <path d="M32 95 L96 95 L88 110 L40 110 Z" fill="#37474f" stroke="#0d1318" stroke-width="2"/>
+        <path d="M14 72 L48 44 L80 44 L114 72 L104 84 L24 84 Z" fill="#455a64" stroke="#0d1318" stroke-width="2.3"/>
+        <path d="M64 10 L76 38 L74 106 L54 106 L52 38 Z" fill="#546e7a" stroke="#0d1318" stroke-width="2.3"/>
+        <ellipse cx="64" cy="39" rx="6" ry="12" fill="#26c6da" stroke="#004d40" stroke-width="1.5"/>
+        <polygon points="57,106 71,106 64,122" fill="#29b6f6"/>
+      </svg>
+    `,
+
+    // 僚機
+    wingman: `
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+        <path d="M16 64 L54 44 L74 44 L112 64 L106 76 L22 76 Z" fill="#42a5f5" stroke="#0d47a1" stroke-width="2.2"/>
+        <path d="M64 16 L71 42 L70 96 L58 96 L57 42 Z" fill="#bbdefb" stroke="#0d47a1" stroke-width="2.2"/>
+        <ellipse cx="64" cy="46" rx="4.5" ry="9" fill="#ffe082" stroke="#0d47a1" stroke-width="1.2"/>
+      </svg>
+    `,
+
+    // 藍敵機
+    enemyBlue: `
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+        <path d="M36 22 L92 22 L86 33 L42 33 Z" fill="#4c6ef5" stroke="#1e293b" stroke-width="2"/>
+        <path d="M14 52 L114 52 L104 68 L24 68 Z" fill="#5c7cfa" stroke="#1e293b" stroke-width="2.4"/>
         <path d="M56 18 L72 18 L70 96 L64 114 L58 96 Z" fill="#748ffc" stroke="#1e293b" stroke-width="2.4"/>
-        <!-- 座艙 -->
         <ellipse cx="64" cy="72" rx="5" ry="9" fill="#ffd43b" stroke="#1e293b" stroke-width="1.5"/>
       </svg>
-    `),
+    `,
 
-    // 紅色編隊機（全滅掉 POW）
-    enemyRed: svgToImage(`
+    // 紅編隊機
+    enemyRed: `
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-        <defs>
-          <linearGradient id="eRed" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#ff6b6b"/>
-            <stop offset="100%" stop-color="#c92a2a"/>
-          </linearGradient>
-        </defs>
         <path d="M34 20 L94 20 L88 32 L40 32 Z" fill="#fa5252" stroke="#2b0808" stroke-width="2"/>
-        <path d="M10 50 L118 50 L106 68 L22 68 Z" fill="url(#eRed)" stroke="#2b0808" stroke-width="2.5"/>
+        <path d="M10 50 L118 50 L106 68 L22 68 Z" fill="#ff6b6b" stroke="#2b0808" stroke-width="2.5"/>
         <rect x="18" y="54" width="14" height="6" fill="#ffd43b"/>
         <rect x="96" y="54" width="14" height="6" fill="#ffd43b"/>
         <path d="M55 16 L73 16 L71 96 L64 116 L57 96 Z" fill="#ff4747" stroke="#2b0808" stroke-width="2.5"/>
         <ellipse cx="64" cy="72" rx="5.5" ry="9.5" fill="#ffe066" stroke="#2b0808" stroke-width="1.5"/>
       </svg>
-    `),
+    `,
 
-    // 大型轟炸機（B-17 風格四引擎）
-    bomber: svgToImage(`
+    // 中型四引擎轟炸機
+    bomber: `
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 128">
-        <defs>
-          <linearGradient id="bWing" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#6c757d"/>
-            <stop offset="100%" stop-color="#343a40"/>
-          </linearGradient>
-        </defs>
-        <!-- 尾翼 -->
         <path d="M44 16 L116 16 L108 28 L52 28 Z" fill="#495057" stroke="#111827" stroke-width="2.2"/>
-        <!-- 寬大主翼 -->
-        <path d="M8 48 L152 48 L142 68 L18 68 Z" fill="url(#bWing)" stroke="#111827" stroke-width="2.6"/>
-        <!-- 四具引擎短艙 -->
+        <path d="M8 48 L152 48 L142 68 L18 68 Z" fill="#6c757d" stroke="#111827" stroke-width="2.6"/>
         <rect x="28" y="42" width="12" height="32" rx="4" fill="#212529" stroke="#adb5bd" stroke-width="1.5"/>
         <rect x="52" y="42" width="12" height="32" rx="4" fill="#212529" stroke="#adb5bd" stroke-width="1.5"/>
         <rect x="96" y="42" width="12" height="32" rx="4" fill="#212529" stroke="#adb5bd" stroke-width="1.5"/>
         <rect x="120" y="42" width="12" height="32" rx="4" fill="#212529" stroke="#adb5bd" stroke-width="1.5"/>
-        <!-- 厚重機身 -->
         <path d="M68 12 L92 12 L94 98 L80 118 L66 98 Z" fill="#5c6770" stroke="#111827" stroke-width="2.6"/>
         <rect x="73" y="68" width="14" height="18" rx="4" fill="#ffd43b" stroke="#111827" stroke-width="1.5"/>
       </svg>
-    `),
+    `,
 
-    // 關卡首領（重型空中要塞）
-    boss: svgToImage(`
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 140">
-        <defs>
-          <linearGradient id="bossArmor" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#495057"/>
-            <stop offset="55%" stop-color="#212529"/>
-            <stop offset="100%" stop-color="#121417"/>
-          </linearGradient>
-        </defs>
-        <!-- 後掠雙翼 -->
-        <path d="M12 42 L188 42 L172 72 L28 72 Z" fill="url(#bossArmor)" stroke="#ff6b6b" stroke-width="2.5"/>
-        <path d="M36 86 L164 86 L148 106 L52 106 Z" fill="#343a40" stroke="#adb5bd" stroke-width="2"/>
-        <!-- 六具重型推進器 -->
-        <rect x="34" y="34" width="14" height="44" rx="4" fill="#862e9c" stroke="#f8f9fa" stroke-width="1.5"/>
-        <rect x="62" y="34" width="14" height="44" rx="4" fill="#c92a2a" stroke="#f8f9fa" stroke-width="1.5"/>
-        <rect x="124" y="34" width="14" height="44" rx="4" fill="#c92a2a" stroke="#f8f9fa" stroke-width="1.5"/>
-        <rect x="152" y="34" width="14" height="44" rx="4" fill="#862e9c" stroke="#f8f9fa" stroke-width="1.5"/>
-        <!-- 中央要塞核心 -->
-        <path d="M78 14 L122 14 L128 112 L100 130 L72 112 Z" fill="#2b2d42" stroke="#ff4747" stroke-width="2.8"/>
-        <circle cx="100" cy="78" r="14" fill="#ff4747" stroke="#ffd43b" stroke-width="2.5"/>
-        <circle cx="100" cy="78" r="6" fill="#fff3bf"/>
+    // 魔王 1：大和級重型戰列艦（海面艦艇）
+    boss_battleship: `
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 150">
+        <!-- 艦體破浪白沫 -->
+        <ellipse cx="110" cy="78" rx="102" ry="44" fill="rgba(224, 247, 250, 0.25)"/>
+        <!-- 主艦體甲板 -->
+        <path d="M16 75 Q60 44 110 44 Q160 44 204 75 Q160 106 110 106 Q60 106 16 75 Z" fill="#546e7a" stroke="#102027" stroke-width="3"/>
+        <path d="M32 75 Q70 52 110 52 Q150 52 188 75 Q150 98 110 98 Q70 98 32 75 Z" fill="#8d6e63" stroke="#3e2723" stroke-width="1.5"/>
+        <!-- 中央艦橋堡壘 -->
+        <rect x="90" y="58" width="40" height="34" rx="5" fill="#37474f" stroke="#cfd8dc" stroke-width="2"/>
+        <rect x="100" y="65" width="20" height="20" rx="3" fill="#ff5252" stroke="#ffd740" stroke-width="1.5"/>
+        <!-- 三座三聯裝巨砲塔 -->
+        <circle cx="56" cy="75" r="11" fill="#263238" stroke="#eceff1" stroke-width="2"/>
+        <rect x="34" y="70" width="20" height="3" fill="#eceff1"/>
+        <rect x="34" y="74" width="20" height="3" fill="#eceff1"/>
+        <rect x="34" y="78" width="20" height="3" fill="#eceff1"/>
+
+        <circle cx="164" cy="75" r="11" fill="#263238" stroke="#eceff1" stroke-width="2"/>
+        <rect x="166" y="70" width="20" height="3" fill="#eceff1"/>
+        <rect x="166" y="74" width="20" height="3" fill="#eceff1"/>
+        <rect x="166" y="78" width="20" height="3" fill="#eceff1"/>
+
+        <circle cx="110" cy="112" r="9" fill="#c62828" stroke="#ffd740" stroke-width="2"/>
       </svg>
-    `)
+    `,
+
+    // 魔王 2：重型雙身空中要塞（飛行堡壘）
+    boss_fortress: `
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 145">
+        <path d="M10 46 L210 46 L192 76 L28 76 Z" fill="#37474f" stroke="#ff5252" stroke-width="2.5"/>
+        <path d="M36 96 L184 96 L168 114 L52 114 Z" fill="#455a64" stroke="#b0bec5" stroke-width="2"/>
+        <!-- 雙主機身 -->
+        <path d="M72 16 L90 16 L92 122 L81 134 L70 122 Z" fill="#263238" stroke="#ff7043" stroke-width="2.5"/>
+        <path d="M130 16 L148 16 L150 122 L139 134 L128 122 Z" fill="#263238" stroke="#ff7043" stroke-width="2.5"/>
+        <!-- 中央指揮核心 -->
+        <rect x="88" y="42" width="44" height="44" rx="8" fill="#b71c1c" stroke="#ffd740" stroke-width="2.5"/>
+        <circle cx="110" cy="64" r="11" fill="#ffeb3b"/>
+      </svg>
+    `,
+
+    // 魔王 3：太平洋航空母艦（海面艦艇）
+    boss_carrier: `
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 230 145">
+        <ellipse cx="115" cy="74" rx="108" ry="42" fill="rgba(224, 247, 250, 0.24)"/>
+        <!-- 寬闊飛行甲板 -->
+        <polygon points="18,54 206,48 214,96 22,102" fill="#37474f" stroke="#cfd8dc" stroke-width="2.8"/>
+        <!-- 甲板跑道標線 -->
+        <line x1="28" y1="76" x2="202" y2="72" stroke="#ffd54f" stroke-width="3" stroke-dasharray="12 8"/>
+        <line x1="28" y1="62" x2="202" y2="58" stroke="#ffffff" stroke-width="1.5"/>
+        <line x1="28" y1="90" x2="202" y2="86" stroke="#ffffff" stroke-width="1.5"/>
+        <!-- 側邊艦島 -->
+        <rect x="115" y="34" width="36" height="18" rx="4" fill="#c62828" stroke="#ffd54f" stroke-width="2"/>
+        <!-- 甲板待命艦載機 -->
+        <polygon points="56,74 70,69 70,79" fill="#ff5252"/>
+        <polygon points="88,73 102,68 102,78" fill="#ff5252"/>
+      </svg>
+    `,
+
+    // 魔王 4：超音速隱形戰略轟炸機（飛翼型空中魔王）
+    boss_stealth: `
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 140">
+        <!-- B-2 飛翼鋸齒外型 -->
+        <polygon points="110,12 212,72 174,102 142,84 110,114 78,84 46,102 8,72" fill="#1c252c" stroke="#00e5ff" stroke-width="2.6"/>
+        <polygon points="110,26 176,68 110,94 44,68" fill="#263238" stroke="#ff4081" stroke-width="1.8"/>
+        <!-- 電漿核心 -->
+        <circle cx="110" cy="64" r="14" fill="#d500f9" stroke="#00e5ff" stroke-width="2.5"/>
+        <circle cx="110" cy="64" r="6" fill="#ffffff"/>
+      </svg>
+    `
+  };
+
+  const PLANE_SPRITES = {};
+  Object.keys(SVG_SOURCES).forEach((key) => {
+    PLANE_SPRITES[key] = svgToImage(SVG_SOURCES[key]);
+  });
+
+  // 預覽圖綁定
+  document.getElementById('thumbP38').src = svgToDataUrl(SVG_SOURCES.P38);
+  document.getElementById('thumbP51').src = svgToDataUrl(SVG_SOURCES.P51);
+  document.getElementById('thumbF16').src = svgToDataUrl(SVG_SOURCES.F16);
+  document.getElementById('thumbF22').src = svgToDataUrl(SVG_SOURCES.F22);
+  document.getElementById('thumbF35').src = svgToDataUrl(SVG_SOURCES.F35);
+
+  // 5 款戰機性能配置
+  const AIRCRAFT_SPECS = {
+    P38: {
+      name: 'P-38 閃電式',
+      desc: '經典雙尾桁戰機，火力、航速與裝甲全方位均衡。',
+      speed: 315,
+      fireRate: 0.145,
+      dmgMult: 1.0,
+      maxHp: 100,
+      rolls: 3,
+      defaultWeapon: 'vulcan'
+    },
+    P51: {
+      name: 'P-51 野馬式',
+      desc: '二戰王牌高機動戰機，移動速度最快，翻滾無敵時間更長。',
+      speed: 385,
+      fireRate: 0.14,
+      dmgMult: 0.95,
+      maxHp: 90,
+      rolls: 4,
+      defaultWeapon: 'vulcan'
+    },
+    F16: {
+      name: 'F-16 戰隼式',
+      desc: '超音速多用途戰機，機砲射速極快，壓制雜魚效率一流。',
+      speed: 355,
+      fireRate: 0.095,
+      dmgMult: 0.85,
+      maxHp: 95,
+      rolls: 3,
+      defaultWeapon: 'vulcan'
+    },
+    F22: {
+      name: 'F-22 猛禽式',
+      desc: '重裝隱形制空戰機，單發火力強大且擁有最高 130 HP 裝甲。',
+      speed: 325,
+      fireRate: 0.15,
+      dmgMult: 1.35,
+      maxHp: 130,
+      rolls: 3,
+      defaultWeapon: 'laser'
+    },
+    F35: {
+      name: 'F-35 閃電 II',
+      desc: '配備自動追蹤飛彈系統，能自動鎖定畫面敵機與海面艦艇。',
+      speed: 335,
+      fireRate: 0.16,
+      dmgMult: 1.05,
+      maxHp: 110,
+      rolls: 3,
+      defaultWeapon: 'missile'
+    }
+  };
+
+  const WEAPON_LABELS = {
+    vulcan: '機砲',
+    spread: '扇形散彈',
+    laser: '高能雷射',
+    missile: '追蹤飛彈'
   };
 
   const sfx = new SoundEngine();
@@ -727,7 +988,7 @@
   const ctx = canvas.getContext('2d');
 
   const hudScore = document.getElementById('hudScore');
-  const hudHigh = document.getElementById('hudHigh');
+  const hudWeapon = document.getElementById('hudWeapon');
   const hudStage = document.getElementById('hudStage');
   const hudStatusLabel = document.getElementById('hudStatusLabel');
   const hudLivesRoll = document.getElementById('hudLivesRoll');
@@ -737,15 +998,18 @@
   const overlayTitle = document.getElementById('overlayTitle');
   const overlayDesc = document.getElementById('overlayDesc');
   const overlayLegend = document.getElementById('overlayLegend');
+  const planeSectionLabel = document.getElementById('planeSectionLabel');
+  const aircraftGrid = document.getElementById('aircraftGrid');
+  const planeSpecBar = document.getElementById('planeSpecBar');
+  const modeSectionLabel = document.getElementById('modeSectionLabel');
   const modeSwitch = document.getElementById('modeSwitch');
   const startBtn = document.getElementById('startBtn');
   const stageBanner = document.getElementById('stageBanner');
   const bannerTitle = document.getElementById('bannerTitle');
   const bannerSub = document.getElementById('bannerSub');
 
-  const HIGH_SCORE_KEY = 'arcade_1942_high_score_v1';
+  const HIGH_SCORE_KEY = 'arcade_1942_high_score_v2';
   let highScore = Number(localStorage.getItem(HIGH_SCORE_KEY) || 0) || 0;
-  hudHigh.textContent = highScore.toLocaleString();
 
   const LOGICAL_W = 480;
   const LOGICAL_H = 720;
@@ -766,8 +1030,9 @@
   window.addEventListener('resize', resizeCanvas);
   resizeCanvas();
 
-  let selectedMode = 'arcade'; // 'arcade' | 'hp'
-  let state = 'menu'; // 'menu' | 'playing' | 'paused' | 'gameover'
+  let selectedPlane = 'P38';
+  let selectedMode = 'arcade';
+  let state = 'menu';
   let score = 0;
   let stage = 1;
   let stageProgress = 0;
@@ -793,7 +1058,7 @@
     y: LOGICAL_H - 110,
     w: 48,
     h: 48,
-    speed: 310,
+    speed: 315,
     lives: 3,
     hp: 100,
     maxHp: 100,
@@ -802,6 +1067,7 @@
     rollDuration: 0.52,
     invulnTimer: 0,
     fireCooldown: 0,
+    weaponType: 'vulcan', // 'vulcan' | 'spread' | 'laser' | 'missile'
     weaponLevel: 1,
     hasSideFighters: false,
     respawnTimer: 0
@@ -817,30 +1083,39 @@
   let waveCounter = 0;
 
   const keys = new Set();
-  const touchFlags = {
-    left: false,
-    right: false,
-    fire: false
-  };
+  const touchFlags = { left: false, right: false, fire: false };
   let pointerDragId = null;
   let lastPointerX = 0;
   let lastPointerY = 0;
 
-  function syncModeButtons() {
+  function syncSelectionUI() {
+    aircraftGrid.querySelectorAll('.plane-card').forEach((card) => {
+      card.classList.toggle('selected', card.dataset.plane === selectedPlane);
+    });
+    const spec = AIRCRAFT_SPECS[selectedPlane];
+    planeSpecBar.innerHTML = `<strong>${spec.name}：</strong>${spec.desc}`;
+
     modeSwitch.querySelectorAll('.mode-btn').forEach((btn) => {
       btn.classList.toggle('selected', btn.dataset.mode === selectedMode);
     });
     updateHud();
   }
 
-  modeSwitch.querySelectorAll('.mode-btn').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      selectedMode = btn.dataset.mode;
-      syncModeButtons();
+  aircraftGrid.querySelectorAll('.plane-card').forEach((card) => {
+    card.addEventListener('click', () => {
+      selectedPlane = card.dataset.plane;
+      syncSelectionUI();
     });
   });
 
-  function showStageBanner(title, sub, duration = 1.8) {
+  modeSwitch.querySelectorAll('.mode-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      selectedMode = btn.dataset.mode;
+      syncSelectionUI();
+    });
+  });
+
+  function showStageBanner(title, sub, duration = 2.0) {
     bannerTitle.textContent = title;
     bannerSub.textContent = sub;
     stageBanner.classList.add('show');
@@ -870,7 +1145,7 @@
 
   function updateHud() {
     hudScore.textContent = score.toLocaleString();
-    hudHigh.textContent = highScore.toLocaleString();
+    hudWeapon.textContent = `${WEAPON_LABELS[player.weaponType]} Lv.${player.weaponLevel}`;
     hudStage.textContent = String(stage);
     const invTag = player.rollTimer > 0 ? ' [無敵]' : '';
 
@@ -890,6 +1165,7 @@
   }
 
   function resetGame() {
+    const spec = AIRCRAFT_SPECS[selectedPlane];
     score = 0;
     stage = 1;
     stageProgress = 0;
@@ -902,13 +1178,16 @@
 
     player.x = LOGICAL_W / 2;
     player.y = LOGICAL_H - 112;
+    player.speed = spec.speed;
     player.lives = 3;
-    player.maxHp = 100;
-    player.hp = player.maxHp;
-    player.rolls = 3;
+    player.maxHp = spec.maxHp;
+    player.hp = spec.maxHp;
+    player.rolls = spec.rolls;
     player.rollTimer = 0;
+    player.rollDuration = selectedPlane === 'P51' ? 0.65 : 0.52;
     player.invulnTimer = 1.2;
     player.fireCooldown = 0;
+    player.weaponType = spec.defaultWeapon;
     player.weaponLevel = 1;
     player.hasSideFighters = false;
     player.respawnTimer = 0;
@@ -921,8 +1200,8 @@
     floatingTexts = [];
 
     updateHud();
-    const modeNote = selectedMode === 'hp' ? '血條模式（100 HP）' : '街機一擊必殺';
-    showStageBanner('STAGE 1', `${modeNote} — 殲滅敵機編隊`);
+    const modeNote = selectedMode === 'hp' ? `血條模式 (${spec.maxHp} HP)` : '街機一擊必殺';
+    showStageBanner(`STAGE 1 · ${spec.name}`, `${modeNote} — 殲滅敵軍海空編隊`);
   }
 
   function startGame() {
@@ -940,6 +1219,10 @@
       btnPause.textContent = '▶';
       overlayTitle.textContent = '遊戲暫停';
       overlayDesc.textContent = '戰機已進入待命狀態，隨時可恢復出擊。';
+      planeSectionLabel.style.display = 'none';
+      aircraftGrid.style.display = 'none';
+      planeSpecBar.style.display = 'none';
+      modeSectionLabel.style.display = 'none';
       modeSwitch.style.display = 'none';
       overlayLegend.style.display = 'none';
       startBtn.textContent = '繼續作戰';
@@ -957,9 +1240,14 @@
     pointerDragId = null;
     enemyBullets = [];
     btnPause.textContent = '❚❚';
+    const spec = AIRCRAFT_SPECS[selectedPlane];
     const modeLabel = selectedMode === 'hp' ? '血條模式' : '街機一擊必殺';
     overlayTitle.textContent = '任務中止';
-    overlayDesc.textContent = `【${modeLabel}】本局得分 ${score.toLocaleString()} 分（最高紀錄 ${highScore.toLocaleString()} 分），抵達第 ${stage} 關。`;
+    overlayDesc.textContent = `駕駛【${spec.name} / ${modeLabel}】得分 ${score.toLocaleString()} 分（最高 ${highScore.toLocaleString()} 分），抵達第 ${stage} 關。`;
+    planeSectionLabel.style.display = 'block';
+    aircraftGrid.style.display = 'grid';
+    planeSpecBar.style.display = 'block';
+    modeSectionLabel.style.display = 'block';
     modeSwitch.style.display = 'grid';
     overlayLegend.style.display = 'none';
     startBtn.textContent = '重新出擊';
@@ -1007,6 +1295,7 @@
     if (waveCounter % 5 === 0) {
       enemies.push({
         type: 'bomber',
+        isNaval: false,
         x: LOGICAL_W * (0.25 + Math.random() * 0.5),
         y: -52,
         w: 84,
@@ -1034,6 +1323,7 @@
       const ey = -34 - i * 44;
       enemies.push({
         type: pattern === 1 ? 'swooper' : 'fighter',
+        isNaval: false,
         x: ex,
         y: ey,
         w: 44,
@@ -1052,25 +1342,80 @@
     }
   }
 
+  // 多樣化海空魔王輪替（戰列艦 -> 空中要塞 -> 航空母艦 -> 隱形轟炸機）
   function spawnBoss() {
     bossSpawned = true;
-    const bossHp = Math.round(55 + stage * 28);
-    showStageBanner(`STAGE ${stage} BOSS`, '重型空中要塞來襲 — 善用翻滾閃避彈幕', 2.2);
+    const bossIndex = (stage - 1) % 4;
+    const bossHp = Math.round(70 + stage * 34);
+
+    const bossConfigs = [
+      {
+        bossVariant: 'boss_battleship',
+        title: `STAGE ${stage} · 大和級戰列艦`,
+        sub: '海面巨艦來襲！注意三聯裝主砲扇形齊射',
+        isNaval: true,
+        w: 176,
+        h: 98,
+        vx: 46 + stage * 5,
+        vy: 34,
+        targetY: 120
+      },
+      {
+        bossVariant: 'boss_fortress',
+        title: `STAGE ${stage} · 雙身空中要塞`,
+        sub: '重裝飛行堡壘來襲！善用翻滾穿越交叉火網',
+        isNaval: false,
+        w: 168,
+        h: 108,
+        vx: 78 + stage * 8,
+        vy: 44,
+        targetY: 112
+      },
+      {
+        bossVariant: 'boss_carrier',
+        title: `STAGE ${stage} · 太平洋航空母艦`,
+        sub: '海面航母來襲！甲板將持續起飛護衛艦載機',
+        isNaval: true,
+        w: 184,
+        h: 96,
+        vx: 42 + stage * 5,
+        vy: 32,
+        targetY: 122
+      },
+      {
+        bossVariant: 'boss_stealth',
+        title: `STAGE ${stage} · 隱形戰略轟炸機`,
+        sub: '超音速飛翼魔王來襲！高速橫移與電漿環形彈幕',
+        isNaval: false,
+        w: 172,
+        h: 102,
+        vx: 115 + stage * 10,
+        vy: 50,
+        targetY: 110
+      }
+    ];
+
+    const cfg = bossConfigs[bossIndex];
+    showStageBanner(cfg.title, cfg.sub, 2.3);
+
     enemies.push({
       type: 'boss',
+      bossVariant: cfg.bossVariant,
+      isNaval: cfg.isNaval,
       x: LOGICAL_W / 2,
-      y: -80,
-      w: 136,
-      h: 92,
-      vx: 72 + stage * 8,
-      vy: 42,
-      targetY: 115,
+      y: -90,
+      w: cfg.w,
+      h: cfg.h,
+      vx: cfg.vx,
+      vy: cfg.vy,
+      targetY: cfg.targetY,
       hp: bossHp,
       maxHp: bossHp,
-      score: 2500 * stage,
+      score: 3000 * stage,
       isRed: true,
       squadId: null,
       shootTimer: 1.0,
+      auxTimer: 2.6,
       spreadAngle: 0,
       hitFlash: 0
     });
@@ -1079,12 +1424,12 @@
   function handleEnemyDestroyed(enemy) {
     const isLarge = enemy.type === 'bomber' || enemy.type === 'boss';
     sfx.playExplosion(isLarge);
-    screenShake = isLarge ? 0.28 : 0.08;
+    screenShake = isLarge ? 0.3 : 0.08;
 
     const colors = enemy.isRed
       ? ['#ff4d4d', '#ffd859', '#ff922b', '#ffffff']
       : ['#ffd859', '#ff922b', '#e67700', '#ffffff'];
-    const pCount = isLarge ? 26 : 12;
+    const pCount = isLarge ? 28 : 12;
     for (let i = 0; i < pCount; i++) {
       const ang = (Math.PI * 2 * i) / pCount + (Math.random() - 0.5) * 0.4;
       const spd = (isLarge ? 70 : 45) + Math.random() * 130;
@@ -1093,7 +1438,7 @@
         y: enemy.y,
         vx: Math.cos(ang) * spd,
         vy: Math.sin(ang) * spd,
-        r: (isLarge ? 5 : 3) + Math.random() * 4,
+        r: (isLarge ? 5.5 : 3) + Math.random() * 4,
         life: 0.35 + Math.random() * 0.35,
         maxLife: 0.7,
         color: colors[i % colors.length]
@@ -1107,15 +1452,15 @@
         (other) => other !== enemy && other.hp > 0 && other.squadId === enemy.squadId
       );
       if (!remainingRed) {
-        const types = selectedMode === 'hp'
-          ? ['weapon', 'wingman', 'repair', 'roll', 'screen']
-          : ['weapon', 'wingman', 'roll', 'screen'];
-        const chosen = types[waveCounter % types.length];
+        const pool = selectedMode === 'hp'
+          ? ['upgrade', 'spread', 'laser', 'missile', 'wingman', 'repair', 'roll']
+          : ['upgrade', 'spread', 'laser', 'missile', 'wingman', 'roll'];
+        const chosen = pool[waveCounter % pool.length];
         powerups.push({
           x: enemy.x,
           y: enemy.y,
           vy: 82,
-          r: 18,
+          r: 19,
           type: chosen
         });
         floatingTexts.push({
@@ -1134,49 +1479,48 @@
       sfx.playStageClear();
       stage += 1;
       stageProgress = 0;
-      stageGoal = Math.round(stageGoal * 1.22);
+      stageGoal = Math.round(stageGoal * 1.2);
       bossSpawned = false;
       player.rolls = Math.min(5, player.rolls + 1);
       if (selectedMode === 'hp') {
-        player.hp = Math.min(player.maxHp, player.hp + 25);
+        player.hp = Math.min(player.maxHp, player.hp + 30);
       }
       updateHud();
-      showStageBanner(`STAGE ${stage}`, '敵軍防線突破！翻滾補充 +1', 2.0);
+      showStageBanner(`STAGE ${stage}`, '海空防線突破！翻滾次數 +1', 2.0);
     }
   }
 
   function applyPowerup(pu) {
     sfx.playPowerup();
-    if (pu.type === 'weapon') {
+    if (pu.type === 'upgrade') {
       if (player.weaponLevel < 3) {
         player.weaponLevel += 1;
-        addScore(500, pu.x, pu.y, `POWER UP Lv.${player.weaponLevel}`);
+        addScore(500, pu.x, pu.y, `WEAPON Lv.${player.weaponLevel}`);
       } else {
-        addScore(1000, pu.x, pu.y, 'MAX POW +1000');
+        addScore(1000, pu.x, pu.y, 'MAX LV +1000');
+      }
+    } else if (pu.type === 'spread' || pu.type === 'laser' || pu.type === 'missile') {
+      if (player.weaponType === pu.type) {
+        player.weaponLevel = Math.min(3, player.weaponLevel + 1);
+        addScore(600, pu.x, pu.y, `${WEAPON_LABELS[pu.type]} Lv.${player.weaponLevel}`);
+      } else {
+        player.weaponType = pu.type;
+        addScore(600, pu.x, pu.y, `切換：${WEAPON_LABELS[pu.type]}`);
       }
     } else if (pu.type === 'wingman') {
       if (!player.hasSideFighters) {
         player.hasSideFighters = true;
-        addScore(600, pu.x, pu.y, 'SIDE FIGHTERS!');
+        addScore(600, pu.x, pu.y, '雙僚機支援!');
       } else {
         addScore(1000, pu.x, pu.y, 'WINGMAN +1000');
       }
     } else if (pu.type === 'repair') {
       const heal = 35;
       player.hp = Math.min(player.maxHp, player.hp + heal);
-      addScore(500, pu.x, pu.y, `REPAIR +${heal} HP`);
+      addScore(500, pu.x, pu.y, `維修 +${heal} HP`);
     } else if (pu.type === 'roll') {
       player.rolls = Math.min(5, player.rolls + 1);
       addScore(500, pu.x, pu.y, 'ROLL +1');
-    } else if (pu.type === 'screen') {
-      enemyBullets = [];
-      enemies.forEach((e) => {
-        if (e.type !== 'boss') {
-          e.hp -= 4;
-          if (e.hp <= 0) handleEnemyDestroyed(e);
-        }
-      });
-      addScore(800, pu.x, pu.y, 'CLEAR +800');
     }
     updateHud();
   }
@@ -1256,6 +1600,73 @@
       player.invulnTimer = 0;
       player.x = LOGICAL_W / 2;
       player.y = LOGICAL_H - 112;
+    }
+  }
+
+  function firePlayerWeapons() {
+    const spec = AIRCRAFT_SPECS[selectedPlane];
+    const mult = spec.dmgMult;
+    const lv = player.weaponLevel;
+    const wt = player.weaponType;
+
+    sfx.playShoot(wt);
+
+    if (wt === 'vulcan') {
+      if (lv === 1) {
+        bullets.push({ kind: 'vulcan', x: player.x - 9, y: player.y - 20, vx: 0, vy: -660, dmg: 1.0 * mult });
+        bullets.push({ kind: 'vulcan', x: player.x + 9, y: player.y - 20, vx: 0, vy: -660, dmg: 1.0 * mult });
+      } else if (lv === 2) {
+        bullets.push({ kind: 'vulcan', x: player.x - 12, y: player.y - 18, vx: 0, vy: -700, dmg: 1.25 * mult });
+        bullets.push({ kind: 'vulcan', x: player.x, y: player.y - 24, vx: 0, vy: -700, dmg: 1.25 * mult });
+        bullets.push({ kind: 'vulcan', x: player.x + 12, y: player.y - 18, vx: 0, vy: -700, dmg: 1.25 * mult });
+      } else {
+        [-14, -5, 5, 14].forEach((ox) => {
+          bullets.push({ kind: 'vulcan', x: player.x + ox, y: player.y - 20, vx: ox * 2.5, vy: -720, dmg: 1.35 * mult });
+        });
+      }
+    } else if (wt === 'spread') {
+      const angles = lv === 1 ? [-0.22, 0, 0.22] : lv === 2 ? [-0.34, -0.17, 0, 0.17, 0.34] : [-0.45, -0.27, -0.09, 0.09, 0.27, 0.45];
+      angles.forEach((ang) => {
+        bullets.push({
+          kind: 'spread',
+          x: player.x,
+          y: player.y - 20,
+          vx: Math.sin(ang) * 620,
+          vy: -Math.cos(ang) * 620,
+          dmg: (lv >= 3 ? 1.15 : 1.0) * mult
+        });
+      });
+    } else if (wt === 'laser') {
+      const offsets = lv === 1 ? [0] : lv === 2 ? [-9, 9] : [-14, 0, 14];
+      offsets.forEach((ox) => {
+        bullets.push({
+          kind: 'laser',
+          x: player.x + ox,
+          y: player.y - 26,
+          vx: 0,
+          vy: -880,
+          dmg: (lv === 1 ? 2.1 : lv === 2 ? 1.75 : 1.65) * mult
+        });
+      });
+    } else if (wt === 'missile') {
+      bullets.push({ kind: 'vulcan', x: player.x - 8, y: player.y - 20, vx: 0, vy: -660, dmg: 0.95 * mult });
+      bullets.push({ kind: 'vulcan', x: player.x + 8, y: player.y - 20, vx: 0, vy: -660, dmg: 0.95 * mult });
+      const mOffsets = lv === 1 ? [-18, 18] : lv === 2 ? [-22, 0, 22] : [-24, -10, 10, 24];
+      mOffsets.forEach((ox) => {
+        bullets.push({
+          kind: 'missile',
+          x: player.x + ox,
+          y: player.y - 12,
+          vx: ox * 4,
+          vy: -420,
+          dmg: 1.45 * mult
+        });
+      });
+    }
+
+    if (player.hasSideFighters) {
+      bullets.push({ kind: 'vulcan', x: player.x - 36, y: player.y - 8, vx: 0, vy: -640, dmg: 0.95 * mult });
+      bullets.push({ kind: 'vulcan', x: player.x + 36, y: player.y - 8, vx: 0, vy: -640, dmg: 0.95 * mult });
     }
   }
 
@@ -1349,27 +1760,9 @@
       player.fireCooldown -= dt;
       const wantsFire = keys.has('Space') || keys.has('KeyZ') || touchFlags.fire || pointerDragId !== null;
       if (wantsFire && player.fireCooldown <= 0) {
-        player.fireCooldown = player.weaponLevel >= 3 ? 0.13 : 0.15;
-        sfx.playShoot(player.weaponLevel);
-
-        if (player.weaponLevel === 1) {
-          bullets.push({ x: player.x - 9, y: player.y - 20, vx: 0, vy: -640, dmg: 1 });
-          bullets.push({ x: player.x + 9, y: player.y - 20, vx: 0, vy: -640, dmg: 1 });
-        } else if (player.weaponLevel === 2) {
-          bullets.push({ x: player.x - 11, y: player.y - 20, vx: 0, vy: -680, dmg: 1.4 });
-          bullets.push({ x: player.x, y: player.y - 24, vx: 0, vy: -680, dmg: 1.4 });
-          bullets.push({ x: player.x + 11, y: player.y - 20, vx: 0, vy: -680, dmg: 1.4 });
-        } else {
-          bullets.push({ x: player.x - 12, y: player.y - 18, vx: -55, vy: -680, dmg: 1.5 });
-          bullets.push({ x: player.x - 5, y: player.y - 22, vx: 0, vy: -700, dmg: 1.5 });
-          bullets.push({ x: player.x + 5, y: player.y - 22, vx: 0, vy: -700, dmg: 1.5 });
-          bullets.push({ x: player.x + 12, y: player.y - 18, vx: 55, vy: -680, dmg: 1.5 });
-        }
-
-        if (player.hasSideFighters) {
-          bullets.push({ x: player.x - 32, y: player.y - 8, vx: 0, vy: -620, dmg: 1 });
-          bullets.push({ x: player.x + 32, y: player.y - 8, vx: 0, vy: -620, dmg: 1 });
-        }
+        const baseCd = AIRCRAFT_SPECS[selectedPlane].fireRate;
+        player.fireCooldown = player.weaponType === 'spread' ? baseCd * 1.35 : baseCd;
+        firePlayerWeapons();
       }
     }
 
@@ -1385,15 +1778,42 @@
       }
     }
 
+    // 更新玩家子彈與追蹤飛彈
     for (let i = bullets.length - 1; i >= 0; i--) {
       const b = bullets[i];
+      if (b.kind === 'missile' && enemies.length > 0) {
+        let nearest = null;
+        let minDist = Infinity;
+        for (let k = 0; k < enemies.length; k++) {
+          const e = enemies[k];
+          if (e.y < -20) continue;
+          const d = (e.x - b.x) ** 2 + (e.y - b.y) ** 2;
+          if (d < minDist) {
+            minDist = d;
+            nearest = e;
+          }
+        }
+        if (nearest) {
+          const targetAng = Math.atan2(nearest.y - b.y, nearest.x - b.x);
+          const curAng = Math.atan2(b.vy, b.vx);
+          let diff = targetAng - curAng;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+          const nextAng = curAng + Math.max(-6.5 * dt, Math.min(6.5 * dt, diff));
+          const speed = 540;
+          b.vx = Math.cos(nextAng) * speed;
+          b.vy = Math.sin(nextAng) * speed;
+        }
+      }
+
       b.x += b.vx * dt;
       b.y += b.vy * dt;
-      if (b.y < -30 || b.x < -20 || b.x > LOGICAL_W + 20) {
+      if (b.y < -35 || b.y > LOGICAL_H + 35 || b.x < -30 || b.x > LOGICAL_W + 30) {
         bullets.splice(i, 1);
       }
     }
 
+    // 更新敵機與魔王
     for (let i = enemies.length - 1; i >= 0; i--) {
       const e = enemies[i];
       if (e.hitFlash > 0) e.hitFlash = Math.max(0, e.hitFlash - dt);
@@ -1403,9 +1823,38 @@
           e.y += e.vy * dt;
         } else {
           e.x += e.vx * dt;
-          if (e.x < 78 || e.x > LOGICAL_W - 78) {
+          const margin = e.w * 0.45;
+          if (e.x < margin || e.x > LOGICAL_W - margin) {
             e.vx *= -1;
-            e.x = Math.max(78, Math.min(LOGICAL_W - 78, e.x));
+            e.x = Math.max(margin, Math.min(LOGICAL_W - margin, e.x));
+          }
+        }
+
+        // 航空母艦魔王：定期起飛護衛艦載機
+        if (e.bossVariant === 'boss_carrier' && e.y >= e.targetY) {
+          e.auxTimer -= dt;
+          if (e.auxTimer <= 0) {
+            e.auxTimer = Math.max(2.6, 4.0 - stage * 0.2);
+            [-36, 36].forEach((ox) => {
+              enemies.push({
+                type: 'fighter',
+                isNaval: false,
+                x: e.x + ox,
+                y: e.y + 10,
+                w: 40,
+                h: 40,
+                vx: ox * 1.4,
+                vy: 155,
+                hp: 2,
+                maxHp: 2,
+                score: 120,
+                isRed: false,
+                squadId: null,
+                shootTimer: 1.0,
+                phase: 0,
+                hitFlash: 0
+              });
+            });
           }
         }
       } else {
@@ -1421,25 +1870,64 @@
         }
       }
 
+      // 敵人射擊邏輯
       e.shootTimer -= dt;
-      if (e.shootTimer <= 0 && e.y > 24 && e.y < LOGICAL_H * 0.72) {
+      if (e.shootTimer <= 0 && e.y > 24 && e.y < LOGICAL_H * 0.74) {
         if (e.type === 'boss') {
-          e.shootTimer = Math.max(0.62, 1.15 - stage * 0.06);
-          const count = 7;
-          const baseSpread = Math.sin(e.spreadAngle) * 0.25;
-          e.spreadAngle += 0.6;
-          for (let k = 0; k < count; k++) {
-            const frac = count === 1 ? 0 : (k / (count - 1)) - 0.5;
-            const ang = Math.PI / 2 + frac * 1.1 + baseSpread;
-            const spd = 195 + stage * 14;
-            enemyBullets.push({
-              x: e.x,
-              y: e.y + 34,
-              vx: Math.cos(ang) * spd,
-              vy: Math.sin(ang) * spd,
-              r: 5.5,
-              dmg: 24
+          if (e.bossVariant === 'boss_battleship') {
+            // 戰列艦：左右主砲塔雙重扇形齊射
+            e.shootTimer = Math.max(0.85, 1.35 - stage * 0.06);
+            [-54, 54].forEach((turretX) => {
+              for (let k = -2; k <= 2; k++) {
+                const ang = Math.PI / 2 + k * 0.2 + Math.sin(e.spreadAngle) * 0.15;
+                const spd = 190 + stage * 12;
+                enemyBullets.push({
+                  x: e.x + turretX,
+                  y: e.y + 16,
+                  vx: Math.cos(ang) * spd,
+                  vy: Math.sin(ang) * spd,
+                  r: 5.5,
+                  dmg: 24
+                });
+              }
             });
+            e.spreadAngle += 0.7;
+          } else if (e.bossVariant === 'boss_stealth') {
+            // 隱形轟炸機：環形電漿散射
+            e.shootTimer = Math.max(0.8, 1.25 - stage * 0.05);
+            const ringCount = 10;
+            for (let k = 0; k < ringCount; k++) {
+              const ang = e.spreadAngle + (Math.PI * 2 * k) / ringCount;
+              const spd = 185 + stage * 12;
+              enemyBullets.push({
+                x: e.x,
+                y: e.y + 18,
+                vx: Math.cos(ang) * spd,
+                vy: Math.sin(ang) * spd,
+                r: 5,
+                dmg: 22
+              });
+            }
+            e.spreadAngle += 0.35;
+          } else {
+            // 空中要塞與航空母艦：廣域扇形彈幕
+            e.shootTimer = Math.max(0.65, 1.15 - stage * 0.06);
+            const count = 7;
+            const baseSpread = Math.sin(e.spreadAngle) * 0.25;
+            e.spreadAngle += 0.6;
+            for (let k = 0; k < count; k++) {
+              const frac = (k / (count - 1)) - 0.5;
+              const ang = Math.PI / 2 + frac * 1.15 + baseSpread;
+              const spd = 195 + stage * 13;
+              enemyBullets.push({
+                x: e.x,
+                y: e.y + 30,
+                vx: Math.cos(ang) * spd,
+                vy: Math.sin(ang) * spd,
+                r: 5.5,
+                dmg: 24
+              });
+            }
           }
         } else if (e.type === 'bomber') {
           e.shootTimer = 1.5;
@@ -1470,6 +1958,7 @@
         }
       }
 
+      // 玩家子彈命中判定
       let destroyed = false;
       for (let j = bullets.length - 1; j >= 0; j--) {
         const b = bullets[j];
@@ -1491,7 +1980,9 @@
       }
       if (destroyed) continue;
 
+      // 空中敵機才與玩家發生機體撞擊（海面戰列艦/航母位於海面，玩家低空飛越不會被艦體直接撞毀，但仍需躲避艦砲彈幕）
       if (
+        !e.isNaval &&
         player.respawnTimer <= 0 &&
         player.rollTimer <= 0 &&
         Math.abs(player.x - e.x) < (e.w + player.w) * 0.34 &&
@@ -1512,6 +2003,7 @@
       }
     }
 
+    // 敵彈移動與玩家受擊
     for (let i = enemyBullets.length - 1; i >= 0; i--) {
       const eb = enemyBullets[i];
       eb.x += eb.vx * dt;
@@ -1533,6 +2025,7 @@
       }
     }
 
+    // 道具拾取
     for (let i = powerups.length - 1; i >= 0; i--) {
       const pu = powerups[i];
       pu.y += pu.vy * dt;
@@ -1556,9 +2049,9 @@
 
   function drawBackground() {
     const grad = ctx.createLinearGradient(0, 0, 0, LOGICAL_H);
-    grad.addColorStop(0, '#0c3559');
-    grad.addColorStop(0.55, '#134b7a');
-    grad.addColorStop(1, '#0d3152');
+    grad.addColorStop(0, '#0a2e4e');
+    grad.addColorStop(0.55, '#124673');
+    grad.addColorStop(1, '#0c2d4c');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
 
@@ -1614,29 +2107,31 @@
       ctx.restore();
     }
 
-    const sprite = isSideFighter ? PLANE_SPRITES.wingman : PLANE_SPRITES.player;
+    const sprite = isSideFighter ? PLANE_SPRITES.wingman : PLANE_SPRITES[selectedPlane];
     const size = isSideFighter ? 38 : 58;
     drawSprite(sprite, x, y, size, size, scale, alpha);
 
-    // 螺旋槳轉動光影
-    ctx.save();
-    ctx.translate(x, y - (isSideFighter ? 16 : 24) * scale);
-    ctx.scale(scale, scale);
-    ctx.globalAlpha = alpha;
-    const propW = 10 + Math.sin(performance.now() * 0.05) * 6;
-    ctx.strokeStyle = '#ffd859';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(-propW, 0);
-    ctx.lineTo(propW, 0);
-    ctx.stroke();
-    ctx.restore();
+    // 螺旋槳機型（P-38 / P-51 / 僚機）顯示螺旋槳閃爍
+    if (isSideFighter || selectedPlane === 'P38' || selectedPlane === 'P51') {
+      ctx.save();
+      ctx.translate(x, y - (isSideFighter ? 16 : 24) * scale);
+      ctx.scale(scale, scale);
+      ctx.globalAlpha = alpha;
+      const propW = 10 + Math.sin(performance.now() * 0.05) * 6;
+      ctx.strokeStyle = '#ffd859';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-propW, 0);
+      ctx.lineTo(propW, 0);
+      ctx.stroke();
+      ctx.restore();
+    }
 
     if (!isSideFighter && selectedMode === 'hp') {
       const bw = 46;
       const bh = 5;
       const bx = x - bw / 2;
-      const by = y + 30;
+      const by = y + 31;
       const ratio = Math.max(0, player.hp / player.maxHp);
       ctx.save();
       ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
@@ -1653,9 +2148,9 @@
     let drawH = 48;
 
     if (e.type === 'boss') {
-      sprite = PLANE_SPRITES.boss;
-      drawW = 152;
-      drawH = 106;
+      sprite = PLANE_SPRITES[e.bossVariant] || PLANE_SPRITES.boss_fortress;
+      drawW = e.w + 18;
+      drawH = e.h + 18;
     } else if (e.type === 'bomber') {
       sprite = PLANE_SPRITES.bomber;
       drawW = 104;
@@ -1671,24 +2166,54 @@
     if (e.hitFlash > 0) {
       ctx.save();
       ctx.translate(e.x, e.y);
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.42)';
       ctx.beginPath();
-      ctx.arc(0, 0, drawW * 0.32, 0, Math.PI * 2);
+      ctx.arc(0, 0, drawW * 0.3, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     }
 
     if (e.type === 'boss') {
-      const bw = 104;
+      const bw = 116;
       const bh = 7;
       ctx.save();
       ctx.translate(e.x, e.y);
-      ctx.fillStyle = 'rgba(0,0,0,0.65)';
-      ctx.fillRect(-bw / 2, -56, bw, bh);
-      ctx.fillStyle = '#ff4d4d';
-      ctx.fillRect(-bw / 2, -56, bw * Math.max(0, e.hp / e.maxHp), bh);
+      ctx.fillStyle = 'rgba(0,0,0,0.68)';
+      ctx.fillRect(-bw / 2, -e.h * 0.62, bw, bh);
+      ctx.fillStyle = e.isNaval ? '#4dd0e1' : '#ff4d4d';
+      ctx.fillRect(-bw / 2, -e.h * 0.62, bw * Math.max(0, e.hp / e.maxHp), bh);
       ctx.restore();
     }
+  }
+
+  function drawPowerup(pu) {
+    const styleMap = {
+      upgrade: { bg: '#ff4d4d', border: '#ffd859', text: 'POW' },
+      spread: { bg: '#f76707', border: '#ffe066', text: '散彈' },
+      laser: { bg: '#1098ad', border: '#99e9f2', text: '雷射' },
+      missile: { bg: '#7950f2', border: '#d0bfff', text: '飛彈' },
+      wingman: { bg: '#1c7ed6', border: '#a5d8ff', text: '僚機' },
+      repair: { bg: '#2b8a3e', border: '#8ce99a', text: '+HP' },
+      roll: { bg: '#c92a2a', border: '#ffa8a8', text: '+R' }
+    };
+    const st = styleMap[pu.type] || styleMap.upgrade;
+
+    ctx.save();
+    ctx.translate(pu.x, pu.y);
+    ctx.fillStyle = st.bg;
+    ctx.strokeStyle = st.border;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(0, 0, pu.r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 10.5px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(st.text, 0, 1);
+    ctx.restore();
   }
 
   function render() {
@@ -1702,26 +2227,10 @@
 
     drawBackground();
 
-    powerups.forEach((pu) => {
-      ctx.save();
-      ctx.translate(pu.x, pu.y);
-      ctx.fillStyle = pu.type === 'repair' ? '#2b8a3e' : '#ff4d4d';
-      ctx.strokeStyle = pu.type === 'repair' ? '#8ce99a' : '#ffd859';
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.arc(0, 0, pu.r, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 10.5px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(pu.type === 'repair' ? '+HP' : 'POW', 0, 1);
-      ctx.restore();
-    });
-
-    enemies.forEach(drawEnemy);
+    // 先繪製海面艦艇魔王，再繪製空中單位，營造海空層次感
+    enemies.filter((e) => e.isNaval).forEach(drawEnemy);
+    powerups.forEach(drawPowerup);
+    enemies.filter((e) => !e.isNaval).forEach(drawEnemy);
 
     const alive = selectedMode === 'hp' ? player.hp > 0 : player.lives > 0;
     if (player.respawnTimer <= 0 && alive) {
@@ -1744,9 +2253,31 @@
       }
     }
 
-    ctx.fillStyle = '#fff3bf';
+    // 繪製多樣化玩家子彈
     bullets.forEach((b) => {
-      ctx.fillRect(b.x - 2.2, b.y - 9, 4.4, 14);
+      if (b.kind === 'laser') {
+        ctx.fillStyle = '#3bc9db';
+        ctx.fillRect(b.x - 2.5, b.y - 16, 5, 24);
+        ctx.fillStyle = '#e3fafc';
+        ctx.fillRect(b.x - 1, b.y - 16, 2, 24);
+      } else if (b.kind === 'missile') {
+        ctx.save();
+        ctx.translate(b.x, b.y);
+        ctx.rotate(Math.atan2(b.vy, b.vx) + Math.PI / 2);
+        ctx.fillStyle = '#ff922b';
+        ctx.fillRect(-2.5, -8, 5, 14);
+        ctx.fillStyle = '#fff3bf';
+        ctx.fillRect(-1.5, 4, 3, 5);
+        ctx.restore();
+      } else if (b.kind === 'spread') {
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, 4, 0, Math.PI * 2);
+        ctx.fillStyle = '#ffd43b';
+        ctx.fill();
+      } else {
+        ctx.fillStyle = '#fff3bf';
+        ctx.fillRect(b.x - 2.2, b.y - 9, 4.4, 14);
+      }
     });
 
     enemyBullets.forEach((eb) => {
@@ -1895,7 +2426,7 @@
     btnMute.textContent = muted ? '🔇' : '🔊';
   });
 
-  syncModeButtons();
+  syncSelectionUI();
 })();
 </script>
 </body>
