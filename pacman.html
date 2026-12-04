@@ -204,23 +204,57 @@
     white-space: nowrap;
   }
 
+  /* 遊戲中快速勾選自動輔助列 */
+  #quick-ai-bar {
+    width: 100%;
+    max-width: 560px;
+    padding: 2px 14px 4px;
+    display: flex;
+    justify-content: center;
+    gap: 14px;
+    font-size: 12px;
+    color: #b8c5f2;
+  }
+  .ai-check-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    background: #131833;
+    border: 1px solid #2a3670;
+    padding: 3px 10px;
+    border-radius: 999px;
+    transition: all 0.14s ease;
+  }
+  .ai-check-label.active {
+    border-color: #00e5ff;
+    background: rgba(0, 229, 255, 0.14);
+    color: #fff;
+  }
+  .ai-check-label input[type="checkbox"] {
+    accent-color: #00e5ff;
+    width: 14px;
+    height: 14px;
+    cursor: pointer;
+    margin: 0;
+  }
+
   /* 底部觸控操作區 */
   #controls {
     width: 100%;
     max-width: 560px;
-    min-height: 118px;
-    padding: 4px 14px 10px;
+    min-height: 112px;
+    padding: 2px 14px 10px;
     display: flex;
     justify-content: center;
     align-items: center;
     position: relative;
   }
 
-  /* 1. 十字方向鍵模式 */
   .dpad {
     display: grid;
     grid-template-columns: repeat(3, 62px);
-    grid-template-rows: repeat(2, 52px);
+    grid-template-rows: repeat(2, 50px);
     gap: 6px;
   }
   .d-btn {
@@ -245,10 +279,9 @@
   .d-down { grid-column: 2; grid-row: 2; }
   .d-right { grid-column: 3; grid-row: 2; }
 
-  /* 2. 浮動虛擬搖桿 / 全螢幕滑動專屬触控板 */
   #touch-pad {
     width: 100%;
-    height: 112px;
+    height: 104px;
     background: linear-gradient(180deg, rgba(20, 26, 56, 0.55), rgba(15, 20, 44, 0.9));
     border: 1.5px dashed #35448a;
     border-radius: 14px;
@@ -263,12 +296,8 @@
     font-size: 13px;
     color: #8896cc;
     pointer-events: none;
-    display: flex;
-    align-items: center;
-    gap: 6px;
   }
 
-  /* 動態浮動搖桿視覺 */
   #joy-base {
     position: fixed;
     width: 96px;
@@ -299,14 +328,14 @@
   #overlay {
     position: absolute;
     inset: 0;
-    background: rgba(6, 8, 20, 0.94);
+    background: rgba(6, 8, 20, 0.95);
     backdrop-filter: blur(6px);
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: flex-start;
     z-index: 30;
-    padding: 14px 16px 20px;
+    padding: 12px 16px 18px;
     text-align: center;
     overflow-y: auto;
   }
@@ -317,11 +346,11 @@
     display: flex;
     align-items: center;
     gap: 10px;
-    margin: 4px 0 2px;
+    margin: 2px 0;
   }
   .logo-pac {
-    width: 26px;
-    height: 26px;
+    width: 24px;
+    height: 24px;
     background: var(--pac);
     border-radius: 50%;
     clip-path: polygon(100% 20%, 50% 50%, 100% 80%, 100% 100%, 0% 100%, 0% 0%, 100% 0%);
@@ -329,16 +358,16 @@
   }
   #overlay h1 {
     margin: 0;
-    font-size: 26px;
+    font-size: 24px;
     color: var(--pac);
     text-shadow: 0 0 14px rgba(255, 215, 0, 0.45);
     letter-spacing: 2px;
   }
   #ov-desc {
-    margin: 4px 0 10px;
-    font-size: 12.5px;
+    margin: 3px 0 8px;
+    font-size: 12px;
     color: #cbd5f5;
-    line-height: 1.4;
+    line-height: 1.35;
     max-width: 370px;
   }
 
@@ -346,27 +375,25 @@
     width: 100%;
     max-width: 380px;
     text-align: left;
-    font-size: 11.5px;
+    font-size: 11px;
     font-weight: 700;
     color: #8fa0db;
-    margin: 6px 0 5px;
+    margin: 5px 0 4px;
     letter-spacing: 0.5px;
   }
 
-  /* 1. 遊戲模式選擇卡片 */
   .mode-cards {
     display: flex;
     flex-direction: column;
-    gap: 7px;
+    gap: 6px;
     width: 100%;
     max-width: 380px;
-    margin-bottom: 6px;
   }
   .mode-card {
     background: #141936;
     border: 1.5px solid #2b366b;
-    border-radius: 11px;
-    padding: 8px 12px;
+    border-radius: 10px;
+    padding: 7px 11px;
     text-align: left;
     cursor: pointer;
     transition: all 0.14s ease;
@@ -380,45 +407,35 @@
     border-color: #ffd700;
     box-shadow: 0 0 12px rgba(255, 215, 0, 0.22);
   }
-  .mc-title {
-    font-size: 14px;
-    font-weight: 800;
-    color: #fff;
-  }
-  .mc-sub {
-    font-size: 11px;
-    color: #9ba8db;
-    margin-top: 1px;
-  }
+  .mc-title { font-size: 13.5px; font-weight: 800; color: #fff; }
+  .mc-sub { font-size: 10.5px; color: #9ba8db; margin-top: 1px; }
   .mc-hi {
-    font-size: 11px;
+    font-size: 10.5px;
     font-weight: 700;
     color: #ffd700;
     background: rgba(255, 215, 0, 0.12);
-    padding: 3px 7px;
+    padding: 2px 7px;
     border-radius: 6px;
     white-space: nowrap;
   }
 
-  /* 2. 操作方式三選一網格 */
   .ctrl-grid {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 7px;
+    gap: 6px;
     width: 100%;
     max-width: 380px;
-    margin-bottom: 8px;
   }
   .ctrl-card {
     background: #141936;
     border: 1.5px solid #2b366b;
-    border-radius: 10px;
-    padding: 8px 6px;
+    border-radius: 9px;
+    padding: 6px 5px;
     cursor: pointer;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 3px;
+    gap: 2px;
     transition: all 0.14s ease;
   }
   .ctrl-card.selected {
@@ -426,37 +443,36 @@
     border-color: #00e5ff;
     box-shadow: 0 0 10px rgba(0, 229, 255, 0.25);
   }
-  .cc-icon { font-size: 20px; }
-  .cc-name { font-size: 12px; font-weight: 800; color: #fff; }
-  .cc-desc { font-size: 10px; color: #8fa0db; line-height: 1.25; }
+  .cc-icon { font-size: 18px; }
+  .cc-name { font-size: 11.5px; font-weight: 800; color: #fff; }
+  .cc-desc { font-size: 9.5px; color: #8fa0db; line-height: 1.2; }
 
-  /* 3. 起始關卡與防挫折輔助列 */
   .option-row {
     width: 100%;
     max-width: 380px;
     display: flex;
-    gap: 8px;
-    margin-bottom: 12px;
+    gap: 7px;
+    margin-bottom: 6px;
   }
   .opt-box {
     flex: 1;
     background: #141936;
     border: 1.5px solid #2b366b;
-    border-radius: 10px;
-    padding: 7px 10px;
+    border-radius: 9px;
+    padding: 6px 9px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    font-size: 12px;
+    font-size: 11.5px;
   }
   .lvl-ctrl {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 5px;
   }
   .mini-btn {
-    width: 24px;
-    height: 24px;
+    width: 22px;
+    height: 22px;
     border-radius: 6px;
     border: 1px solid #4556a6;
     background: #1f2854;
@@ -470,9 +486,9 @@
   .mini-btn:active { background: #374896; }
 
   .toggle-pill {
-    padding: 3px 9px;
+    padding: 2px 8px;
     border-radius: 999px;
-    font-size: 11px;
+    font-size: 10.5px;
     font-weight: 800;
     cursor: pointer;
     border: 1px solid #00e676;
@@ -485,20 +501,54 @@
     color: #8c98c9;
   }
 
+  .checkbox-row {
+    width: 100%;
+    max-width: 380px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 7px;
+    margin-bottom: 10px;
+  }
+  .chk-card {
+    background: #141936;
+    border: 1.5px solid #2b366b;
+    border-radius: 9px;
+    padding: 7px 9px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #dbe3ff;
+    cursor: pointer;
+    text-align: left;
+  }
+  .chk-card.checked {
+    border-color: #00e5ff;
+    background: #162847;
+    color: #fff;
+  }
+  .chk-card input {
+    accent-color: #00e5ff;
+    width: 15px;
+    height: 15px;
+    cursor: pointer;
+    margin: 0;
+  }
+
   .btn-row {
     display: flex;
     gap: 10px;
     justify-content: center;
     flex-wrap: wrap;
-    margin-top: 2px;
   }
   .primary-btn {
     background: linear-gradient(135deg, #ffd700, #ffaa00);
     color: #111;
     border: none;
     border-radius: 999px;
-    padding: 11px 32px;
-    font-size: 16px;
+    padding: 10px 30px;
+    font-size: 15.5px;
     font-weight: 800;
     cursor: pointer;
     box-shadow: 0 4px 18px rgba(255, 195, 0, 0.45);
@@ -510,8 +560,8 @@
     color: #e2e8ff;
     border: 1px solid #3f4f99;
     border-radius: 999px;
-    padding: 11px 22px;
-    font-size: 15px;
+    padding: 10px 20px;
+    font-size: 14px;
     font-weight: 700;
     cursor: pointer;
   }
@@ -520,9 +570,9 @@
   @media (min-width: 768px) {
     .dpad {
       grid-template-columns: repeat(3, 50px);
-      grid-template-rows: repeat(2, 42px);
+      grid-template-rows: repeat(2, 40px);
     }
-    #controls { min-height: 98px; }
+    #controls { min-height: 92px; }
   }
 </style>
 </head>
@@ -560,7 +610,7 @@
       <div class="logo-pac"></div>
       <h1 id="ov-title">PAC-MAN</h1>
     </div>
-    <p id="ov-desc">自由選擇遊戲規則與手機操作方式，享受迷宮闖關樂趣！</p>
+    <p id="ov-desc">自由選擇遊戲規則、操作方式與自動輔助功能！</p>
 
     <div id="setup-panel" style="width:100%; display:flex; flex-direction:column; align-items:center;">
       <!-- 1. 遊戲模式 -->
@@ -591,7 +641,7 @@
         </div>
       </div>
 
-      <!-- 2. 手機方向控制模式 -->
+      <!-- 2. 操作方式 -->
       <div class="sec-label">② 選擇操作方式</div>
       <div class="ctrl-grid" id="ctrl-selector">
         <div class="ctrl-card selected" data-ctrl="joystick">
@@ -611,8 +661,20 @@
         </div>
       </div>
 
-      <!-- 3. 起始關卡 & 防挫折輔助 -->
-      <div class="sec-label">③ 關卡與手感輔助</div>
+      <!-- 3. 自動追蹤與自動躲避勾選 -->
+      <div class="sec-label">③ 自動導航與躲避（可自由勾選搭配）</div>
+      <div class="checkbox-row">
+        <label class="chk-card" id="card-auto-dots">
+          <input type="checkbox" id="chk-auto-dots">
+          <span>🎯 自動追蹤豆豆</span>
+        </label>
+        <label class="chk-card" id="card-auto-dodge">
+          <input type="checkbox" id="chk-auto-dodge">
+          <span>🛡️ 自動躲避鬼魂</span>
+        </label>
+      </div>
+
+      <!-- 4. 起始關卡與防卡牆順彎 -->
       <div class="option-row">
         <div class="opt-box">
           <span>起始關卡</span>
@@ -645,12 +707,23 @@
     </div>
     <div id="god-badge">👑 無敵金身</div>
   </div>
-  <div id="level-fruit-badge">🍒 100分</div>
+  <div id="level-fruit-badge">🍒 100</div>
   <div id="mode-badge">SCATTER 散開</div>
 </div>
 
+<!-- 遊戲中快速勾選列：隨時啟用/關閉自動追蹤豆豆與自動躲避 -->
+<div id="quick-ai-bar">
+  <label class="ai-check-label" id="quick-lbl-dots">
+    <input type="checkbox" id="quick-auto-dots">
+    <span>🎯 自動追蹤豆豆</span>
+  </label>
+  <label class="ai-check-label" id="quick-lbl-dodge">
+    <input type="checkbox" id="quick-auto-dodge">
+    <span>🛡️ 自動躲避鬼魂</span>
+  </label>
+</div>
+
 <div id="controls">
-  <!-- 大尺寸十字鍵 -->
   <div class="dpad" id="dpad-box">
     <button class="d-btn d-up" data-dir="UP">▲</button>
     <button class="d-btn d-left" data-dir="LEFT">◀</button>
@@ -658,13 +731,11 @@
     <button class="d-btn d-right" data-dir="RIGHT">▶</button>
   </div>
 
-  <!-- 浮動搖桿 / 滑動手勢專屬底部觸控區（避免手指遮擋迷宮） -->
   <div id="touch-pad">
-    <div id="touch-pad-hint">🕹️ 在此區域或畫布上按住並向目標方向滑動</div>
+    <div id="touch-pad-hint">🕹️ 在此區或畫布上按住並向目標方向滑動</div>
   </div>
 </div>
 
-<!-- 浮動搖桿視覺層 -->
 <div id="joy-base"><div id="joy-knob"></div></div>
 
 <script>
@@ -791,6 +862,8 @@
     NONE:  { x: 0,  y: 0,  name: 'NONE',  opp: 'NONE' }
   };
 
+  const ALL_DIRS = [DIRS.UP, DIRS.LEFT, DIRS.DOWN, DIRS.RIGHT];
+
   const SCATTER_TARGETS = {
     blinky: { x: COLS - 2, y: 0 },
     pinky:  { x: 1,        y: 0 },
@@ -798,7 +871,6 @@
     clyde:  { x: 0,        y: ROWS - 1 }
   };
 
-  // 經典 21 關水果進度表
   function getLevelFruit(lvl) {
     if (lvl === 1) return { symbol: '🍒', points: 100 };
     if (lvl === 2) return { symbol: '🍓', points: 300 };
@@ -818,8 +890,10 @@
   let tileSize = 20;
 
   let playMode = localStorage.getItem('pacman_mode') || 'classic';
-  let controlMode = localStorage.getItem('pacman_ctrl') || 'joystick'; // 'joystick' | 'swipe' | 'dpad'
+  let controlMode = localStorage.getItem('pacman_ctrl') || 'joystick';
   let autoCornerAssist = localStorage.getItem('pacman_assist') !== '0';
+  let autoHuntDots = localStorage.getItem('pacman_auto_dots') === '1';
+  let autoDodgeGhosts = localStorage.getItem('pacman_auto_dodge') === '1';
   let selectedStartLevel = 1;
 
   const hiScores = {
@@ -839,7 +913,7 @@
   let hurtInvulnTimer = 0;
   let extraLifeAwarded = false;
 
-  let gameState = 'TITLE'; // TITLE, READY, PLAYING, DYING, LEVEL_CLEAR, GAMEOVER, PAUSED
+  let gameState = 'TITLE';
   let prevState = 'PLAYING';
   let stateTimer = 0;
 
@@ -865,7 +939,7 @@
   let ghosts = [];
 
   /* =========================================================
-     4. 開始頁設定同步與控制區佈局切換
+     4. 介面同步與控制區佈局切換
   ========================================================= */
   function syncSetupUI() {
     document.querySelectorAll('.mode-card').forEach(c => {
@@ -880,9 +954,28 @@
     assistBtn.textContent = autoCornerAssist ? '開啟' : '關閉';
     assistBtn.classList.toggle('off', !autoCornerAssist);
 
+    // 同步開始頁與遊戲中快速勾選列
+    document.getElementById('chk-auto-dots').checked = autoHuntDots;
+    document.getElementById('quick-auto-dots').checked = autoHuntDots;
+    document.getElementById('card-auto-dots').classList.toggle('checked', autoHuntDots);
+    document.getElementById('quick-lbl-dots').classList.toggle('active', autoHuntDots);
+
+    document.getElementById('chk-auto-dodge').checked = autoDodgeGhosts;
+    document.getElementById('quick-auto-dodge').checked = autoDodgeGhosts;
+    document.getElementById('card-auto-dodge').classList.toggle('checked', autoDodgeGhosts);
+    document.getElementById('quick-lbl-dodge').classList.toggle('active', autoDodgeGhosts);
+
     applyControlLayout();
     updateTitleHiScores();
     updateHUD();
+  }
+
+  function setAutoFlags(dotsVal, dodgeVal) {
+    autoHuntDots = dotsVal;
+    autoDodgeGhosts = dodgeVal;
+    localStorage.setItem('pacman_auto_dots', autoHuntDots ? '1' : '0');
+    localStorage.setItem('pacman_auto_dodge', autoDodgeGhosts ? '1' : '0');
+    syncSetupUI();
   }
 
   function applyControlLayout() {
@@ -942,7 +1035,6 @@
     pacman.mouthAngle = 0.2;
     hurtInvulnTimer = 0;
 
-    // 21 關難度封頂曲線
     const effLvl = Math.min(21, level);
     const baseGhostSpeed = Math.min(7.4, 5.35 + (effLvl - 1) * 0.1);
 
@@ -1021,7 +1113,7 @@
     const ov = document.getElementById('overlay');
     ov.classList.remove('centered', 'hidden');
     document.getElementById('ov-title').textContent = 'PAC-MAN';
-    document.getElementById('ov-desc').innerHTML = '自由選擇遊戲規則與手機操作方式，享受迷宮闖關樂趣！';
+    document.getElementById('ov-desc').innerHTML = '自由選擇遊戲規則、操作方式與自動輔助功能！';
     document.getElementById('setup-panel').style.display = 'flex';
     document.getElementById('btn-start').textContent = '開始遊戲';
     document.getElementById('btn-to-menu').style.display = 'none';
@@ -1038,6 +1130,12 @@
       return '#';
     }
     return grid[row][col];
+  }
+
+  function wrapCol(col) {
+    if (col < 0) return COLS - 1;
+    if (col >= COLS) return 0;
+    return col;
   }
 
   function isWalkableForPacman(col, row) {
@@ -1079,7 +1177,211 @@
   }
 
   /* =========================================================
-     7. 四隻鬼魂的核心 AI 邏輯
+     7. 小精靈自動導航（BFS 追蹤豆豆/水果）與自動躲避鬼魂
+  ========================================================= */
+  function findBfsFirstStepToTarget(startCol, startRow, targetCol, targetRow) {
+    if (startCol === targetCol && startRow === targetRow) return null;
+
+    const visited = Array.from({ length: ROWS }, () => Array(COLS).fill(false));
+    const queue = [];
+    visited[startRow][startCol] = true;
+
+    for (const d of ALL_DIRS) {
+      const nc = wrapCol(startCol + d.x);
+      const nr = startRow + d.y;
+      if (nr >= 0 && nr < ROWS && isWalkableForPacman(nc, nr) && !visited[nr][nc]) {
+        visited[nr][nc] = true;
+        queue.push({ c: nc, r: nr, firstDir: d });
+      }
+    }
+
+    while (queue.length > 0) {
+      const curr = queue.shift();
+      if (curr.c === targetCol && curr.r === targetRow) {
+        return curr.firstDir;
+      }
+      for (const d of ALL_DIRS) {
+        const nc = wrapCol(curr.c + d.x);
+        const nr = curr.r + d.y;
+        if (nr >= 0 && nr < ROWS && isWalkableForPacman(nc, nr) && !visited[nr][nc]) {
+          visited[nr][nc] = true;
+          queue.push({ c: nc, r: nr, firstDir: curr.firstDir });
+        }
+      }
+    }
+    return null;
+  }
+
+  function findNearestItemStep(startCol, startRow) {
+    // 優先找獎勵水果，其次找最近豆子或大力丸
+    if (fruit.active) {
+      const fc = Math.floor(fruit.x);
+      const fr = Math.floor(fruit.y);
+      const step = findBfsFirstStepToTarget(startCol, startRow, fc, fr);
+      if (step) return step;
+    }
+
+    const visited = Array.from({ length: ROWS }, () => Array(COLS).fill(false));
+    const queue = [];
+    visited[startRow][startCol] = true;
+
+    // 若起點本身有豆子
+    if (grid[startRow][startCol] === '.' || grid[startRow][startCol] === 'o') {
+      return null;
+    }
+
+    for (const d of ALL_DIRS) {
+      const nc = wrapCol(startCol + d.x);
+      const nr = startRow + d.y;
+      if (nr >= 0 && nr < ROWS && isWalkableForPacman(nc, nr) && !visited[nr][nc]) {
+        const cell = grid[nr][nc];
+        if (cell === '.' || cell === 'o') return d;
+        visited[nr][nc] = true;
+        queue.push({ c: nc, r: nr, firstDir: d });
+      }
+    }
+
+    while (queue.length > 0) {
+      const curr = queue.shift();
+      for (const d of ALL_DIRS) {
+        const nc = wrapCol(curr.c + d.x);
+        const nr = curr.r + d.y;
+        if (nr >= 0 && nr < ROWS && isWalkableForPacman(nc, nr) && !visited[nr][nc]) {
+          const cell = grid[nr][nc];
+          if (cell === '.' || cell === 'o') {
+            return curr.firstDir;
+          }
+          visited[nr][nc] = true;
+          queue.push({ c: nc, r: nr, firstDir: curr.firstDir });
+        }
+      }
+    }
+    return null;
+  }
+
+  function computeAutoPacmanDirection() {
+    if (!autoHuntDots && !autoDodgeGhosts) return null;
+
+    const curCol = Math.floor(pacman.x);
+    const curRow = Math.floor(pacman.y);
+    const validMoves = ALL_DIRS.filter(d => {
+      const nc = wrapCol(curCol + d.x);
+      const nr = curRow + d.y;
+      return nr >= 0 && nr < ROWS && isWalkableForPacman(nc, nr);
+    });
+    if (validMoves.length === 0) return null;
+
+    const lethalGhosts = ghosts.filter(g => !g.inHouse && g.state === 'NORMAL');
+    const frightenedGhosts = ghosts.filter(g => !g.inHouse && g.state === 'FRIGHTENED');
+
+    // 找出最近危險鬼魂距離
+    let nearestLethalDist = Infinity;
+    for (const g of lethalGhosts) {
+      const d = Math.hypot(g.x - pacman.x, g.y - pacman.y);
+      if (d < nearestLethalDist) nearestLethalDist = d;
+    }
+
+    // 1. 若勾選「自動躲避鬼魂」且附近有危險鬼魂（4.6 格內，無敵模式除外）
+    const DANGER_RADIUS = 4.6;
+    if (autoDodgeGhosts && playMode !== 'invincible' && nearestLethalDist < DANGER_RADIUS) {
+      let bestEscapeDir = validMoves[0];
+      let bestScore = -Infinity;
+
+      for (const m of validMoves) {
+        const nextX = wrapCol(curCol + m.x) + 0.5;
+        const nextY = curRow + m.y + 0.5;
+
+        // 計算該方向下一步到所有危險鬼魂的最小距離
+        let minGhostDist = Infinity;
+        for (const g of lethalGhosts) {
+          // 預測鬼魂下一步位置
+          const gx = g.x + g.dir.x * 0.45;
+          const gy = g.y + g.dir.y * 0.45;
+          const dist = Math.hypot(nextX - gx, nextY - gy);
+          if (dist < minGhostDist) minGhostDist = dist;
+        }
+
+        // 計算該方向有幾個出口（避免鑽進死胡同）
+        const nextC = wrapCol(curCol + m.x);
+        const nextR = curRow + m.y;
+        let exits = 0;
+        for (const nd of ALL_DIRS) {
+          const ec = wrapCol(nextC + nd.x);
+          const er = nextR + nd.y;
+          if (er >= 0 && er < ROWS && isWalkableForPacman(ec, er)) exits++;
+        }
+
+        const cell = grid[nextR][nextC];
+        const powerBonus = cell === 'o' ? 4.0 : (cell === '.' ? 0.35 : 0);
+        const deadEndPenalty = exits <= 1 ? -3.5 : 0;
+        const backtrackPenalty = (pacman.dir !== DIRS.NONE && m.name === pacman.dir.opp && validMoves.length > 1) ? -1.2 : 0;
+
+        const scoreVal = minGhostDist * 2.2 + powerBonus + deadEndPenalty + backtrackPenalty;
+        if (scoreVal > bestScore) {
+          bestScore = scoreVal;
+          bestEscapeDir = m;
+        }
+      }
+      return bestEscapeDir;
+    }
+
+    // 2. 若勾選「自動追蹤豆豆」，計算最近豆子/大力丸/水果的 BFS 路徑方向
+    if (autoHuntDots) {
+      // 若有驚嚇鬼魂在 2.8 格內且安全，可順便去吃鬼魂
+      if (frightenedGhosts.length > 0) {
+        for (const fg of frightenedGhosts) {
+          const dist = Math.hypot(fg.x - pacman.x, fg.y - pacman.y);
+          if (dist < 2.8) {
+            const chaseStep = findBfsFirstStepToTarget(curCol, curRow, Math.floor(fg.x), Math.floor(fg.y));
+            if (chaseStep) return chaseStep;
+          }
+        }
+      }
+
+      const itemStep = findNearestItemStep(curCol, curRow);
+      if (itemStep) {
+        // 若同時有勾選「自動躲避」，確保追蹤豆豆的第一步不會直接撞上很近的鬼魂
+        if (autoDodgeGhosts && playMode !== 'invincible') {
+          const nx = wrapCol(curCol + itemStep.x) + 0.5;
+          const ny = curRow + itemStep.y + 0.5;
+          const tooClose = lethalGhosts.some(g => Math.hypot(g.x - nx, g.y - ny) < 1.35);
+          if (tooClose) {
+            // 改走最安全的方向
+            let safest = validMoves[0];
+            let maxD = -1;
+            for (const m of validMoves) {
+              const sx = wrapCol(curCol + m.x) + 0.5;
+              const sy = curRow + m.y + 0.5;
+              let md = Infinity;
+              for (const g of lethalGhosts) md = Math.min(md, Math.hypot(g.x - sx, g.y - sy));
+              if (md > maxD) { maxD = md; safest = m; }
+            }
+            return safest;
+          }
+        }
+        return itemStep;
+      }
+    }
+
+    // 3. 僅勾選「自動躲避」且目前沒有近身鬼魂時，維持原本方向或遇到牆壁選安全方向
+    if (autoDodgeGhosts && !autoHuntDots) {
+      if (pacman.dir !== DIRS.NONE) {
+        const ac = wrapCol(curCol + pacman.dir.x);
+        const ar = curRow + pacman.dir.y;
+        if (ar >= 0 && ar < ROWS && isWalkableForPacman(ac, ar)) {
+          return pacman.dir;
+        }
+      }
+      const nonOpp = validMoves.filter(m => pacman.dir === DIRS.NONE || m.name !== pacman.dir.opp);
+      const pool = nonOpp.length > 0 ? nonOpp : validMoves;
+      return pool[Math.floor(Math.random() * pool.length)];
+    }
+
+    return null;
+  }
+
+  /* =========================================================
+     8. 四隻鬼魂的核心 AI 邏輯
   ========================================================= */
   function getGhostTargetTile(ghost) {
     if (ghost.state === 'EATEN') return { x: 10, y: 9 };
@@ -1123,8 +1425,7 @@
   }
 
   function chooseGhostDirection(ghost, tileX, tileY) {
-    const candidates = [DIRS.UP, DIRS.LEFT, DIRS.DOWN, DIRS.RIGHT];
-    const validDirs = candidates.filter(d => {
+    const validDirs = ALL_DIRS.filter(d => {
       if (d.name === ghost.dir.opp) return false;
       return isWalkableForGhost(tileX + d.x, tileY + d.y, ghost);
     });
@@ -1153,14 +1454,13 @@
   }
 
   /* =========================================================
-     8. 每幀更新邏輯（含 1.2 格超寬轉向緩衝 & 自動順彎）
+     9. 每幀更新邏輯
   ========================================================= */
   function updatePlaying(dt) {
     if (hurtInvulnTimer > 0) {
       hurtInvulnTimer = Math.max(0, hurtInvulnTimer - dt);
     }
 
-    // --- A. 全局 Scatter / Chase 時間表切換 ---
     const effLvl = Math.min(21, level);
     if (frightenedTimer > 0) {
       frightenedTimer -= dt;
@@ -1193,20 +1493,25 @@
       }
     }
 
-    // --- B. 小精靈移動與超寬轉向緩衝 (1.2 格預判 + 防卡牆順彎) ---
     const pacSpeed = pacman.speed + Math.min(1.1, (effLvl - 1) * 0.055);
     const curCol = Math.floor(pacman.x);
     const curRow = Math.floor(pacman.y);
     const centerX = curCol + 0.5;
     const centerY = curRow + 0.5;
 
+    // 若啟用「自動追蹤豆豆」或「自動躲避鬼魂」，在接近格子中心時計算 AI 方向
+    if ((autoHuntDots || autoDodgeGhosts) && Math.abs(pacman.x - centerX) < 0.22 && Math.abs(pacman.y - centerY) < 0.22) {
+      const aiDir = computeAutoPacmanDirection();
+      if (aiDir) {
+        pacman.nextDir = aiDir;
+      }
+    }
+
     if (pacman.nextDir !== DIRS.NONE && pacman.nextDir !== pacman.dir) {
-      // 1. 直接 180 度反轉：無需等待路口中心，立即掉頭
       if (pacman.dir !== DIRS.NONE && pacman.nextDir.name === pacman.dir.opp) {
         pacman.dir = pacman.nextDir;
         pacman.nextDir = DIRS.NONE;
       } else {
-        // 2. 垂直轉彎：放寬中心判定至 0.44 格（約 1.2 格視覺緩衝），抵達路口瞬間滑順過彎
         if (isWalkableForPacman(curCol + pacman.nextDir.x, curRow + pacman.nextDir.y)) {
           if (Math.abs(pacman.x - centerX) < 0.44 && Math.abs(pacman.y - centerY) < 0.44) {
             pacman.dir = pacman.nextDir;
@@ -1231,17 +1536,14 @@
         if (pacman.dir.x !== 0) pacman.y += (centerY - pacman.y) * Math.min(1, dt * 20);
         if (pacman.dir.y !== 0) pacman.x += (centerX - pacman.x) * Math.min(1, dt * 20);
       } else {
-        // 抵達盡頭牆壁：對齊中心點
         pacman.x = centerX;
         pacman.y = centerY;
 
-        // 防挫折「L 型彎道自動順彎」輔助
         if (autoCornerAssist) {
-          const sideDirs = [DIRS.UP, DIRS.DOWN, DIRS.LEFT, DIRS.RIGHT].filter(
+          const sideDirs = ALL_DIRS.filter(
             d => d.name !== pacman.dir.name && d.name !== pacman.dir.opp &&
                  isWalkableForPacman(curCol + d.x, curRow + d.y)
           );
-          // 僅當只有唯一轉彎出口（L 型轉角）時自動順彎，T 字路口仍由玩家自主決定
           if (sideDirs.length === 1) {
             pacman.dir = sideDirs[0];
           }
@@ -1256,7 +1558,6 @@
       if (pacman.mouthAngle <= 0.03) { pacman.mouthAngle = 0.03; pacman.mouthDir = 1; }
     }
 
-    // --- C. 吃豆子、大力丸與水果判定 ---
     const pCol = Math.floor(pacman.x);
     const pRow = Math.floor(pacman.y);
     if (pRow >= 0 && pRow < ROWS && pCol >= 0 && pCol < COLS) {
@@ -1307,7 +1608,6 @@
       }
     }
 
-    // --- D. 更新四隻鬼魂與碰撞處理 ---
     for (const g of ghosts) {
       updateGhost(g, dt);
 
@@ -1460,7 +1760,7 @@
   }
 
   /* =========================================================
-     9. 畫面渲染（含轉向預告箭頭 Turn Preview）
+     10. 畫面渲染
   ========================================================= */
   function draw() {
     ctx.fillStyle = '#000000';
@@ -1547,7 +1847,6 @@
       return;
     }
 
-    // 繪製「轉向預告箭頭」：讓玩家清楚知道系統已記憶即將轉彎的方向
     if (pacman.nextDir !== DIRS.NONE && pacman.nextDir !== pacman.dir && gameState === 'PLAYING') {
       const ax = cx + pacman.nextDir.x * (radius * 1.55);
       const ay = cy + pacman.nextDir.y * (radius * 1.55);
@@ -1650,7 +1949,7 @@
   }
 
   /* =========================================================
-     10. 主迴圈與介面更新
+     11. 主迴圈與介面更新
   ========================================================= */
   let lastTime = 0;
   function gameLoop(timestamp) {
@@ -1765,7 +2064,7 @@
   }
 
   /* =========================================================
-     11. 開始頁互動與三種手機操控事件綁定
+     12. 互動與操控事件綁定
   ========================================================= */
   document.querySelectorAll('.mode-card').forEach(card => {
     card.addEventListener('click', () => {
@@ -1781,6 +2080,20 @@
       localStorage.setItem('pacman_ctrl', controlMode);
       syncSetupUI();
     });
+  });
+
+  // 開始頁與遊戲中快速勾選同步
+  document.getElementById('chk-auto-dots').addEventListener('change', (e) => {
+    setAutoFlags(e.target.checked, autoDodgeGhosts);
+  });
+  document.getElementById('chk-auto-dodge').addEventListener('change', (e) => {
+    setAutoFlags(autoHuntDots, e.target.checked);
+  });
+  document.getElementById('quick-auto-dots').addEventListener('change', (e) => {
+    setAutoFlags(e.target.checked, autoDodgeGhosts);
+  });
+  document.getElementById('quick-auto-dodge').addEventListener('change', (e) => {
+    setAutoFlags(autoHuntDots, e.target.checked);
   });
 
   document.getElementById('btn-lvl-dec').addEventListener('click', () => {
@@ -1815,7 +2128,6 @@
     }
   }
 
-  // 模式 A：大尺寸十字鍵
   document.querySelectorAll('.d-btn').forEach(btn => {
     const dir = btn.dataset.dir;
     const handler = (e) => {
@@ -1830,7 +2142,6 @@
     btn.addEventListener('mouseleave', () => btn.classList.remove('active'));
   });
 
-  // 模式 B & C：浮動虛擬搖桿 & 全螢幕滑動手勢（同時支援畫布與底部觸控區）
   const joyBase = document.getElementById('joy-base');
   const joyKnob = document.getElementById('joy-knob');
   let ptrActive = false;
@@ -1861,7 +2172,6 @@
       const angle = Math.atan2(dy, dx);
       joyKnob.style.transform = `translate(${Math.cos(angle) * clamped}px, ${Math.sin(angle) * clamped}px)`;
 
-      // 死區 12px，超過即觸發方向，支援連續轉向無需抬起手指
       if (dist >= 12) {
         if (Math.abs(dx) > Math.abs(dy)) {
           setDirection(dx > 0 ? 'RIGHT' : 'LEFT');
@@ -1877,7 +2187,6 @@
         } else {
           setDirection(dy > 0 ? 'DOWN' : 'UP');
         }
-        // 重置起點以支援一筆連續折線滑動轉彎
         originX = clientX;
         originY = clientY;
       }
@@ -1905,14 +2214,11 @@
 
     el.addEventListener('touchend', onTouchEnd);
     el.addEventListener('touchcancel', onTouchEnd);
-
-    // 滑鼠拖曳也可測試搖桿與滑動手勢
     el.addEventListener('mousedown', (e) => onTouchBegin(e.clientX, e.clientY));
   });
   window.addEventListener('mousemove', (e) => { if (ptrActive) onTouchMove(e.clientX, e.clientY); });
   window.addEventListener('mouseup', () => { if (ptrActive) onTouchEnd(); });
 
-  // 鍵盤支援
   window.addEventListener('keydown', (e) => {
     const map = {
       ArrowUp: 'UP', KeyW: 'UP',
