@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
   =============================================================================
-  台灣版《現金流》1980–2026 軍公教與民間上班族獨立演進版
+  台灣版《現金流》1980–2026 自訂人生與歷年薪水回測版
   Copyright © 2026 earlho@gmail.com. All Rights Reserved.
   版權所有人：earlho@gmail.com
   授權聲明：本專案僅供個人學習、研究與非商業性娛樂使用。嚴禁任何形式之商業用途、
@@ -17,7 +17,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#0b1120" />
-  <title>台灣版現金流 (1980-2026 軍公教與上班族獨立演進版)</title>
+  <title>台灣版現金流 (1980-2026 自訂人生與歷年薪水回測版)</title>
   <style>
     :root {
       --bg-dark: #0b1120;
@@ -38,6 +38,10 @@
       box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
       user-select: none;
+    }
+
+    input, select {
+      user-select: text;
     }
 
     html, body {
@@ -67,7 +71,6 @@
       overflow: hidden;
     }
 
-    /* 1. 緊湊頂部列 */
     .top-bar {
       display: flex;
       align-items: center;
@@ -129,7 +132,6 @@
 
     .icon-btn:active { transform: scale(0.95); }
 
-    /* 時代背景橫幅 */
     .era-banner {
       background: linear-gradient(90deg, rgba(30, 58, 138, 0.55), rgba(15, 23, 42, 0.9));
       border-bottom: 1px solid rgba(56, 189, 248, 0.25);
@@ -150,7 +152,6 @@
       flex: 1;
     }
 
-    /* 2. 緊湊儀表板 */
     .dashboard {
       background: var(--bg-panel);
       padding: 6px 10px;
@@ -229,7 +230,6 @@
     .fill-cf { background: linear-gradient(90deg, #059669, #34d399); }
     .fill-nw { background: linear-gradient(90deg, #d97706, #fbbf24); }
 
-    /* 3. 主操作視區 */
     .main-viewport {
       flex: 1;
       position: relative;
@@ -328,7 +328,6 @@
       box-shadow: none;
     }
 
-    /* 4. 底部導覽列 */
     .bottom-nav {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -357,7 +356,6 @@
       border-top: 2px solid var(--accent-gold);
     }
 
-    /* 卡片與列表樣式 */
     .section-title {
       font-size: 12px;
       font-weight: 800;
@@ -419,7 +417,43 @@
     .sm-btn.warn { background: #d97706; border-color: #f59e0b; }
     .sm-btn.short { background: #7c3aed; border-color: #8b5cf6; }
 
-    /* 版權宣告區塊 */
+    .custom-panel {
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      border-radius: 8px;
+      padding: 8px 10px;
+      margin-bottom: 8px;
+    }
+
+    .custom-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .field-box {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .field-box label {
+      font-size: 10px;
+      color: #bae6fd;
+      font-weight: 700;
+    }
+
+    .field-box input, .field-box select {
+      background: #060a14;
+      border: 1px solid #334155;
+      color: #f8fafc;
+      border-radius: 5px;
+      padding: 5px 6px;
+      font-size: 11px;
+      width: 100%;
+    }
+
     .copyright-box {
       margin-top: 8px;
       padding: 7px 10px;
@@ -436,7 +470,6 @@
       color: #e2e8f0;
     }
 
-    /* 彈窗系統 */
     .modal-overlay {
       position: fixed;
       inset: 0;
@@ -531,9 +564,9 @@
       </div>
     </div>
 
-    <!-- 1980-2026 時代薪資/健保/CPI跑馬燈 -->
+    <!-- 時代背景橫幅 -->
     <div class="era-banner">
-      <span id="era-text">📜 1980年：無健保時代｜CPI 0.50x｜軍公教與民間起飛期</span>
+      <span id="era-text">📜 1980年：無健保時代｜軍公教與民間起飛期</span>
       <span id="taiex-badge" style="color:#fbbf24; font-weight:700; white-space:nowrap;">加權 550點</span>
     </div>
 
@@ -593,7 +626,7 @@
         </div>
       </div>
 
-      <!-- Tab 2: 台股全商品（現股/主動/正2/融資/融券/質押）與房產 -->
+      <!-- Tab 2: 台股全商品與房產 -->
       <div class="tab-pane" id="pane-assets">
         <div class="section-title">
           <span>📈 台股全商品交易（價格隨時代與大盤演進）</span>
@@ -620,11 +653,41 @@
         <div id="insurance-list"></div>
       </div>
 
-      <!-- Tab 4: 財務報表、歷史大事紀與版權宣告 -->
+      <!-- Tab 4: 財務報表、自訂歷年薪水與版權宣告 -->
       <div class="tab-pane" id="pane-report">
         <div class="section-title">
+          <span>✏️ 自訂歷年薪水與人生回測快轉</span>
+          <span style="font-size:10px; color:#38bdf8;">可隨時調整</span>
+        </div>
+        <div class="custom-panel" id="custom-salary-panel">
+          <div class="custom-grid">
+            <div class="field-box">
+              <label>目前月薪 (NT$)</label>
+              <input type="number" id="live-salary-input" step="1000" min="0" />
+            </div>
+            <div class="field-box">
+              <label>每年預設調薪率 (%)</label>
+              <input type="number" id="live-growth-input" step="0.5" min="-20" max="50" />
+            </div>
+            <div class="field-box">
+              <label>基本月開銷 (NT$)</label>
+              <input type="number" id="live-exp-input" step="1000" min="0" />
+            </div>
+            <div class="field-box">
+              <label>快轉至目標年份</label>
+              <select id="fast-forward-year"></select>
+            </div>
+          </div>
+          <div class="btn-row">
+            <button class="sm-btn buy" onclick="applyLiveSalarySettings()">💾 套用薪資與調薪率</button>
+            <button class="sm-btn warn" onclick="fastForwardToTargetYear()">⏩ 一鍵推演至目標年份</button>
+          </div>
+          <div class="item-meta" id="salary-history-summary" style="margin-top:5px;"></div>
+        </div>
+
+        <div class="section-title">
           <span>📊 個人月度損益表</span>
-          <span id="salary-era-badge" style="font-size:10px; color:#38bdf8;">經濟起飛調薪期</span>
+          <span id="salary-era-badge" style="font-size:10px; color:#38bdf8;">調薪期</span>
         </div>
         <div class="item-card" id="income-statement"></div>
 
@@ -647,7 +710,7 @@
       <button class="nav-btn active" onclick="switchTab('board', this)"><span>🎲</span><span>行動棋盤</span></button>
       <button class="nav-btn" onclick="switchTab('assets', this)"><span>📈</span><span>台股/房產</span></button>
       <button class="nav-btn" onclick="switchTab('insurance', this)"><span>🛡️</span><span>保險護盾</span></button>
-      <button class="nav-btn" onclick="switchTab('report', this)"><span>📑</span><span>報表/戰況</span></button>
+      <button class="nav-btn" onclick="switchTab('report', this)"><span>📑</span><span>報表/回測</span></button>
     </div>
   </div>
 
@@ -660,12 +723,12 @@
         <div class="option-label">1. 選擇對戰模式</div>
         <div class="radio-grid" id="mode-choices">
           <div class="choice-card selected" data-val="solo" onclick="selectChoice('mode', this)">
-            <div style="font-weight:700; color:#f59e0b;">👤 單人歷史實戰</div>
-            <div style="color:#94a3b8;">單人無等待操作，專注資產配置與避險。</div>
+            <div style="font-weight:700; color:#f59e0b;">👤 單人人生回測</div>
+            <div style="color:#94a3b8;">專注模擬個人職涯薪資、投資與避險決策。</div>
           </div>
           <div class="choice-card" data-val="ai4" onclick="selectChoice('mode', this)">
             <div style="font-weight:700; color:#38bdf8;">🤖 4人AI競速對決</div>
-            <div style="color:#94a3b8;">與「軍公教存股族、正2質押王、包租公」同場比拚。</div>
+            <div style="color:#94a3b8;">與「軍公教存股族、正2質押王、民間上班族」同場比拚。</div>
           </div>
         </div>
       </div>
@@ -675,11 +738,11 @@
         <div class="radio-grid" id="scenario-choices">
           <div class="choice-card selected" data-val="history" onclick="selectChoice('scenario', this)">
             <div style="font-weight:700; color:#10b981;">📜 1980-2026 真實編年史</div>
-            <div style="color:#94a3b8;">還原 80年代軍公教追薪、2000-2016凍薪與 2018年金改革差異！</div>
+            <div style="color:#94a3b8;">依真實年份走過台灣股房多空、健保與年改事件。</div>
           </div>
           <div class="choice-card" data-val="random" onclick="selectChoice('scenario', this)">
             <div style="font-weight:700; color:#c084fc;">🎲 平行時空亂數劇本</div>
-            <div style="color:#94a3b8;">每半年隨機抽取 1980–2026 重大事件，無法預測下一波多空！</div>
+            <div style="color:#94a3b8;">每半年隨機抽取 1980–2026 重大事件，測試抗風險能力。</div>
           </div>
         </div>
       </div>
@@ -693,34 +756,72 @@
           </div>
           <div class="choice-card selected" data-val="3" onclick="selectChoice('speed', this)">
             <div style="font-weight:700; color:#38bdf8;">⚡ 時代快轉制 (1步=1季)</div>
-            <div style="color:#94a3b8;">每回合推進 3 個月，暢快橫跨 1980–2026 大時代！</div>
+            <div style="color:#94a3b8;">每回合推進 3 個月，快速跨越多年職涯階段。</div>
           </div>
         </div>
       </div>
 
       <div class="option-group">
-        <div class="option-label">4. 選擇職業起點（軍公教與民間上班族獨立調薪曲線）</div>
+        <div class="option-label">4. 選擇身分或「自訂人員（模擬過往人生）」</div>
         <div class="radio-grid" id="job-choices">
-          <div class="choice-card selected" data-val="engineer" onclick="selectChoice('job', this)">
+          <div class="choice-card selected" data-val="custom" onclick="selectChoice('job', this)">
+            <div style="font-weight:700; color:#38bdf8;">🙋 自訂人員 (設成自己)</div>
+            <div style="color:#94a3b8;">自訂入社會年份、身分、起薪、年調薪率與起始現金！</div>
+          </div>
+          <div class="choice-card" data-val="engineer" onclick="selectChoice('job', this)">
             <div style="font-weight:700;">💻 竹科電子工程師</div>
-            <div style="color:#94a3b8;">1980月薪 $1.8萬 → 現代 $13萬+ | 科技紅利高成長</div>
+            <div style="color:#94a3b8;">1980起薪 $1.8萬 → 現代 $13萬+ | 科技紅利</div>
           </div>
           <div class="choice-card" data-val="civil" onclick="selectChoice('job', this)">
             <div style="font-weight:700; color:#34d399;">🏛️ 軍公教人員 (公保制)</div>
-            <div style="color:#94a3b8;">1980月薪 $1.25萬 → 現代 $6.5萬 | 80年代追薪暴衝、00-16凍薪、免裁員/信貸26倍</div>
+            <div style="color:#94a3b8;">1980起薪 $1.25萬 | 80年代追薪、00-16凍薪、免裁員</div>
           </div>
           <div class="choice-card" data-val="office" onclick="selectChoice('job', this)">
             <div style="font-weight:700; color:#fbbf24;">📋 民間一般上班族 (勞保制)</div>
-            <div style="color:#94a3b8;">1980月薪 $9.5千 → 現代 $4.8萬 | 22K凍薪衝擊、但具跳槽加薪機會</div>
-          </div>
-          <div class="choice-card" data-val="freelance" onclick="selectChoice('job', this)">
-            <div style="font-weight:700;">🎨 自由接案/自營商</div>
-            <div style="color:#94a3b8;">1980底薪 $1.3萬 → 現代 $6.2萬 | 隨景氣波動、起始本金較厚</div>
+            <div style="color:#94a3b8;">1980起薪 $9.5千 | 22K凍薪衝擊、具跳槽加薪機會</div>
           </div>
         </div>
       </div>
 
-      <button class="primary-btn" onclick="startNewGame()">🚀 進入 1980 年開啟投資生涯</button>
+      <!-- 自訂人員設定區 -->
+      <div class="custom-panel" id="custom-persona-box">
+        <div style="font-size:11px; font-weight:800; color:#38bdf8; margin-bottom:4px;">🙋 自訂角色參數（模擬你的過往人生）</div>
+        <div class="custom-grid">
+          <div class="field-box">
+            <label>角色名稱</label>
+            <input type="text" id="cfg-name" value="秉晃" maxlength="12" />
+          </div>
+          <div class="field-box">
+            <label>入社會年份 (1980–2026)</label>
+            <input type="number" id="cfg-start-year" value="2005" min="1980" max="2026" />
+          </div>
+          <div class="field-box">
+            <label>身分類別</label>
+            <select id="cfg-identity" onchange="syncCustomIdentityDefaults()">
+              <option value="private">民間上班族/科技業 (勞保制)</option>
+              <option value="civil">軍公教人員 (公保/退撫制)</option>
+            </select>
+          </div>
+          <div class="field-box">
+            <label>每年調薪率 (%)</label>
+            <input type="number" id="cfg-growth-rate" value="4.0" step="0.5" min="-10" max="50" />
+          </div>
+          <div class="field-box">
+            <label>入社會起薪 (NT$/月)</label>
+            <input type="number" id="cfg-init-salary" value="38000" step="1000" min="0" />
+          </div>
+          <div class="field-box">
+            <label>基本月開銷 (NT$/月)</label>
+            <input type="number" id="cfg-init-exp" value="22000" step="1000" min="0" />
+          </div>
+          <div class="field-box" style="grid-column: span 2;">
+            <label>起始手頭現金 (NT$)</label>
+            <input type="number" id="cfg-init-cash" value="150000" step="10000" min="0" />
+          </div>
+        </div>
+      </div>
+
+      <button class="primary-btn" onclick="startNewGame()">🚀 開始人生模擬與回測</button>
 
       <div class="copyright-box">
         <div><strong>Copyright © 2026 earlho@gmail.com</strong></div>
@@ -736,12 +837,11 @@
 
   <script>
     /**
-     * 台灣版《現金流》1980–2026 軍公教與民間上班族獨立演進版
+     * 台灣版《現金流》1980–2026 自訂人生與歷年薪水回測版
      * Copyright © 2026 earlho@gmail.com. All Rights Reserved.
      * 版權所有人：earlho@gmail.com | 嚴禁商業用途
      */
 
-    // ================= 音效引擎 =================
     let soundEnabled = true;
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     let audioCtx = null;
@@ -784,7 +884,6 @@
       document.getElementById('btn-sound').innerText = soundEnabled ? '🔊音效' : '🔇靜音';
     }
 
-    // ================= 視口鎖定與全螢幕校正 =================
     function enforceViewportLayout() {
       const root = document.getElementById('app-root');
       const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
@@ -808,7 +907,7 @@
         if (req) req.call(docEl).catch(() => {});
       } else {
         const exit = document.exitFullscreen || document.webkitExitFullscreen;
-        if (exit) exit.call(document).catch(() => {});
+        if (exit) exit.call(docEl).catch(() => {});
       }
       scheduleViewportSync();
     }
@@ -819,35 +918,12 @@
     document.addEventListener('visibilitychange', () => { if (!document.hidden) scheduleViewportSync(); });
     if (window.visualViewport) window.visualViewport.addEventListener('resize', scheduleViewportSync);
 
-    // ================= 1980-2026 台灣四職種獨立薪資曲線、物價(CPI)與健保模型 =================
-    function getEraSalaryAndMacro(year, month) {
+    // ================= 1980–2026 時代宏觀指數計算（支援任意入社會年份起算） =================
+    function getMacroByYearMonth(year, month) {
       const yearsFrom1980 = Math.max(0, (year - 1980) + (month - 1) / 12);
       const cpiIndex = +(0.50 + yearsFrom1980 * 0.0141).toFixed(2);
       const hasNHI = (year > 1995) || (year === 1995 && month >= 3);
 
-      let salaryEraName = '';
-      // 獨立區分：engineer(竹科工程師), civil(軍公教人員), office(民間一般上班族), freelance(自由接案)
-      let annualGrowthByJob = { engineer: 0.085, civil: 0.095, office: 0.082, freelance: 0.082 };
-      let annualExpInflation = 0.042;
-
-      if (year < 2000) {
-        // 1980-1999：經濟起飛期（軍公教因「待遇追上民間」政策年增約9.5%，民間上班族約8.2%）
-        salaryEraName = '1980-1999 起飛期(軍公教追薪暴衝)';
-        annualGrowthByJob = { engineer: 0.096, civil: 0.095, office: 0.082, freelance: 0.085 };
-        annualExpInflation = 0.045;
-      } else if (year <= 2016) {
-        // 2000-2016：軍公教16年僅調薪3次(年均0.8%極度凍薪)，民間上班族受22K與西進影響(年均1.1%)
-        salaryEraName = '2000-2016 軍公教凍薪 & 民間22K期';
-        annualGrowthByJob = { engineer: 0.034, civil: 0.008, office: 0.011, freelance: 0.014 };
-        annualExpInflation = 0.016;
-      } else {
-        // 2017-2026：半導體AI K型分化期（軍公教多次補調年均2.6%，民間受惠基本工資與缺工年均3.2%）
-        salaryEraName = '2017-2026 K型分化 & 軍公教年改期';
-        annualGrowthByJob = { engineer: 0.068, civil: 0.026, office: 0.032, freelance: 0.030 };
-        annualExpInflation = 0.022;
-      }
-
-      // 醫療與健保計算
       let eraStageName = '';
       let selfPayRatio = 0.75;
       let baseGrossBill = 420000;
@@ -870,22 +946,22 @@
       const outOfPocketBill = Math.round(baseGrossBill * selfPayRatio);
       const insuredBonus = Math.round(outOfPocketBill * 0.25);
 
-      return {
-        cpiIndex,
-        hasNHI,
-        salaryEraName,
-        annualGrowthByJob,
-        annualExpInflation,
-        eraStageName,
-        selfPayRatio,
-        baseGrossBill,
-        outOfPocketBill,
-        insuredBonus
-      };
+      return { cpiIndex, hasNHI, eraStageName, selfPayRatio, baseGrossBill, outOfPocketBill, insuredBonus };
+    }
+
+    function getDefaultAnnualGrowth(jobId, year) {
+      if (jobId === 'custom') return null; // 由玩家自訂 customGrowthRate 決定
+      if (year < 2000) {
+        return jobId === 'civil' ? 0.095 : (jobId === 'engineer' ? 0.096 : 0.082);
+      } else if (year <= 2016) {
+        return jobId === 'civil' ? 0.008 : (jobId === 'engineer' ? 0.034 : 0.011);
+      } else {
+        return jobId === 'civil' ? 0.026 : (jobId === 'engineer' ? 0.068 : 0.032);
+      }
     }
 
     function getInsMonthlyCost(ins, year, month) {
-      const { cpiIndex, hasNHI } = getEraSalaryAndMacro(year, month);
+      const { cpiIndex, hasNHI } = getMacroByYearMonth(year, month);
       if (ins.id === 'saving') {
         return Math.round((ins.baseCost * Math.pow(cpiIndex, 1.8)) / 500) * 500;
       }
@@ -893,62 +969,65 @@
       return Math.round((ins.baseCost * Math.pow(cpiIndex, 1.5) * nhiAdjust) / 100) * 100;
     }
 
-    // ================= 1980-2026 台灣重大歷史事件資料庫 =================
     const HISTORICAL_EVENTS = [
       { year: 1981, month: 6,  title: '1981 第二次石油危機與停滯性通膨', mktDelta: 0.78, houseDelta: 0.92, rateDelta: 0.0075,
         desc: '全球通膨飆升、央行大幅調高利率，台灣出口受阻，股市與房市雙雙陷入低迷盤整。' },
       { year: 1985, month: 2,  title: '1985 十信金融風暴與廣場協議台幣狂升', mktDelta: 0.82, houseDelta: 0.95, rateDelta: -0.005,
         desc: '十信案引爆金融擠兌，隨後美日簽署廣場協議，新台幣從 40 元一路狂升破 25 元，熱錢大舉湧入台灣！' },
       { year: 1987, month: 7,  title: '1987 解除外匯管制：「台灣錢淹腳目」狂潮', mktDelta: 2.35, houseDelta: 1.65, rateDelta: -0.0025,
-        desc: '熱錢無處宣洩引爆資產大狂歡！台北房價兩年暴漲三倍（無殼蝸牛夜宿忠孝東路），金融股與資產股天天漲停！' },
+        desc: '熱錢無處宣洩引爆資產大狂歡！台北房價兩年暴漲三倍，金融股與資產股天天漲停！' },
       { year: 1990, month: 2,  title: '1990 台股衝破 12,682 點史詩崩盤（跌至2,485點）', mktDelta: 0.28, houseDelta: 0.85, rateDelta: 0.005,
-        desc: '開戶人數破五百萬全民瘋股，證交稅調高至千分之6引爆多殺多，8個月內大盤狂瀉逾 80%，無數融資戶傾家蕩產！' },
+        desc: '開戶人數破五百萬全民瘋股，證交稅調高引爆多殺多，大盤狂瀉逾 80%，融資戶慘遭洗盤！' },
       { year: 1995, month: 3,  title: '1995 全民健康保險正式開辦！', mktDelta: 1.03, houseDelta: 1.00, rateDelta: 0,
-        desc: '台灣社會安全網里程碑！全民納保正式上路，重大住院與手術自費比例由 75% 大幅降至 25%，大幅降低一病致貧風險！' },
+        desc: '全民納保正式上路，重大住院與手術自費比例由 75% 大幅降至 25%！' },
       { year: 1996, month: 3,  title: '1996 首次總統直選：台海飛彈危機', mktDelta: 0.75, houseDelta: 0.94, rateDelta: 0,
-        desc: '外海試射飛彈引發資金外逃與匯率波動，政府成立股市穩定基金進場護盤，危機過後電子代工業起飛！' },
+        desc: '外海試射飛彈引發資金外逃與波動，國安基金護盤後電子代工業起飛！' },
       { year: 1997, month: 10, title: '1997 亞洲金融風暴襲擊', mktDelta: 0.72, houseDelta: 0.93, rateDelta: 0.0025,
-        desc: '泰銖重貶引爆亞洲貨幣與債務危機，台灣雖體質較佳仍受波及，傳統產業與營建股爆發地雷潮。' },
+        desc: '亞洲貨幣與債務危機蔓延，傳統產業與營建股承壓。' },
       { year: 1999, month: 9,  title: '1999 集集 921 大地震衝擊', mktDelta: 0.86, houseDelta: 0.92, rateDelta: -0.0025,
-        desc: '全台大停電重創竹科晶圓廠產能，股市休市數日，老舊建築耐震問題引發房市結構性修正。' },
-      { year: 2000, month: 4,  title: '2000 網際網路泡沫破裂（22K低薪與軍公教凍薪序幕）', mktDelta: 0.62, houseDelta: 0.96, rateDelta: 0,
-        desc: '科技股泡沫化重挫台股，同時台灣產業大舉西進外移，軍公教與民間一般上班族正式進入長達十餘年的凍薪期！' },
+        desc: '全台大停電重創竹科晶圓廠產能，老舊建築耐震問題引發房市修正。' },
+      { year: 2000, month: 4,  title: '2000 網際網路泡沫破裂（22K低薪與凍薪序幕）', mktDelta: 0.62, houseDelta: 0.96, rateDelta: 0,
+        desc: '科技股泡沫重挫台股，產業外移使一般薪資進入長期緩增期。' },
       { year: 2001, month: 9,  title: '2001 美國 911 恐攻與景氣衰退', mktDelta: 0.78, houseDelta: 0.95, rateDelta: -0.005,
-        desc: '全球航空與貿易急凍，台股下探 3,411 點谷底，央行降息救市。' },
+        desc: '全球航空與貿易急凍，台股下探 3,411 點谷底。' },
       { year: 2003, month: 4,  title: '2003 SARS 疫情衝擊與 0050 問世', mktDelta: 0.88, houseDelta: 0.94, rateDelta: -0.0025,
-        desc: '和平醫院封院引發恐慌急跌；但同年 6 月台灣首檔 ETF 0050 掛牌，危機入市者迎來長多起點！' },
+        desc: '和平醫院封院引發恐慌急跌；同年 6 月台灣首檔 ETF 0050 掛牌。' },
       { year: 2004, month: 3,  title: '2004 總統大選 319 槍擊案', mktDelta: 0.82, houseDelta: 1.03, rateDelta: 0,
-        desc: '選前一天突發政治黑天鵝，台股連日無量跌停重挫逾 20%，隨後快速止跌回穩。' },
+        desc: '選前一天突發政治事件，台股短線重挫後止跌回穩。' },
       { year: 2008, month: 9,  title: '2008 雷曼兄弟破產：全球金融海嘯', mktDelta: 0.52, houseDelta: 0.90, rateDelta: -0.0075,
-        desc: '百年一遇次貸風暴引爆，台股半年內暴跌近 60%（下探 3,955 點），無薪假席捲民間企業（軍公教不受影響）！', layoffRisk: true },
+        desc: '次貸風暴引爆，台股下探 3,955 點，民間企業出現無薪假（軍公教不受裁員影響）。', layoffRisk: true },
       { year: 2009, month: 5,  title: '2009 遺贈稅調降至 10% 與 QE 資金潮', mktDelta: 1.38, houseDelta: 1.18, rateDelta: 0,
-        desc: '海外資金大舉回流台灣，股房同步展開報復性大反彈！' },
-      { year: 2011, month: 8,  title: '2011 歐債危機與美債信評調降', mktDelta: 0.76, houseDelta: 1.06, rateDelta: 0.00125,
-        desc: '希臘債務危機蔓延，外資大舉提款台股跌破 7,000 點；政府同步開徵奢侈稅打房。' },
+        desc: '海外資金回流台灣，股房同步展開大反彈！' },
+      { year: 2011, month: 8,  title: '2011 歐債危機與奢侈稅上路', mktDelta: 0.76, houseDelta: 1.06, rateDelta: 0.00125,
+        desc: '歐債危機使台股跌破 7,000 點，政府開徵奢侈稅抑制短炒。' },
       { year: 2015, month: 8,  title: '2015 中國股災與人民幣重貶', mktDelta: 0.78, houseDelta: 0.97, rateDelta: -0.00125,
-        desc: '陸股熔斷引發亞股恐慌，台股單日暴跌逾 7% 跌破十年線。' },
+        desc: '陸股熔斷引發亞股震盪，台股單日重挫逾 7%。' },
       { year: 2016, month: 1,  title: '2016 房地合一稅 1.0 正式上路', mktDelta: 1.08, houseDelta: 0.96, rateDelta: -0.00125,
-        desc: '台灣不動產交易正式納入實價課稅，短期炒房獲利面臨重稅閉鎖期。' },
+        desc: '不動產交易納入實價課稅，短期出售獲利面臨較高稅率。' },
       { year: 2018, month: 7,  title: '2018 軍公教年金改革上路 & 美中貿易戰開打', mktDelta: 0.84, houseDelta: 1.04, rateDelta: 0,
-        desc: '2018年7月軍公教年改正式實施（提撥增加）；同年美中貿易戰開打，台商回流帶動半導體科技業薪資暴衝！', pensionReform: true },
+        desc: '軍公教年改實施、提撥增加；台商回流與半導體科技業帶動高薪分化。', pensionReform: true },
       { year: 2020, month: 3,  title: '2020 COVID-19 全球股災熔斷', mktDelta: 0.74, houseDelta: 1.02, rateDelta: -0.0025,
-        desc: '全球封城鎖國，台股 10 天暴跌 2,600 點跌破 9,000 點，恐慌指數飆至極限！' },
+        desc: '全球封城鎖國，台股短線重挫跌破 9,000 點。' },
       { year: 2020, month: 8,  title: '2020 無限 QE 與半導體缺貨狂潮', mktDelta: 1.45, houseDelta: 1.15, rateDelta: 0,
-        desc: '遠距辦公引爆晶片荒，台股衝破高懸 30 年的 12,682 點歷史天險，台積電成為護國神山！' },
+        desc: '晶片需求大增，台股突破高懸 30 年的 12,682 點天險。' },
       { year: 2021, month: 6,  title: '2021 航海王塞港狂潮 ＋ 房地合一 2.0', mktDelta: 1.18, houseDelta: 1.12, rateDelta: 0,
-        desc: '全球缺櫃運價飆漲十倍，航運股成交比重破五成；7月房地合一稅 2.0 上路，5年內賣房課 35%~45% 重稅！', shippingBoom: true },
+        desc: '缺櫃運價飆漲帶動航運股狂潮；7月房地合一 2.0 上路，5年內賣房課 35%~45% 重稅。', shippingBoom: true },
       { year: 2022, month: 6,  title: '2022 聯準會暴力升息與烏俄戰爭', mktDelta: 0.72, houseDelta: 1.03, rateDelta: 0.00625,
-        desc: '全球通膨失控，Fed 激進升息、台股回檔逾 30% 跌破萬三，台灣央行連續升息加重房貸族負擔。' },
+        desc: '全球通膨與升息循環，台股回檔逾 30%，房貸利率隨之攀升。' },
       { year: 2024, month: 8,  title: '2024 AI 浪潮創高後 8/5 黑色星期一', mktDelta: 0.85, houseDelta: 1.08, rateDelta: 0.00125,
-        desc: '台股衝上 24,416 點新高後，因日圓套利平倉與衰退疑慮，8/5 單日暴跌 1,807 點創紀錄！' },
+        desc: '大盤創高後因日圓套利平倉與衰退疑慮，單日重挫 1,807 點。' },
       { year: 2025, month: 4,  title: '2025 川普對等關稅戰：千檔跌停與史詩V轉', mktDelta: 0.88, houseDelta: 0.98, rateDelta: 0,
-        desc: '清明連假後台股單日暴跌 2,065 點（1,702 家跌停），隨後關稅暫緩又單日暴漲 1,608 點，融資戶慘遭雙巴洗盤！' },
-      { year: 2026, month: 10, title: '2026 AI 算力大爆發逼近 5 萬點與高檔修正', mktDelta: 1.25, houseDelta: 1.04, rateDelta: 0,
-        desc: 'AI 基礎建設帶動台股盤中逼近 49,968 點大關，隨後出現 9 天重挫 6,666 點的高檔劇烈震盪！' }
+        desc: '關稅衝擊引爆單日重挫 2,065 點後又急彈 1,608 點，槓桿部位面臨劇烈雙巴。' },
+      { year: 2026, month: 10, title: '2026 AI 算力大爆發與高檔劇烈震盪', mktDelta: 1.25, houseDelta: 1.04, rateDelta: 0,
+        desc: 'AI 基礎建設推升大盤逼近高點後出現大幅修正震盪。' }
     ];
 
-    // ================= 1980 年起點職業定義（軍公教與民間上班族完全獨立） =================
     const JOBS = {
+      custom: {
+        id: 'custom', name: '自訂人員', systemTag: '自訂身分/歷年薪水',
+        initSalary: 38000, initExp: 22000, initCash: 150000,
+        loanRate: 0.023, creditMult: 22, immuneLayoff: false, canJobHop: false
+      },
       engineer: {
         id: 'engineer', name: '竹科電子工程師', systemTag: '勞保/科技分紅制',
         initSalary: 18000, initExp: 10500, initCash: 85000,
@@ -963,11 +1042,6 @@
         id: 'office', name: '民間一般上班族', systemTag: '勞保/勞退制',
         initSalary: 9500, initExp: 6000, initCash: 45000,
         loanRate: 0.025, creditMult: 22, immuneLayoff: false, canJobHop: true
-      },
-      freelance: {
-        id: 'freelance', name: '自由接案/自營商', systemTag: '國保/職業工會',
-        initSalary: 13000, initExp: 8000, initCash: 100000,
-        loanRate: 0.028, creditMult: 18, immuneLayoff: false, volatileIncome: true, canJobHop: false
       }
     };
 
@@ -1013,7 +1087,7 @@
     let selectedMode = 'solo';
     let selectedScenario = 'history';
     let selectedSpeed = 3;
-    let selectedJob = 'engineer';
+    let selectedJob = 'custom';
     let gameState = null;
 
     function selectChoice(group, el) {
@@ -1023,33 +1097,72 @@
       if (group === 'mode') selectedMode = el.dataset.val;
       if (group === 'scenario') selectedScenario = el.dataset.val;
       if (group === 'speed') selectedSpeed = parseInt(el.dataset.val, 10);
-      if (group === 'job') selectedJob = el.dataset.val;
+      if (group === 'job') {
+        selectedJob = el.dataset.val;
+        document.getElementById('custom-persona-box').style.display = selectedJob === 'custom' ? 'block' : 'none';
+      }
+    }
+
+    function syncCustomIdentityDefaults() {
+      const iden = document.getElementById('cfg-identity').value;
+      const growthEl = document.getElementById('cfg-growth-rate');
+      if (iden === 'civil') {
+        growthEl.value = '2.5';
+      } else {
+        growthEl.value = '4.0';
+      }
+    }
+
+    function populateFastForwardOptions(currentYear) {
+      const sel = document.getElementById('fast-forward-year');
+      let html = '';
+      for (let y = Math.min(2026, currentYear + 1); y <= 2026; y++) {
+        html += `<option value="${y}" ${y === 2026 ? 'selected' : ''}>推演至 ${y} 年 1 月</option>`;
+      }
+      if (!html) html = `<option value="2026">已達 2026 年</option>`;
+      sel.innerHTML = html;
     }
 
     function openStartModal() {
+      document.getElementById('custom-persona-box').style.display = selectedJob === 'custom' ? 'block' : 'none';
       document.getElementById('start-modal').classList.remove('hidden');
     }
 
-    function createPlayer(id, name, isAI, aiStyle, jobKey, color) {
-      const j = JOBS[jobKey];
+    function createPlayer(id, name, isAI, aiStyle, jobKey, color, customOpts = null) {
+      const baseJob = JOBS[jobKey];
+      const isCivil = (jobKey === 'civil') || (customOpts && customOpts.identity === 'civil');
+      const jobSpec = {
+        ...baseJob,
+        name: customOpts ? customOpts.name : baseJob.name,
+        systemTag: customOpts
+          ? (isCivil ? '自訂軍公教(公保制)' : '自訂民間(勞保制)')
+          : baseJob.systemTag,
+        initSalary: customOpts ? customOpts.initSalary : baseJob.initSalary,
+        initExp: customOpts ? customOpts.initExp : baseJob.initExp,
+        initCash: customOpts ? customOpts.initCash : baseJob.initCash,
+        loanRate: isCivil ? 0.0205 : baseJob.loanRate,
+        creditMult: isCivil ? 26 : baseJob.creditMult,
+        immuneLayoff: isCivil ? true : baseJob.immuneLayoff,
+        canJobHop: (!isCivil && jobKey !== 'custom') ? true : false,
+        customGrowthRate: customOpts ? customOpts.growthRate : null,
+        isCivil
+      };
+
       const holdings = {};
       Object.keys(STOCK_CATALOG).forEach(k => {
         holdings[k] = {
-          shares: 0,
-          marginShares: 0,
-          marginDebt: 0,
-          shortShares: 0,
-          shortProceeds: 0,
-          activeAlpha: 1.0
+          shares: 0, marginShares: 0, marginDebt: 0,
+          shortShares: 0, shortProceeds: 0, activeAlpha: 1.0
         };
       });
 
       return {
-        id, name, isAI, aiStyle, color, job: j,
-        currentSalary: j.initSalary,
-        currentBaseExp: j.initExp,
+        id, name: jobSpec.name, isAI, aiStyle, color, job: jobSpec,
+        currentSalary: jobSpec.initSalary,
+        currentBaseExp: jobSpec.initExp,
+        salaryLog: [{ year: customOpts ? customOpts.startYear : 1980, salary: jobSpec.initSalary, note: '入社會起薪' }],
         pos: 0,
-        cash: j.initCash,
+        cash: jobSpec.initCash,
         extraMonthlyExp: 0,
         salaryModifier: 1.0,
         unemployedMonths: 0,
@@ -1069,36 +1182,65 @@
 
     function startNewGame() {
       document.getElementById('start-modal').classList.add('hidden');
+
+      let startYear = 1980;
+      let customOpts = null;
+
+      if (selectedJob === 'custom') {
+        const rawName = (document.getElementById('cfg-name').value || '自訂角色').trim();
+        startYear = Math.min(2026, Math.max(1980, parseInt(document.getElementById('cfg-start-year').value, 10) || 2005));
+        const identity = document.getElementById('cfg-identity').value;
+        const growthRate = parseFloat(document.getElementById('cfg-growth-rate').value);
+        const initSalary = Math.max(0, parseInt(document.getElementById('cfg-init-salary').value, 10) || 0);
+        const initExp = Math.max(0, parseInt(document.getElementById('cfg-init-exp').value, 10) || 0);
+        const initCash = Math.max(0, parseInt(document.getElementById('cfg-init-cash').value, 10) || 0);
+
+        customOpts = {
+          name: rawName,
+          startYear,
+          identity,
+          growthRate: Number.isFinite(growthRate) ? growthRate / 100 : 0.03,
+          initSalary,
+          initExp,
+          initCash
+        };
+      }
+
+      // 依起算年份自動推進大盤與房價至該時代基準，避免 2005 或 2020 入社會卻遇到 1980 年代房價/股價
+      const yearsElapsedFrom1980 = Math.max(0, startYear - 1980);
+      const initMarketMult = +(Math.pow(1.115, yearsElapsedFrom1980)).toFixed(3);
+      const initHouseMult = +(Math.pow(1.064, yearsElapsedFrom1980)).toFixed(3);
+
       const players = [
-        createPlayer(0, '你 (' + JOBS[selectedJob].name.slice(0, 5) + ')', false, null, selectedJob, '#f59e0b')
+        createPlayer(0, '自訂角色', false, null, selectedJob, '#f59e0b', customOpts)
       ];
+
       if (selectedMode === 'ai4') {
         players.push(createPlayer(1, 'AI-軍公教存股族', true, 'dividend', 'civil', '#10b981'));
         players.push(createPlayer(2, 'AI-竹科正2質押王', true, 'leverage', 'engineer', '#38bdf8'));
-        players.push(createPlayer(3, 'AI-民間上班族買房', true, 'landlord', 'office', '#a855f7'));
+        players.push(createPlayer(3, 'AI-民間上班族', true, 'landlord', 'office', '#a855f7'));
       }
 
-      const initEraText = selectedScenario === 'history'
-        ? '📜 1980年：無健保時代｜軍公教追薪暴衝 & 經濟起飛期'
-        : '🎲 平行時空模式：1980–2026 重大事件與薪資時代演進！';
+      const macro = getMacroByYearMonth(startYear, 1);
+      const initEraText = `📜 ${startYear}年入社會｜${macro.eraStageName}（CPI ${macro.cpiIndex}x）`;
 
       gameState = {
         mode: selectedMode,
         scenario: selectedScenario,
         monthStep: selectedSpeed,
-        year: 1980,
+        year: startYear,
         month: 1,
         totalMonthsElapsed: 0,
         monthsSinceRandomEvent: 0,
-        marketMultiplier: 1.0,
+        marketMultiplier: initMarketMult,
         shippingMultiplier: 1.0,
-        houseMultiplier: 1.0,
+        houseMultiplier: initHouseMult,
         interestAdd: 0,
         triggeredHistory: {},
         currentEraText: initEraText,
         players,
         logs: [
-          `1980年1月開局！你的職業為【${players[0].job.name}（${players[0].job.systemTag}）】，起薪 ${fmtMoney(players[0].currentSalary)}/月。`
+          `${startYear}年1月展開人生模擬！角色【${players[0].name}】起薪 ${fmtMoney(players[0].currentSalary)}/月，起始現金 ${fmtMoney(players[0].cash)}。`
         ]
       };
 
@@ -1133,7 +1275,7 @@
     }
 
     function calcPlayerFinance(p) {
-      const macro = getEraSalaryAndMacro(gameState.year, gameState.month);
+      const macro = getMacroByYearMonth(gameState.year, gameState.month);
       let activeSalary = p.unemployedMonths > 0 ? 0 : Math.round(p.currentSalary * p.salaryModifier);
       if (p.salaryModifier < 1 && p.insurances.life) {
         activeSalary += Math.round(35000 * macro.cpiIndex);
@@ -1303,7 +1445,7 @@
       ctx.fillStyle = '#f59e0b';
       ctx.font = `bold ${Math.max(10, Math.round(ch * 0.11))}px sans-serif`;
       ctx.textAlign = 'center';
-      ctx.fillText(gameState.scenario === 'random' ? '平行時空・自由進度' : '編年史・自由進度', cx + cw / 2, cy + ch * 0.22);
+      ctx.fillText(`${me.name}・自由進度`, cx + cw / 2, cy + ch * 0.22);
 
       ctx.fillStyle = '#10b981';
       ctx.font = `800 ${Math.max(20, Math.round(ch * 0.28))}px sans-serif`;
@@ -1313,7 +1455,7 @@
       ctx.fillStyle = '#94a3b8';
       ctx.font = `${Math.max(9, Math.round(ch * 0.095))}px sans-serif`;
       ctx.fillText(`月薪 ${fmtMoney(me.currentSalary)} | 持股 ${totalShares}張`, cx + cw / 2, cy + ch * 0.74);
-      ctx.fillText(`${me.job.name} (房產 ${me.houses.length}戶)`, cx + cw / 2, cy + ch * 0.90);
+      ctx.fillText(`${me.job.systemTag} (房產 ${me.houses.length}戶)`, cx + cw / 2, cy + ch * 0.90);
 
       gameState.players.forEach((p, idx) => {
         if (p.bankrupt) return;
@@ -1335,25 +1477,113 @@
       ctx.restore();
     }
 
-    // ================= 年度調薪與雙模式歷史事件檢核 =================
-    function applyAnnualSalaryAndInflation(year, month) {
-      const macro = getEraSalaryAndMacro(year, month);
+    // ================= 年度調薪、歷年薪水自訂與快轉推演 =================
+    function applyAnnualSalaryForYear(year, month) {
+      const eRate = year < 2000 ? 0.042 : (year <= 2016 ? 0.016 : 0.022);
       gameState.players.forEach(pl => {
-        const gRate = macro.annualGrowthByJob[pl.job.id] || 0.03;
-        const eRate = macro.annualExpInflation;
+        const gRate = pl.job.id === 'custom'
+          ? (pl.job.customGrowthRate ?? 0.03)
+          : (getDefaultAnnualGrowth(pl.job.id, year) ?? 0.03);
+
         const oldSal = pl.currentSalary;
-        pl.currentSalary = Math.round((pl.currentSalary * (1 + gRate)) / 100) * 100;
-        pl.currentBaseExp = Math.round((pl.currentBaseExp * (1 + eRate)) / 100) * 100;
+        pl.currentSalary = Math.max(0, Math.round((pl.currentSalary * (1 + gRate)) / 100) * 100);
+        pl.currentBaseExp = Math.max(0, Math.round((pl.currentBaseExp * (1 + eRate)) / 100) * 100);
         if (pl.extraMonthlyExp > 0) {
           pl.extraMonthlyExp = Math.round((pl.extraMonthlyExp * (1 + eRate)) / 100) * 100;
         }
         if (pl.id === 0) {
-          const note = (pl.job.id === 'civil' && year >= 2000 && year <= 2016)
-            ? '（軍公教凍薪期僅考績晉級微調）'
-            : (pl.job.id === 'office' && year >= 2000 && year <= 2016 ? '（22K低薪停滯期）' : '');
-          addLog(`💼 ${year}年度調薪【${pl.job.name}】：月薪 ${fmtMoney(oldSal)} → ${fmtMoney(pl.currentSalary)} (+${(gRate*100).toFixed(1)}%)${note}。`);
+          pl.salaryLog.push({
+            year,
+            salary: pl.currentSalary,
+            note: `${(gRate * 100).toFixed(1)}%`
+          });
+          if (pl.salaryLog.length > 15) pl.salaryLog.shift();
+          addLog(`💼 ${year}年度調薪：月薪 ${fmtMoney(oldSal)} → ${fmtMoney(pl.currentSalary)}（${(gRate * 100).toFixed(1)}%）。`);
         }
       });
+    }
+
+    function applyLiveSalarySettings() {
+      const me = gameState.players[0];
+      const newSal = parseInt(document.getElementById('live-salary-input').value, 10);
+      const newGrowth = parseFloat(document.getElementById('live-growth-input').value);
+      const newExp = parseInt(document.getElementById('live-exp-input').value, 10);
+
+      if (Number.isFinite(newSal) && newSal >= 0 && newSal !== me.currentSalary) {
+        const prev = me.currentSalary;
+        me.currentSalary = newSal;
+        me.salaryLog.push({ year: gameState.year, salary: newSal, note: '手動調整' });
+        addLog(`✏️ 手動更新 ${gameState.year} 年月薪：${fmtMoney(prev)} → ${fmtMoney(newSal)}。`);
+      }
+      if (Number.isFinite(newGrowth)) {
+        me.job.id = 'custom';
+        me.job.systemTag = '自訂年調薪率';
+        me.job.customGrowthRate = newGrowth / 100;
+        addLog(`📈 設定每年預設調薪率為 ${newGrowth.toFixed(1)}%。`);
+      }
+      if (Number.isFinite(newExp) && newExp >= 0) {
+        me.currentBaseExp = newExp;
+      }
+      playSfx('cash');
+      updateAllUI();
+    }
+
+    function fastForwardToTargetYear() {
+      const targetYear = parseInt(document.getElementById('fast-forward-year').value, 10);
+      const me = gameState.players[0];
+      if (!targetYear || targetYear <= gameState.year) {
+        return alert('請選擇大於目前年份的目標年份！');
+      }
+
+      let steps = 0;
+      while ((gameState.year < targetYear || (gameState.year === targetYear && gameState.month < 1)) && steps < 600) {
+        steps++;
+        gameState.totalMonthsElapsed++;
+        gameState.month++;
+        if (gameState.month > 12) {
+          gameState.month = 1;
+          gameState.year++;
+          applyAnnualSalaryForYear(gameState.year, gameState.month);
+        }
+        if (gameState.month === 5) handleAnnualTax(me, false);
+
+        gameState.marketMultiplier = +(gameState.marketMultiplier * 1.0092).toFixed(3);
+        gameState.houseMultiplier = +(gameState.houseMultiplier * 1.0052).toFixed(3);
+        me.holdings.active.activeAlpha = +(me.holdings.active.activeAlpha * 1.0022).toFixed(4);
+
+        const ev = HISTORICAL_EVENTS.find(e => e.year === gameState.year && e.month === gameState.month && !gameState.triggeredHistory[e.title]);
+        if (ev) {
+          gameState.triggeredHistory[ev.title] = true;
+          gameState.marketMultiplier = Math.max(0.35, +(gameState.marketMultiplier * ev.mktDelta).toFixed(3));
+          gameState.houseMultiplier = Math.max(0.65, +(gameState.houseMultiplier * ev.houseDelta).toFixed(3));
+          gameState.interestAdd = Math.max(-0.01, +(gameState.interestAdd + ev.rateDelta).toFixed(4));
+          if (ev.pensionReform && me.job.isCivil) {
+            me.extraMonthlyExp += Math.round(me.currentSalary * 0.035);
+          }
+          addLog(`📜 快轉經歷【${ev.title}】。`);
+        }
+
+        me.houses.forEach(h => {
+          h.monthsHeld++;
+          if (h.vacantMonths > 0) h.vacantMonths--;
+        });
+        if (me.insurances.saving) {
+          me.insurances.savingMonths++;
+          if (me.insurances.savingMonths <= 72) {
+            me.insurances.savingValue += Math.round((me.insurances.savingMonthlyContribution || 12000) * 0.95);
+          }
+        }
+
+        const f = calcPlayerFinance(me);
+        me.cash += f.netCashflow;
+        checkMarginAndSolvency(me, false);
+        if (me.bankrupt) break;
+      }
+
+      addLog(`⏩ 已推演至 ${gameState.year} 年 ${gameState.month} 月（共經過 ${steps} 個月）。`);
+      playSfx('cash');
+      checkVictory(me);
+      updateAllUI();
     }
 
     function addLog(msg) {
@@ -1383,7 +1613,7 @@
           if (gameState.month > 12) {
             gameState.month = 1;
             gameState.year++;
-            applyAnnualSalaryAndInflation(gameState.year, gameState.month);
+            applyAnnualSalaryForYear(gameState.year, gameState.month);
           }
           if (gameState.month === 5) handleAnnualTax(p, false);
           checkHistoricalMilestone(p);
@@ -1487,8 +1717,7 @@
         p.unemployedMonths = 2;
       }
 
-      // 2018 軍公教年金改革：軍公教人員退撫提撥增加（每月固定支出微增 3.5%）
-      if (hit.pensionReform && p.job.id === 'civil') {
+      if (hit.pensionReform && p.job.isCivil) {
         const extra = Math.round(p.currentSalary * 0.035);
         p.extraMonthlyExp += extra;
         addLog(`🏛️ 軍公教年金改革實施：退撫自提比例調升，每月固定扣除增加 ${fmtMoney(extra)}。`);
@@ -1502,7 +1731,7 @@
 
     function handleAnnualTax(p, isAI) {
       const f = calcPlayerFinance(p);
-      const { cpiIndex } = getEraSalaryAndMacro(gameState.year, gameState.month);
+      const { cpiIndex } = getMacroByYearMonth(gameState.year, gameState.month);
       const annualActive = f.activeSalary * 12;
       let insDeduct = 0;
       INSURANCE_CATALOG.forEach(ins => {
@@ -1610,21 +1839,20 @@
       return false;
     }
 
-    // ================= 玩家事件卡系統 =================
     function triggerTileEvent(p, tile) {
       if (tile.type === 'payday') {
-        // 民間上班族有 25% 機率觸發「跳槽加薪 +6%」；軍公教則穩定發放考績獎金
         if (p.job.canJobHop && Math.random() < 0.25) {
           const raise = Math.round((p.currentSalary * 0.06) / 100) * 100;
           p.currentSalary += raise;
+          p.salaryLog.push({ year: gameState.year, salary: p.currentSalary, note: '跳槽+6%' });
           playSfx('cash');
-          addLog(`🚀 民間企業挖角跳槽成功！月薪額外調升 +${fmtMoney(raise)}（目前月薪 ${fmtMoney(p.currentSalary)}）！`);
+          addLog(`🚀 企業挖角跳槽成功！月薪額外調升 +${fmtMoney(raise)}（目前月薪 ${fmtMoney(p.currentSalary)}）！`);
         } else {
-          const bonusRatio = p.job.id === 'civil' ? 0.30 : 0.22;
+          const bonusRatio = p.job.isCivil ? 0.30 : 0.22;
           const bonus = Math.round(p.currentSalary * bonusRatio);
           p.cash += bonus;
           playSfx('cash');
-          addLog(`💰 經過發薪日，獲得${p.job.id === 'civil' ? '考績/國旅卡' : '績效'}獎金 ${fmtMoney(bonus)}！`);
+          addLog(`💰 經過發薪日，獲得獎金 ${fmtMoney(bonus)}！`);
         }
         finishPlayerTurn();
         return;
@@ -1741,7 +1969,7 @@
 
       if (tile.type === 'risk') {
         p.sickHistory = true;
-        const med = getEraSalaryAndMacro(gameState.year, gameState.month);
+        const med = getMacroByYearMonth(gameState.year, gameState.month);
         const nhiBadgeText = med.hasNHI
           ? `✅ 已實施全民健保（健保給付 ${Math.round((1 - med.selfPayRatio)*100)}%，自費 ${Math.round(med.selfPayRatio*100)}%）`
           : `⚠️ 尚未開辦全民健保（無健保年代自費比例高達 75%）`;
@@ -1825,7 +2053,6 @@
       }
     }
 
-    // ================= AI 對手邏輯 =================
     function aiHandleTile(ai, tile) {
       if (!ai.insurances.medical && ai.cash > ai.currentSalary * 2.5) {
         ai.insurances.medical = true;
@@ -1862,7 +2089,6 @@
       checkVictory(ai);
     }
 
-    // ================= 玩家主動交易操作 =================
     function tradeSpot(key, delta) {
       const p = gameState.players[0];
       const price = getStockPrice(key, p);
@@ -2029,9 +2255,9 @@
         isWin ? '🎉 恭喜逃出老鼠賽跑圈！達成財務自由' : '💔 財務破產出局',
         `
           <p style="font-size:13px; font-weight:700; color:${isWin ? '#10b981' : '#ef4444'};">${reason}</p>
-          <div class="table-row"><span>職業別</span><b>${p.job.name}（${p.job.systemTag}）</b></div>
+          <div class="table-row"><span>角色與身分</span><b>${p.name}（${p.job.systemTag}）</b></div>
           <div class="table-row"><span>達成年份</span><b>${gameState.year} 年 ${gameState.month} 月（歷時 ${(gameState.totalMonthsElapsed/12).toFixed(1)} 年）</b></div>
-          <div class="table-row"><span>最終本業月薪</span><b>${fmtMoney(p.currentSalary)} / 月（1980起薪 ${fmtMoney(p.job.initSalary)}）</b></div>
+          <div class="table-row"><span>最終本業月薪</span><b>${fmtMoney(p.currentSalary)} / 月</b></div>
           <div class="table-row"><span>最終被動月收入</span><b>${fmtMoney(f.passiveIncome)} / 月</b></div>
           <div class="table-row"><span>最終月總支出</span><b>${fmtMoney(f.totalExpense)} / 月</b></div>
           <div class="table-row"><span>最終淨流動資產</span><b>${fmtMoney(f.netLiquidAssets)}</b></div>
@@ -2040,7 +2266,6 @@
       );
     }
 
-    // ================= UI 渲染同步 =================
     function switchTab(tabName, btnEl) {
       document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
       document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
@@ -2053,7 +2278,7 @@
       if (!gameState) return;
       const p = gameState.players[0];
       const f = calcPlayerFinance(p);
-      const med = getEraSalaryAndMacro(gameState.year, gameState.month);
+      const med = getMacroByYearMonth(gameState.year, gameState.month);
 
       document.getElementById('time-badge').innerText = `${gameState.year}年 ${gameState.month}月`;
       document.getElementById('era-text').innerText = gameState.currentEraText;
@@ -2191,7 +2416,24 @@
         `;
       }).join('');
 
-      document.getElementById('salary-era-badge').innerText = `${p.job.systemTag} | ${med.salaryEraName}`;
+      // 同步自訂歷年薪水面板數值
+      if (document.activeElement !== document.getElementById('live-salary-input')) {
+        document.getElementById('live-salary-input').value = p.currentSalary;
+      }
+      if (document.activeElement !== document.getElementById('live-growth-input')) {
+        const effGrowth = p.job.id === 'custom'
+          ? ((p.job.customGrowthRate ?? 0.03) * 100)
+          : ((getDefaultAnnualGrowth(p.job.id, gameState.year) ?? 0.03) * 100);
+        document.getElementById('live-growth-input').value = effGrowth.toFixed(1);
+      }
+      if (document.activeElement !== document.getElementById('live-exp-input')) {
+        document.getElementById('live-exp-input').value = p.currentBaseExp;
+      }
+      populateFastForwardOptions(gameState.year);
+      const logStr = p.salaryLog.slice(-5).map(s => `${s.year}年:${fmtMoney(s.salary)}(${s.note})`).join(' → ');
+      document.getElementById('salary-history-summary').innerText = `薪資軌跡：${logStr}`;
+
+      document.getElementById('salary-era-badge').innerText = `${p.name} | ${p.job.systemTag}`;
       document.getElementById('income-statement').innerHTML = `
         <div class="table-row"><span>主動薪資收入 (${gameState.year}年水準)</span><b class="val-pos">+${fmtMoney(f.activeSalary)}</b></div>
         <div class="table-row"><span>被動收入（股息＋租金＋滿期金）</span><b class="val-pos">+${fmtMoney(f.passiveIncome)}</b></div>
