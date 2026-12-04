@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>台灣撿紅點 - 撲克牌對戰</title>
+<title>台灣撿紅點 - 經典與強化雙模式</title>
 <style>
   * {
     box-sizing: border-box;
@@ -26,64 +26,118 @@
     height: 100%;
     touch-action: manipulation;
   }
-  #startModal, #endModal {
+  .modal-backdrop {
     position: fixed;
     inset: 0;
-    background: rgba(5, 22, 14, 0.86);
+    background: rgba(5, 22, 14, 0.88);
     display: flex;
     align-items: center;
     justify-content: center;
     z-index: 20;
-    padding: 16px;
+    padding: 14px;
   }
   .panel {
     background: linear-gradient(160deg, #165136 0%, #0d3522 100%);
     border: 2px solid #d4af37;
     border-radius: 18px;
-    padding: 22px 24px;
-    max-width: 420px;
+    padding: 18px 20px;
+    max-width: 450px;
     width: 100%;
+    max-height: 94vh;
+    overflow-y: auto;
     color: #fff;
     box-shadow: 0 14px 40px rgba(0, 0, 0, 0.65);
     text-align: center;
   }
   .panel h1 {
-    margin: 0 0 8px;
-    font-size: 28px;
+    margin: 0 0 4px;
+    font-size: 25px;
     color: #ffd700;
     letter-spacing: 2px;
     text-shadow: 0 2px 6px rgba(0,0,0,0.5);
   }
   .panel p.sub {
-    margin: 0 0 18px;
-    font-size: 14px;
+    margin: 0 0 12px;
+    font-size: 13px;
     color: #cde6d8;
+  }
+  /* 模式大頁籤 */
+  .mode-tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .mode-tab {
+    flex: 1;
+    padding: 11px 8px;
+    border-radius: 12px;
+    border: 2px solid #4d8a6c;
+    background: rgba(0, 0, 0, 0.25);
+    color: #cde6d8;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .mode-tab strong {
+    display: block;
+    font-size: 15px;
+    margin-bottom: 2px;
+  }
+  .mode-tab span {
+    font-size: 11px;
+    opacity: 0.85;
+  }
+  .mode-tab.active-classic {
+    background: linear-gradient(180deg, #eab308 0%, #ca8a04 100%);
+    color: #14261c;
+    border-color: #fef08a;
+  }
+  .mode-tab.active-enhanced {
+    background: linear-gradient(180deg, #f97316 0%, #c2410c 100%);
+    color: #fff;
+    border-color: #fed7aa;
+  }
+  .stats-bar {
+    display: flex;
+    justify-content: space-around;
+    background: rgba(0,0,0,0.34);
+    border-radius: 10px;
+    padding: 7px;
+    margin-bottom: 10px;
+    font-size: 12px;
+    color: #a7f3d0;
+  }
+  .stats-bar strong {
+    display: block;
+    font-size: 15px;
+    color: #ffd700;
   }
   .opt-group {
     background: rgba(0, 0, 0, 0.28);
     border-radius: 12px;
-    padding: 12px 14px;
-    margin-bottom: 14px;
+    padding: 10px 12px;
+    margin-bottom: 10px;
     text-align: left;
   }
   .opt-title {
-    font-size: 13px;
+    font-size: 12px;
     color: #f3d266;
-    margin-bottom: 8px;
+    margin-bottom: 6px;
     font-weight: bold;
+    display: flex;
+    justify-content: space-between;
   }
   .radio-row {
     display: flex;
-    gap: 10px;
+    gap: 8px;
   }
   .radio-btn {
     flex: 1;
-    padding: 10px;
-    border-radius: 10px;
+    padding: 8px;
+    border-radius: 9px;
     border: 1.5px solid #4d8a6c;
     background: rgba(255,255,255,0.06);
     color: #e2f1e9;
-    font-size: 15px;
+    font-size: 14px;
     font-weight: bold;
     cursor: pointer;
     text-align: center;
@@ -98,50 +152,111 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 7px 0;
-    font-size: 15px;
+    padding: 5px 0;
+    font-size: 13.5px;
     cursor: pointer;
   }
   .check-row input {
-    width: 20px;
-    height: 20px;
+    width: 18px;
+    height: 18px;
     accent-color: #d4af37;
   }
   .btn-primary {
     width: 100%;
-    padding: 14px;
-    margin-top: 6px;
+    padding: 13px;
+    margin-top: 4px;
     border: none;
     border-radius: 12px;
     background: linear-gradient(180deg, #ffd84d 0%, #d49b1a 100%);
     color: #1a2410;
-    font-size: 19px;
+    font-size: 18px;
     font-weight: 800;
     letter-spacing: 1px;
     cursor: pointer;
     box-shadow: 0 4px 12px rgba(0,0,0,0.4);
   }
-  .btn-primary:active {
+  .btn-resume {
+    width: 100%;
+    padding: 11px;
+    margin-bottom: 10px;
+    border: 1.5px solid #34d399;
+    border-radius: 12px;
+    background: linear-gradient(180deg, #10b981 0%, #059669 100%);
+    color: #fff;
+    font-size: 15px;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.35);
+  }
+  .btn-secondary {
+    width: 100%;
+    padding: 9px;
+    margin-top: 7px;
+    border: 1px solid #6ee7b7;
+    border-radius: 10px;
+    background: rgba(255,255,255,0.08);
+    color: #d1fae5;
+    font-size: 14px;
+    font-weight: bold;
+    cursor: pointer;
+  }
+  .btn-primary:active, .btn-resume:active, .btn-secondary:active {
     transform: scale(0.98);
   }
   .score-table {
     width: 100%;
     border-collapse: collapse;
-    margin: 14px 0 18px;
-    font-size: 16px;
+    margin: 12px 0 16px;
+    font-size: 14px;
   }
   .score-table th, .score-table td {
-    padding: 9px 8px;
+    padding: 8px 6px;
     border-bottom: 1px solid rgba(255,255,255,0.15);
   }
   .score-table th {
     color: #ffd700;
-    font-size: 14px;
+    font-size: 13px;
   }
   .winner-row {
     background: rgba(255, 215, 0, 0.18);
     color: #ffe66d;
     font-weight: bold;
+  }
+  .tut-step {
+    background: rgba(0,0,0,0.3);
+    border-radius: 12px;
+    padding: 14px;
+    text-align: left;
+    min-height: 175px;
+    margin-bottom: 14px;
+    line-height: 1.6;
+    font-size: 14px;
+  }
+  .tut-step h3 {
+    margin: 0 0 8px;
+    color: #ffd700;
+    font-size: 17px;
+  }
+  .tut-nav {
+    display: flex;
+    gap: 10px;
+  }
+  .captured-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    justify-content: center;
+    margin: 12px 0;
+    max-height: 45vh;
+    overflow-y: auto;
+  }
+  .mini-card-badge {
+    background: #fffdf9;
+    border-radius: 6px;
+    padding: 6px 9px;
+    font-weight: 900;
+    font-size: 15px;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.4);
   }
   .hidden { display: none !important; }
 </style>
@@ -151,34 +266,102 @@
 <canvas id="gameCanvas"></canvas>
 
 <!-- 開局設定視窗 -->
-<div id="startModal">
+<div id="startModal" class="modal-backdrop">
   <div class="panel">
     <h1>🀄 台灣撿紅點</h1>
-    <p class="sub">A~9 湊十配對・10~K 同點配對・紅牌計分</p>
+    <p class="sub">選擇「經典原味」或「強化刺激」模式開始對戰</p>
+
+    <button id="btnResumeGame" class="btn-resume hidden" onclick="resumeSavedGame()">▶ 繼續上次未完牌局</button>
+
+    <!-- 雙模式一鍵切換 -->
+    <div class="mode-tabs">
+      <div class="mode-tab active-classic" id="tabClassic" onclick="applyPresetMode('classic')">
+        <strong>🏛️ 經典標準模式</strong>
+        <span>傳統原味算分・滿分 240</span>
+      </div>
+      <div class="mode-tab" id="tabEnhanced" onclick="applyPresetMode('enhanced')">
+        <strong>🔥 強化刺激模式</strong>
+        <span>抄底・紅配紅加倍・連擊・記牌器</span>
+      </div>
+    </div>
+
+    <!-- 獨立模式戰績列 -->
+    <div class="stats-bar">
+      <div><span id="statModeLabel">經典</span>局數<strong id="statGames">0</strong></div>
+      <div>勝場數<strong id="statWins">0</strong></div>
+      <div>最高紀錄<strong id="statBest">0 分</strong></div>
+    </div>
+
     <div class="opt-group">
       <div class="opt-title">對戰人數</div>
       <div class="radio-row">
-        <div class="radio-btn active" id="mode2p" onclick="selectMode(2)">2 人對戰 (12張)</div>
-        <div class="radio-btn" id="mode4p" onclick="selectMode(4)">4 人混戰 (6張)</div>
+        <div class="radio-btn active" id="mode2p" onclick="selectPlayerCount(2)">2 人對戰 (12張)</div>
+        <div class="radio-btn" id="mode4p" onclick="selectPlayerCount(4)">4 人混戰 (6張)</div>
       </div>
     </div>
+
     <div class="opt-group">
-      <div class="opt-title">計分變體規則</div>
+      <div class="opt-title">
+        <span>細項規則自訂（可隨時微調）</span>
+        <span id="customBadge" style="color:#a7f3d0;">標準預設</span>
+      </div>
       <label class="check-row">
-        <span>♠A 黑桃一算 30 分（基準線提升）</span>
-        <input type="checkbox" id="optSpadeA" checked>
+        <span>♠A 黑桃一算 30 分</span>
+        <input type="checkbox" id="optSpadeA" checked onchange="onOptionChanged()">
       </label>
       <label class="check-row">
         <span>♥5 + ♦5 雙紅五額外 +20 分</span>
-        <input type="checkbox" id="optDouble5" checked>
+        <input type="checkbox" id="optDouble5" checked onchange="onOptionChanged()">
+      </label>
+      <label class="check-row">
+        <span>✨ 抄底清檯（吃光檯面）+10 分</span>
+        <input type="checkbox" id="optSweep" onchange="onOptionChanged()">
+      </label>
+      <label class="check-row">
+        <span>🔥 紅配紅（兩張紅牌配對）分數加倍</span>
+        <input type="checkbox" id="optRedPair" onchange="onOptionChanged()">
+      </label>
+      <label class="check-row">
+        <span>⚡ 連吃 Combo（連續吃牌每次 +5 分）</span>
+        <input type="checkbox" id="optCombo" onchange="onOptionChanged()">
+      </label>
+      <label class="check-row">
+        <span>👁️ 關鍵高分牌記牌器（追蹤 A 與紅 5）</span>
+        <input type="checkbox" id="optTracker" onchange="onOptionChanged()">
       </label>
     </div>
+
     <button class="btn-primary" onclick="startGame()">開始發牌</button>
+    <button class="btn-secondary" onclick="openTutorial()">📖 玩法與規則教學</button>
+  </div>
+</div>
+
+<!-- 互動式教學視窗 -->
+<div id="tutorialModal" class="modal-backdrop hidden">
+  <div class="panel">
+    <h1>📖 撿紅點教學</h1>
+    <p class="sub" id="tutProgress">步驟 1 / 4</p>
+    <div class="tut-step" id="tutContent"></div>
+    <div class="tut-nav">
+      <button class="btn-secondary" id="tutPrev" onclick="stepTutorial(-1)">上一步</button>
+      <button class="btn-primary" id="tutNext" onclick="stepTutorial(1)" style="margin-top:7px;font-size:14px;padding:9px;">下一步</button>
+    </div>
+    <button class="btn-secondary" onclick="closeTutorial()">關閉教學</button>
+  </div>
+</div>
+
+<!-- 已吃牌區檢視視窗 -->
+<div id="capturedModal" class="modal-backdrop hidden">
+  <div class="panel">
+    <h1>📋 我方已吃進牌庫</h1>
+    <p class="sub" id="capturedSummary">目前累計 0 分</p>
+    <div class="captured-grid" id="capturedGrid"></div>
+    <button class="btn-primary" onclick="closeCapturedModal()">返回牌局</button>
   </div>
 </div>
 
 <!-- 結算視窗 -->
-<div id="endModal" class="hidden">
+<div id="endModal" class="modal-backdrop hidden">
   <div class="panel">
     <h1 id="endTitle">遊戲結束</h1>
     <p class="sub" id="endSub">本局總分統計</p>
@@ -186,14 +369,14 @@
       <thead>
         <tr>
           <th>玩家</th>
-          <th>紅牌/特殊張數</th>
+          <th>紅牌 / 獎勵</th>
           <th>總得分</th>
           <th>勝負</th>
         </tr>
       </thead>
       <tbody id="scoreBody"></tbody>
     </table>
-    <button class="btn-primary" onclick="showStartModal()">再玩一局</button>
+    <button class="btn-primary" onclick="showStartModal()">返回大廳 / 再玩一局</button>
   </div>
 </div>
 
@@ -244,6 +427,11 @@ class SoundFX {
       setTimeout(() => this.playTone(659.25, 'sine', 0.16, 0.16), 70);
     }
   }
+  sweep() {
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+      setTimeout(() => this.playTone(f, 'sine', 0.14, 0.18), i * 55);
+    });
+  }
   win() {
     [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
       setTimeout(() => this.playTone(f, 'triangle', 0.25, 0.18), i * 110);
@@ -252,18 +440,83 @@ class SoundFX {
 }
 const sfx = new SoundFX();
 
-// ==================== 遊戲核心狀態與規則 ====================
-const SUITS = ['♠', '♥', '♦', '♣']; // 0:黑桃, 1:紅心, 2:方塊, 3:梅花
+// ==================== 儲存系統與分模式戰績統計 ====================
+const SAVE_KEY = 'jianhongdian_autosave_v3';
+const STATS_KEY = 'jianhongdian_stats_v3';
+
+function loadAllStats() {
+  try {
+    const raw = localStorage.getItem(STATS_KEY);
+    const parsed = raw ? JSON.parse(raw) : {};
+    return {
+      classic: parsed.classic || { games: 0, wins: 0, best: 0 },
+      enhanced: parsed.enhanced || { games: 0, wins: 0, best: 0 }
+    };
+  } catch (e) {
+    return {
+      classic: { games: 0, wins: 0, best: 0 },
+      enhanced: { games: 0, wins: 0, best: 0 }
+    };
+  }
+}
+
+function saveAllStats(allStats) {
+  try {
+    localStorage.setItem(STATS_KEY, JSON.stringify(allStats));
+  } catch (e) {}
+}
+
+function updateStatsUI() {
+  const all = loadAllStats();
+  const key = config.modeType === 'enhanced' ? 'enhanced' : 'classic';
+  const s = all[key];
+  document.getElementById('statModeLabel').textContent = key === 'enhanced' ? '強化' : '經典';
+  document.getElementById('statGames').textContent = s.games;
+  document.getElementById('statWins').textContent = s.wins;
+  document.getElementById('statBest').textContent = s.best + ' 分';
+
+  const hasSave = !!localStorage.getItem(SAVE_KEY);
+  document.getElementById('btnResumeGame').classList.toggle('hidden', !hasSave);
+}
+
+function autoSaveState() {
+  if (state.phase === 'MENU' || state.phase === 'GAME_OVER') return;
+  try {
+    const snapshot = {
+      config,
+      players: state.players,
+      turn: state.turn,
+      deck: state.deck,
+      table: state.table,
+      timestamp: Date.now()
+    };
+    localStorage.setItem(SAVE_KEY, JSON.stringify(snapshot));
+  } catch (e) {}
+}
+
+function clearSavedState() {
+  try {
+    localStorage.removeItem(SAVE_KEY);
+  } catch (e) {}
+}
+
+// ==================== 遊戲核心狀態與雙模式設定 ====================
+const SUITS = ['♠', '♥', '♦', '♣'];
 const RANKS = ['', 'A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
 
 let config = {
+  modeType: 'classic', // 'classic' | 'enhanced'
   numPlayers: 2,
   spadeA30: true,
-  doubleRed5: true
+  doubleRed5: true,
+  sweepBonus: false,
+  redPairDouble: false,
+  comboBonus: false,
+  cardTracker: false
 };
 
 let state = {
-  phase: 'MENU', // MENU, PLAYER_HAND, PLAYER_SELECT_TABLE, PLAYER_DRAW_SELECT, AI_TURN, ANIMATING, GAME_OVER
+  phase: 'MENU',
   players: [],
   turn: 0,
   deck: [],
@@ -271,14 +524,70 @@ let state = {
   selectedHandIdx: -1,
   drawnCard: null,
   matchingTableIndices: [],
-  hintPair: null, // { handIdx, tableIdx }
+  hintPair: null,
+  aiProxy: false,
+  aiProxyTimer: null,
   toast: '',
-  toastTimer: 0,
-  floatingTexts: [],
-  animCard: null // 動畫過渡用
+  floatingTexts: []
 };
 
-function selectMode(n) {
+function applyPresetMode(mode) {
+  sfx.click();
+  config.modeType = mode;
+  const isEnh = mode === 'enhanced';
+
+  document.getElementById('tabClassic').className = 'mode-tab' + (!isEnh ? ' active-classic' : '');
+  document.getElementById('tabEnhanced').className = 'mode-tab' + (isEnh ? ' active-enhanced' : '');
+
+  document.getElementById('optSpadeA').checked = true;
+  document.getElementById('optDouble5').checked = true;
+  document.getElementById('optSweep').checked = isEnh;
+  document.getElementById('optRedPair').checked = isEnh;
+  document.getElementById('optCombo').checked = isEnh;
+  document.getElementById('optTracker').checked = isEnh;
+
+  document.getElementById('customBadge').textContent = isEnh ? '強化全開預設' : '經典標準預設';
+  syncConfigFromCheckboxes();
+  updateStatsUI();
+}
+
+function onOptionChanged() {
+  sfx.click();
+  syncConfigFromCheckboxes();
+  const isPureClassic = config.spadeA30 && config.doubleRed5 && !config.sweepBonus && !config.redPairDouble && !config.comboBonus && !config.cardTracker;
+  const isPureEnhanced = config.spadeA30 && config.doubleRed5 && config.sweepBonus && config.redPairDouble && config.comboBonus && config.cardTracker;
+
+  if (isPureClassic) {
+    config.modeType = 'classic';
+    document.getElementById('tabClassic').className = 'mode-tab active-classic';
+    document.getElementById('tabEnhanced').className = 'mode-tab';
+    document.getElementById('customBadge').textContent = '經典標準預設';
+  } else if (isPureEnhanced) {
+    config.modeType = 'enhanced';
+    document.getElementById('tabClassic').className = 'mode-tab';
+    document.getElementById('tabEnhanced').className = 'mode-tab active-enhanced';
+    document.getElementById('customBadge').textContent = '強化全開預設';
+  } else {
+    // 只要開啟任一強化機制就歸類在強化榜單
+    const hasAnyEnhanced = config.sweepBonus || config.redPairDouble || config.comboBonus;
+    config.modeType = hasAnyEnhanced ? 'enhanced' : 'classic';
+    document.getElementById('tabClassic').className = 'mode-tab' + (!hasAnyEnhanced ? ' active-classic' : '');
+    document.getElementById('tabEnhanced').className = 'mode-tab' + (hasAnyEnhanced ? ' active-enhanced' : '');
+    document.getElementById('customBadge').textContent = '自訂組合';
+  }
+  updateStatsUI();
+}
+
+function syncConfigFromCheckboxes() {
+  config.spadeA30 = document.getElementById('optSpadeA').checked;
+  config.doubleRed5 = document.getElementById('optDouble5').checked;
+  config.sweepBonus = document.getElementById('optSweep').checked;
+  config.redPairDouble = document.getElementById('optRedPair').checked;
+  config.comboBonus = document.getElementById('optCombo').checked;
+  config.cardTracker = document.getElementById('optTracker').checked;
+}
+
+function selectPlayerCount(n) {
   sfx.click();
   config.numPlayers = n;
   document.getElementById('mode2p').classList.toggle('active', n === 2);
@@ -287,9 +596,12 @@ function selectMode(n) {
 
 function showStartModal() {
   sfx.click();
+  stopAIProxyTimer();
+  state.aiProxy = false;
   document.getElementById('endModal').classList.add('hidden');
   document.getElementById('startModal').classList.remove('hidden');
   state.phase = 'MENU';
+  updateStatsUI();
 }
 
 function isRed(card) {
@@ -314,6 +626,14 @@ function canMatch(c1, c2) {
   return false;
 }
 
+function calcPairGain(c1, c2) {
+  let total = getCardBaseScore(c1) + getCardBaseScore(c2);
+  if (config.redPairDouble && isRed(c1) && isRed(c2)) {
+    total *= 2;
+  }
+  return total;
+}
+
 function getMatchingIndices(card) {
   const res = [];
   state.table.forEach((tc, idx) => {
@@ -323,7 +643,7 @@ function getMatchingIndices(card) {
 }
 
 function calcPlayerScore(player) {
-  let total = 0;
+  let total = player.bonusScore || 0;
   let redCount = 0;
   let hasHeart5 = false;
   let hasDiamond5 = false;
@@ -334,10 +654,14 @@ function calcPlayerScore(player) {
     if (c.suit === 1 && c.rank === 5) hasHeart5 = true;
     if (c.suit === 2 && c.rank === 5) hasDiamond5 = true;
   }
-  if (config.doubleRed5 && hasHeart5 && hasDiamond5) {
-    total += 20;
-  }
-  return { total, redCount, bonus5: (config.doubleRed5 && hasHeart5 && hasDiamond5) };
+  const hasDouble5 = config.doubleRed5 && hasHeart5 && hasDiamond5;
+  if (hasDouble5) total += 20;
+  return {
+    total,
+    redCount,
+    bonus5: hasDouble5,
+    extraBonus: player.bonusScore || 0
+  };
 }
 
 function createDeck() {
@@ -347,7 +671,6 @@ function createDeck() {
       deck.push({ suit: s, rank: r, id: `${s}-${r}` });
     }
   }
-  // Fisher-Yates 洗牌
   for (let i = deck.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [deck[i], deck[j]] = [deck[j], deck[i]];
@@ -355,20 +678,20 @@ function createDeck() {
   return deck;
 }
 
-function showToast(msg, duration = 2200) {
+function showToast(msg) {
   state.toast = msg;
-  state.toastTimer = duration;
 }
 
 function addFloatingText(text, x, y, color = '#ffd700') {
-  state.floatingTexts.push({ text, x, y, color, alpha: 1, vy: -0.7 });
+  state.floatingTexts.push({ text, x, y, color, alpha: 1, vy: -0.75 });
 }
 
 function startGame() {
   sfx.init();
   sfx.deal();
-  config.spadeA30 = document.getElementById('optSpadeA').checked;
-  config.doubleRed5 = document.getElementById('optDouble5').checked;
+  stopAIProxyTimer();
+  state.aiProxy = false;
+  syncConfigFromCheckboxes();
 
   document.getElementById('startModal').classList.add('hidden');
   document.getElementById('endModal').classList.add('hidden');
@@ -386,13 +709,13 @@ function startGame() {
       name: config.numPlayers === 2 ? names2[i] : names4[i],
       isAI: i !== 0,
       hand: deck.splice(0, handSize),
-      captured: []
+      captured: [],
+      bonusScore: 0,
+      comboStreak: 0
     });
   }
 
-  // 玩家手牌依點數排序方便閱讀
   players[0].hand.sort((a, b) => a.rank - b.rank || a.suit - b.suit);
-
   const table = deck.splice(0, 4);
 
   state.players = players;
@@ -405,19 +728,144 @@ function startGame() {
   state.hintPair = null;
   state.phase = 'PLAYER_HAND';
 
-  // 開局四張同點數特殊規則檢查
   if (table.length === 4 && table.every(c => c.rank === table[0].rank)) {
     players[0].captured.push(...table);
     state.table = [];
-    showToast('開局檯面四張同點！莊家直接全收！', 3000);
+    showToast('開局檯面四張同點！莊家直接全收！');
     sfx.capture(true);
   } else {
-    showToast('輪到你了！請點擊手牌出牌');
+    const modeTag = config.modeType === 'enhanced' ? '【強化模式】' : '【經典模式】';
+    showToast(`${modeTag} 輪到你了！點擊手牌出牌`);
+  }
+  autoSaveState();
+}
+
+function resumeSavedGame() {
+  sfx.init();
+  sfx.click();
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return;
+    const saved = JSON.parse(raw);
+    config = saved.config;
+    state.players = saved.players;
+    state.turn = saved.turn;
+    state.deck = saved.deck;
+    state.table = saved.table;
+    state.selectedHandIdx = -1;
+    state.drawnCard = null;
+    state.matchingTableIndices = [];
+    state.hintPair = null;
+    state.aiProxy = false;
+
+    document.getElementById('startModal').classList.add('hidden');
+    document.getElementById('endModal').classList.add('hidden');
+
+    if (state.turn === 0) {
+      state.phase = 'PLAYER_HAND';
+      showToast('已恢復上次牌局進度！輪到你出牌');
+    } else {
+      state.phase = 'AI_TURN';
+      showToast(`已恢復進度！輪到 ${state.players[state.turn].name}`);
+      setTimeout(() => runAITurn(state.players[state.turn]), 650);
+    }
+  } catch (e) {
+    clearSavedState();
+    updateStatsUI();
+  }
+}
+
+// ==================== 特殊獎勵判定（紅配紅 / 抄底清檯 / 連吃 Combo） ====================
+function recordCaptureBonus(player, c1, c2, isPlayer) {
+  let extra = 0;
+  const messages = [];
+
+  // 1. 紅配紅加倍
+  if (config.redPairDouble && isRed(c1) && isRed(c2)) {
+    const base = getCardBaseScore(c1) + getCardBaseScore(c2);
+    if (base > 0) {
+      extra += base;
+      messages.push(`紅配紅加倍 +${base}`);
+    }
+  }
+
+  // 2. 連吃 Combo
+  player.comboStreak = (player.comboStreak || 0) + 1;
+  if (config.comboBonus && player.comboStreak >= 2) {
+    const comboPts = 5;
+    extra += comboPts;
+    messages.push(`⚡${player.comboStreak}連吃 +${comboPts}`);
+  }
+
+  // 3. 抄底清檯
+  const hasRemainingCards = state.deck.length > 0 || state.players.some(p => p.hand.length > 0);
+  if (config.sweepBonus && state.table.length === 0 && hasRemainingCards) {
+    extra += 10;
+    messages.push('✨抄底清檯 +10');
+    if (isPlayer) sfx.sweep();
+  }
+
+  if (extra > 0) {
+    player.bonusScore = (player.bonusScore || 0) + extra;
+    if (isPlayer) {
+      addFloatingText(messages.join(' | '), width * 0.5, height * 0.36, '#34d399');
+    }
+  }
+  return extra;
+}
+
+// ==================== AI 代理（代打）控制 ====================
+function toggleAIProxy() {
+  sfx.click();
+  state.aiProxy = !state.aiProxy;
+  if (state.aiProxy) {
+    showToast('🤖 已開啟 AI 代理代打模式（再點一次可接管）');
+    scheduleAIProxyStep();
+  } else {
+    stopAIProxyTimer();
+    showToast('已切換回手動操作');
+  }
+}
+
+function stopAIProxyTimer() {
+  if (state.aiProxyTimer) {
+    clearTimeout(state.aiProxyTimer);
+    state.aiProxyTimer = null;
+  }
+}
+
+function scheduleAIProxyStep() {
+  stopAIProxyTimer();
+  if (!state.aiProxy) return;
+
+  if (state.phase === 'PLAYER_HAND' || state.phase === 'PLAYER_SELECT_TABLE') {
+    state.aiProxyTimer = setTimeout(() => {
+      if (!state.aiProxy) return;
+      const move = chooseBestAIMove(state.players[0].hand);
+      if (!move) return;
+      if (move.type === 'capture') {
+        executePlayerHandCapture(move.handIdx, move.tableIdx);
+      } else {
+        executePlayerHandDiscard(move.handIdx);
+      }
+    }, 520);
+  } else if (state.phase === 'PLAYER_DRAW_SELECT') {
+    state.aiProxyTimer = setTimeout(() => {
+      if (!state.aiProxy || !state.drawnCard) return;
+      let bestTIdx = state.matchingTableIndices[0];
+      let bestGain = -1;
+      state.matchingTableIndices.forEach(idx => {
+        const g = calcPairGain(state.drawnCard, state.table[idx]);
+        if (g > bestGain) { bestGain = g; bestTIdx = idx; }
+      });
+      executePlayerDrawCapture(bestTIdx);
+    }, 520);
   }
 }
 
 // ==================== 回合流程控制 ====================
 function selectPlayerHand(idx) {
+  if (state.aiProxy) return;
   if (state.phase !== 'PLAYER_HAND' && state.phase !== 'PLAYER_SELECT_TABLE') return;
   const hand = state.players[0].hand;
   if (idx < 0 || idx >= hand.length) return;
@@ -425,7 +873,6 @@ function selectPlayerHand(idx) {
   sfx.click();
   state.hintPair = null;
 
-  // 若再次點擊同一張已選中的牌，且無配對或只有單一配對，直接執行出牌
   if (state.selectedHandIdx === idx) {
     if (state.matchingTableIndices.length === 0) {
       executePlayerHandDiscard(idx);
@@ -443,7 +890,7 @@ function selectPlayerHand(idx) {
 
   if (matches.length > 0) {
     state.phase = 'PLAYER_SELECT_TABLE';
-    showToast(matches.length > 1 ? '檯面有多張可配對，請點選要吃哪一張！' : '請點擊發光的檯面牌吃進（或再點一次手牌）');
+    showToast(matches.length > 1 ? '檯面有多張可配對，請點選要吃哪一張！' : '點擊發光的檯面牌吃進（或再點一次手牌）');
   } else {
     state.phase = 'PLAYER_HAND';
     showToast('無牌可配，點擊「打出此牌」或檯面空處放置');
@@ -456,10 +903,11 @@ function executePlayerHandCapture(handIdx, tableIdx) {
   const target = state.table.splice(tableIdx, 1)[0];
   player.captured.push(card, target);
 
-  const pts = getCardBaseScore(card) + getCardBaseScore(target);
+  const extra = recordCaptureBonus(player, card, target, true);
+  const pts = getCardBaseScore(card) + getCardBaseScore(target) + extra;
   sfx.capture(pts >= 20);
   if (pts > 0) {
-    addFloatingText(`+${pts} 分`, width * 0.5, height * 0.45, '#ffd700');
+    addFloatingText(`+${pts} 分`, width * 0.5, height * 0.44, '#ffd700');
   }
 
   state.selectedHandIdx = -1;
@@ -469,6 +917,7 @@ function executePlayerHandCapture(handIdx, tableIdx) {
 
 function executePlayerHandDiscard(handIdx) {
   const player = state.players[0];
+  player.comboStreak = 0; // 未吃到牌重置連吃
   const card = player.hand.splice(handIdx, 1)[0];
   state.table.push(card);
   sfx.place();
@@ -490,32 +939,32 @@ function startPlayerDrawPhase() {
     const matches = getMatchingIndices(drawn);
 
     if (matches.length === 0) {
-      // 無牌可配，直接放上檯面
+      state.players[0].comboStreak = 0;
       state.table.push(drawn);
-      showToast(`翻出 ${SUITS[drawn.suit]}${RANKS[drawn.rank]}，無牌可配放上檯面`, 1600);
+      showToast(`翻出 ${SUITS[drawn.suit]}${RANKS[drawn.rank]}，無牌可配放上檯面`);
       setTimeout(() => {
         sfx.place();
         endTurn();
-      }, 650);
+      }, 600);
     } else if (matches.length === 1) {
-      // 只有一張可配，自動吃進
       const target = state.table.splice(matches[0], 1)[0];
       state.players[0].captured.push(drawn, target);
-      const pts = getCardBaseScore(drawn) + getCardBaseScore(target);
-      showToast(`翻出 ${SUITS[drawn.suit]}${RANKS[drawn.rank]}，自動吃進 ${SUITS[target.suit]}${RANKS[target.rank]}！`, 1800);
+      const extra = recordCaptureBonus(state.players[0], drawn, target, true);
+      const pts = getCardBaseScore(drawn) + getCardBaseScore(target) + extra;
+      showToast(`翻出 ${SUITS[drawn.suit]}${RANKS[drawn.rank]}，吃進 ${SUITS[target.suit]}${RANKS[target.rank]}！`);
       setTimeout(() => {
         sfx.capture(pts >= 20);
         if (pts > 0) addFloatingText(`+${pts} 分`, width * 0.5, height * 0.42, '#ffd700');
         endTurn();
-      }, 700);
+      }, 650);
     } else {
-      // 多張可配，讓玩家選擇吃哪一張
       state.drawnCard = drawn;
       state.matchingTableIndices = matches;
       state.phase = 'PLAYER_DRAW_SELECT';
       showToast(`翻出 ${SUITS[drawn.suit]}${RANKS[drawn.rank]}！請選擇要吃檯面哪一張牌`);
+      if (state.aiProxy) scheduleAIProxyStep();
     }
-  }, 420);
+  }, 400);
 }
 
 function executePlayerDrawCapture(tableIdx) {
@@ -526,7 +975,8 @@ function executePlayerDrawCapture(tableIdx) {
   const target = state.table.splice(tableIdx, 1)[0];
   state.players[0].captured.push(drawn, target);
 
-  const pts = getCardBaseScore(drawn) + getCardBaseScore(target);
+  const extra = recordCaptureBonus(state.players[0], drawn, target, true);
+  const pts = getCardBaseScore(drawn) + getCardBaseScore(target) + extra;
   sfx.capture(pts >= 20);
   if (pts > 0) addFloatingText(`+${pts} 分`, width * 0.5, height * 0.42, '#ffd700');
 
@@ -536,7 +986,6 @@ function executePlayerDrawCapture(tableIdx) {
 }
 
 function endTurn() {
-  // 檢查是否所有人都沒手牌了
   const allEmpty = state.players.every(p => p.hand.length === 0);
   if (allEmpty) {
     finishGame();
@@ -544,15 +993,21 @@ function endTurn() {
   }
 
   state.turn = (state.turn + 1) % config.numPlayers;
-  const current = state.players[state.turn];
+  autoSaveState();
 
+  const current = state.players[state.turn];
   if (current.isAI) {
     state.phase = 'AI_TURN';
-    showToast(`輪到 ${current.name} 思考中...`, 1200);
-    setTimeout(() => runAITurn(current), 650);
+    showToast(`輪到 ${current.name} 思考中...`);
+    setTimeout(() => runAITurn(current), 600);
   } else {
     state.phase = 'PLAYER_HAND';
-    showToast('輪到你了！請點擊手牌出牌');
+    if (state.aiProxy) {
+      showToast('🤖 AI 代打中...');
+      scheduleAIProxyStep();
+    } else {
+      showToast('輪到你了！請點擊手牌出牌');
+    }
   }
 }
 
@@ -565,8 +1020,8 @@ function chooseBestAIMove(hand) {
     const matches = getMatchingIndices(card);
     if (matches.length > 0) {
       matches.forEach(tIdx => {
-        const gain = getCardBaseScore(card) + getCardBaseScore(state.table[tIdx]);
-        // 優先搶高分紅牌；若都是0分，稍微給一點正分鼓勵清牌
+        let gain = calcPairGain(card, state.table[tIdx]);
+        if (config.sweepBonus && state.table.length === 1) gain += 10;
         const priority = gain > 0 ? (gain + 5) : 1;
         if (priority > bestScore) {
           bestScore = priority;
@@ -574,7 +1029,6 @@ function chooseBestAIMove(hand) {
         }
       });
     } else {
-      // 無牌可吃：優先丟出 0 分黑牌，避免丟出高分紅牌被對手吃走
       const penalty = -getCardBaseScore(card);
       if (penalty > bestScore) {
         bestScore = penalty;
@@ -597,16 +1051,17 @@ function runAITurn(aiPlayer) {
   if (move.type === 'capture') {
     const target = state.table.splice(move.tableIdx, 1)[0];
     aiPlayer.captured.push(card, target);
-    const pts = getCardBaseScore(card) + getCardBaseScore(target);
+    const extra = recordCaptureBonus(aiPlayer, card, target, false);
+    const pts = getCardBaseScore(card) + getCardBaseScore(target) + extra;
     sfx.capture(pts >= 20);
-    showToast(`${aiPlayer.name} 出 ${SUITS[card.suit]}${RANKS[card.rank]} 吃走 ${SUITS[target.suit]}${RANKS[target.rank]}`, 1500);
+    showToast(`${aiPlayer.name} 出 ${SUITS[card.suit]}${RANKS[card.rank]} 吃走 ${SUITS[target.suit]}${RANKS[target.rank]}`);
   } else {
+    aiPlayer.comboStreak = 0;
     state.table.push(card);
     sfx.place();
-    showToast(`${aiPlayer.name} 打出 ${SUITS[card.suit]}${RANKS[card.rank]}`, 1400);
+    showToast(`${aiPlayer.name} 打出 ${SUITS[card.suit]}${RANKS[card.rank]}`);
   }
 
-  // AI 翻牌階段
   setTimeout(() => {
     if (state.deck.length === 0) {
       endTurn();
@@ -617,30 +1072,31 @@ function runAITurn(aiPlayer) {
     const matches = getMatchingIndices(drawn);
 
     if (matches.length > 0) {
-      // 挑選分數最高的檯面牌吃進
       let bestTIdx = matches[0];
       let maxS = -1;
       matches.forEach(idx => {
-        const s = getCardBaseScore(state.table[idx]);
+        const s = calcPairGain(drawn, state.table[idx]);
         if (s > maxS) { maxS = s; bestTIdx = idx; }
       });
       const target = state.table.splice(bestTIdx, 1)[0];
       aiPlayer.captured.push(drawn, target);
-      const pts = getCardBaseScore(drawn) + getCardBaseScore(target);
+      const extra = recordCaptureBonus(aiPlayer, drawn, target, false);
+      const pts = getCardBaseScore(drawn) + getCardBaseScore(target) + extra;
       setTimeout(() => {
         sfx.capture(pts >= 20);
-        showToast(`${aiPlayer.name} 翻出 ${SUITS[drawn.suit]}${RANKS[drawn.rank]} 吃進 ${SUITS[target.suit]}${RANKS[target.rank]}`, 1500);
-        setTimeout(endTurn, 650);
-      }, 450);
+        showToast(`${aiPlayer.name} 翻出 ${SUITS[drawn.suit]}${RANKS[drawn.rank]} 吃進 ${SUITS[target.suit]}${RANKS[target.rank]}`);
+        setTimeout(endTurn, 600);
+      }, 420);
     } else {
+      aiPlayer.comboStreak = 0;
       state.table.push(drawn);
       setTimeout(() => {
         sfx.place();
-        showToast(`${aiPlayer.name} 翻出 ${SUITS[drawn.suit]}${RANKS[drawn.rank]} 放上檯面`, 1400);
-        setTimeout(endTurn, 650);
-      }, 450);
+        showToast(`${aiPlayer.name} 翻出 ${SUITS[drawn.suit]}${RANKS[drawn.rank]} 放上檯面`);
+        setTimeout(endTurn, 600);
+      }, 420);
     }
-  }, 750);
+  }, 700);
 }
 
 function triggerHint() {
@@ -664,6 +1120,9 @@ function triggerHint() {
 
 function finishGame() {
   state.phase = 'GAME_OVER';
+  stopAIProxyTimer();
+  state.aiProxy = false;
+  clearSavedState();
   sfx.win();
 
   const results = state.players.map(p => {
@@ -672,6 +1131,16 @@ function finishGame() {
   });
 
   const maxScore = Math.max(...results.map(r => r.total));
+  const playerWon = results[0].total === maxScore;
+
+  // 依模式分開寫入戰績
+  const allStats = loadAllStats();
+  const key = config.modeType === 'enhanced' ? 'enhanced' : 'classic';
+  allStats[key].games += 1;
+  if (playerWon) allStats[key].wins += 1;
+  if (results[0].total > allStats[key].best) allStats[key].best = results[0].total;
+  saveAllStats(allStats);
+
   const tbody = document.getElementById('scoreBody');
   tbody.innerHTML = '';
 
@@ -679,26 +1148,120 @@ function finishGame() {
     const isWin = r.total === maxScore;
     const tr = document.createElement('tr');
     if (isWin) tr.className = 'winner-row';
+    const tags = [];
+    if (r.bonus5) tags.push('雙紅五+20');
+    if (r.extraBonus > 0) tags.push(`獎勵+${r.extraBonus}`);
+    tbody.appendChild(tr);
     tr.innerHTML = `
       <td>${r.name}</td>
-      <td>${r.redCount} 張 ${r.bonus5 ? '(含雙紅五+20)' : ''}</td>
+      <td>${r.redCount} 張 ${tags.length ? `<br><small style="color:#6ee7b7">${tags.join(' ')}</small>` : ''}</td>
       <td><strong>${r.total} 分</strong></td>
       <td>${isWin ? '🏆 獲勝' : '—'}</td>
     `;
-    tbody.appendChild(tr);
   });
 
-  const playerWon = results[0].total === maxScore;
+  const modeName = key === 'enhanced' ? '強化刺激模式' : '經典標準模式';
   document.getElementById('endTitle').textContent = playerWon ? '🎉 恭喜獲勝！' : '牌局結束';
-  document.getElementById('endSub').textContent = `全場最高分：${maxScore} 分`;
+  document.getElementById('endSub').textContent = `【${modeName}】全場最高分：${maxScore} 分`;
   document.getElementById('endModal').classList.remove('hidden');
+}
+
+// ==================== 互動教學與已吃牌區視窗 ====================
+const TUTORIAL_STEPS = [
+  {
+    title: '1. 核心配對規則（湊 10 與大牌）',
+    body: '• <strong>數字牌 (A ~ 9)</strong>：兩張點數相加等於 <strong>10</strong> 即可吃進（例如：A+9、2+8、3+7、4+6、5+5）。<br>• <strong>大牌 (10, J, Q, K)</strong>：必須<strong>相同點數</strong>才能配對（10配10、J配J、Q配Q、K配K）。<br>• 點擊手牌時，檯面上可配對的牌會自動發出金色光圈。'
+  },
+  {
+    title: '2. 每回合兩階段動作',
+    body: '• <strong>第一階段（出手牌）</strong>：從手牌打出一張，有配對就吃進，無配對就留在檯面。<br>• <strong>第二階段（翻牌庫）</strong>：系統自動從左側「海底」牌庫翻一張牌，同樣規則能吃就吃，不能吃就放上檯面。'
+  },
+  {
+    title: '3. 經典模式 vs. 強化模式',
+    body: '• <strong>經典標準模式</strong>：保留原味算分（♠A 30分、♥A/♦A 20分、紅9~K 10分、紅2~8 點數分、雙紅五+20分），戰績獨立計算。<br>• <strong>強化刺激模式</strong>：可自選開啟「紅配紅加倍」、「抄底清檯 +10分」、「連吃 Combo +5分」與「關鍵高分牌記牌器」。'
+  },
+  {
+    title: '4. 實戰技巧與便利工具',
+    body: '• <strong>避險出牌</strong>：無牌可吃時優先丟出 0 分黑牌，避免把紅 A 或紅 9~K 留在檯面被對手吃走。<br>• <strong>便利功能</strong>：左上角<strong>「📋分數」</strong>可隨時檢視已吃進的所有紅牌；右上角提供<strong>「💡提示」</strong>與<strong>「🤖代打」</strong>，每步自動存檔。'
+  }
+];
+let currentTutIdx = 0;
+
+function openTutorial() {
+  sfx.click();
+  currentTutIdx = 0;
+  renderTutorial();
+  document.getElementById('tutorialModal').classList.remove('hidden');
+}
+
+function closeTutorial() {
+  sfx.click();
+  document.getElementById('tutorialModal').classList.add('hidden');
+}
+
+function stepTutorial(delta) {
+  sfx.click();
+  currentTutIdx = Math.max(0, Math.min(TUTORIAL_STEPS.length - 1, currentTutIdx + delta));
+  renderTutorial();
+}
+
+function renderTutorial() {
+  const step = TUTORIAL_STEPS[currentTutIdx];
+  document.getElementById('tutProgress').textContent = `步驟 ${currentTutIdx + 1} / ${TUTORIAL_STEPS.length}`;
+  document.getElementById('tutContent').innerHTML = `<h3>${step.title}</h3><div>${step.body}</div>`;
+  document.getElementById('tutPrev').style.visibility = currentTutIdx === 0 ? 'hidden' : 'visible';
+  document.getElementById('tutNext').textContent = currentTutIdx === TUTORIAL_STEPS.length - 1 ? '完成教學' : '下一步';
+  if (currentTutIdx === TUTORIAL_STEPS.length - 1) {
+    document.getElementById('tutNext').onclick = closeTutorial;
+  } else {
+    document.getElementById('tutNext').onclick = () => stepTutorial(1);
+  }
+}
+
+function openCapturedModal() {
+  sfx.click();
+  const p0 = state.players[0];
+  const info = calcPlayerScore(p0);
+  document.getElementById('capturedSummary').textContent =
+    `共吃進 ${p0.captured.length} 張牌｜紅牌/特殊 ${info.redCount} 張｜總計 ${info.total} 分`;
+
+  const grid = document.getElementById('capturedGrid');
+  grid.innerHTML = '';
+  const sorted = [...p0.captured].sort((a, b) => getCardBaseScore(b) - getCardBaseScore(a));
+  if (sorted.length === 0) {
+    grid.innerHTML = '<p style="color:#a7f3d0;">尚未吃進任何牌</p>';
+  } else {
+    sorted.forEach(c => {
+      const pts = getCardBaseScore(c);
+      const div = document.createElement('div');
+      div.className = 'mini-card-badge';
+      div.style.color = isRed(c) ? '#dc2626' : '#1e293b';
+      div.style.opacity = pts > 0 ? '1' : '0.55';
+      div.innerHTML = `${SUITS[c.suit]}${RANKS[c.rank]} <small style="font-size:11px;color:#64748b;">(${pts}分)</small>`;
+      grid.appendChild(div);
+    });
+  }
+  document.getElementById('capturedModal').classList.remove('hidden');
+}
+
+function closeCapturedModal() {
+  sfx.click();
+  document.getElementById('capturedModal').classList.add('hidden');
+}
+
+// ==================== 關鍵高分牌記牌器判定 ====================
+function isCardAlreadyCaptured(suit, rank) {
+  for (const p of state.players) {
+    if (p.captured.some(c => c.suit === suit && c.rank === rank)) return true;
+  }
+  return false;
 }
 
 // ==================== Canvas 繪圖與排版 ====================
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 let width = 0, height = 0, dpr = 1;
-let hitBoxes = []; // 儲存所有可點擊區域
+let hitBoxes = [];
 
 function resize() {
   dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -710,6 +1273,7 @@ function resize() {
 }
 window.addEventListener('resize', resize);
 resize();
+updateStatsUI();
 
 function drawRoundRect(x, y, w, h, r) {
   ctx.beginPath();
@@ -722,10 +1286,9 @@ function drawRoundRect(x, y, w, h, r) {
 }
 
 function drawCard(card, x, y, w, h, options = {}) {
-  const { selected = false, highlight = false, faceDown = false, badge = null } = options;
+  const { selected = false, highlight = false, faceDown = false } = options;
 
   ctx.save();
-  // 陰影
   ctx.shadowColor = highlight ? 'rgba(255, 215, 0, 0.9)' : 'rgba(0, 0, 0, 0.45)';
   ctx.shadowBlur = highlight ? 16 : (selected ? 14 : 6);
   ctx.shadowOffsetY = selected ? 6 : 3;
@@ -743,7 +1306,6 @@ function drawCard(card, x, y, w, h, options = {}) {
     ctx.strokeStyle = '#93c5fd';
     ctx.stroke();
 
-    // 牌背菱形網格裝飾
     ctx.strokeStyle = 'rgba(255,255,255,0.22)';
     ctx.lineWidth = 1;
     drawRoundRect(x + 4, y + 4, w - 8, h - 8, r * 0.7);
@@ -752,11 +1314,9 @@ function drawCard(card, x, y, w, h, options = {}) {
     return;
   }
 
-  // 牌面背景
   ctx.fillStyle = '#fffdf9';
   ctx.fill();
 
-  // 邊框
   ctx.lineWidth = highlight ? 3.5 : (selected ? 3 : 1.2);
   ctx.strokeStyle = highlight ? '#ffd700' : (selected ? '#38bdf8' : '#cbd5e1');
   ctx.stroke();
@@ -764,14 +1324,12 @@ function drawCard(card, x, y, w, h, options = {}) {
   ctx.shadowOffsetY = 0;
 
   const red = isRed(card);
-  const color = red ? '#dc2626' : '#1e293b';
-  ctx.fillStyle = color;
+  ctx.fillStyle = red ? '#dc2626' : '#1e293b';
 
   const rankStr = RANKS[card.rank];
   const suitStr = SUITS[card.suit];
   const fontSizeTop = Math.max(13, Math.floor(w * 0.27));
 
-  // 左上角點數與花色（加大字體方便手機閱讀）
   ctx.font = `900 ${fontSizeTop}px -apple-system, BlinkMacSystemFont, sans-serif`;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'top';
@@ -780,14 +1338,12 @@ function drawCard(card, x, y, w, h, options = {}) {
   ctx.font = `${Math.floor(fontSizeTop * 0.9)}px sans-serif`;
   ctx.fillText(suitStr, x + w * 0.09, y + h * 0.06 + fontSizeTop * 0.98);
 
-  // 中央大花色
   const centerSize = Math.max(20, Math.floor(w * 0.46));
   ctx.font = `${centerSize}px sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(suitStr, x + w * 0.54, y + h * 0.56);
 
-  // 紅牌/特殊牌右上角小分值提示標籤
   const pts = getCardBaseScore(card);
   if (pts > 0) {
     const tagW = w * 0.34;
@@ -803,17 +1359,17 @@ function drawCard(card, x, y, w, h, options = {}) {
   ctx.restore();
 }
 
-function drawButton(id, label, x, y, w, h, bg = 'rgba(255,255,255,0.14)', textColor = '#fff') {
+function drawButton(id, label, x, y, w, h, bg = 'rgba(255,255,255,0.14)', textColor = '#fff', activeBorder = false) {
   ctx.save();
   drawRoundRect(x, y, w, h, 8);
   ctx.fillStyle = bg;
   ctx.fill();
-  ctx.strokeStyle = 'rgba(255,255,255,0.3)';
-  ctx.lineWidth = 1;
+  ctx.strokeStyle = activeBorder ? '#ffd700' : 'rgba(255,255,255,0.3)';
+  ctx.lineWidth = activeBorder ? 2 : 1;
   ctx.stroke();
 
   ctx.fillStyle = textColor;
-  ctx.font = `bold ${Math.min(14, Math.floor(h * 0.45))}px sans-serif`;
+  ctx.font = `bold ${Math.min(13, Math.floor(h * 0.44))}px sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(label, x + w / 2, y + h / 2);
@@ -825,7 +1381,6 @@ function drawButton(id, label, x, y, w, h, bg = 'rgba(255,255,255,0.14)', textCo
 function render(now) {
   hitBoxes = [];
 
-  // 桌面綠色絨布漸層
   const bgGrad = ctx.createRadialGradient(width / 2, height / 2, 40, width / 2, height / 2, Math.max(width, height) * 0.75);
   bgGrad.addColorStop(0, '#18603e');
   bgGrad.addColorStop(1, '#09291a');
@@ -839,38 +1394,43 @@ function render(now) {
 
   // 頂部狀態列
   const topBarH = 44;
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.32)';
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.36)';
   ctx.fillRect(0, 0, width, topBarH);
 
   const p0Score = calcPlayerScore(state.players[0]).total;
-  ctx.fillStyle = '#ffd700';
-  ctx.font = 'bold 15px sans-serif';
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(`我方得分: ${p0Score} 分`, 12, topBarH / 2);
+  drawButton('btnCaptured', `📋 ${p0Score}分`, 8, 7, 74, 30, 'rgba(255, 215, 0, 0.22)', '#ffd700');
 
-  // 右上角功能按鈕（提示 / 音效 / 全螢幕 / 重開）
-  const btnW = 54, btnH = 30, gap = 6;
-  let bx = width - btnW - 10;
-  drawButton('btnMenu', '重開', bx, 7, btnW, btnH);
-  bx -= (btnW + gap);
-  drawButton('btnFull', '全螢幕', bx, 7, btnW, btnH);
-  bx -= (btnW + gap);
-  drawButton('btnMute', sfx.muted ? '🔇' : '🔊', bx, 7, 40, btnH);
-  bx -= (46 + gap);
-  drawButton('btnHint', '💡提示', bx, 7, 54, btnH, 'rgba(212, 175, 55, 0.35)', '#ffe66d');
+  // 右上角功能按鈕
+  const gap = 4;
+  const btnH = 30;
+  let bx = width - 46 - 8;
+  drawButton('btnMenu', '重開', bx, 7, 46, btnH);
+  bx -= (48 + gap);
+  drawButton('btnFull', '全螢幕', bx, 7, 48, btnH);
+  bx -= (34 + gap);
+  drawButton('btnMute', sfx.muted ? '🔇' : '🔊', bx, 7, 34, btnH);
+  bx -= (50 + gap);
+  drawButton('btnHint', '💡提示', bx, 7, 50, btnH, 'rgba(212, 175, 55, 0.3)', '#ffe66d');
+  bx -= (56 + gap);
+  drawButton(
+    'btnProxy',
+    state.aiProxy ? '🤖代打中' : '🤖代打',
+    bx, 7, 56, btnH,
+    state.aiProxy ? '#059669' : 'rgba(255,255,255,0.14)',
+    state.aiProxy ? '#fff' : '#a7f3d0',
+    state.aiProxy
+  );
 
   // 繪製 AI 對手資訊區
-  const aiAreaY = topBarH + 8;
+  let aiAreaY = topBarH + 8;
   if (config.numPlayers === 2) {
     const ai = state.players[1];
     const aiScore = calcPlayerScore(ai).total;
     ctx.fillStyle = state.turn === 1 ? '#ffd700' : '#cde6d8';
     ctx.font = 'bold 14px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(`${ai.name}｜手牌 ${ai.hand.length} 張｜已得 ${aiScore} 分`, width / 2, aiAreaY + 12);
+    ctx.fillText(`${state.turn === 1 ? '▶ ' : ''}${ai.name}｜手牌 ${ai.hand.length} 張｜已得 ${aiScore} 分`, width / 2, aiAreaY + 12);
 
-    // 繪製 AI 牌背縮圖
     const miniW = Math.min(34, (width - 40) / Math.max(12, ai.hand.length));
     const miniH = miniW * 1.38;
     const totalW = ai.hand.length * (miniW * 0.65);
@@ -878,8 +1438,8 @@ function render(now) {
     for (let i = 0; i < ai.hand.length; i++) {
       drawCard(null, startX + i * (miniW * 0.65), aiAreaY + 24, miniW, miniH, { faceDown: true });
     }
+    aiAreaY += 24 + miniH;
   } else {
-    // 4 人模式顯示三位 AI 狀態卡片
     const boxW = Math.min(115, (width - 28) / 3);
     for (let i = 1; i <= 3; i++) {
       const ai = state.players[i];
@@ -888,6 +1448,7 @@ function render(now) {
       ctx.fillStyle = state.turn === i ? 'rgba(255, 215, 0, 0.25)' : 'rgba(0,0,0,0.28)';
       ctx.fill();
       ctx.strokeStyle = state.turn === i ? '#ffd700' : 'rgba(255,255,255,0.15)';
+      ctx.lineWidth = state.turn === i ? 2 : 1;
       ctx.stroke();
 
       ctx.fillStyle = '#fff';
@@ -898,15 +1459,52 @@ function render(now) {
       ctx.font = '12px sans-serif';
       ctx.fillText(`牌:${ai.hand.length}  分:${calcPlayerScore(ai).total}`, bxPos + boxW / 2, aiAreaY + 35);
     }
+    aiAreaY += 54;
+  }
+
+  // ==================== 關鍵高分牌記牌器（若開啟） ====================
+  if (config.cardTracker) {
+    const trackerY = aiAreaY + 6;
+    const keyCards = [
+      { suit: 0, rank: 1, label: '♠A' },
+      { suit: 1, rank: 1, label: '♥A' },
+      { suit: 2, rank: 1, label: '♦A' },
+      { suit: 1, rank: 5, label: '♥5' },
+      { suit: 2, rank: 5, label: '♦5' }
+    ];
+    const pillW = 42, pillH = 22, pillGap = 6;
+    const totalTrackW = keyCards.length * (pillW + pillGap) - pillGap;
+    let tx = (width - totalTrackW) / 2;
+
+    keyCards.forEach(kc => {
+      const gone = isCardAlreadyCaptured(kc.suit, kc.rank);
+      drawRoundRect(tx, trackerY, pillW, pillH, 6);
+      ctx.fillStyle = gone ? 'rgba(0,0,0,0.35)' : 'rgba(255, 253, 249, 0.92)';
+      ctx.fill();
+      ctx.fillStyle = gone ? 'rgba(255,255,255,0.35)' : (kc.suit === 0 ? '#1e293b' : '#dc2626');
+      ctx.font = 'bold 12px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(kc.label, tx + pillW / 2, trackerY + pillH / 2);
+
+      if (gone) {
+        ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(tx + 6, trackerY + pillH / 2);
+        ctx.lineTo(tx + pillW - 6, trackerY + pillH / 2);
+        ctx.stroke();
+      }
+      tx += pillW + pillGap;
+    });
   }
 
   // ==================== 中央檯面區與牌庫 ====================
-  const centerY = height * 0.44;
+  const centerY = height * 0.46;
   const maxCardW = Math.min(76, Math.floor((width - 44) / 5.2));
   const cardW = Math.max(50, maxCardW);
   const cardH = Math.floor(cardW * 1.42);
 
-  // 牌庫（海底）繪製於左側
   const deckX = 16;
   const deckY = centerY - cardH / 2;
   if (state.deck.length > 0) {
@@ -925,12 +1523,10 @@ function render(now) {
     ctx.fillText('牌庫空', deckX + (cardW * 0.88) / 2, deckY + (cardH * 0.88) / 2);
   }
 
-  // 若正在翻牌多選狀態，顯示翻出的牌在牌庫旁
   if (state.phase === 'PLAYER_DRAW_SELECT' && state.drawnCard) {
     drawCard(state.drawnCard, deckX + 12, deckY + 14, cardW * 0.92, cardH * 0.92, { highlight: true });
   }
 
-  // 檯面明牌（網格自動排列，支援超過 6 張不重疊）
   const tableStartX = deckX + cardW * 0.88 + 16;
   const tableAvailW = width - tableStartX - 12;
   const cols = Math.max(3, Math.floor(tableAvailW / (cardW + 8)));
@@ -938,7 +1534,6 @@ function render(now) {
   const tableTotalH = rows * (cardH + 8) - 8;
   const tableStartY = centerY - tableTotalH / 2;
 
-  // 檯面背景點擊區（無牌可配時點檯面空白處可直接出牌）
   hitBoxes.push({
     id: 'tableArea',
     x: tableStartX - 6,
@@ -954,34 +1549,31 @@ function render(now) {
     const cy = tableStartY + r * (cardH + 8);
     const isMatch = state.matchingTableIndices.includes(idx);
 
-    // 呼吸閃爍特效
     const pulse = isMatch ? (0.5 + 0.5 * Math.sin(now / 180)) : 0;
     drawCard(tc, cx, cy - pulse * 4, cardW, cardH, { highlight: isMatch });
     hitBoxes.push({ id: 'tableCard', index: idx, x: cx, y: cy - 6, w: cardW, h: cardH + 12 });
   });
 
-  // 提示訊息橫幅
   if (state.toast) {
-    const bannerY = height - (cardH * 2.15) - 52;
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.58)';
-    const textW = Math.min(width - 24, ctx.measureText(state.toast).width + 36);
+    const bannerY = height - (cardH * 2.15) - 50;
+    ctx.font = 'bold 13px sans-serif';
+    const textW = Math.min(width - 20, ctx.measureText(state.toast).width + 32);
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
     drawRoundRect((width - textW) / 2, bannerY, textW, 30, 15);
     ctx.fill();
     ctx.fillStyle = '#fef08a';
-    ctx.font = 'bold 13px sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(state.toast, width / 2, bannerY + 15);
   }
 
-  // 當選中手牌且無牌可配時，顯示「打出此牌」大按鈕
-  if (state.phase === 'PLAYER_HAND' && state.selectedHandIdx !== -1 && state.matchingTableIndices.length === 0) {
-    const actW = 148, actH = 38;
-    const actY = height - (cardH * 2.15) - 96;
+  if (!state.aiProxy && state.phase === 'PLAYER_HAND' && state.selectedHandIdx !== -1 && state.matchingTableIndices.length === 0) {
+    const actW = 156, actH = 38;
+    const actY = height - (cardH * 2.15) - 94;
     drawButton('btnDiscard', '⬇ 打出此牌到檯面', (width - actW) / 2, actY, actW, actH, '#d97706', '#fff');
   }
 
-  // ==================== 玩家手牌區（雙排或單排自適應） ====================
+  // ==================== 玩家手牌區 ====================
   const pHand = state.players[0].hand;
   const handCardW = Math.min(78, Math.floor((width - 24) / 6.3));
   const handCardH = Math.floor(handCardW * 1.42);
@@ -1013,12 +1605,12 @@ function render(now) {
     ctx.save();
     ctx.globalAlpha = ft.alpha;
     ctx.fillStyle = ft.color;
-    ctx.font = '900 24px sans-serif';
+    ctx.font = '900 21px sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText(ft.text, ft.x, ft.y);
     ctx.restore();
     ft.y += ft.vy;
-    ft.alpha -= 0.016;
+    ft.alpha -= 0.015;
     if (ft.alpha <= 0) state.floatingTexts.splice(i, 1);
   }
 
@@ -1035,13 +1627,14 @@ function handlePointerDown(e) {
   const x = clientX - rect.left;
   const y = clientY - rect.top;
 
-  // 反向遍歷 hitBoxes 優先命中上層元素
   for (let i = hitBoxes.length - 1; i >= 0; i--) {
     const b = hitBoxes[i];
     if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) {
       if (b.id === 'btnMenu') { showStartModal(); return; }
       if (b.id === 'btnMute') { sfx.muted = !sfx.muted; return; }
+      if (b.id === 'btnProxy') { toggleAIProxy(); return; }
       if (b.id === 'btnHint') { triggerHint(); return; }
+      if (b.id === 'btnCaptured') { openCapturedModal(); return; }
       if (b.id === 'btnFull') {
         if (!document.fullscreenElement) {
           document.documentElement.requestFullscreen().catch(() => {});
@@ -1051,7 +1644,7 @@ function handlePointerDown(e) {
         return;
       }
       if (b.id === 'btnDiscard') {
-        if (state.phase === 'PLAYER_HAND' && state.selectedHandIdx !== -1) {
+        if (!state.aiProxy && state.phase === 'PLAYER_HAND' && state.selectedHandIdx !== -1) {
           executePlayerHandDiscard(state.selectedHandIdx);
         }
         return;
@@ -1061,17 +1654,17 @@ function handlePointerDown(e) {
         return;
       }
       if (b.id === 'tableCard') {
-        if (state.phase === 'PLAYER_SELECT_TABLE' && state.matchingTableIndices.includes(b.index)) {
+        if (!state.aiProxy && state.phase === 'PLAYER_SELECT_TABLE' && state.matchingTableIndices.includes(b.index)) {
           executePlayerHandCapture(state.selectedHandIdx, b.index);
           return;
         }
-        if (state.phase === 'PLAYER_DRAW_SELECT' && state.matchingTableIndices.includes(b.index)) {
+        if (!state.aiProxy && state.phase === 'PLAYER_DRAW_SELECT' && state.matchingTableIndices.includes(b.index)) {
           executePlayerDrawCapture(b.index);
           return;
         }
       }
       if (b.id === 'tableArea') {
-        if (state.phase === 'PLAYER_HAND' && state.selectedHandIdx !== -1 && state.matchingTableIndices.length === 0) {
+        if (!state.aiProxy && state.phase === 'PLAYER_HAND' && state.selectedHandIdx !== -1 && state.matchingTableIndices.length === 0) {
           executePlayerHandDiscard(state.selectedHandIdx);
           return;
         }
