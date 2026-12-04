@@ -3,23 +3,93 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Threes! 網頁版</title>
+<title>TriMerge 三合方陣</title>
 <style>
   :root {
-    --bg: #f4f6f9;
-    --board-bg: #cfd8dc;
-    --slot-bg: #b0bec5;
-    --text-dark: #263238;
-    --text-muted: #607d8b;
-    --card-1: #64b5f6;
-    --card-1-shadow: #1e88e5;
-    --card-2: #ff8a80;
-    --card-2-shadow: #e53935;
-    --card-white: #ffffff;
-    --card-white-shadow: #90a4ae;
-    --card-gold: #fff59d;
-    --card-gold-shadow: #fbc02d;
-    --accent: #00897b;
+    /* 預設主題：極光暗夜 (Aurora Dark) */
+    --bg: #0f172a;
+    --panel-bg: #1e293b;
+    --board-bg: #162032;
+    --slot-bg: #0b1120;
+    --text-main: #f8fafc;
+    --text-muted: #94a3b8;
+    --border-subtle: rgba(255, 255, 255, 0.08);
+    --accent: #38bdf8;
+    --accent-glow: rgba(56, 189, 248, 0.35);
+
+    --card-1-bg: linear-gradient(145deg, #0284c7, #0369a1);
+    --card-1-shadow: #075985;
+    --card-1-text: #ffffff;
+
+    --card-2-bg: linear-gradient(145deg, #f43f5e, #e11d48);
+    --card-2-shadow: #9f1239;
+    --card-2-text: #ffffff;
+
+    --card-white-bg: linear-gradient(145deg, #f8fafc, #e2e8f0);
+    --card-white-shadow: #94a3b8;
+    --card-white-text: #0f172a;
+
+    --card-high-bg: linear-gradient(145deg, #fde047, #f59e0b);
+    --card-high-shadow: #b45309;
+    --card-high-text: #451a03;
+  }
+
+  /* 主題二：莫蘭迪暖紙 (Morandi Paper) */
+  [data-theme="morandi"] {
+    --bg: #f5f0e6;
+    --panel-bg: #fffcf7;
+    --board-bg: #dfd7c8;
+    --slot-bg: #cfc5b4;
+    --text-main: #3d352e;
+    --text-muted: #7d7267;
+    --border-subtle: rgba(61, 53, 46, 0.1);
+    --accent: #5c7a6b;
+    --accent-glow: rgba(92, 122, 107, 0.25);
+
+    --card-1-bg: linear-gradient(145deg, #6b9ac4, #527fa8);
+    --card-1-shadow: #3d6385;
+    --card-1-text: #ffffff;
+
+    --card-2-bg: linear-gradient(145deg, #d97a6c, #c26153);
+    --card-2-shadow: #964539;
+    --card-2-text: #ffffff;
+
+    --card-white-bg: linear-gradient(145deg, #ffffff, #f3efe6);
+    --card-white-shadow: #b8afa0;
+    --card-white-text: #3d352e;
+
+    --card-high-bg: linear-gradient(145deg, #e6b85c, #d49b35);
+    --card-high-shadow: #9c6f1e;
+    --card-high-text: #382506;
+  }
+
+  /* 主題三：抹茶森林 (Matcha Forest) */
+  [data-theme="forest"] {
+    --bg: #13221c;
+    --panel-bg: #1b3128;
+    --board-bg: #172921;
+    --slot-bg: #0d1914;
+    --text-main: #ecfdf5;
+    --text-muted: #86efac;
+    --border-subtle: rgba(134, 239, 172, 0.12);
+    --accent: #34d399;
+    --accent-glow: rgba(52, 211, 153, 0.3);
+
+    --card-1-bg: linear-gradient(145deg, #2dd4bf, #0d9488);
+    --card-1-shadow: #115e59;
+    --card-1-text: #ffffff;
+
+    --card-2-bg: linear-gradient(145deg, #fb7185, #e11d48);
+    --card-2-shadow: #881337;
+    --card-2-text: #ffffff;
+
+    --card-white-bg: linear-gradient(145deg, #f0fdf4, #dcfce7);
+    --card-white-shadow: #86efac;
+    --card-white-text: #14532d;
+
+    --card-high-bg: linear-gradient(145deg, #fcd34d, #d97706);
+    --card-high-shadow: #92400e;
+    --card-high-text: #451a03;
   }
 
   * {
@@ -35,26 +105,28 @@
     width: 100%;
     height: 100%;
     background-color: var(--bg);
-    color: var(--text-dark);
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: var(--text-main);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
     overflow: hidden;
     display: flex;
     justify-content: center;
     align-items: center;
+    transition: background-color 0.25s ease, color 0.25s ease;
   }
 
   .app-container {
     width: 100%;
-    max-width: 440px;
+    max-width: 450px;
     height: 100%;
-    max-height: 820px;
-    padding: 12px 16px;
+    max-height: 850px;
+    padding: 10px 14px;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
+    gap: 6px;
   }
 
-  /* 頂部功能與分數列 */
+  /* 頂部品牌與系統控制列 */
   .top-bar {
     display: flex;
     justify-content: space-between;
@@ -62,12 +134,32 @@
     gap: 6px;
   }
 
+  .brand-box {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .brand-logo {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #0284c7 0%, #f43f5e 50%, #f59e0b 100%);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-weight: 900;
+    font-size: 16px;
+    color: #fff;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25);
+  }
+
   .title-box h1 {
     margin: 0;
-    font-size: 26px;
+    font-size: 20px;
     font-weight: 900;
-    letter-spacing: -0.5px;
-    color: var(--text-dark);
+    letter-spacing: 0.3px;
+    line-height: 1.1;
   }
 
   .title-box .sub {
@@ -79,37 +171,114 @@
   .controls {
     display: flex;
     gap: 5px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
   }
 
   .btn {
-    border: none;
-    background: #eceff1;
-    color: var(--text-dark);
+    border: 1px solid var(--border-subtle);
+    background: var(--panel-bg);
+    color: var(--text-main);
     font-size: 12px;
     font-weight: 700;
-    padding: 7px 10px;
-    border-radius: 10px;
+    padding: 6px 9px;
+    border-radius: 9px;
     cursor: pointer;
-    box-shadow: 0 2px 0 #b0bec5;
-    transition: transform 0.08s ease, background 0.15s;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
+    transition: transform 0.08s ease, background 0.15s, border-color 0.15s;
     white-space: nowrap;
   }
 
   .btn:active {
-    transform: translateY(2px);
-    box-shadow: none;
+    transform: translateY(1px) scale(0.98);
+  }
+
+  .btn.active-state {
+    background: var(--accent);
+    color: #0f172a;
+    border-color: var(--accent);
+    box-shadow: 0 0 12px var(--accent-glow);
   }
 
   .btn.primary {
-    background: #263238;
-    color: #fff;
-    box-shadow: 0 2px 0 #000a12;
+    background: var(--accent);
+    color: #0f172a;
+    border-color: transparent;
+    font-weight: 800;
   }
 
-  .btn.tutorial-active {
-    background: var(--accent);
-    color: #fff;
-    box-shadow: 0 2px 0 #005b4f;
+  /* AI 與技能工具列 */
+  .ai-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    background: var(--panel-bg);
+    padding: 7px 10px;
+    border-radius: 13px;
+    border: 1px solid var(--border-subtle);
+  }
+
+  .ai-group {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .speed-select {
+    background: var(--board-bg);
+    color: var(--text-main);
+    border: 1px solid var(--border-subtle);
+    border-radius: 8px;
+    padding: 5px 6px;
+    font-size: 11px;
+    font-weight: 700;
+    outline: none;
+  }
+
+  /* 能量消除技能按鈕 */
+  .zap-btn {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 10px;
+    border-radius: 9px;
+    border: 1px solid var(--border-subtle);
+    background: var(--board-bg);
+    color: var(--text-muted);
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .zap-btn.ready {
+    color: #fde047;
+    border-color: rgba(253, 224, 71, 0.5);
+    box-shadow: 0 0 10px rgba(250, 204, 21, 0.25);
+  }
+
+  .zap-btn.zapping {
+    background: #f59e0b;
+    color: #1e1b4b;
+    border-color: #fde047;
+    animation: pulseZap 0.8s infinite alternate;
+  }
+
+  @keyframes pulseZap {
+    from { transform: scale(1); }
+    to { transform: scale(1.04); }
+  }
+
+  .zap-fill {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    height: 3px;
+    background: linear-gradient(90deg, #38bdf8, #fde047);
+    transition: width 0.25s ease;
   }
 
   /* 下一張牌預告與分數區 */
@@ -117,56 +286,57 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    background: #ffffff;
-    padding: 9px 14px;
-    border-radius: 16px;
-    box-shadow: 0 4px 12px rgba(38, 50, 56, 0.06);
+    background: var(--panel-bg);
+    padding: 8px 14px;
+    border-radius: 15px;
+    border: 1px solid var(--border-subtle);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
     transition: box-shadow 0.2s;
   }
 
   .status-panel.highlight-panel {
-    box-shadow: 0 0 0 3px var(--accent), 0 6px 16px rgba(0, 137, 123, 0.2);
+    box-shadow: 0 0 0 2px var(--accent), 0 6px 16px var(--accent-glow);
   }
 
   .next-wrapper {
     display: flex;
     align-items: center;
-    gap: 12px;
-  }
-
-  .next-label {
-    font-size: 12px;
-    font-weight: 800;
-    color: var(--text-muted);
-    text-transform: uppercase;
-    line-height: 1.3;
+    gap: 10px;
   }
 
   .next-card-preview {
-    width: 42px;
-    height: 54px;
+    width: 40px;
+    height: 50px;
     border-radius: 8px;
     display: flex;
     flex-direction: column;
     justify-content: center;
     align-items: center;
     font-weight: 900;
-    font-size: 21px;
+    font-size: 20px;
     transition: all 0.2s ease;
   }
 
   .next-card-preview .bonus-range {
-    font-size: 10px;
-    font-weight: 700;
-    margin-top: 2px;
-    opacity: 0.85;
+    font-size: 9px;
+    font-weight: 800;
+    margin-top: 1px;
+    opacity: 0.9;
+  }
+
+  .next-meta .next-label {
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--text-muted);
+    letter-spacing: 0.5px;
   }
 
   .deck-indicator {
     font-size: 11px;
-    color: var(--text-muted);
+    color: var(--text-main);
+    opacity: 0.85;
     font-weight: 600;
-    margin-top: 3px;
+    margin-top: 2px;
   }
 
   .scores-wrapper {
@@ -184,103 +354,78 @@
   .score-box .val {
     font-size: 19px;
     font-weight: 900;
-    color: var(--text-dark);
+    color: var(--text-main);
+    font-variant-numeric: tabular-nums;
   }
 
-  /* 教學引導橫幅 */
-  .tutorial-banner {
+  /* AI 提示與教學資訊橫幅 */
+  .info-banner {
     display: none;
-    background: #263238;
-    color: #fff;
-    border-radius: 14px;
-    padding: 10px 14px;
-    box-shadow: 0 6px 16px rgba(38, 50, 56, 0.18);
-    animation: slideDown 0.2s ease;
+    background: var(--panel-bg);
+    border: 1px solid var(--accent);
+    color: var(--text-main);
+    border-radius: 12px;
+    padding: 8px 12px;
+    box-shadow: 0 4px 14px var(--accent-glow);
+    animation: slideDown 0.18s ease;
   }
 
-  .tutorial-banner.show {
+  .info-banner.show {
     display: block;
   }
 
   @keyframes slideDown {
-    from { opacity: 0; transform: translateY(-6px); }
+    from { opacity: 0; transform: translateY(-5px); }
     to { opacity: 1; transform: translateY(0); }
   }
 
-  .tut-header {
+  .banner-top {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 5px;
+    margin-bottom: 3px;
   }
 
-  .tut-step-badge {
+  .banner-badge {
     background: var(--accent);
-    color: #fff;
+    color: #0f172a;
     font-size: 11px;
-    font-weight: 800;
-    padding: 2px 9px;
+    font-weight: 900;
+    padding: 2px 8px;
     border-radius: 99px;
   }
 
-  .tut-exit-btn {
-    background: rgba(255, 255, 255, 0.16);
+  .banner-close {
+    background: rgba(255, 255, 255, 0.1);
     border: none;
-    color: #eceff1;
+    color: var(--text-main);
     font-size: 11px;
     font-weight: 700;
-    padding: 3px 9px;
+    padding: 2px 8px;
     border-radius: 6px;
     cursor: pointer;
   }
 
-  .tut-text {
-    font-size: 13px;
-    line-height: 1.45;
-    color: #eceff1;
+  .banner-body {
+    font-size: 12.5px;
+    line-height: 1.4;
   }
 
-  .tut-text b {
-    color: #fff59d;
-  }
-
-  .tut-action-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-top: 7px;
-  }
-
-  .tut-dir-hint {
-    font-size: 12px;
-    font-weight: 800;
-    color: #80cbc4;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-
-  .pulse-arrow {
-    display: inline-block;
-    font-size: 15px;
-    animation: pulseArrow 0.9s infinite alternate ease-in-out;
-  }
-
-  @keyframes pulseArrow {
-    from { transform: scale(0.9); opacity: 0.7; }
-    to { transform: scale(1.25); opacity: 1; }
+  .banner-body b {
+    color: var(--accent);
   }
 
   /* 遊戲主棋盤 */
   .board-wrapper {
     position: relative;
     width: 100%;
-    aspect-ratio: 4 / 4.55;
-    max-height: 460px;
+    aspect-ratio: 4 / 4.45;
+    max-height: 450px;
     background: var(--board-bg);
     border-radius: 20px;
     padding: 12px;
-    box-shadow: inset 0 3px 6px rgba(0, 0, 0, 0.08), 0 8px 20px rgba(38, 50, 56, 0.08);
+    border: 1px solid var(--border-subtle);
+    box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.25), 0 10px 24px rgba(0, 0, 0, 0.2);
     touch-action: none;
   }
 
@@ -296,7 +441,7 @@
   .slot {
     background: var(--slot-bg);
     border-radius: 12px;
-    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.1);
+    box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.22);
   }
 
   .tiles-layer {
@@ -308,6 +453,10 @@
     pointer-events: none;
   }
 
+  .tiles-layer.zap-mode {
+    pointer-events: auto;
+  }
+
   .tile {
     position: absolute;
     border-radius: 12px;
@@ -316,7 +465,7 @@
     justify-content: center;
     align-items: center;
     font-weight: 900;
-    transition: transform 0.12s cubic-bezier(0.2, 0.8, 0.2, 1);
+    transition: transform 0.12s cubic-bezier(0.2, 0.8, 0.2, 1), filter 0.15s;
     will-change: transform;
   }
 
@@ -324,44 +473,65 @@
     transition: none !important;
   }
 
+  .tile .lv-tag {
+    position: absolute;
+    top: 5px;
+    left: 7px;
+    font-size: 9px;
+    font-weight: 800;
+    opacity: 0.65;
+  }
+
   .tile .num {
     line-height: 1;
   }
 
   .tile .pts {
-    font-size: 11px;
-    font-weight: 700;
-    margin-top: 4px;
-    opacity: 0.55;
+    font-size: 10px;
+    font-weight: 800;
+    margin-top: 3px;
+    opacity: 0.7;
   }
 
-  /* 卡片顏色樣式 */
+  /* 卡片顏色主題套用 */
   .tile-1 {
-    background: var(--card-1);
-    color: #ffffff;
+    background: var(--card-1-bg);
+    color: var(--card-1-text);
     box-shadow: 0 5px 0 var(--card-1-shadow);
   }
 
   .tile-2 {
-    background: var(--card-2);
-    color: #ffffff;
+    background: var(--card-2-bg);
+    color: var(--card-2-text);
     box-shadow: 0 5px 0 var(--card-2-shadow);
   }
 
   .tile-white {
-    background: var(--card-white);
-    color: var(--text-dark);
+    background: var(--card-white-bg);
+    color: var(--card-white-text);
     box-shadow: 0 5px 0 var(--card-white-shadow);
   }
 
   .tile-high {
-    background: var(--card-gold);
-    color: #3e2723;
-    box-shadow: 0 5px 0 var(--card-gold-shadow);
+    background: var(--card-high-bg);
+    color: var(--card-high-text);
+    box-shadow: 0 5px 0 var(--card-high-shadow);
+  }
+
+  /* 消除技能可選目標樣式 */
+  .tile.zappable {
+    cursor: pointer;
+    outline: 2.5px dashed #fde047;
+    animation: shakeTarget 0.45s infinite alternate ease-in-out;
+  }
+
+  @keyframes shakeTarget {
+    from { transform: var(--base-transform) rotate(-2deg) scale(0.97); }
+    to { transform: var(--base-transform) rotate(2deg) scale(1.03); }
   }
 
   .tile.merge-highlight {
-    filter: brightness(1.08);
+    filter: brightness(1.12);
   }
 
   .tile.pop-in {
@@ -373,57 +543,77 @@
     100% { transform: var(--base-transform) scale(1); opacity: 1; }
   }
 
-  /* 棋盤方向提示浮水印（教學時引導滑動方向） */
-  .board-guide-arrow {
+  /* AI 提示方向指示浮層 */
+  .ai-hint-overlay {
     position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 14px;
+    inset: 0;
     display: none;
     justify-content: center;
     align-items: center;
     pointer-events: none;
-    z-index: 10;
+    z-index: 12;
   }
 
-  .board-guide-arrow.show {
+  .ai-hint-overlay.show {
     display: flex;
   }
 
-  .guide-pill {
-    background: rgba(38, 50, 56, 0.85);
-    color: #fff;
-    padding: 7px 16px;
+  .ai-arrow-badge {
+    background: rgba(15, 23, 42, 0.88);
+    border: 2px solid var(--accent);
+    color: var(--accent);
+    padding: 10px 20px;
     border-radius: 99px;
-    font-size: 14px;
-    font-weight: 800;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
-    animation: floatHint 0.9s infinite alternate ease-in-out;
+    font-size: 18px;
+    font-weight: 900;
+    box-shadow: 0 0 24px var(--accent-glow);
+    animation: pulseArrow 0.85s infinite alternate ease-in-out;
   }
 
-  @keyframes floatHint {
-    from { transform: translateY(0px); }
-    to { transform: translateY(-4px); }
+  @keyframes pulseArrow {
+    from { transform: scale(0.95); }
+    to { transform: scale(1.06); }
   }
 
-  /* 底部提示與規則說明 */
+  /* 連擊浮動提示 */
+  .combo-toast {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    background: linear-gradient(135deg, #f59e0b, #ef4444);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 900;
+    padding: 4px 10px;
+    border-radius: 99px;
+    box-shadow: 0 4px 12px rgba(239, 68, 68, 0.4);
+    opacity: 0;
+    transform: translateY(6px);
+    transition: opacity 0.2s, transform 0.2s;
+    pointer-events: none;
+    z-index: 15;
+  }
+
+  .combo-toast.show {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* 底部提示 */
   .footer-hint {
     text-align: center;
-    font-size: 12px;
+    font-size: 11.5px;
     color: var(--text-muted);
     font-weight: 600;
-    line-height: 1.45;
+    line-height: 1.4;
   }
-
-  .badge-1 { color: #1e88e5; font-weight: 900; }
-  .badge-2 { color: #e53935; font-weight: 900; }
 
   /* 遊戲結束與教學完成遮罩 */
   .overlay {
     position: absolute;
     inset: 0;
-    background: rgba(38, 50, 56, 0.9);
-    backdrop-filter: blur(4px);
+    background: rgba(15, 23, 42, 0.92);
+    backdrop-filter: blur(5px);
     border-radius: 20px;
     display: none;
     flex-direction: column;
@@ -432,7 +622,7 @@
     color: #fff;
     padding: 24px;
     text-align: center;
-    z-index: 20;
+    z-index: 25;
   }
 
   .overlay.show {
@@ -447,65 +637,84 @@
 
   .overlay h2 {
     margin: 0 0 8px;
-    font-size: 26px;
+    font-size: 25px;
     font-weight: 900;
   }
 
   .overlay .final-score {
-    font-size: 40px;
+    font-size: 38px;
     font-weight: 900;
-    color: #fff59d;
-    margin: 6px 0 16px;
+    color: #fde047;
+    margin: 6px 0 14px;
   }
 
   .overlay p {
     margin: 0 0 18px;
-    font-size: 14px;
+    font-size: 13.5px;
     line-height: 1.5;
-    color: #cfd8dc;
+    color: #cbd5e1;
   }
 </style>
 </head>
 <body>
 
 <div class="app-container" id="app">
+  <!-- 頂部品牌與功能列 -->
   <div class="top-bar">
-    <div class="title-box">
-      <h1>Threes!</h1>
-      <div class="sub">1 + 2 = 3 · 相同倍增</div>
+    <div class="brand-box">
+      <div class="brand-logo">3×</div>
+      <div class="title-box">
+        <h1>TriMerge 三合方陣</h1>
+        <div class="sub">1+2=3 互補 · 能量消除進化版</div>
+      </div>
     </div>
     <div class="controls">
+      <button class="btn" id="themeBtn" title="切換色彩主題">🎨 主題</button>
       <button class="btn" id="tutorialBtn" title="互動教學">？教學</button>
       <button class="btn" id="soundBtn" title="切換音效">🔊</button>
-      <button class="btn" id="fullscreenBtn" title="全螢幕模式">⛶ 全螢幕</button>
+      <button class="btn" id="fullscreenBtn" title="全螢幕">⛶</button>
       <button class="btn primary" id="restartBtn">新局</button>
     </div>
   </div>
 
-  <!-- 教學引導橫幅 -->
-  <div class="tutorial-banner" id="tutorialBanner">
-    <div class="tut-header">
-      <span class="tut-step-badge" id="tutStepBadge">步驟 1 / 5</span>
-      <button class="tut-exit-btn" id="tutExitBtn">結束教學</button>
+  <!-- AI 輔助與能量技能列 -->
+  <div class="ai-toolbar">
+    <div class="ai-group">
+      <button class="btn" id="aiHintBtn">💡 AI 提示</button>
+      <button class="btn" id="aiAutoBtn">🤖 AI 代理: 關</button>
+      <select class="speed-select" id="aiSpeedSelect" title="AI 代理思考速度">
+        <option value="550">慢速</option>
+        <option value="260" selected>正常</option>
+        <option value="90">極速</option>
+      </select>
     </div>
-    <div class="tut-text" id="tutText">教學說明</div>
-    <div class="tut-action-row">
-      <div class="tut-dir-hint" id="tutDirHint"></div>
-      <button class="btn primary" id="tutNextBtn" style="display:none; padding:5px 14px; font-size:12px; background:#00897b;">完成教學</button>
-    </div>
+    <button class="zap-btn" id="zapBtn" title="合併累積能量，可消除場上一張 1、2 或 3 雜牌">
+      <span id="zapLabel">⚡ 消除 (0/2)</span>
+      <div class="zap-fill" id="zapFill" style="width: 0%;"></div>
+    </button>
   </div>
 
+  <!-- 動態資訊橫幅（顯示 AI 戰術分析或教學引導） -->
+  <div class="info-banner" id="infoBanner">
+    <div class="banner-top">
+      <span class="banner-badge" id="bannerBadge">💡 AI 戰術分析</span>
+      <button class="banner-close" id="bannerCloseBtn">關閉</button>
+    </div>
+    <div class="banner-body" id="bannerBody"></div>
+  </div>
+
+  <!-- 下一張牌預告與分數區 -->
   <div class="status-panel" id="statusPanel">
     <div class="next-wrapper">
       <div class="next-card-preview tile-1" id="nextCardPreview">1</div>
-      <div>
-        <div class="next-label">下一張牌<br>NEXT</div>
-        <div class="deck-indicator" id="deckIndicator">基礎牌袋剩餘: 12 張</div>
+      <div class="next-meta">
+        <div class="next-label">下一張進場 · NEXT</div>
+        <div class="deck-indicator" id="deckIndicator">洗牌袋剩餘: 12 張</div>
       </div>
     </div>
     <div class="scores-wrapper">
       <div class="score-box">
-        <div class="label">目前分數</div>
+        <div class="label">目前總分</div>
         <div class="val" id="currentScore">0</div>
       </div>
       <div class="score-box">
@@ -515,6 +724,7 @@
     </div>
   </div>
 
+  <!-- 遊戲主棋盤 -->
   <div class="board-wrapper" id="boardWrapper">
     <div class="grid-slots">
       <div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div>
@@ -524,36 +734,39 @@
     </div>
     <div class="tiles-layer" id="tilesLayer"></div>
 
-    <!-- 棋盤方向引導提示 -->
-    <div class="board-guide-arrow" id="boardGuideArrow">
-      <div class="guide-pill" id="guidePillText">👉 往右滑動一格</div>
+    <!-- 連擊提示 -->
+    <div class="combo-toast" id="comboToast">🔥 連續合併 x2</div>
+
+    <!-- AI / 教學方向指示浮層 -->
+    <div class="ai-hint-overlay" id="aiHintOverlay">
+      <div class="ai-arrow-badge" id="aiArrowBadge">👉 建議往右滑動</div>
     </div>
 
     <!-- 遊戲結束遮罩 -->
     <div class="overlay" id="gameOverOverlay">
-      <h2>無路可走！</h2>
-      <p>盤面已滿且四個方向均無法移動</p>
+      <h2>方陣已滿！</h2>
+      <p>四個方向均無法再移動或合併</p>
       <div class="final-score" id="finalScoreText">0 分</div>
-      <button class="btn primary" style="font-size:16px; padding:12px 28px;" id="overlayRestartBtn">再玩一局</button>
+      <button class="btn primary" style="font-size:15px; padding:11px 26px;" id="overlayRestartBtn">再戰一局</button>
     </div>
 
     <!-- 教學完成遮罩 -->
     <div class="overlay" id="tutCompleteOverlay">
-      <h2>🎉 教學完成！</h2>
-      <p>你已掌握 <b>1+2=3</b>、<b>逐格推進</b>、<b>尾端生成</b>與<b>洗牌袋牌庫</b>的全部核心技巧。</p>
-      <button class="btn primary" style="font-size:16px; padding:12px 28px; background:#00897b;" id="startRealGameBtn">開始正式挑戰</button>
+      <h2>🎉 掌握三合方陣！</h2>
+      <p>你已熟悉 <b>1+2=3</b>、<b>逐格推進</b>、<b>AI 提示/代理</b> 與 <b>能量消除</b> 技巧。</p>
+      <button class="btn primary" style="font-size:15px; padding:11px 26px;" id="startRealGameBtn">開始正式挑戰</button>
     </div>
   </div>
 
   <div class="footer-hint">
-    拖曳棋盤（可即時預覽移動）或使用方向鍵 / WASD<br>
-    <span class="badge-1">1</span> 與 <span class="badge-2">2</span> 互補合併為 <b>3</b>，<b>3</b> 以上需相同數字合併
+    按住棋盤拖曳可即時預覽移動 · 支援方向鍵 / WASD<br>
+    合併方塊可為右上角 <b>⚡ 能量消除</b> 充能，隨時清除卡位雜牌
   </div>
 </div>
 
 <script>
 (() => {
-  // === 音效系統 (Web Audio API 合成) ===
+  // === 音效系統 (Web Audio API) ===
   class SoundFX {
     constructor() {
       this.enabled = true;
@@ -568,7 +781,7 @@
         this.ctx.resume();
       }
     }
-    playTone(freq, type = 'sine', duration = 0.09, gainVal = 0.12, slideTo = null) {
+    playTone(freq, type = 'sine', duration = 0.09, gainVal = 0.11, slideTo = null) {
       if (!this.enabled) return;
       this.init();
       if (!this.ctx) return;
@@ -588,14 +801,18 @@
       osc.stop(now + duration);
     }
     slide() {
-      this.playTone(260, 'triangle', 0.07, 0.08, 340);
+      this.playTone(280, 'triangle', 0.06, 0.07, 360);
     }
-    merge(value) {
-      const base = Math.min(880, 320 + Math.log2(Math.max(3, value)) * 55);
-      this.playTone(base, 'sine', 0.14, 0.16, base * 1.35);
+    merge(value, combo = 1) {
+      const pitchBoost = Math.min(1.4, 1 + (combo - 1) * 0.08);
+      const base = Math.min(880, (330 + Math.log2(Math.max(3, value)) * 52) * pitchBoost);
+      this.playTone(base, 'sine', 0.13, 0.15, base * 1.35);
+    }
+    zap() {
+      this.playTone(720, 'sawtooth', 0.16, 0.12, 180);
     }
     blocked() {
-      this.playTone(140, 'sawtooth', 0.06, 0.05, 110);
+      this.playTone(145, 'sawtooth', 0.06, 0.05, 110);
     }
     stepSuccess() {
       this.playTone(523.25, 'sine', 0.1, 0.12, 659.25);
@@ -608,14 +825,44 @@
 
   const sfx = new SoundFX();
 
+  // === 主題管理 ===
+  const THEMES = [
+    { id: 'aurora', name: '極光暗夜' },
+    { id: 'morandi', name: '莫蘭迪暖紙' },
+    { id: 'forest', name: '抹茶森林' }
+  ];
+  let currentThemeIdx = parseInt(localStorage.getItem('trimerge_theme_idx') || '0', 10) % THEMES.length;
+
+  function applyTheme(idx) {
+    currentThemeIdx = idx;
+    const theme = THEMES[currentThemeIdx];
+    if (theme.id === 'aurora') {
+      document.documentElement.removeAttribute('data-theme');
+    } else {
+      document.documentElement.setAttribute('data-theme', theme.id);
+    }
+    document.getElementById('themeBtn').textContent = `🎨 ${theme.name}`;
+    localStorage.setItem('trimerge_theme_idx', String(currentThemeIdx));
+  }
+
   // === 遊戲核心狀態 ===
   const SIZE = 4;
   let grid = Array.from({ length: SIZE }, () => Array(SIZE).fill(0));
   let deck = [];
   let nextCard = { value: 1, isBonus: false, bonusOptions: [] };
-  let bestScore = parseInt(localStorage.getItem('threes_best_score') || '0', 10);
+  let bestScore = parseInt(localStorage.getItem('trimerge_best_score') || '0', 10);
   let isAnimating = false;
   let isGameOver = false;
+
+  // 差異化機制：能量蓄力消除 & 連擊加成
+  let zapEnergy = 0; // 0 ~ 200，每 100 點可獲得 1 次消除機會（最多存 2 次）
+  let isZapMode = false;
+  let comboCount = 0;
+  let bonusComboScore = 0;
+
+  // AI 代理與提示狀態
+  let isAiAuto = false;
+  let aiTimer = null;
 
   // 教學狀態
   let isTutorial = false;
@@ -635,25 +882,37 @@
   const soundBtn = document.getElementById('soundBtn');
   const fullscreenBtn = document.getElementById('fullscreenBtn');
   const tutorialBtn = document.getElementById('tutorialBtn');
+  const aiHintBtn = document.getElementById('aiHintBtn');
+  const aiAutoBtn = document.getElementById('aiAutoBtn');
+  const aiSpeedSelect = document.getElementById('aiSpeedSelect');
+  const zapBtn = document.getElementById('zapBtn');
+  const zapLabel = document.getElementById('zapLabel');
+  const zapFill = document.getElementById('zapFill');
+  const comboToast = document.getElementById('comboToast');
 
-  // 教學 UI 元素
-  const tutorialBanner = document.getElementById('tutorialBanner');
-  const tutStepBadge = document.getElementById('tutStepBadge');
-  const tutText = document.getElementById('tutText');
-  const tutDirHint = document.getElementById('tutDirHint');
-  const tutNextBtn = document.getElementById('tutNextBtn');
-  const boardGuideArrow = document.getElementById('boardGuideArrow');
-  const guidePillText = document.getElementById('guidePillText');
+  // 橫幅與浮層
+  const infoBanner = document.getElementById('infoBanner');
+  const bannerBadge = document.getElementById('bannerBadge');
+  const bannerBody = document.getElementById('bannerBody');
+  const bannerCloseBtn = document.getElementById('bannerCloseBtn');
+  const aiHintOverlay = document.getElementById('aiHintOverlay');
+  const aiArrowBadge = document.getElementById('aiArrowBadge');
 
-  // === 精準驗證過的 5 步教學劇本 ===
+  const DIR_LABELS = {
+    left: '👈 往左滑動',
+    right: '👉 往右滑動',
+    up: '👆 往上滑動',
+    down: '👇 往下滑動'
+  };
+
+  // === 教學劇本 ===
   const TUTORIAL_STEPS = [
     {
-      badge: '步驟 1 / 5 · 逐格推進',
-      text: '在 Threes! 中，每次滑動<b>所有可移動的牌只會前進一格</b>。試著按住棋盤往右拖曳（可即時預覽），再放開！',
+      badge: '教學 1 / 4 · 逐格推進',
+      text: '在三合方陣中，每次滑動<b>所有可移動的牌只會前進一格</b>。按住棋盤往右拖曳（可即時預覽）並放開！',
       requiredDir: 'right',
       dirLabel: '👉 請往右滑動一格',
       highlightNext: false,
-      // 往右滑後：(2,0)的1 -> (2,1)；(2,1)的2 -> (2,2)；左側尾端 (2,0) 生成 3
       setupBoard: () => {
         grid = [
           [0, 0, 0, 0],
@@ -667,25 +926,21 @@
       nextPreviewAfter: { value: 3, isBonus: false, bonusOptions: [] }
     },
     {
-      badge: '步驟 2 / 5 · 基礎互補（1 + 2 = 3）',
-      text: '<b>1</b> 不能跟 1 合併，<b>2</b> 也不能跟 2 合併！現在往左滑動，讓紅牌 <b>2</b> 撞上藍牌 <b>1</b>，合成第一張白牌 <b>3</b>。',
+      badge: '教學 2 / 4 · 基礎互補（1 + 2 = 3）',
+      text: '<b>1</b> 與 <b>2</b> 必須互補相撞才能合出第一張白牌 <b>3</b>（1 不能合 1，2 不能合 2）。現在往左滑動合併它們！',
       requiredDir: 'left',
       dirLabel: '👈 請往左滑動讓 1 與 2 合併',
       highlightNext: false,
-      // 承接上步盤面：第2列為 [3, 1, 2, 0]
-      // 往左滑後：(2,0)的3不動，(2,1)的1不動，(2,2)的2撞上1變成 (2,1)=3；右側尾端 (2,3) 生成 3
       setupBoard: null,
       fixedSpawn: { r: 2, c: 3 },
       nextPreviewAfter: { value: 2, isBonus: false, bonusOptions: [] }
     },
     {
-      badge: '步驟 3 / 5 · 同數倍增（3 + 3 = 6）',
-      text: '從 <b>3</b> 開始，必須<b>相同數字</b>才能合併（3+3=6、6+6=12...），且高階牌分數呈指數暴增！現在往上滑動合併兩張 <b>3</b>。',
+      badge: '教學 3 / 4 · 同數倍增（3 + 3 = 6）',
+      text: '從 <b>3</b> 開始需<b>相同數字</b>合併（3+3=6、6+6=12…），每次合併都會為右上角 <b>⚡ 能量消除</b> 充能！往上滑動合併兩張 <b>3</b>。',
       requiredDir: 'up',
       dirLabel: '👆 請往上滑動合併兩張 3',
       highlightNext: false,
-      // 設定上下對齊的兩張 3：(1,1)=3 與 (2,1)=3
-      // 往上滑後：(1,1)變成 6；底端 (3,1) 生成預告的 2
       setupBoard: () => {
         grid = [
           [0, 0, 0, 0],
@@ -699,33 +954,13 @@
       nextPreviewAfter: { value: 1, isBonus: false, bonusOptions: [] }
     },
     {
-      badge: '步驟 4 / 5 · 下一張牌預告與尾端生成',
-      text: '看上方 <b>NEXT 預告窗</b>（下一張是 <b>1</b>）！新牌<b>只會出現在滑動方向的尾端</b>，且只從「有移動的那幾排」冒出。試著往下滑動！',
+      badge: '教學 4 / 4 · 尾端生成與 AI 輔助',
+      text: '觀察上方 <b>NEXT 預告</b>：新牌只會從滑動方向的尾端空位冒出。往下滑動完成最後一步，之後可隨時使用 <b>💡 AI 提示</b> 或 <b>🤖 AI 代理</b>！',
       requiredDir: 'down',
-      dirLabel: '👇 請往下滑動觀察新牌生成位置',
+      dirLabel: '👇 請往下滑動完成教學',
       highlightNext: true,
-      // 承接上步盤面：第1欄有 (1,1)=6 與 (3,1)=2
-      // 往下滑後：(1,1)的6下移到 (2,1)，頂端尾端 (0,1) 生成預告的 1
       setupBoard: null,
       fixedSpawn: { r: 0, c: 1 },
-      nextPreviewAfter: { value: 6, isBonus: true, bonusOptions: [6] }
-    },
-    {
-      badge: '步驟 5 / 5 · 洗牌袋牌庫與高階獎勵牌',
-      text: '基礎牌庫固定以「<b>4張1、4張2、4張3</b>」為一袋洗勻發牌，避免極端卡死；當場上出現 <b>48</b> 以上時，還有機會抽到 <b>+ 號高階獎勵牌</b>！',
-      requiredDir: null,
-      dirLabel: '✨ 規則介紹完畢，點擊右側按鈕開始正式遊戲',
-      highlightNext: true,
-      setupBoard: () => {
-        grid = [
-          [48, 24, 12, 6],
-          [3,  6,  3,  2],
-          [1,  2,  1,  0],
-          [0,  0,  0,  0]
-        ];
-        nextCard = { value: 6, isBonus: true, bonusOptions: [6] };
-      },
-      fixedSpawn: null,
       nextPreviewAfter: null
     }
   ];
@@ -740,11 +975,11 @@
     deck = newDeck;
   }
 
-  function getMaxTile() {
+  function getMaxTile(board = grid) {
     let max = 0;
     for (let r = 0; r < SIZE; r++) {
       for (let c = 0; c < SIZE; c++) {
-        if (grid[r][c] > max) max = grid[r][c];
+        if (board[r][c] > max) max = board[r][c];
       }
     }
     return max;
@@ -759,19 +994,10 @@
         options.push(v);
       }
       const chosen = options[Math.floor(Math.random() * options.length)];
-      nextCard = {
-        value: chosen,
-        isBonus: true,
-        bonusOptions: options
-      };
+      nextCard = { value: chosen, isBonus: true, bonusOptions: options };
     } else {
       if (deck.length === 0) refillDeck();
-      const val = deck.pop();
-      nextCard = {
-        value: val,
-        isBonus: false,
-        bonusOptions: []
-      };
+      nextCard = { value: deck.pop(), isBonus: false, bonusOptions: [] };
     }
     updateNextCardUI();
   }
@@ -792,18 +1018,22 @@
     }
     deckIndicator.textContent = isTutorial
       ? '教學演練模式'
-      : `基礎牌袋剩餘: ${deck.length} 張`;
+      : `洗牌袋剩餘: ${deck.length} 張`;
   }
 
-  // === 計分邏輯 ===
-  function getTileScore(val) {
+  // === 計分與能量技能 UI ===
+  function getTileLevel(val) {
     if (val < 3) return 0;
-    const rank = Math.round(Math.log2(val / 3)) + 1;
-    return Math.pow(3, rank);
+    return Math.round(Math.log2(val / 3)) + 1;
+  }
+
+  function getTileScore(val) {
+    const lv = getTileLevel(val);
+    return lv === 0 ? 0 : Math.pow(3, lv);
   }
 
   function calculateTotalScore() {
-    let total = 0;
+    let total = bonusComboScore;
     for (let r = 0; r < SIZE; r++) {
       for (let c = 0; c < SIZE; c++) {
         total += getTileScore(grid[r][c]);
@@ -817,12 +1047,61 @@
     currentScoreEl.textContent = score.toLocaleString();
     if (!isTutorial && score > bestScore) {
       bestScore = score;
-      localStorage.setItem('threes_best_score', String(bestScore));
+      localStorage.setItem('trimerge_best_score', String(bestScore));
     }
     bestScoreEl.textContent = bestScore.toLocaleString();
   }
 
-  // === 合併與單步滑動模擬 ===
+  function updateZapUI() {
+    const charges = Math.floor(zapEnergy / 100);
+    const remainder = zapEnergy % 100;
+    const fillPct = charges >= 2 ? 100 : remainder;
+    zapLabel.textContent = isZapMode ? '⚡ 點選 1/2/3 消除' : `⚡ 消除 (${charges}/2)`;
+    zapFill.style.width = `${fillPct}%`;
+
+    zapBtn.classList.toggle('ready', charges > 0 && !isZapMode);
+    zapBtn.classList.toggle('zapping', isZapMode);
+    tilesLayer.classList.toggle('zap-mode', isZapMode);
+  }
+
+  function toggleZapMode() {
+    if (isTutorial || isGameOver || isAnimating) return;
+    if (isAiAuto) stopAiAuto();
+    const charges = Math.floor(zapEnergy / 100);
+    if (!isZapMode && charges <= 0) {
+      sfx.blocked();
+      showBanner('⚡ 能量不足', '每次合併卡片可累積能量（達 100% 獲得 1 次消除機會），可用來清除卡位的 <b>1、2 或 3</b>。');
+      return;
+    }
+    isZapMode = !isZapMode;
+    clearHintOverlay();
+    updateZapUI();
+    renderBoard();
+    if (isZapMode) {
+      showBanner('⚡ 能量消除啟動', '請直接點擊棋盤上任一張 <b>1、2 或 3</b> 將其移除（再次點擊按鈕可取消）。');
+    } else {
+      hideBanner();
+    }
+  }
+
+  function executeZapAt(r, c) {
+    if (!isZapMode) return;
+    const val = grid[r][c];
+    if (val === 0 || val > 3) {
+      sfx.blocked();
+      return;
+    }
+    zapEnergy = Math.max(0, zapEnergy - 100);
+    grid[r][c] = 0;
+    isZapMode = false;
+    sfx.zap();
+    hideBanner();
+    updateZapUI();
+    renderBoard();
+    saveGameState();
+  }
+
+  // === 合併與單步滑動模擬（支援任意盤面傳入供 AI 演算） ===
   function canMerge(a, b) {
     if (a === 0 || b === 0) return false;
     if ((a === 1 && b === 2) || (a === 2 && b === 1)) return true;
@@ -835,11 +1114,12 @@
     return a + b;
   }
 
-  function simulateMove(dir) {
-    const newGrid = grid.map(row => [...row]);
+  function simulateMove(dir, sourceGrid = grid) {
+    const newGrid = sourceGrid.map(row => [...row]);
     const movements = [];
     const movedLines = [];
     let anyMoved = false;
+    let mergeCount = 0;
 
     if (dir === 'left' || dir === 'right') {
       const step = dir === 'left' ? 1 : -1;
@@ -865,6 +1145,7 @@
             newGrid[r][c] = 0;
             movements.push({ fromR: r, fromC: c, toR: r, toC: targetC, val, merged: true, newVal: mVal });
             lineMoved = true;
+            mergeCount++;
           }
         }
         if (lineMoved) {
@@ -896,6 +1177,7 @@
             newGrid[r][c] = 0;
             movements.push({ fromR: r, fromC: c, toR: targetR, toC: c, val, merged: true, newVal: mVal });
             lineMoved = true;
+            mergeCount++;
           }
         }
         if (lineMoved) {
@@ -913,15 +1195,219 @@
       else if (dir === 'down') spawnCandidates.push({ r: 0, c: idx });
     }
 
-    return { moved: anyMoved, newGrid, movements, spawnCandidates };
+    return { moved: anyMoved, newGrid, movements, spawnCandidates, mergeCount };
   }
 
-  function checkGameOver() {
+  function checkGameOver(board = grid) {
     const dirs = ['left', 'right', 'up', 'down'];
     for (const d of dirs) {
-      if (simulateMove(d).moved) return false;
+      if (simulateMove(d, board).moved) return false;
     }
     return true;
+  }
+
+  // === AI 戰術評估與 2 層前瞻引擎 ===
+  function evaluateBoardHeuristic(board) {
+    let emptyCount = 0;
+    let mergePotential = 0;
+    let monotonicity = 0;
+    let maxVal = 0;
+    let maxPos = { r: 0, c: 0 };
+    let trappedPenalty = 0;
+
+    for (let r = 0; r < SIZE; r++) {
+      for (let c = 0; c < SIZE; c++) {
+        const v = board[r][c];
+        if (v === 0) {
+          emptyCount++;
+          continue;
+        }
+        if (v > maxVal) {
+          maxVal = v;
+          maxPos = { r, c };
+        }
+        // 相鄰可合併潛力獎勵
+        if (c + 1 < SIZE && canMerge(v, board[r][c + 1])) {
+          mergePotential += (v >= 3 ? v * 1.5 : 8);
+        }
+        if (r + 1 < SIZE && canMerge(v, board[r + 1][c])) {
+          mergePotential += (v >= 3 ? v * 1.5 : 8);
+        }
+        // 單調性（鼓勵數值由大到小平滑排列，避免大小交錯卡死）
+        if (c + 1 < SIZE && board[r][c + 1] > 0) {
+          const diff = Math.abs(Math.log2(Math.max(2, v)) - Math.log2(Math.max(2, board[r][c + 1])));
+          monotonicity -= diff * 4;
+        }
+        if (r + 1 < SIZE && board[r + 1][c] > 0) {
+          const diff = Math.abs(Math.log2(Math.max(2, v)) - Math.log2(Math.max(2, board[r + 1][c])));
+          monotonicity -= diff * 4;
+        }
+        // 小牌被四面大牌包圍的懲罰
+        if (v <= 2) {
+          let blockedSides = 0;
+          const neighbors = [[r - 1, c], [r + 1, c], [r, c - 1], [r, c + 1]];
+          for (const [nr, nc] of neighbors) {
+            if (nr < 0 || nr >= SIZE || nc < 0 || nc >= SIZE) blockedSides++;
+            else if (board[nr][nc] >= 6) blockedSides++;
+          }
+          if (blockedSides >= 3) trappedPenalty += 18;
+        }
+      }
+    }
+
+    // 最大牌位於四個角落的額外獎勵
+    const isCorner = (maxPos.r === 0 || maxPos.r === SIZE - 1) && (maxPos.c === 0 || maxPos.c === SIZE - 1);
+    const cornerBonus = isCorner ? Math.log2(Math.max(3, maxVal)) * 14 : 0;
+
+    return emptyCount * 28 + mergePotential * 2.2 + monotonicity + cornerBonus - trappedPenalty;
+  }
+
+  function findBestMove() {
+    const dirs = ['left', 'right', 'up', 'down'];
+    let bestDir = null;
+    let bestScoreVal = -Infinity;
+    let bestReason = '';
+
+    for (const dir of dirs) {
+      const sim = simulateMove(dir, grid);
+      if (!sim.moved) continue;
+
+      // 模擬放入 nextCard 到所有可能尾端空位的平均預期分數（2 層前瞻）
+      let expectedNextVal = 0;
+      const candidates = sim.spawnCandidates.length > 0 ? sim.spawnCandidates : [{ r: -1, c: -1 }];
+
+      for (const pos of candidates) {
+        const branchGrid = sim.newGrid.map(row => [...row]);
+        if (pos.r >= 0) {
+          branchGrid[pos.r][pos.c] = nextCard.value;
+        }
+        // 再往下一層看最佳反應
+        let bestReply = -Infinity;
+        for (const d2 of dirs) {
+          const sim2 = simulateMove(d2, branchGrid);
+          if (sim2.moved) {
+            const h2 = evaluateBoardHeuristic(sim2.newGrid) + sim2.mergeCount * 14;
+            if (h2 > bestReply) bestReply = h2;
+          }
+        }
+        if (bestReply === -Infinity) {
+          bestReply = evaluateBoardHeuristic(branchGrid) - 200; // 避免走向死局
+        }
+        expectedNextVal += bestReply;
+      }
+
+      expectedNextVal /= candidates.length;
+      const immediateMergeBonus = sim.mergeCount * 22;
+      const totalEval = expectedNextVal + immediateMergeBonus;
+
+      if (totalEval > bestScoreVal) {
+        bestScoreVal = totalEval;
+        bestDir = dir;
+        if (sim.mergeCount >= 2) {
+          bestReason = `可同時觸發 <b>${sim.mergeCount} 組方塊合併</b>，大幅騰出空間並累積能量。`;
+        } else if (sim.mergeCount === 1) {
+          bestReason = `可促成方塊合併並為下一張 <b>${nextCard.isBonus ? '獎勵牌' : nextCard.value}</b> 預留安全落點。`;
+        } else {
+          bestReason = `整理牌陣單調性，避免小牌被高階大牌包圍卡死。`;
+        }
+      }
+    }
+
+    return { dir: bestDir, reason: bestReason };
+  }
+
+  function showAiHint() {
+    if (isGameOver || isAnimating) return;
+    if (isTutorial) {
+      const step = TUTORIAL_STEPS[tutorialStepIndex];
+      if (step && step.requiredDir) {
+        aiArrowBadge.textContent = step.dirLabel;
+        aiHintOverlay.classList.add('show');
+      }
+      return;
+    }
+    if (isZapMode) toggleZapMode();
+
+    const { dir, reason } = findBestMove();
+    if (!dir) return;
+
+    aiArrowBadge.textContent = `${DIR_LABELS[dir]}（AI 推薦）`;
+    aiHintOverlay.classList.add('show');
+    showBanner('💡 AI 戰術提示', `建議方向：<b>${DIR_LABELS[dir]}</b>。${reason}`);
+  }
+
+  function clearHintOverlay() {
+    if (!isTutorial) {
+      aiHintOverlay.classList.remove('show');
+    }
+  }
+
+  // === AI 代理（自動代打控制） ===
+  function startAiAuto() {
+    if (isTutorial || isGameOver) return;
+    if (isZapMode) toggleZapMode();
+    isAiAuto = true;
+    aiAutoBtn.classList.add('active-state');
+    aiAutoBtn.textContent = '🤖 AI 代理: 開';
+    showBanner('🤖 AI 代理運作中', 'AI 正在自動推演並代打中，隨時滑動棋盤或再次點擊按鈕即可切換回手動。');
+    scheduleNextAiStep();
+  }
+
+  function stopAiAuto() {
+    isAiAuto = false;
+    if (aiTimer) {
+      clearTimeout(aiTimer);
+      aiTimer = null;
+    }
+    aiAutoBtn.classList.remove('active-state');
+    aiAutoBtn.textContent = '🤖 AI 代理: 關';
+  }
+
+  function scheduleNextAiStep() {
+    if (!isAiAuto || isGameOver || isTutorial) {
+      stopAiAuto();
+      return;
+    }
+    const delay = parseInt(aiSpeedSelect.value, 10) || 260;
+    aiTimer = setTimeout(() => {
+      if (!isAiAuto || isGameOver) {
+        stopAiAuto();
+        return;
+      }
+      if (isAnimating) {
+        scheduleNextAiStep();
+        return;
+      }
+      const { dir } = findBestMove();
+      if (dir) {
+        executeMove(dir, true);
+      } else {
+        stopAiAuto();
+      }
+    }, delay);
+  }
+
+  // === 橫幅與連擊提示輔助 ===
+  function showBanner(badge, htmlText) {
+    bannerBadge.textContent = badge;
+    bannerBody.innerHTML = htmlText;
+    infoBanner.classList.add('show');
+  }
+
+  function hideBanner() {
+    if (!isTutorial) {
+      infoBanner.classList.remove('show');
+    }
+  }
+
+  let comboToastTimer = null;
+  function triggerComboToast(combo, bonusPts) {
+    comboToast.textContent = `🔥 連續合併 x${combo} (+${bonusPts})`;
+    comboToast.classList.add('show');
+    if (comboToastTimer) clearTimeout(comboToastTimer);
+    comboToastTimer = setTimeout(() => {
+      comboToast.classList.remove('show');
+    }, 1100);
   }
 
   // === 畫面渲染與座標幾何計算 ===
@@ -948,6 +1434,14 @@
     else if (val >= 48) el.classList.add('tile-high');
     else el.classList.add('tile-white');
 
+    if (isZapMode && val <= 3) {
+      el.classList.add('zappable');
+      el.addEventListener('click', (e) => {
+        e.stopPropagation();
+        executeZapAt(r, c);
+      });
+    }
+
     el.dataset.r = r;
     el.dataset.c = c;
     el.dataset.val = val;
@@ -964,9 +1458,12 @@
                    : digits === 3 ? Math.min(metrics.tileW * 0.34, 26)
                    : Math.min(metrics.tileW * 0.27, 21);
 
+    const lv = getTileLevel(val);
     const pts = getTileScore(val);
-    el.innerHTML = `<div class="num" style="font-size:${fontSize}px">${val}</div>` +
-                   (pts > 0 ? `<div class="pts">+${pts}</div>` : '');
+    el.innerHTML =
+      (lv > 0 ? `<div class="lv-tag">Lv.${lv}</div>` : '') +
+      `<div class="num" style="font-size:${fontSize}px">${val}</div>` +
+      (pts > 0 ? `<div class="pts">+${pts}</div>` : '');
 
     if (isNew) {
       el.classList.add('pop-in');
@@ -988,30 +1485,34 @@
       }
     }
     updateScoreUI();
+    updateZapUI();
   }
 
   // === 教學模式控制 ===
   function startTutorial() {
+    stopAiAuto();
+    isZapMode = false;
     isTutorial = true;
     isGameOver = false;
     isAnimating = false;
     tutorialStepIndex = 0;
     gameOverOverlay.classList.remove('show');
     tutCompleteOverlay.classList.remove('show');
-    tutorialBanner.classList.add('show');
-    tutorialBtn.classList.add('tutorial-active');
+    tutorialBtn.classList.add('active-state');
     tutorialBtn.textContent = '教學中';
+    bannerCloseBtn.textContent = '結束教學';
     applyTutorialStep(0);
   }
 
   function exitTutorial() {
     isTutorial = false;
-    tutorialBanner.classList.remove('show');
-    boardGuideArrow.classList.remove('show');
+    infoBanner.classList.remove('show');
+    aiHintOverlay.classList.remove('show');
     statusPanel.classList.remove('highlight-panel');
     tutCompleteOverlay.classList.remove('show');
-    tutorialBtn.classList.remove('tutorial-active');
+    tutorialBtn.classList.remove('active-state');
     tutorialBtn.textContent = '？教學';
+    bannerCloseBtn.textContent = '關閉';
 
     if (!loadGameState()) {
       startNewGame();
@@ -1021,22 +1522,16 @@
   function applyTutorialStep(index) {
     const step = TUTORIAL_STEPS[index];
     if (!step) {
-      boardGuideArrow.classList.remove('show');
+      aiHintOverlay.classList.remove('show');
       statusPanel.classList.remove('highlight-panel');
+      infoBanner.classList.remove('show');
       tutCompleteOverlay.classList.add('show');
       sfx.stepSuccess();
       return;
     }
 
-    tutStepBadge.textContent = step.badge;
-    tutText.innerHTML = step.text;
-    tutDirHint.innerHTML = `<span class="pulse-arrow">✦</span> ${step.dirLabel}`;
-
-    if (step.highlightNext) {
-      statusPanel.classList.add('highlight-panel');
-    } else {
-      statusPanel.classList.remove('highlight-panel');
-    }
+    showBanner(step.badge, step.text);
+    statusPanel.classList.toggle('highlight-panel', Boolean(step.highlightNext));
 
     if (step.setupBoard) {
       step.setupBoard();
@@ -1047,13 +1542,10 @@
     }
 
     if (step.requiredDir) {
-      guidePillText.textContent = step.dirLabel;
-      boardGuideArrow.classList.add('show');
-      tutNextBtn.style.display = 'none';
+      aiArrowBadge.textContent = step.dirLabel;
+      aiHintOverlay.classList.add('show');
     } else {
-      boardGuideArrow.classList.remove('show');
-      tutNextBtn.style.display = 'inline-block';
-      tutNextBtn.textContent = '完成教學';
+      aiHintOverlay.classList.remove('show');
     }
   }
 
@@ -1116,8 +1608,12 @@
   }
 
   // === 正式執行移動 ===
-  function executeMove(dir) {
-    if (isAnimating || isGameOver) return;
+  function executeMove(dir, fromAi = false) {
+    if (isAnimating || isGameOver || isZapMode) return;
+
+    if (!fromAi && isAiAuto) {
+      stopAiAuto();
+    }
 
     if (isTutorial) {
       const step = TUTORIAL_STEPS[tutorialStepIndex];
@@ -1132,11 +1628,14 @@
     if (!sim.moved) {
       resetDragPreview();
       sfx.blocked();
+      if (fromAi) stopAiAuto();
       return;
     }
 
     isAnimating = true;
-    boardGuideArrow.classList.remove('show');
+    clearHintOverlay();
+    if (!fromAi && !isTutorial) hideBanner();
+
     const metrics = getMetrics();
     const tiles = tilesLayer.querySelectorAll('.tile');
     const moveMap = new Map();
@@ -1161,9 +1660,11 @@
       }
     });
 
-    if (maxMergedVal > 0) {
-      sfx.merge(maxMergedVal);
+    if (sim.mergeCount > 0) {
+      comboCount++;
+      sfx.merge(maxMergedVal, comboCount);
     } else {
+      comboCount = 0;
       sfx.slide();
     }
 
@@ -1193,6 +1694,16 @@
         return;
       }
 
+      // 正式模式：累積消除能量與連擊獎勵
+      if (sim.mergeCount > 0) {
+        zapEnergy = Math.min(200, zapEnergy + sim.mergeCount * 20);
+        if (comboCount >= 2) {
+          const bonus = comboCount * 5;
+          bonusComboScore += bonus;
+          triggerComboToast(comboCount, bonus);
+        }
+      }
+
       if (sim.spawnCandidates.length > 0) {
         spawnPos = sim.spawnCandidates[Math.floor(Math.random() * sim.spawnCandidates.length)];
         grid[spawnPos.r][spawnPos.c] = nextCard.value;
@@ -1204,27 +1715,37 @@
 
       if (checkGameOver()) {
         isGameOver = true;
+        stopAiAuto();
         sfx.gameOver();
         finalScoreText.textContent = `${calculateTotalScore().toLocaleString()} 分`;
         gameOverOverlay.classList.add('show');
-        localStorage.removeItem('threes_saved_state');
+        localStorage.removeItem('trimerge_saved_state');
+      } else if (isAiAuto) {
+        scheduleNextAiStep();
       }
       isAnimating = false;
-    }, 125);
+    }, 120);
   }
 
   // === 初始化與存檔機制 ===
   function startNewGame() {
+    stopAiAuto();
+    isZapMode = false;
     isTutorial = false;
     isGameOver = false;
     isAnimating = false;
-    tutorialBanner.classList.remove('show');
-    boardGuideArrow.classList.remove('show');
+    zapEnergy = 0;
+    comboCount = 0;
+    bonusComboScore = 0;
+
+    infoBanner.classList.remove('show');
+    aiHintOverlay.classList.remove('show');
     statusPanel.classList.remove('highlight-panel');
     gameOverOverlay.classList.remove('show');
     tutCompleteOverlay.classList.remove('show');
-    tutorialBtn.classList.remove('tutorial-active');
+    tutorialBtn.classList.remove('active-state');
     tutorialBtn.textContent = '？教學';
+    bannerCloseBtn.textContent = '關閉';
 
     grid = Array.from({ length: SIZE }, () => Array(SIZE).fill(0));
     refillDeck();
@@ -1256,20 +1777,24 @@
     const state = {
       grid,
       deck,
-      nextCard
+      nextCard,
+      zapEnergy,
+      bonusComboScore
     };
-    localStorage.setItem('threes_saved_state', JSON.stringify(state));
+    localStorage.setItem('trimerge_saved_state', JSON.stringify(state));
   }
 
   function loadGameState() {
     try {
-      const raw = localStorage.getItem('threes_saved_state');
+      const raw = localStorage.getItem('trimerge_saved_state');
       if (!raw) return false;
       const state = JSON.parse(raw);
       if (state && Array.isArray(state.grid) && Array.isArray(state.deck) && state.nextCard) {
         grid = state.grid;
         deck = state.deck;
         nextCard = state.nextCard;
+        zapEnergy = state.zapEnergy || 0;
+        bonusComboScore = state.bonusComboScore || 0;
         updateNextCardUI();
         renderBoard();
         if (checkGameOver()) {
@@ -1293,7 +1818,7 @@
   let currentDragRatio = 0;
 
   function onPointerDown(clientX, clientY) {
-    if (isAnimating || isGameOver) return;
+    if (isAnimating || isGameOver || isZapMode) return;
     sfx.init();
     isDragging = true;
     dragStartX = clientX;
@@ -1303,7 +1828,7 @@
   }
 
   function onPointerMove(clientX, clientY) {
-    if (!isDragging || isAnimating || isGameOver) return;
+    if (!isDragging || isAnimating || isGameOver || isZapMode) return;
     const dx = clientX - dragStartX;
     const dy = clientY - dragStartY;
     const absX = Math.abs(dx);
@@ -1336,7 +1861,7 @@
     isDragging = false;
 
     if (currentDragDir && currentDragRatio >= 0.38) {
-      executeMove(currentDragDir);
+      executeMove(currentDragDir, false);
     } else {
       resetDragPreview();
     }
@@ -1385,7 +1910,7 @@
     const dir = keyMap[e.key];
     if (dir) {
       e.preventDefault();
-      executeMove(dir);
+      executeMove(dir, false);
     }
   });
 
@@ -1393,23 +1918,35 @@
   document.getElementById('restartBtn').addEventListener('click', startNewGame);
   document.getElementById('overlayRestartBtn').addEventListener('click', startNewGame);
 
+  document.getElementById('themeBtn').addEventListener('click', () => {
+    applyTheme((currentThemeIdx + 1) % THEMES.length);
+  });
+
+  aiHintBtn.addEventListener('click', showAiHint);
+
+  aiAutoBtn.addEventListener('click', () => {
+    if (isAiAuto) stopAiAuto();
+    else startAiAuto();
+  });
+
+  zapBtn.addEventListener('click', toggleZapMode);
+
   tutorialBtn.addEventListener('click', () => {
-    if (isTutorial) {
-      exitTutorial();
-    } else {
-      startTutorial();
+    if (isTutorial) exitTutorial();
+    else startTutorial();
+  });
+
+  bannerCloseBtn.addEventListener('click', () => {
+    if (isTutorial) exitTutorial();
+    else {
+      infoBanner.classList.remove('show');
+      clearHintOverlay();
     }
   });
 
-  document.getElementById('tutExitBtn').addEventListener('click', exitTutorial);
   document.getElementById('startRealGameBtn').addEventListener('click', () => {
-    localStorage.setItem('threes_tutorial_seen', '1');
+    localStorage.setItem('trimerge_tutorial_seen', '1');
     startNewGame();
-  });
-
-  tutNextBtn.addEventListener('click', () => {
-    tutorialStepIndex++;
-    applyTutorialStep(tutorialStepIndex);
   });
 
   soundBtn.addEventListener('click', () => {
@@ -1427,7 +1964,6 @@
   });
 
   document.addEventListener('fullscreenchange', () => {
-    fullscreenBtn.textContent = document.fullscreenElement ? '⛶ 退出全螢幕' : '⛶ 全螢幕';
     setTimeout(() => renderBoard(), 60);
   });
 
@@ -1435,11 +1971,12 @@
     if (!isDragging) renderBoard();
   });
 
-  // === 啟動遊戲（首次遊玩且無存檔時自動進入教學） ===
-  const hasSeenTut = localStorage.getItem('threes_tutorial_seen') === '1';
+  // === 啟動遊戲 ===
+  applyTheme(currentThemeIdx);
+  const hasSeenTut = localStorage.getItem('trimerge_tutorial_seen') === '1';
   if (!loadGameState()) {
     if (!hasSeenTut) {
-      localStorage.setItem('threes_tutorial_seen', '1');
+      localStorage.setItem('trimerge_tutorial_seen', '1');
       startTutorial();
     } else {
       startNewGame();
