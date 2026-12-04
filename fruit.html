@@ -3,8 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Cherry Master 櫻桃水果盤 (ED-96 復刻版)</title>
+<title>Cherry Master 櫻桃水果盤 (豪華霓虹版)</title>
 <style>
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800;900&family=Noto+Sans+TC:wght@500;700;900&display=swap');
+
   * {
     box-sizing: border-box;
     user-select: none;
@@ -13,9 +15,9 @@
     padding: 0;
   }
   body {
-    background-color: #0b0c10;
+    background: radial-gradient(circle at 50% 30%, #1d142c 0%, #09080f 85%);
     color: #fff;
-    font-family: 'Courier New', Courier, monospace, sans-serif;
+    font-family: 'Noto Sans TC', sans-serif;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -24,25 +26,92 @@
     overflow: hidden;
     touch-action: manipulation;
   }
+
+  /* 豪華金屬機台外框 */
   #cabinet {
     width: 100%;
-    max-width: 820px;
-    background: linear-gradient(180deg, #1a1c29 0%, #0f1018 100%);
-    border: 4px solid #d4af37;
-    border-radius: 12px;
-    box-shadow: 0 0 25px rgba(212, 175, 55, 0.35), inset 0 0 15px #000;
-    padding: 8px;
+    max-width: 860px;
+    background: linear-gradient(160deg, #232536 0%, #13141f 50%, #0d0e15 100%);
+    border: 3px solid #c99e32;
+    border-radius: 18px;
+    box-shadow:
+      0 20px 50px rgba(0, 0, 0, 0.85),
+      0 0 35px rgba(212, 175, 55, 0.25),
+      inset 0 1px 1px rgba(255, 255, 255, 0.25);
+    padding: 10px 12px 14px;
     display: flex;
     flex-direction: column;
+    gap: 10px;
+    position: relative;
+  }
+
+  /* 頂部控制資訊列 */
+  #topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    color: #cbd5e1;
+    padding: 2px 6px;
+  }
+  .brand-badge {
+    display: flex;
+    align-items: center;
     gap: 8px;
   }
+  .brand-badge strong {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 14px;
+    letter-spacing: 1px;
+    background: linear-gradient(90deg, #ffd700, #ff8c00, #ffd700);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .model-tag {
+    background: rgba(255, 215, 0, 0.15);
+    border: 1px solid rgba(255, 215, 0, 0.4);
+    color: #ffd700;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 10px;
+    padding: 1px 6px;
+    border-radius: 4px;
+  }
+  .tool-group {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+  .mini-btn {
+    background: linear-gradient(180deg, #2d3246, #1d202e);
+    color: #f1f5f9;
+    border: 1px solid #475569;
+    border-radius: 6px;
+    padding: 4px 10px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.4);
+    transition: all 0.15s;
+  }
+  .mini-btn:hover {
+    border-color: #ffd700;
+    color: #ffd700;
+  }
+  .mini-btn:active {
+    transform: translateY(1px);
+  }
+
+  /* 螢幕外框與玻璃質感 */
   #canvas-wrap {
     position: relative;
     width: 100%;
     aspect-ratio: 16 / 10;
-    background: #000;
-    border: 3px solid #333;
-    border-radius: 6px;
+    background: #06070b;
+    border: 3px solid #2b2f42;
+    border-radius: 12px;
+    box-shadow:
+      inset 0 0 25px rgba(0,0,0,0.95),
+      0 0 0 1px rgba(255, 215, 0, 0.25);
     overflow: hidden;
   }
   canvas {
@@ -50,93 +119,96 @@
     height: 100%;
     display: block;
   }
-  /* 控制面板按鈕區 */
+
+  /* 實體街機微動按鍵面板 */
   #controls {
     display: grid;
     grid-template-columns: repeat(7, 1fr);
-    gap: 6px;
-    padding: 4px;
-    background: #14151f;
-    border-radius: 8px;
-    border: 2px solid #2a2d3d;
+    gap: 8px;
+    padding: 8px;
+    background: linear-gradient(180deg, #181a26, #0f1018);
+    border-radius: 12px;
+    border: 1px solid #2e3348;
+    box-shadow: inset 0 2px 8px rgba(0,0,0,0.7);
   }
   .btn {
     position: relative;
     border: none;
-    border-radius: 8px;
-    padding: 10px 4px;
+    border-radius: 10px;
+    padding: 11px 4px 9px;
+    font-family: 'Noto Sans TC', sans-serif;
     font-weight: 900;
     font-size: 13px;
     color: #fff;
-    text-shadow: 1px 1px 2px #000;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.85);
     cursor: pointer;
-    box-shadow: 0 4px 0 rgba(0,0,0,0.7), inset 0 2px 3px rgba(255,255,255,0.4);
     transition: transform 0.06s, box-shadow 0.06s, filter 0.15s;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    line-height: 1.15;
+    line-height: 1.2;
+    border-top: 1px solid rgba(255,255,255,0.45);
   }
-  .btn:active, .btn.pressed {
-    transform: translateY(3px);
-    box-shadow: 0 1px 0 rgba(0,0,0,0.7);
+  .btn:active:not(:disabled), .btn.pressed:not(:disabled) {
+    transform: translateY(4px);
+    box-shadow: 0 1px 0 rgba(0,0,0,0.8), inset 0 2px 6px rgba(0,0,0,0.5) !important;
   }
   .btn:disabled {
-    filter: grayscale(0.75) brightness(0.6);
+    filter: grayscale(0.85) brightness(0.45);
     cursor: not-allowed;
+    transform: translateY(2px);
   }
-  .btn-coin   { background: linear-gradient(180deg, #f39c12, #b9770e); }
-  .btn-bet    { background: linear-gradient(180deg, #2980b9, #1a5276); }
-  .btn-stop1  { background: linear-gradient(180deg, #e74c3c, #922b21); }
-  .btn-stop2  { background: linear-gradient(180deg, #e74c3c, #922b21); }
-  .btn-stop3  { background: linear-gradient(180deg, #e74c3c, #922b21); }
-  .btn-double { background: linear-gradient(180deg, #8e44ad, #5b2c6f); }
-  .btn-start  { background: linear-gradient(180deg, #27ae60, #196f3d); }
+
+  .btn-coin {
+    background: linear-gradient(180deg, #f59e0b 0%, #b45309 100%);
+    box-shadow: 0 5px 0 #78350f, 0 8px 15px rgba(245, 158, 11, 0.3);
+  }
+  .btn-bet {
+    background: linear-gradient(180deg, #3b82f6 0%, #1d4ed8 100%);
+    box-shadow: 0 5px 0 #1e3a8a, 0 8px 15px rgba(59, 130, 246, 0.3);
+  }
+  .btn-stop1, .btn-stop2, .btn-stop3 {
+    background: linear-gradient(180deg, #ef4444 0%, #b91c1c 100%);
+    box-shadow: 0 5px 0 #7f1d1d, 0 8px 15px rgba(239, 68, 68, 0.3);
+  }
+  .btn-double {
+    background: linear-gradient(180deg, #a855f7 0%, #6b21a8 100%);
+    box-shadow: 0 5px 0 #4c1d95, 0 8px 15px rgba(168, 85, 247, 0.3);
+  }
+  .btn-start {
+    background: linear-gradient(180deg, #10b981 0%, #047857 100%);
+    box-shadow: 0 5px 0 #064e3b, 0 8px 15px rgba(16, 185, 129, 0.35);
+  }
 
   .btn .sub {
-    font-size: 10px;
-    opacity: 0.9;
-    margin-top: 2px;
-    color: #ffeb3b;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 9px;
+    font-weight: 700;
+    opacity: 0.92;
+    margin-top: 3px;
+    color: #fef08a;
+    letter-spacing: 0.5px;
   }
+
   .btn.blink {
-    animation: btnPulse 0.45s infinite alternate;
+    animation: neonBtnPulse 0.45s infinite alternate;
   }
-  @keyframes btnPulse {
-    from { filter: brightness(1); box-shadow: 0 0 8px #fff; }
-    to   { filter: brightness(1.45); box-shadow: 0 0 18px #ffeb3b; }
+  @keyframes neonBtnPulse {
+    from {
+      filter: brightness(1);
+    }
+    to {
+      filter: brightness(1.35);
+      box-shadow: 0 5px 0 rgba(0,0,0,0.8), 0 0 22px #fde047, inset 0 0 10px rgba(255,255,255,0.6);
+    }
   }
 
-  /* 頂部工具列 */
-  #topbar {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-size: 12px;
-    color: #bbb;
-    padding: 0 4px;
-  }
-  .tool-group {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-  }
-  .mini-btn {
-    background: #252836;
-    color: #eee;
-    border: 1px solid #444;
-    border-radius: 4px;
-    padding: 3px 8px;
-    font-size: 11px;
-    cursor: pointer;
-  }
-  .mini-btn:hover { background: #34384c; }
-
-  @media (max-width: 600px) {
-    #cabinet { padding: 4px; border-width: 2px; border-radius: 0; }
-    .btn { padding: 12px 2px; font-size: 12px; }
-    .btn .sub { font-size: 9px; }
+  @media (max-width: 640px) {
+    #cabinet { padding: 6px; border-width: 2px; border-radius: 0; gap: 6px; }
+    #controls { gap: 4px; padding: 5px; }
+    .btn { padding: 12px 2px 10px; font-size: 11px; border-radius: 8px; }
+    .btn .sub { font-size: 8px; }
   }
 </style>
 </head>
@@ -144,34 +216,37 @@
 
 <div id="cabinet">
   <div id="topbar">
-    <div><strong>CHERRY MASTER</strong> <span style="color:#f1c40f;">ED-96</span></div>
+    <div class="brand-badge">
+      <strong>CHERRY MASTER</strong>
+      <span class="model-tag">DELUXE ED-96</span>
+    </div>
     <div class="tool-group">
-      <span>水位: <strong id="rtp-label" style="color:#2ecc71;">標準 (92%)</strong></span>
-      <button class="mini-btn" id="btn-rtp">切換機台咬度</button>
+      <span>水位: <strong id="rtp-label" style="color:#10b981;">標準 (92%)</strong></span>
+      <button class="mini-btn" id="btn-rtp">切換咬度</button>
       <button class="mini-btn" id="btn-sound">音效: 開</button>
-      <button class="mini-btn" id="btn-help">賠率說明</button>
+      <button class="mini-btn" id="btn-help">賠率表</button>
     </div>
   </div>
 
   <div id="canvas-wrap">
-    <canvas id="gameCanvas" width="800" height="500"></canvas>
+    <canvas id="gameCanvas" width="840" height="525"></canvas>
   </div>
 
   <div id="controls">
-    <button class="btn btn-coin" id="btnCoin">投幣<span class="sub">+100 (8)</span></button>
-    <button class="btn btn-bet" id="btnBet">押注<span class="sub">BET (+)</span></button>
-    <button class="btn btn-stop1" id="btnStop1">左停<span class="sub">比倍 (1)</span></button>
-    <button class="btn btn-stop2" id="btnStop2">中停<span class="sub">猜小 (2)</span></button>
-    <button class="btn btn-stop3" id="btnStop3">右停<span class="sub">猜大 (3)</span></button>
+    <button class="btn btn-coin" id="btnCoin">投幣<span class="sub">+100 [8]</span></button>
+    <button class="btn btn-bet" id="btnBet">押注<span class="sub">BET [+]</span></button>
+    <button class="btn btn-stop1" id="btnStop1">左停<span class="sub">STOP [1]</span></button>
+    <button class="btn btn-stop2" id="btnStop2">中停<span class="sub">小 [2]</span></button>
+    <button class="btn btn-stop3" id="btnStop3">右停<span class="sub">大 [3]</span></button>
     <button class="btn btn-double" id="btnDouble">比倍<span class="sub">DOUBLE</span></button>
-    <button class="btn btn-start" id="btnStart">開始 / 得分<span class="sub">START (Enter)</span></button>
+    <button class="btn btn-start" id="btnStart">開始 / 得分<span class="sub">START</span></button>
   </div>
 </div>
 
 <script>
 /**
  * ==========================================
- * 1. Web Audio API 復古街機音效合成器
+ * 1. Web Audio API 街機音效合成器
  * ==========================================
  */
 class ArcadeAudio {
@@ -188,7 +263,7 @@ class ArcadeAudio {
       this.ctx.resume();
     }
   }
-  playTone(freq, type = 'square', duration = 0.08, vol = 0.12, slideTo = null) {
+  playTone(freq, type = 'square', duration = 0.08, vol = 0.11, slideTo = null) {
     if (!this.enabled) return;
     this.init();
     const now = this.ctx.currentTime;
@@ -207,48 +282,48 @@ class ArcadeAudio {
     osc.stop(now + duration);
   }
   coin() {
-    this.playTone(987.77, 'square', 0.07, 0.14);
-    setTimeout(() => this.playTone(1318.51, 'square', 0.22, 0.14), 70);
+    this.playTone(987.77, 'triangle', 0.07, 0.16);
+    setTimeout(() => this.playTone(1318.51, 'triangle', 0.24, 0.16), 70);
   }
   bet() {
-    this.playTone(520, 'square', 0.05, 0.1, 780);
+    this.playTone(540, 'triangle', 0.05, 0.12, 810);
   }
   spinStart() {
-    this.playTone(220, 'sawtooth', 0.15, 0.12, 440);
+    this.playTone(240, 'sawtooth', 0.16, 0.1, 480);
   }
   reelTick() {
-    this.playTone(160, 'triangle', 0.025, 0.05);
+    this.playTone(180, 'sine', 0.025, 0.06);
   }
   reelStop() {
-    this.playTone(140, 'square', 0.08, 0.16, 70);
+    this.playTone(135, 'triangle', 0.09, 0.2, 65);
   }
   pinchAlert() {
     const freqs = [880, 1174, 880, 1174];
     freqs.forEach((f, i) => {
-      setTimeout(() => this.playTone(f, 'square', 0.07, 0.14), i * 80);
+      setTimeout(() => this.playTone(f, 'square', 0.07, 0.12), i * 80);
     });
   }
   winSmall() {
     const notes = [523.25, 659.25, 783.99, 1046.50];
     notes.forEach((f, i) => {
-      setTimeout(() => this.playTone(f, 'square', 0.1, 0.14), i * 85);
+      setTimeout(() => this.playTone(f, 'triangle', 0.11, 0.15), i * 85);
     });
   }
   winBig() {
     const notes = [523, 659, 784, 1046, 784, 1046, 1318, 1567];
     notes.forEach((f, i) => {
-      setTimeout(() => this.playTone(f, 'square', 0.12, 0.16), i * 95);
+      setTimeout(() => this.playTone(f, 'triangle', 0.13, 0.17), i * 95);
     });
   }
   doubleWin() {
-    this.playTone(659, 'square', 0.08, 0.15);
-    setTimeout(() => this.playTone(987, 'square', 0.18, 0.15), 85);
+    this.playTone(659, 'triangle', 0.08, 0.16);
+    setTimeout(() => this.playTone(987, 'triangle', 0.18, 0.16), 85);
   }
   doubleLose() {
-    this.playTone(300, 'sawtooth', 0.18, 0.15, 110);
+    this.playTone(300, 'sawtooth', 0.2, 0.14, 105);
   }
   takeScore() {
-    this.playTone(1200, 'sine', 0.06, 0.12);
+    this.playTone(1240, 'sine', 0.07, 0.14);
   }
 }
 
@@ -256,36 +331,34 @@ const sfx = new ArcadeAudio();
 
 /**
  * ==========================================
- * 2. 遊戲符號、賠率與連線定義
+ * 2. 符號、賠率與連線定義
  * ==========================================
  */
 const SYMBOLS = {
-  SEVEN:  { id: 'SEVEN',  name: '7',    payout: 200, weight: 2,  color: '#ff2a2a' },
-  BAR3:   { id: 'BAR3',   name: '3BAR', payout: 100, weight: 3,  color: '#f1c40f' },
-  BAR2:   { id: 'BAR2',   name: '2BAR', payout: 50,  weight: 5,  color: '#3498db' },
-  BAR1:   { id: 'BAR1',   name: '1BAR', payout: 25,  weight: 7,  color: '#2ecc71' },
-  MELON:  { id: 'MELON',  name: '西瓜', payout: 20,  weight: 8,  color: '#27ae60' },
-  BELL:   { id: 'BELL',   name: '鈴鐺', payout: 16,  weight: 10, color: '#f39c12' },
-  PLUM:   { id: 'PLUM',   name: '李子', payout: 14,  weight: 12, color: '#9b59b6' },
-  ORANGE: { id: 'ORANGE', name: '橘子', payout: 10,  weight: 14, color: '#e67e22' },
-  CHERRY: { id: 'CHERRY', name: '櫻桃', payout: 8,   weight: 14, color: '#e74c3c' }
+  SEVEN:  { id: 'SEVEN',  name: '7',    payout: 200, weight: 2,  glow: '#ff3b30' },
+  BAR3:   { id: 'BAR3',   name: '3BAR', payout: 100, weight: 3,  glow: '#fbbf24' },
+  BAR2:   { id: 'BAR2',   name: '2BAR', payout: 50,  weight: 5,  glow: '#38bdf8' },
+  BAR1:   { id: 'BAR1',   name: '1BAR', payout: 25,  weight: 7,  glow: '#34d399' },
+  MELON:  { id: 'MELON',  name: '西瓜', payout: 20,  weight: 8,  glow: '#10b981' },
+  BELL:   { id: 'BELL',   name: '鈴鐺', payout: 16,  weight: 10, glow: '#f59e0b' },
+  PLUM:   { id: 'PLUM',   name: '李子', payout: 14,  weight: 12, glow: '#c084fc' },
+  ORANGE: { id: 'ORANGE', name: '橘子', payout: 10,  weight: 14, glow: '#fb923c' },
+  CHERRY: { id: 'CHERRY', name: '櫻桃', payout: 8,   weight: 14, glow: '#f43f5e' }
 };
 
 const SYMBOL_KEYS = Object.keys(SYMBOLS);
 
-// 8條連線座標 [row, col]
 const PAYLINES = [
-  { name: '中橫線', coords: [[1,0], [1,1], [1,2]], color: '#ff3b30' }, // Line 1
-  { name: '上橫線', coords: [[0,0], [0,1], [0,2]], color: '#ffcc00' }, // Line 2
-  { name: '下橫線', coords: [[2,0], [2,1], [2,2]], color: '#4cd964' }, // Line 3
-  { name: '左直線', coords: [[0,0], [1,0], [2,0]], color: '#5ac8fa' }, // Line 4
-  { name: '中直線', coords: [[0,1], [1,1], [2,1]], color: '#007aff' }, // Line 5
-  { name: '右直線', coords: [[0,2], [1,2], [2,2]], color: '#af52de' }, // Line 6
-  { name: '左上斜', coords: [[0,0], [1,1], [2,2]], color: '#ff9500' }, // Line 7
-  { name: '左下斜', coords: [[2,0], [1,1], [0,2]], color: '#ff2d55' }  // Line 8
+  { name: '中橫線', coords: [[1,0], [1,1], [1,2]], color: '#ff3b30' },
+  { name: '上橫線', coords: [[0,0], [0,1], [0,2]], color: '#fbbf24' },
+  { name: '下橫線', coords: [[2,0], [2,1], [2,2]], color: '#34d399' },
+  { name: '左直線', coords: [[0,0], [1,0], [2,0]], color: '#38bdf8' },
+  { name: '中直線', coords: [[0,1], [1,1], [2,1]], color: '#60a5fa' },
+  { name: '右直線', coords: [[0,2], [1,2], [2,2]], color: '#c084fc' },
+  { name: '左上斜', coords: [[0,0], [1,1], [2,2]], color: '#fb923c' },
+  { name: '左下斜', coords: [[2,0], [1,1], [0,2]], color: '#f43f5e' }
 ];
 
-// 預設滾輪帶 (確保每個轉輪都有完整符號循環)
 const REEL_STRIPS = [
   ['CHERRY', 'ORANGE', 'BELL', 'BAR1', 'PLUM', 'CHERRY', 'MELON', 'BAR2', 'ORANGE', 'SEVEN', 'PLUM', 'BELL', 'CHERRY', 'BAR3', 'MELON', 'ORANGE'],
   ['ORANGE', 'PLUM', 'CHERRY', 'BAR2', 'BELL', 'ORANGE', 'MELON', 'BAR1', 'CHERRY', 'SEVEN', 'BELL', 'PLUM', 'BAR3', 'MELON', 'CHERRY', 'ORANGE'],
@@ -294,18 +367,18 @@ const REEL_STRIPS = [
 
 /**
  * ==========================================
- * 3. 核心遊戲狀態與水位演算法
+ * 3. 核心狀態與粒子特效系統
  * ==========================================
  */
 const RTP_MODES = [
-  { name: '放水 (108%)', targetRtp: 1.08, color: '#3498db' },
-  { name: '標準 (92%)',  targetRtp: 0.92, color: '#2ecc71' },
-  { name: '咬分 (78%)',  targetRtp: 0.78, color: '#e74c3c' }
+  { name: '放水 (108%)', targetRtp: 1.08, color: '#38bdf8' },
+  { name: '標準 (92%)',  targetRtp: 0.92, color: '#10b981' },
+  { name: '咬分 (78%)',  targetRtp: 0.78, color: '#ef4444' }
 ];
 
 const state = {
   credit: 500,
-  betPerLine: 2, // 1~8 (總押注 = betPerLine * 8，預設 16 剛好啟動左側 Bonus!)
+  betPerLine: 2,
   win: 0,
   pool: 300,
   exBonus: 1500,
@@ -313,48 +386,57 @@ const state = {
   totalIn: 0,
   totalOut: 0,
 
-  // 左側累積紅利狀態
-  cherryCountdown: 3,   // 櫻桃倒數 (歸零進入 Fever Mode)
-  feverSpinsLeft: 0,    // 免費高爆轉數
-  bellCount: 0,         // 鈴鐺累積 (滿 5 吸取 POOL)
-  bar1Lights: 0,        // 1BAR 集燈 (滿 5 贈送 100 * betPerLine)
+  cherryCountdown: 3,
+  feverSpinsLeft: 0,
+  bellCount: 0,
+  bar1Lights: 0,
 
-  // 機台狀態機: IDLE | SPINNING | PINCH | WIN_HOLD | DOUBLE_UP | HELP
-  phase: 'IDLE',
+  phase: 'IDLE', // IDLE | SPINNING | PINCH | WIN_HOLD | DOUBLE_UP | HELP
 
-  // 轉輪狀態 (3直輪)
   reels: [
-    { pos: 0, targetIdx: 0, spinning: false, stopTimer: 0, speed: 0 },
-    { pos: 0, targetIdx: 0, spinning: false, stopTimer: 0, speed: 0 },
-    { pos: 0, targetIdx: 0, spinning: false, stopTimer: 0, speed: 0 }
+    { pos: 0, targetIdx: 0, spinning: false, stopTimer: 0, speed: 0, bounce: 0 },
+    { pos: 0, targetIdx: 0, spinning: false, stopTimer: 0, speed: 0, bounce: 0 },
+    { pos: 0, targetIdx: 0, spinning: false, stopTimer: 0, speed: 0, bounce: 0 }
   ],
-  // 3x3 最終盤面結果 [row][col]
   grid: [
     ['CHERRY', 'SEVEN', 'CHERRY'],
     ['BAR3',   'BAR3',  'BAR3'],
     ['ORANGE', 'BELL',  'MELON']
   ],
   winningLines: [],
-  specialWins: [], // 全盤獎、單櫻桃獎、Bonus獎
+  specialWins: [],
 
-  // 聽牌重轉 (Pinch) 狀態
-  pinchCell: null, // { row, col, symbol, lineName }
+  pinchCell: null,
   pinchSpinning: false,
   pinchOffset: 0,
-  pinchTargetSym: null,
 
-  // 比倍大小 (Double Up) 狀態
-  doubleCard: null, // 1 ~ 13 (1~6小, 7莊家通吃或重抽, 8~13大)
+  doubleCard: null,
   doubleStreak: 0,
   doubleMessage: '',
 
-  // 動畫計時器
+  particles: [],
   tick: 0,
-  bannerText: '請按 START 開始遊戲 (押注16啟動左側紅利)',
-  bannerColor: '#ffeb3b'
+  bannerText: '請按 START 開始遊戲（押注 16 啟動左側紅利）',
+  bannerColor: '#fde047'
 };
 
-// 讀取本地存檔
+function spawnParticles(x, y, color, count = 24) {
+  for (let i = 0; i < count; i++) {
+    const angle = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+    const speed = 1.8 + Math.random() * 4.5;
+    state.particles.push({
+      x,
+      y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed - 1.5,
+      size: 2.5 + Math.random() * 3.5,
+      color,
+      life: 1.0,
+      decay: 0.018 + Math.random() * 0.02
+    });
+  }
+}
+
 function loadSave() {
   try {
     const saved = JSON.parse(localStorage.getItem('cherry_master_ed96'));
@@ -390,7 +472,7 @@ function getTotalBet() {
 
 /**
  * ==========================================
- * 4. 盤面生成與水位控制邏輯 (先算結果、再演動畫)
+ * 4. 盤面結果生成與結算邏輯
  * ==========================================
  */
 function pickWeightedSymbol(boostHigh = false) {
@@ -410,19 +492,15 @@ function generateOutcomeGrid() {
   const currentRtp = state.totalIn > 0 ? (state.totalOut / state.totalIn) : rtpMode.targetRtp;
   const isFever = state.feverSpinsLeft > 0;
 
-  // 決定本局是否進入「放水配獎」或「自然隨機」
   let forceWinType = null;
   if (isFever) {
     forceWinType = Math.random() < 0.75 ? 'FEVER_HIT' : null;
   } else if (currentRtp > rtpMode.targetRtp + 0.08) {
-    // 咬分期：壓低大獎機率
     forceWinType = 'TIGHT';
   } else if (currentRtp < rtpMode.targetRtp - 0.06 && Math.random() < 0.38) {
-    // 吐分期：主動配獎
     forceWinType = 'RELEASE';
   }
 
-  // 先從三個滾輪隨機挑選停止索引
   let grid = [[], [], []];
   for (let c = 0; c < 3; c++) {
     const strip = REEL_STRIPS[c];
@@ -433,7 +511,6 @@ function generateOutcomeGrid() {
     }
   }
 
-  // 根據水位調整盤面
   if (forceWinType === 'FEVER_HIT') {
     const line = PAYLINES[Math.floor(Math.random() * PAYLINES.length)];
     const prizePool = ['SEVEN', 'BAR3', 'BAR2', 'BELL', 'CHERRY'];
@@ -441,7 +518,6 @@ function generateOutcomeGrid() {
     line.coords.forEach(([r, c]) => { grid[r][c] = sym; });
   } else if (forceWinType === 'RELEASE') {
     if (Math.random() < 0.15) {
-      // 全盤水果獎
       const allSyms = ['ORANGE', 'PLUM', 'BELL', 'MELON'];
       const sym = allSyms[Math.floor(Math.random() * allSyms.length)];
       for (let r = 0; r < 3; r++)
@@ -452,7 +528,6 @@ function generateOutcomeGrid() {
       line.coords.forEach(([r, c]) => { grid[r][c] = sym; });
     }
   } else if (forceWinType === 'TIGHT') {
-    // 若剛好自然開出 777 或 3BAR，則錯開一格
     for (const line of PAYLINES) {
       const [a, b, c] = line.coords;
       if (grid[a[0]][a[1]] === grid[b[0]][b[1]] && grid[b[0]][b[1]] === grid[c[0]][c[1]]) {
@@ -463,17 +538,10 @@ function generateOutcomeGrid() {
       }
     }
   }
-
   return grid;
 }
 
-/**
- * 檢查是否符合「聽牌重轉 (Pinch)」條件：
- * 任一條線上已經有 2 個高倍符號 (SEVEN, BAR3, BAR2, BAR1, MELON) 且第 3 格不同，
- * 或是全盤同水果只差 1 格！
- */
 function detectPinch(grid) {
-  // 1. 檢查全盤水果差 1 格
   const counts = {};
   for (let r = 0; r < 3; r++) {
     for (let c = 0; c < 3; c++) {
@@ -493,7 +561,6 @@ function detectPinch(grid) {
     }
   }
 
-  // 2. 檢查 8 條線中高倍符號 2 缺 1 (且尚未連線)
   const highSet = new Set(['SEVEN', 'BAR3', 'BAR2', 'BAR1', 'MELON']);
   for (const line of PAYLINES) {
     const [p0, p1, p2] = line.coords;
@@ -501,22 +568,13 @@ function detectPinch(grid) {
     const s1 = grid[p1[0]][p1[1]];
     const s2 = grid[p2[0]][p2[1]];
 
-    if (s0 === s1 && s1 !== s2 && highSet.has(s0)) {
-      return { row: p2[0], col: p2[1], symbol: s0, lineName: line.name };
-    }
-    if (s0 === s2 && s0 !== s1 && highSet.has(s0)) {
-      return { row: p1[0], col: p1[1], symbol: s0, lineName: line.name };
-    }
-    if (s1 === s2 && s1 !== s0 && highSet.has(s1)) {
-      return { row: p0[0], col: p0[1], symbol: s1, lineName: line.name };
-    }
+    if (s0 === s1 && s1 !== s2 && highSet.has(s0)) return { row: p2[0], col: p2[1], symbol: s0, lineName: line.name };
+    if (s0 === s2 && s0 !== s1 && highSet.has(s0)) return { row: p1[0], col: p1[1], symbol: s0, lineName: line.name };
+    if (s1 === s2 && s1 !== s0 && highSet.has(s1)) return { row: p0[0], col: p0[1], symbol: s1, lineName: line.name };
   }
   return null;
 }
 
-/**
- * 結算盤面所有連線、全盤獎與左側 Bonus 觸發
- */
 function evaluateBoard() {
   state.winningLines = [];
   state.specialWins = [];
@@ -524,7 +582,9 @@ function evaluateBoard() {
   const bet = state.betPerLine;
   const bonusActive = getTotalBet() >= 16;
 
-  // 1. 檢查 8 條連線
+  const gridX = 272, gridY = 64, gridW = 426, gridH = 360;
+  const cellW = gridW / 3, cellH = gridH / 3;
+
   for (let i = 0; i < PAYLINES.length; i++) {
     const line = PAYLINES[i];
     const [p0, p1, p2] = line.coords;
@@ -536,10 +596,19 @@ function evaluateBoard() {
       const pts = SYMBOLS[s0].payout * bet;
       totalWin += pts;
       state.winningLines.push({ index: i, line, symbol: s0, points: pts });
+
+      // 噴發中獎粒子
+      line.coords.forEach(([r, c]) => {
+        spawnParticles(
+          gridX + (c + 0.5) * cellW,
+          gridY + (r + 0.5) * cellH,
+          line.color,
+          16
+        );
+      });
     }
   }
 
-  // 2. 櫻桃特殊規則：任意 1 顆櫻桃在第一排(或左上角)給 2 倍，任意 2 顆櫻桃給 5 倍
   let cherryTotal = 0;
   for (let r = 0; r < 3; r++) {
     for (let c = 0; c < 3; c++) {
@@ -559,22 +628,21 @@ function evaluateBoard() {
     }
   }
 
-  // 3. 全盤獎 (ALL FRUITS / ALL BAR)
   const flat = state.grid.flat();
   const firstSym = flat[0];
   if (flat.every(s => s === firstSym)) {
     const allPts = SYMBOLS[firstSym].payout * bet * 5;
     totalWin += allPts;
     state.specialWins.push(`★ 全盤 ${SYMBOLS[firstSym].name} 大獎 +${allPts} ★`);
+    spawnParticles(gridX + gridW / 2, gridY + gridH / 2, '#ffd700', 60);
   } else if (flat.every(s => s.startsWith('BAR'))) {
     const allBarPts = 50 * bet;
     totalWin += allBarPts;
     state.specialWins.push(`★ 全盤 MIX BAR +${allBarPts} ★`);
+    spawnParticles(gridX + gridW / 2, gridY + gridH / 2, '#34d399', 45);
   }
 
-  // 4. 左側累積紅利 (需總押注 >= 16)
   if (bonusActive) {
-    // 4a. Cherry Bonus 倒數
     if (cherryTotal >= 2 && state.feverSpinsLeft === 0) {
       state.cherryCountdown--;
       if (state.cherryCountdown <= 0) {
@@ -584,7 +652,6 @@ function evaluateBoard() {
       }
     }
 
-    // 4b. Bell Bonus & Pool Take
     const bellLineHit = state.winningLines.some(w => w.symbol === 'BELL');
     let bellCountInGrid = flat.filter(s => s === 'BELL').length;
     if (bellCountInGrid >= 2) {
@@ -597,7 +664,6 @@ function evaluateBoard() {
       state.bellCount = 0;
     }
 
-    // 4c. 1 Bar 集燈紅利
     const bar1InGrid = flat.filter(s => s === 'BAR1').length;
     if (bar1InGrid > 0) {
       state.bar1Lights += bar1InGrid;
@@ -619,15 +685,15 @@ function evaluateBoard() {
       sfx.winSmall();
     }
     state.bannerText = `WIN ${totalWin}！按「比倍」翻倍 或「開始/得分」收分`;
-    state.bannerColor = '#2ecc71';
+    state.bannerColor = '#34d399';
   } else {
     state.phase = 'IDLE';
     if (state.feverSpinsLeft > 0) {
       state.bannerText = `🔥 CHERRY BONUS 剩餘 ${state.feverSpinsLeft} 轉！請按 START`;
-      state.bannerColor = '#ff7675';
+      state.bannerColor = '#fb7185';
     } else {
       state.bannerText = '未中獎，請按 START 繼續遊戲';
-      state.bannerColor = '#ccc';
+      state.bannerColor = '#94a3b8';
     }
   }
   saveGame();
@@ -636,14 +702,14 @@ function evaluateBoard() {
 
 /**
  * ==========================================
- * 5. 操作指令 (投幣、押注、開始、停輪、聽牌、比倍)
+ * 5. 操作控制
  * ==========================================
  */
 function insertCoin() {
   sfx.coin();
   state.credit += 100;
   state.bannerText = '投幣 +100 CREDITS';
-  state.bannerColor = '#f1c40f';
+  state.bannerColor = '#fbbf24';
   saveGame();
   updateButtons();
 }
@@ -654,20 +720,19 @@ function changeBet() {
   state.betPerLine = state.betPerLine >= 8 ? 1 : state.betPerLine + 1;
   const tot = getTotalBet();
   state.bannerText = tot >= 16
-    ? `押注 ${tot} 分 (左側紅利已啟動)`
-    : `押注 ${tot} 分 (押滿 16 分啟動左側紅利)`;
-  state.bannerColor = tot >= 16 ? '#2ecc71' : '#f39c12';
+    ? `總押注 ${tot} 分（左側紅利已啟動）`
+    : `總押注 ${tot} 分（押滿 16 分啟動左側紅利）`;
+  state.bannerColor = tot >= 16 ? '#34d399' : '#fbbf24';
   updateButtons();
 }
 
 function startOrTake() {
-  // 情況 1: 得分狀態 -> 將 WIN 收入 CREDIT
   if (state.phase === 'WIN_HOLD' || (state.phase === 'DOUBLE_UP' && state.win > 0)) {
     sfx.takeScore();
     state.credit += state.win;
     state.totalOut += state.win;
     state.bannerText = `已收分 +${state.win}！請按 START 繼續`;
-    state.bannerColor = '#ffeb3b';
+    state.bannerColor = '#fde047';
     state.win = 0;
     state.doubleStreak = 0;
     state.phase = 'IDLE';
@@ -676,13 +741,11 @@ function startOrTake() {
     return;
   }
 
-  // 情況 2: 聽牌重轉中 -> 執行停止補牌
   if (state.phase === 'PINCH') {
     stopPinch();
     return;
   }
 
-  // 情況 3: 轉動中 -> 全部停止
   if (state.phase === 'SPINNING') {
     stopReel(0);
     stopReel(1);
@@ -690,7 +753,6 @@ function startOrTake() {
     return;
   }
 
-  // 情況 4: 閒置 -> 開始新一局
   if (state.phase === 'IDLE') {
     const totBet = getTotalBet();
     const isFree = state.feverSpinsLeft > 0;
@@ -698,12 +760,11 @@ function startOrTake() {
     if (!isFree) {
       if (state.credit < totBet) {
         state.bannerText = '分數不足！請先按「投幣 (+100)」';
-        state.bannerColor = '#ff5252';
+        state.bannerColor = '#f87171';
         return;
       }
       state.credit -= totBet;
       state.totalIn += totBet;
-      // 押注的 5% 灌入彩池
       state.pool += Math.max(1, Math.floor(totBet * 0.05));
     } else {
       state.feverSpinsLeft--;
@@ -715,17 +776,16 @@ function startOrTake() {
     state.specialWins = [];
     state.pinchCell = null;
     state.phase = 'SPINNING';
-    state.bannerText = isFree ? `🔥 免費高爆轉動中 (剩 ${state.feverSpinsLeft} 轉)...` : '轉動中... 按 1 / 2 / 3 個別停輪';
-    state.bannerColor = '#74b9ff';
+    state.bannerText = isFree ? `🔥 免費高爆轉動中（剩 ${state.feverSpinsLeft} 轉）...` : '轉動中... 按 1 / 2 / 3 個別停輪';
+    state.bannerColor = '#60a5fa';
 
-    // 預先算好盤面結果
     state.grid = generateOutcomeGrid();
 
-    // 啟動 3 條轉輪動畫
     for (let c = 0; c < 3; c++) {
       state.reels[c].spinning = true;
-      state.reels[c].speed = 0.45 + c * 0.04;
-      state.reels[c].stopTimer = 38 + c * 18; // 自動依序停輪幀數
+      state.reels[c].speed = 0.48 + c * 0.04;
+      state.reels[c].stopTimer = 38 + c * 18;
+      state.reels[c].bounce = 0;
     }
     updateButtons();
   }
@@ -738,9 +798,9 @@ function stopReel(colIndex) {
 
   r.spinning = false;
   r.pos = r.targetIdx;
+  r.bounce = 14; // 停輪物理回彈位移
   sfx.reelStop();
 
-  // 檢查是否三輪都已停止
   if (state.reels.every(reel => !reel.spinning)) {
     onAllReelsStopped();
   }
@@ -748,9 +808,7 @@ function stopReel(colIndex) {
 }
 
 function onAllReelsStopped() {
-  // 檢查是否觸發「聽牌重轉 (Pinch)」
   const pinch = detectPinch(state.grid);
-  // 若目前尚未連線大獎且偵測到聽牌，80% 機率觸發聽牌重轉體驗
   if (pinch && Math.random() < 0.8) {
     state.phase = 'PINCH';
     state.pinchCell = pinch;
@@ -758,11 +816,10 @@ function onAllReelsStopped() {
     state.pinchOffset = 0;
     sfx.pinchAlert();
     state.bannerText = `⚡ PINCH 聽牌【${pinch.lineName}】！按 STOP 補牌！`;
-    state.bannerColor = '#ff79c6';
+    state.bannerColor = '#f472b6';
     updateButtons();
     return;
   }
-
   evaluateBoard();
 }
 
@@ -776,10 +833,8 @@ function stopPinch() {
   const hitChance = state.feverSpinsLeft > 0 ? 0.75 : (rtpMode.targetRtp >= 1.0 ? 0.55 : 0.35);
 
   if (Math.random() < hitChance) {
-    // 補牌成功！
     state.grid[row][col] = symbol;
   } else {
-    // 差一點點（停在相鄰符號）
     const others = SYMBOL_KEYS.filter(k => k !== symbol);
     state.grid[row][col] = others[Math.floor(Math.random() * others.length)];
   }
@@ -788,9 +843,6 @@ function stopPinch() {
   evaluateBoard();
 }
 
-/**
- * 比倍大小 (Double Up)
- */
 function enterDoubleUp() {
   if (state.phase !== 'WIN_HOLD' || state.win <= 0) return;
   state.phase = 'DOUBLE_UP';
@@ -798,14 +850,13 @@ function enterDoubleUp() {
   state.doubleStreak = 0;
   state.doubleMessage = '請猜下一張牌：小 (1~6) 或 大 (8~13)！';
   state.bannerText = `比倍模式！目前獎金 ${state.win} 分`;
-  state.bannerColor = '#d6a2e8';
+  state.bannerColor = '#e879f9';
   sfx.bet();
   updateButtons();
 }
 
-function guessDouble(choice) { // 'SMALL' | 'BIG'
+function guessDouble(choice) {
   if (state.phase !== 'DOUBLE_UP') return;
-  // 抽出 1~13 撲克牌 (7 為莊家通吃點數，經典街機設定)
   const card = Math.floor(Math.random() * 13) + 1;
   state.doubleCard = card;
 
@@ -817,24 +868,25 @@ function guessDouble(choice) { // 'SMALL' | 'BIG'
     sfx.doubleWin();
     state.win *= 2;
     state.doubleStreak++;
-    let msg = `開出 【${card}】 猜中！獎金翻倍為 ${state.win}！`;
+    spawnParticles(485, 240, '#fde047', 28);
+    let msg = `開出【${card}】猜中！獎金翻倍為 ${state.win}！`;
     if (state.doubleStreak >= 5) {
       state.win += state.exBonus;
-      msg += ` 連過5關加贈 EX.BONUS +${state.exBonus}！`;
+      msg += ` 連過 5 關加贈 EX.BONUS +${state.exBonus}！`;
       state.doubleStreak = 0;
     }
     state.doubleMessage = msg;
     state.bannerText = `恭喜翻倍至 ${state.win}！可繼續猜或按「開始/得分」收分`;
-    state.bannerColor = '#2ecc71';
+    state.bannerColor = '#34d399';
   } else {
     sfx.doubleLose();
     state.doubleMessage = card === 7
-      ? `開出 【7】 莊家通吃！比倍失敗！`
-      : `開出 【${card}】 猜錯了！獎金歸零！`;
+      ? `開出【7】莊家通吃！比倍失敗！`
+      : `開出【${card}】猜錯了！獎金歸零！`;
     state.win = 0;
     state.doubleStreak = 0;
     state.bannerText = '比倍失敗，請按 START 開始新局';
-    state.bannerColor = '#ff5252';
+    state.bannerColor = '#f87171';
     setTimeout(() => {
       if (state.phase === 'DOUBLE_UP' && state.win === 0) {
         state.phase = 'IDLE';
@@ -848,36 +900,78 @@ function guessDouble(choice) { // 'SMALL' | 'BIG'
 
 /**
  * ==========================================
- * 6. Canvas 復古街機畫面繪製
+ * 6. 高質感 Canvas 繪製引擎
  * ==========================================
  */
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 
-// 繪製精緻的向量水果與 BAR / 7 符號
+function drawGlassPanel(x, y, w, h, radius = 10, borderColor = '#334155', bgColors = ['#161926', '#0c0e16']) {
+  ctx.save();
+  const grad = ctx.createLinearGradient(x, y, x, y + h);
+  grad.addColorStop(0, bgColors[0]);
+  grad.addColorStop(1, bgColors[1]);
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, radius);
+  ctx.fill();
+
+  ctx.strokeStyle = borderColor;
+  ctx.lineWidth = 1.8;
+  ctx.stroke();
+
+  // 頂部微光邊線
+  ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(x + radius, y + 1);
+  ctx.lineTo(x + w - radius, y + 1);
+  ctx.stroke();
+  ctx.restore();
+}
+
+// 繪製高質感立體光影水果與 3D 金屬字體
 function drawSymbol(ctx, symKey, x, y, w, h, highlight = false) {
   const cx = x + w / 2;
   const cy = y + h / 2;
-  const r = Math.min(w, h) * 0.36;
+  const r = Math.min(w, h) * 0.35;
 
   ctx.save();
   if (highlight) {
-    ctx.fillStyle = 'rgba(255, 235, 59, 0.22)';
-    ctx.fillRect(x + 2, y + 2, w - 4, h - 4);
+    const glowGrad = ctx.createRadialGradient(cx, cy, 4, cx, cy, w * 0.52);
+    glowGrad.addColorStop(0, 'rgba(253, 224, 71, 0.42)');
+    glowGrad.addColorStop(1, 'rgba(253, 224, 71, 0)');
+    ctx.fillStyle = glowGrad;
+    ctx.fillRect(x, y, w, h);
   }
+
+  // 底部投影
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.65)';
+  ctx.shadowBlur = 8;
+  ctx.shadowOffsetY = 4;
 
   switch (symKey) {
     case 'SEVEN': {
-      ctx.font = `900 ${Math.floor(h * 0.72)}px Impact, Arial Black, sans-serif`;
+      ctx.font = `900 ${Math.floor(h * 0.74)}px 'Orbitron', Impact, sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.lineWidth = 5;
+
+      // 金色外框
+      ctx.lineWidth = 7;
+      ctx.strokeStyle = '#fbbf24';
+      ctx.strokeText('7', cx, cy + 2);
+
+      // 內層白亮邊
+      ctx.lineWidth = 2.5;
       ctx.strokeStyle = '#fff';
       ctx.strokeText('7', cx, cy + 2);
-      const grad = ctx.createLinearGradient(cx, y + 10, cx, y + h - 10);
-      grad.addColorStop(0, '#ff5252');
-      grad.addColorStop(0.5, '#ff0000');
-      grad.addColorStop(1, '#900000');
+
+      // 紅寶石漸層填充
+      const grad = ctx.createLinearGradient(cx, y + 12, cx, y + h - 12);
+      grad.addColorStop(0, '#ff8787');
+      grad.addColorStop(0.35, '#ff1e1e');
+      grad.addColorStop(0.75, '#b91c1c');
+      grad.addColorStop(1, '#7f1d1d');
       ctx.fillStyle = grad;
       ctx.fillText('7', cx, cy + 2);
       break;
@@ -886,120 +980,177 @@ function drawSymbol(ctx, symKey, x, y, w, h, highlight = false) {
     case 'BAR2':
     case 'BAR3': {
       const count = symKey === 'BAR1' ? 1 : (symKey === 'BAR2' ? 2 : 3);
-      const colors = symKey === 'BAR1' ? ['#2ecc71'] : (symKey === 'BAR2' ? ['#3498db', '#f1c40f'] : ['#e74c3c', '#f1c40f', '#2ecc71']);
-      const barH = (h * 0.68) / count;
+      const palettes = symKey === 'BAR1'
+        ? [['#34d399', '#059669']]
+        : (symKey === 'BAR2'
+          ? [['#38bdf8', '#0284c7'], ['#fbbf24', '#d97706']]
+          : [['#f87171', '#dc2626'], ['#fbbf24', '#d97706'], ['#34d399', '#059669']]);
+
+      const barH = (h * 0.70) / count;
       const barW = w * 0.76;
       const startY = cy - (barH * count) / 2;
 
       for (let i = 0; i < count; i++) {
-        const by = startY + i * barH + 1;
-        ctx.fillStyle = colors[i];
-        ctx.strokeStyle = '#fff';
-        ctx.lineWidth = 1.5;
+        const by = startY + i * barH + 1.5;
+        const bh = barH - 3;
+        const grad = ctx.createLinearGradient(cx, by, cx, by + bh);
+        grad.addColorStop(0, palettes[i][0]);
+        grad.addColorStop(1, palettes[i][1]);
+
+        ctx.fillStyle = grad;
         ctx.beginPath();
-        ctx.roundRect(cx - barW / 2, by, barW, barH - 2, 4);
+        ctx.roundRect(cx - barW / 2, by, barW, bh, 5);
         ctx.fill();
+
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = '#fef08a';
         ctx.stroke();
 
-        ctx.fillStyle = '#000';
-        ctx.font = `900 ${Math.floor(barH * 0.72)}px Arial Black, sans-serif`;
+        ctx.shadowBlur = 0;
+        ctx.shadowOffsetY = 0;
+        ctx.fillStyle = '#0f172a';
+        ctx.font = `900 ${Math.floor(bh * 0.72)}px 'Orbitron', sans-serif`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText('BAR', cx, by + barH / 2);
+        ctx.fillText('BAR', cx, by + bh / 2 + 1);
       }
       break;
     }
     case 'CHERRY': {
-      // 綠梗
-      ctx.strokeStyle = '#2ecc71';
-      ctx.lineWidth = 3;
+      // 翠綠果梗
+      ctx.strokeStyle = '#4ade80';
+      ctx.lineWidth = 3.2;
+      ctx.lineCap = 'round';
       ctx.beginPath();
-      ctx.moveTo(cx - r * 0.45, cy + r * 0.2);
-      ctx.quadraticCurveTo(cx - r * 0.1, cy - r * 0.8, cx + r * 0.35, cy - r * 0.85);
-      ctx.quadraticCurveTo(cx + r * 0.4, cy - r * 0.2, cx + r * 0.45, cy + r * 0.3);
+      ctx.moveTo(cx - r * 0.42, cy + r * 0.25);
+      ctx.quadraticCurveTo(cx - r * 0.08, cy - r * 0.85, cx + r * 0.35, cy - r * 0.88);
+      ctx.quadraticCurveTo(cx + r * 0.42, cy - r * 0.2, cx + r * 0.42, cy + r * 0.35);
       ctx.stroke();
-      // 葉子
-      ctx.fillStyle = '#27ae60';
+
+      // 葉片漸層
+      const leafGrad = ctx.createLinearGradient(cx, cy - r, cx + r, cy - r * 0.5);
+      leafGrad.addColorStop(0, '#4ade80');
+      leafGrad.addColorStop(1, '#15803d');
+      ctx.fillStyle = leafGrad;
       ctx.beginPath();
-      ctx.ellipse(cx + r * 0.45, cy - r * 0.8, r * 0.35, r * 0.16, 0.3, 0, Math.PI * 2);
+      ctx.ellipse(cx + r * 0.48, cy - r * 0.82, r * 0.36, r * 0.16, 0.32, 0, Math.PI * 2);
       ctx.fill();
-      // 兩顆紅櫻桃
-      [[-0.45, 0.35], [0.42, 0.45]].forEach(([dx, dy]) => {
-        ctx.fillStyle = '#e74c3c';
+
+      // 兩顆立體紅櫻桃球體
+      [[-0.42, 0.36], [0.40, 0.44]].forEach(([dx, dy]) => {
+        const bx = cx + r * dx;
+        const by = cy + r * dy;
+        const br = r * 0.42;
+        const rad = ctx.createRadialGradient(bx - br * 0.35, by - br * 0.35, 2, bx, by, br);
+        rad.addColorStop(0, '#ff9aa2');
+        rad.addColorStop(0.35, '#f43f5e');
+        rad.addColorStop(0.85, '#9f1239');
+        rad.addColorStop(1, '#4c0519');
+        ctx.fillStyle = rad;
         ctx.beginPath();
-        ctx.arc(cx + r * dx, cy + r * dy, r * 0.42, 0, Math.PI * 2);
+        ctx.arc(bx, by, br, 0, Math.PI * 2);
         ctx.fill();
-        ctx.strokeStyle = '#fff';
-        ctx.lineWidth = 1.2;
-        ctx.stroke();
-        // 高光
-        ctx.fillStyle = '#fff';
+
+        // 玻璃高光點
+        ctx.shadowBlur = 0;
+        ctx.shadowOffsetY = 0;
+        ctx.fillStyle = 'rgba(255,255,255,0.85)';
         ctx.beginPath();
-        ctx.arc(cx + r * dx - 4, cy + r * dy - 4, 2.5, 0, Math.PI * 2);
+        ctx.ellipse(bx - br * 0.32, by - br * 0.32, br * 0.24, br * 0.14, -0.6, 0, Math.PI * 2);
         ctx.fill();
       });
       break;
     }
     case 'ORANGE': {
-      ctx.fillStyle = '#f39c12';
+      const rad = ctx.createRadialGradient(cx - r * 0.3, cy - r * 0.3, 3, cx, cy + 2, r * 0.84);
+      rad.addColorStop(0, '#fde047');
+      rad.addColorStop(0.35, '#fb923c');
+      rad.addColorStop(0.85, '#ea580c');
+      rad.addColorStop(1, '#9a3412');
+      ctx.fillStyle = rad;
       ctx.beginPath();
       ctx.arc(cx, cy + 2, r * 0.82, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = '#fff';
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-      // 蒂頭綠葉
-      ctx.fillStyle = '#2ecc71';
+
+      // 綠葉
+      ctx.fillStyle = '#22c55e';
       ctx.beginPath();
-      ctx.ellipse(cx + 6, cy - r * 0.78, r * 0.35, r * 0.15, -0.3, 0, Math.PI * 2);
+      ctx.ellipse(cx + 6, cy - r * 0.78, r * 0.36, r * 0.15, -0.35, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 高光
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = 'rgba(255,255,255,0.45)';
+      ctx.beginPath();
+      ctx.ellipse(cx - r * 0.3, cy - r * 0.28, r * 0.22, r * 0.12, -0.5, 0, Math.PI * 2);
       ctx.fill();
       break;
     }
     case 'PLUM': {
-      ctx.fillStyle = '#8e44ad';
+      const rad = ctx.createRadialGradient(cx - r * 0.28, cy - r * 0.28, 3, cx, cy + 2, r * 0.86);
+      rad.addColorStop(0, '#f0abfc');
+      rad.addColorStop(0.4, '#a855f7');
+      rad.addColorStop(0.85, '#6b21a8');
+      rad.addColorStop(1, '#3b0764');
+      ctx.fillStyle = rad;
       ctx.beginPath();
       ctx.ellipse(cx, cy + 2, r * 0.72, r * 0.85, 0, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = '#e056fd';
-      ctx.lineWidth = 1.8;
-      ctx.stroke();
-      ctx.fillStyle = '#2ecc71';
-      ctx.fillRect(cx - 2, cy - r * 0.95, 4, 8);
+
+      ctx.fillStyle = '#4ade80';
+      ctx.fillRect(cx - 2, cy - r * 0.96, 4, 9);
+
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = 'rgba(255,255,255,0.5)';
+      ctx.beginPath();
+      ctx.ellipse(cx - r * 0.25, cy - r * 0.28, r * 0.18, r * 0.1, -0.5, 0, Math.PI * 2);
+      ctx.fill();
       break;
     }
     case 'BELL': {
-      ctx.fillStyle = '#f1c40f';
-      ctx.strokeStyle = '#fff';
-      ctx.lineWidth = 1.5;
+      const bellGrad = ctx.createLinearGradient(cx - r * 0.7, cy, cx + r * 0.7, cy);
+      bellGrad.addColorStop(0, '#b45309');
+      bellGrad.addColorStop(0.3, '#fef08a');
+      bellGrad.addColorStop(0.6, '#f59e0b');
+      bellGrad.addColorStop(1, '#78350f');
+
+      ctx.fillStyle = bellGrad;
       ctx.beginPath();
-      ctx.moveTo(cx - r * 0.75, cy + r * 0.55);
-      ctx.quadraticCurveTo(cx - r * 0.65, cy - r * 0.75, cx, cy - r * 0.75);
-      ctx.quadraticCurveTo(cx + r * 0.65, cy - r * 0.75, cx + r * 0.75, cy + r * 0.55);
+      ctx.moveTo(cx - r * 0.76, cy + r * 0.55);
+      ctx.quadraticCurveTo(cx - r * 0.65, cy - r * 0.76, cx, cy - r * 0.76);
+      ctx.quadraticCurveTo(cx + r * 0.65, cy - r * 0.76, cx + r * 0.76, cy + r * 0.55);
       ctx.closePath();
       ctx.fill();
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 1.5;
       ctx.stroke();
+
       // 鈴舌
-      ctx.fillStyle = '#e67e22';
+      ctx.fillStyle = '#fbbf24';
       ctx.beginPath();
-      ctx.arc(cx, cy + r * 0.65, r * 0.24, 0, Math.PI * 2);
+      ctx.arc(cx, cy + r * 0.64, r * 0.24, 0, Math.PI * 2);
       ctx.fill();
       break;
     }
     case 'MELON': {
-      ctx.fillStyle = '#27ae60';
+      const rad = ctx.createRadialGradient(cx - r * 0.25, cy - r * 0.25, 3, cx, cy, r * 0.86);
+      rad.addColorStop(0, '#86efac');
+      rad.addColorStop(0.45, '#22c55e');
+      rad.addColorStop(0.9, '#15803d');
+      rad.addColorStop(1, '#052e16');
+      ctx.fillStyle = rad;
       ctx.beginPath();
       ctx.arc(cx, cy, r * 0.85, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = '#a3cb38';
-      ctx.lineWidth = 2;
-      ctx.stroke();
-      // 深綠條紋
-      ctx.strokeStyle = '#006266';
-      ctx.lineWidth = 3;
-      [-0.35, 0, 0.35].forEach(offset => {
+
+      // 深綠虎斑條紋
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = '#064e3b';
+      ctx.lineWidth = 3.5;
+      [-0.36, 0, 0.36].forEach(offset => {
         ctx.beginPath();
-        ctx.moveTo(cx + r * offset, cy - r * 0.78);
-        ctx.quadraticCurveTo(cx + r * offset * 1.4, cy, cx + r * offset, cy + r * 0.78);
+        ctx.moveTo(cx + r * offset, cy - r * 0.76);
+        ctx.quadraticCurveTo(cx + r * offset * 1.45, cy, cx + r * offset, cy + r * 0.76);
         ctx.stroke();
       });
       break;
@@ -1008,115 +1159,134 @@ function drawSymbol(ctx, symKey, x, y, w, h, highlight = false) {
   ctx.restore();
 }
 
-function drawLEDText(text, x, y, size, color, align = 'left') {
-  ctx.font = `bold ${size}px "Courier New", monospace`;
+function drawNeonText(text, x, y, size, color, align = 'left', font = "'Orbitron', 'Noto Sans TC', sans-serif") {
+  ctx.save();
+  ctx.font = `800 ${size}px ${font}`;
   ctx.textAlign = align;
   ctx.textBaseline = 'middle';
   ctx.fillStyle = color;
   ctx.shadowColor = color;
-  ctx.shadowBlur = 6;
+  ctx.shadowBlur = 10;
   ctx.fillText(text, x, y);
   ctx.shadowBlur = 0;
+  ctx.restore();
 }
 
 function render() {
   state.tick++;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-  // 背景底色
-  ctx.fillStyle = '#07080d';
+  // 1. 深邃夜空漸層背景
+  const bgGrad = ctx.createRadialGradient(420, 260, 40, 420, 260, 520);
+  bgGrad.addColorStop(0, '#141829');
+  bgGrad.addColorStop(1, '#06070c');
+  ctx.fillStyle = bgGrad;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  // 1. 頂部標題與 EX.BONUS 燈號區 (y: 0 ~ 54)
-  ctx.fillStyle = '#121524';
-  ctx.fillRect(8, 6, 784, 46);
-  ctx.strokeStyle = '#d4af37';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(8, 6, 784, 46);
+  // 2. 頂部豪華招牌燈箱 (y: 8 ~ 54)
+  drawGlassPanel(12, 8, 816, 46, 10, '#d4af37', ['#1e2238', '#0e101c']);
 
-  drawLEDText('CHERRY MASTER', 22, 29, 22, '#ff3b30', 'left');
-  drawLEDText('MIN.BET 16', 235, 29, 15, getTotalBet() >= 16 ? '#2ecc71' : '#7f8c8d', 'left');
-  drawLEDText(`EX.BONUS  0${state.exBonus}-0${state.exBonus * 2}`, 775, 29, 18, '#f1c40f', 'right');
-
-  // 2. 左側累積紅利面板 (x: 8 ~ 248, y: 60 ~ 405)
-  const leftX = 8, leftY = 60, leftW = 240, leftH = 345;
-  ctx.fillStyle = '#10131f';
-  ctx.fillRect(leftX, leftY, leftW, leftH);
-  ctx.strokeStyle = '#3b4259';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(leftX, leftY, leftW, leftH);
-
-  const bonusUnlocked = getTotalBet() >= 16;
-  ctx.globalAlpha = bonusUnlocked ? 1.0 : 0.42;
-
-  // 2a. Cherry Bonus 區塊
-  ctx.fillStyle = '#1b1f33';
-  ctx.fillRect(16, 70, 224, 95);
-  ctx.strokeStyle = state.feverSpinsLeft > 0 ? '#ff3b30' : '#4a5370';
-  ctx.strokeRect(16, 70, 224, 95);
-  drawSymbol(ctx, 'CHERRY', 20, 78, 54, 54);
-  drawLEDText('CHERRY BONUS', 82, 88, 15, '#ff7675');
-  if (state.feverSpinsLeft > 0) {
-    const blink = Math.floor(state.tick / 12) % 2 === 0;
-    drawLEDText(`FEVER! 剩 ${state.feverSpinsLeft} 轉`, 82, 114, 15, blink ? '#ffeb3b' : '#ff3b30');
-  } else {
-    drawLEDText(`LAST  ${state.cherryCountdown}  TIMES`, 82, 114, 16, '#ffeb3b');
-  }
-  drawLEDText('雙櫻桃倒數啟動', 82, 142, 12, '#aaa');
-
-  // 2b. Bell Bonus & Pool Take 區塊
-  ctx.fillStyle = '#1b1f33';
-  ctx.fillRect(16, 175, 224, 95);
-  ctx.strokeStyle = '#4a5370';
-  ctx.strokeRect(16, 175, 224, 95);
-  drawSymbol(ctx, 'BELL', 20, 185, 54, 54);
-  drawLEDText('BELL POOL TAKE', 82, 193, 14, '#f1c40f');
-  // 5顆鈴鐺進度燈
-  for (let i = 0; i < 5; i++) {
-    ctx.fillStyle = i < state.bellCount ? '#f1c40f' : '#2c3147';
+  // 頂部跑馬燈追逐小燈泡
+  const bulbCount = 26;
+  for (let i = 0; i < bulbCount; i++) {
+    const bx = 26 + i * ((816 - 52) / (bulbCount - 1));
+    const active = (i + Math.floor(state.tick / 8)) % 3 === 0;
+    ctx.fillStyle = active ? '#fde047' : '#334155';
     ctx.beginPath();
-    ctx.arc(92 + i * 26, 222, 8, 0, Math.PI * 2);
+    ctx.arc(bx, 13, 2.2, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = '#666';
+  }
+
+  drawNeonText('CHERRY MASTER', 26, 33, 21, '#fb7185', 'left');
+  const minBetActive = getTotalBet() >= 16;
+  drawNeonText(
+    minBetActive ? '● MIN.BET 16 ACTIVE' : '○ MIN.BET 16',
+    260, 33, 13,
+    minBetActive ? '#34d399' : '#64748b',
+    'left'
+  );
+  drawNeonText(`EX.BONUS  0${state.exBonus} - 0${state.exBonus * 2}`, 812, 33, 16, '#fbbf24', 'right');
+
+  // 3. 左側累積紅利面板 (x: 12 ~ 260, y: 64 ~ 424)
+  const leftX = 12, leftY = 64, leftW = 248, leftH = 360;
+  drawGlassPanel(leftX, leftY, leftW, leftH, 12, '#334155', ['#131624', '#0a0c14']);
+
+  ctx.save();
+  ctx.globalAlpha = minBetActive ? 1.0 : 0.42;
+
+  // 3a. Cherry Bonus
+  drawGlassPanel(20, 74, 232, 102, 8, state.feverSpinsLeft > 0 ? '#f43f5e' : '#3b4259', ['#1d2238', '#111422']);
+  drawSymbol(ctx, 'CHERRY', 24, 86, 56, 56);
+  drawNeonText('CHERRY BONUS', 86, 94, 14, '#fb7185', 'left');
+  if (state.feverSpinsLeft > 0) {
+    const blink = Math.floor(state.tick / 10) % 2 === 0;
+    drawNeonText(`FEVER! 剩 ${state.feverSpinsLeft} 轉`, 86, 122, 15, blink ? '#fde047' : '#f43f5e', 'left');
+  } else {
+    drawNeonText(`LAST  ${state.cherryCountdown}  TIMES`, 86, 122, 16, '#fde047', 'left');
+  }
+  drawNeonText('雙櫻桃倒數啟動', 86, 152, 11, '#94a3b8', 'left', "'Noto Sans TC', sans-serif");
+
+  // 3b. Bell Pool Take
+  drawGlassPanel(20, 186, 232, 102, 8, '#3b4259', ['#1d2238', '#111422']);
+  drawSymbol(ctx, 'BELL', 24, 198, 56, 56);
+  drawNeonText('BELL POOL TAKE', 86, 206, 13, '#fbbf24', 'left');
+  for (let i = 0; i < 5; i++) {
+    const lit = i < state.bellCount;
+    ctx.fillStyle = lit ? '#fbbf24' : '#1e293b';
+    ctx.beginPath();
+    ctx.arc(96 + i * 28, 236, 8.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = lit ? '#fef08a' : '#475569';
+    ctx.lineWidth = 1.5;
     ctx.stroke();
   }
-  drawLEDText('連線或滿5燈吸彩池', 82, 248, 12, '#aaa');
+  drawNeonText('連線或滿 5 燈吸彩池', 86, 265, 11, '#94a3b8', 'left', "'Noto Sans TC', sans-serif");
 
-  // 2c. 1-BAR 集燈區塊
-  ctx.fillStyle = '#1b1f33';
-  ctx.fillRect(16, 280, 224, 112);
-  ctx.strokeStyle = '#4a5370';
-  ctx.strokeRect(16, 280, 224, 112);
-  drawSymbol(ctx, 'BAR1', 20, 290, 56, 50);
-  drawLEDText('1-BAR BONUS', 84, 298, 15, '#2ecc71');
-  drawLEDText(`獎金: ${100 * state.betPerLine}`, 84, 322, 14, '#fff');
+  // 3c. 1-BAR Bonus
+  drawGlassPanel(20, 298, 232, 116, 8, '#3b4259', ['#1d2238', '#111422']);
+  drawSymbol(ctx, 'BAR1', 24, 308, 58, 52);
+  drawNeonText('1-BAR BONUS', 88, 316, 14, '#34d399', 'left');
+  drawNeonText(`PRIZE: ${100 * state.betPerLine}`, 88, 340, 13, '#f8fafc', 'left');
   for (let i = 0; i < 5; i++) {
-    ctx.fillStyle = i < state.bar1Lights ? '#2ecc71' : '#2c3147';
-    ctx.fillRect(28 + i * 40, 352, 32, 22);
-    ctx.strokeStyle = '#777';
-    ctx.strokeRect(28 + i * 40, 352, 32, 22);
-    ctx.fillStyle = i < state.bar1Lights ? '#000' : '#666';
-    ctx.font = 'bold 11px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('BAR', 44 + i * 40, 364);
-  }
-  ctx.globalAlpha = 1.0;
+    const lit = i < state.bar1Lights;
+    ctx.fillStyle = lit ? '#10b981' : '#1e293b';
+    ctx.beginPath();
+    ctx.roundRect(30 + i * 43, 370, 36, 26, 5);
+    ctx.fill();
+    ctx.strokeStyle = lit ? '#6ee7b7' : '#475569';
+    ctx.stroke();
 
-  // 3. 中央 3x3 滾輪主視窗 (x: 260 ~ 665, y: 60 ~ 405)
-  const gridX = 260, gridY = 60, gridW = 405, gridH = 345;
+    ctx.fillStyle = lit ? '#022c22' : '#64748b';
+    ctx.font = '800 10px Orbitron, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('BAR', 48 + i * 43, 383);
+  }
+  ctx.restore();
+
+  // 4. 中央 3x3 滾筒主視窗 (x: 272 ~ 698, y: 64 ~ 424)
+  const gridX = 272, gridY = 64, gridW = 426, gridH = 360;
   const cellW = gridW / 3;
   const cellH = gridH / 3;
 
-  ctx.fillStyle = '#0d0f17';
-  ctx.fillRect(gridX, gridY, gridW, gridH);
+  // 滾輪白底微光槽（模擬實體機械轉輪帶）
+  const reelBg = ctx.createLinearGradient(gridX, gridY, gridX, gridY + gridH);
+  reelBg.addColorStop(0, '#090b12');
+  reelBg.addColorStop(0.2, '#141829');
+  reelBg.addColorStop(0.5, '#1b2036');
+  reelBg.addColorStop(0.8, '#141829');
+  reelBg.addColorStop(1, '#090b12');
+  ctx.fillStyle = reelBg;
+  ctx.beginPath();
+  ctx.roundRect(gridX, gridY, gridW, gridH, 12);
+  ctx.fill();
 
-  // 標記中獎格子
   const winCellSet = new Set();
   state.winningLines.forEach(w => {
     w.line.coords.forEach(([r, c]) => winCellSet.add(`${r},${c}`));
   });
 
-  // 繪製每個直輪
+  // 繪製三條轉輪
   for (let c = 0; c < 3; c++) {
     const reel = state.reels[c];
     const rx = gridX + c * cellW;
@@ -1127,7 +1297,6 @@ function render() {
     ctx.clip();
 
     if (reel.spinning) {
-      // 轉動中滾動動畫
       reel.pos = (reel.pos + reel.speed) % REEL_STRIPS[c].length;
       if (state.tick % 4 === 0) sfx.reelTick();
       reel.stopTimer--;
@@ -1144,22 +1313,27 @@ function render() {
         drawSymbol(ctx, sym, rx, dy, cellW, cellH, false);
       }
     } else {
-      // 靜止顯示最終結果 grid[r][c]
+      // 停輪彈性回彈衰減
+      let bounceY = 0;
+      if (reel.bounce > 0.1) {
+        bounceY = Math.sin(reel.bounce * 0.6) * reel.bounce * 0.45;
+        reel.bounce *= 0.82;
+      }
+
       for (let r = 0; r < 3; r++) {
         const isPinchTarget = state.phase === 'PINCH' && state.pinchCell && state.pinchCell.row === r && state.pinchCell.col === c;
-        const cy = gridY + r * cellH;
+        const cy = gridY + r * cellH + bounceY;
 
         if (isPinchTarget && state.pinchSpinning) {
-          // 聽牌單格高速重轉動畫
-          state.pinchOffset = (state.pinchOffset + 0.38) % SYMBOL_KEYS.length;
+          state.pinchOffset = (state.pinchOffset + 0.42) % SYMBOL_KEYS.length;
           const idx = Math.floor(state.pinchOffset);
           const frac = state.pinchOffset - idx;
           ctx.save();
           ctx.beginPath();
-          ctx.rect(rx + 2, cy + 2, cellW - 4, cellH - 4);
+          ctx.rect(rx + 2, gridY + r * cellH + 2, cellW - 4, cellH - 4);
           ctx.clip();
-          drawSymbol(ctx, SYMBOL_KEYS[idx], rx, cy - frac * cellH, cellW, cellH, true);
-          drawSymbol(ctx, SYMBOL_KEYS[(idx + 1) % SYMBOL_KEYS.length], rx, cy + (1 - frac) * cellH, cellW, cellH, true);
+          drawSymbol(ctx, SYMBOL_KEYS[idx], rx, gridY + r * cellH - frac * cellH, cellW, cellH, true);
+          drawSymbol(ctx, SYMBOL_KEYS[(idx + 1) % SYMBOL_KEYS.length], rx, gridY + r * cellH + (1 - frac) * cellH, cellW, cellH, true);
           ctx.restore();
         } else {
           const isWin = winCellSet.has(`${r},${c}`) && (Math.floor(state.tick / 10) % 2 === 0);
@@ -1170,9 +1344,19 @@ function render() {
     ctx.restore();
   }
 
-  // 繪製九宮格分隔線與外框
-  ctx.strokeStyle = '#3a405a';
-  ctx.lineWidth = 2;
+  // 滾輪上下圓柱曲面景深陰影遮罩
+  const cylinderShade = ctx.createLinearGradient(gridX, gridY, gridX, gridY + gridH);
+  cylinderShade.addColorStop(0, 'rgba(0, 0, 0, 0.68)');
+  cylinderShade.addColorStop(0.16, 'rgba(0, 0, 0, 0.08)');
+  cylinderShade.addColorStop(0.5, 'rgba(255, 255, 255, 0.04)');
+  cylinderShade.addColorStop(0.84, 'rgba(0, 0, 0, 0.08)');
+  cylinderShade.addColorStop(1, 'rgba(0, 0, 0, 0.68)');
+  ctx.fillStyle = cylinderShade;
+  ctx.fillRect(gridX, gridY, gridW, gridH);
+
+  // 細緻金屬分隔線與外框
+  ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+  ctx.lineWidth = 1.5;
   for (let i = 1; i < 3; i++) {
     ctx.beginPath();
     ctx.moveTo(gridX + i * cellW, gridY);
@@ -1185,20 +1369,28 @@ function render() {
     ctx.stroke();
   }
   ctx.strokeStyle = '#d4af37';
-  ctx.lineWidth = 3;
-  ctx.strokeRect(gridX, gridY, gridW, gridH);
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.roundRect(gridX, gridY, gridW, gridH, 12);
+  ctx.stroke();
 
-  // 繪製聽牌粉紅閃爍框
+  // 聽牌閃爍霓虹框
   if (state.phase === 'PINCH' && state.pinchCell) {
     const { row, col } = state.pinchCell;
     const blink = Math.floor(state.tick / 6) % 2 === 0;
-    ctx.strokeStyle = blink ? '#ff2d55' : '#ffeb3b';
-    ctx.lineWidth = 5;
-    ctx.strokeRect(gridX + col * cellW + 3, gridY + row * cellH + 3, cellW - 6, cellH - 6);
+    ctx.save();
+    ctx.strokeStyle = blink ? '#f43f5e' : '#fde047';
+    ctx.shadowColor = blink ? '#f43f5e' : '#fde047';
+    ctx.shadowBlur = 16;
+    ctx.lineWidth = 4.5;
+    ctx.beginPath();
+    ctx.roundRect(gridX + col * cellW + 4, gridY + row * cellH + 4, cellW - 8, cellH - 8, 8);
+    ctx.stroke();
+    ctx.restore();
   }
 
-  // 繪製中獎連線雷射光線
-  if (state.winningLines.length > 0 && (Math.floor(state.tick / 12) % 2 === 0)) {
+  // 中獎連線雙層霓虹雷射光束
+  if (state.winningLines.length > 0 && (Math.floor(state.tick / 10) % 2 === 0)) {
     state.winningLines.forEach(w => {
       const [p0, , p2] = w.line.coords;
       const x1 = gridX + (p0[1] + 0.5) * cellW;
@@ -1206,91 +1398,96 @@ function render() {
       const x2 = gridX + (p2[1] + 0.5) * cellW;
       const y2 = gridY + (p2[0] + 0.5) * cellH;
 
+      ctx.save();
       ctx.strokeStyle = w.line.color;
-      ctx.lineWidth = 6;
+      ctx.lineWidth = 8;
+      ctx.lineCap = 'round';
       ctx.shadowColor = w.line.color;
-      ctx.shadowBlur = 12;
+      ctx.shadowBlur = 18;
       ctx.beginPath();
       ctx.moveTo(x1, y1);
       ctx.lineTo(x2, y2);
       ctx.stroke();
-      ctx.shadowBlur = 0;
+
+      // 中心白亮光芯
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+      ctx.restore();
     });
   }
 
-  // 4. 右側分數儀表板 (x: 675 ~ 792, y: 60 ~ 405)
-  const rightX = 675, rightW = 117;
+  // 5. 右側數位儀表板 (x: 708 ~ 828, y: 64 ~ 424)
+  const rightX = 708, rightW = 120;
   const boxes = [
-    { label: 'WIN 得分', val: state.win, color: '#2ecc71' },
-    { label: 'CREDIT 餘額', val: state.credit, color: '#ff3b30' },
-    { label: 'TOTAL BET', val: getTotalBet(), color: '#3498db' },
-    { label: 'POOL 彩池', val: state.pool, color: '#f1c40f' }
+    { label: 'WIN 得分', val: state.win, color: '#34d399', border: state.win > 0 ? '#10b981' : '#334155' },
+    { label: 'CREDIT 餘額', val: state.credit, color: '#fb7185', border: '#334155' },
+    { label: 'TOTAL BET', val: getTotalBet(), color: '#38bdf8', border: '#334155' },
+    { label: 'POOL 彩池', val: state.pool, color: '#fbbf24', border: '#334155' }
   ];
   boxes.forEach((b, idx) => {
-    const by = 60 + idx * 88;
-    ctx.fillStyle = '#10131f';
-    ctx.fillRect(rightX, by, rightW, 80);
-    ctx.strokeStyle = '#3b4259';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(rightX, by, rightW, 80);
-
-    drawLEDText(b.label, rightX + rightW / 2, by + 22, 12, '#bbb', 'center');
-    drawLEDText(String(b.val), rightX + rightW / 2, by + 54, 22, b.color, 'center');
+    const by = 64 + idx * 92;
+    drawGlassPanel(rightX, by, rightW, 84, 10, b.border, ['#151929', '#0b0d16']);
+    drawNeonText(b.label, rightX + rightW / 2, by + 23, 11, '#94a3b8', 'center', "'Noto Sans TC', sans-serif");
+    drawNeonText(String(b.val), rightX + rightW / 2, by + 56, 22, b.color, 'center');
   });
 
-  // 5. 比倍大小覆蓋視窗 (當進入 DOUBLE_UP 模式時)
+  // 6. 比倍大小精美撲克牌視窗
   if (state.phase === 'DOUBLE_UP') {
-    ctx.fillStyle = 'rgba(10, 12, 22, 0.92)';
-    ctx.fillRect(gridX + 12, gridY + 18, gridW - 24, gridH - 36);
-    ctx.strokeStyle = '#af52de';
-    ctx.lineWidth = 3;
-    ctx.strokeRect(gridX + 12, gridY + 18, gridW - 24, gridH - 36);
+    drawGlassPanel(gridX + 16, gridY + 20, gridW - 32, gridH - 40, 14, '#c084fc', ['rgba(18, 22, 38, 0.96)', 'rgba(9, 11, 20, 0.96)']);
 
-    drawLEDText('★ DOUBLE UP 比倍大小 ★', gridX + gridW / 2, gridY + 52, 20, '#f1c40f', 'center');
-    drawLEDText(`目前獎金: ${state.win}  (連勝: ${state.doubleStreak}/5)`, gridX + gridW / 2, gridY + 84, 14, '#2ecc71', 'center');
+    drawNeonText('★ DOUBLE UP 比倍大小 ★', gridX + gridW / 2, gridY + 54, 19, '#fde047', 'center');
+    drawNeonText(`目前獎金: ${state.win}   |   連勝: ${state.doubleStreak} / 5`, gridX + gridW / 2, gridY + 86, 13, '#34d399', 'center', "'Noto Sans TC', sans-serif");
 
-    // 撲克牌顯示框
-    const cardW = 86, cardH = 116;
+    // 撲克牌圓角卡片
+    const cardW = 92, cardH = 124;
     const cardX = gridX + gridW / 2 - cardW / 2;
-    const cardY = gridY + 108;
-    ctx.fillStyle = '#fff';
+    const cardY = gridY + 112;
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,0.75)';
+    ctx.shadowBlur = 15;
+    ctx.shadowOffsetY = 6;
+    const cardGrad = ctx.createLinearGradient(cardX, cardY, cardX + cardW, cardY + cardH);
+    cardGrad.addColorStop(0, '#ffffff');
+    cardGrad.addColorStop(1, '#e2e8f0');
+    ctx.fillStyle = cardGrad;
     ctx.beginPath();
-    ctx.roundRect(cardX, cardY, cardW, cardH, 8);
+    ctx.roundRect(cardX, cardY, cardW, cardH, 10);
     ctx.fill();
-    ctx.strokeStyle = '#d4af37';
+    ctx.strokeStyle = '#fbbf24';
     ctx.lineWidth = 3;
     ctx.stroke();
+    ctx.restore();
 
     if (state.doubleCard !== null) {
       const label = state.doubleCard === 1 ? 'A' : (state.doubleCard === 11 ? 'J' : (state.doubleCard === 12 ? 'Q' : (state.doubleCard === 13 ? 'K' : String(state.doubleCard))));
-      ctx.fillStyle = (state.doubleCard === 7) ? '#000' : '#e74c3c';
-      ctx.font = '900 46px Arial, sans-serif';
+      ctx.fillStyle = (state.doubleCard === 7) ? '#0f172a' : '#e11d48';
+      ctx.font = '900 48px Orbitron, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(label, cardX + cardW / 2, cardY + cardH / 2);
+      ctx.fillText(label, cardX + cardW / 2, cardY + cardH / 2 + 2);
     } else {
-      ctx.fillStyle = '#2c3e50';
-      ctx.font = '900 42px Arial, sans-serif';
+      ctx.fillStyle = '#334155';
+      ctx.font = '900 44px Orbitron, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('?', cardX + cardW / 2, cardY + cardH / 2);
+      ctx.fillText('?', cardX + cardW / 2, cardY + cardH / 2 + 2);
     }
 
-    drawLEDText('小: 1~6    |   7 莊家通吃   |    大: 8~13', gridX + gridW / 2, gridY + 248, 12, '#ccc', 'center');
-    drawLEDText('按 [中停/小(2)] 或 [右停/大(3)] 下注', gridX + gridW / 2, gridY + 275, 14, '#ffeb3b', 'center');
+    drawNeonText('小: 1~6     |    7 莊家通吃    |     大: 8~13', gridX + gridW / 2, gridY + 260, 12, '#cbd5e1', 'center', "'Noto Sans TC', sans-serif");
+    drawNeonText('按 [中停 / 小 (2)] 或 [右停 / 大 (3)] 下注', gridX + gridW / 2, gridY + 290, 13, '#fde047', 'center', "'Noto Sans TC', sans-serif");
   }
 
-  // 6. 賠率說明覆蓋視窗
+  // 7. 賠率說明覆蓋視窗
   if (state.phase === 'HELP') {
-    ctx.fillStyle = 'rgba(8, 10, 18, 0.95)';
-    ctx.fillRect(30, 65, 740, 335);
-    ctx.strokeStyle = '#d4af37';
-    ctx.lineWidth = 3;
-    ctx.strokeRect(30, 65, 740, 335);
+    drawGlassPanel(28, 66, 784, 356, 14, '#d4af37', ['rgba(12, 15, 26, 0.97)', 'rgba(6, 8, 15, 0.97)']);
 
-    drawLEDText('CHERRY MASTER 賠率與規則說明 (每線倍率)', 400, 92, 18, '#f1c40f', 'center');
+    drawNeonText('CHERRY MASTER 賠率與玩法說明（每線倍率）', 420, 96, 18, '#fbbf24', 'center', "'Noto Sans TC', sans-serif");
     const items = [
-      '7 - 7 - 7 : 200 倍',
+      '7 - 7 - 7 連線 : 200 倍',
       '3BAR 連線 : 100 倍',
       '2BAR 連線 :  50 倍',
       '1BAR 連線 :  25 倍',
@@ -1298,33 +1495,51 @@ function render() {
       '鈴鐺 連線 :  16 倍',
       '李子 連線 :  14 倍',
       '橘子 連線 :  10 倍',
-      '櫻桃 連線 :   8 倍 (任意2顆 5倍 / 左排1顆 2倍)',
-      '全盤同水果: 單線賠率 × 5 倍！'
+      '櫻桃 連線 :   8 倍（任意2顆 5倍 / 左排1顆 2倍）',
+      '全盤同水果 : 單線賠率 × 5 倍！'
     ];
     items.forEach((txt, i) => {
       const col = i < 5 ? 0 : 1;
       const row = i % 5;
-      drawLEDText(txt, 65 + col * 355, 138 + row * 38, 14, '#fff', 'left');
+      drawNeonText(txt, 68 + col * 375, 144 + row * 40, 14, '#f8fafc', 'left', "'Noto Sans TC', sans-serif");
     });
-    drawLEDText('【聽牌重轉】差一格連高倍或全盤時閃爍粉紅框，按 STOP 補牌！', 400, 345, 13, '#ff79c6', 'center');
-    drawLEDText('再次點擊「賠率說明」關閉視窗', 400, 376, 13, '#2ecc71', 'center');
+    drawNeonText('【聽牌重轉】差一格連高倍或全盤時閃爍霓虹框，按 STOP 補牌！', 420, 362, 13, '#f472b6', 'center', "'Noto Sans TC', sans-serif");
+    drawNeonText('再次點擊上方「賠率表」按鈕即可返回遊戲', 420, 394, 13, '#34d399', 'center', "'Noto Sans TC', sans-serif");
   }
 
-  // 7. 底部跑馬燈訊息列 (y: 414 ~ 490)
-  ctx.fillStyle = '#121524';
-  ctx.fillRect(8, 414, 784, 78);
-  ctx.strokeStyle = '#3b4259';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(8, 414, 784, 78);
+  // 8. 底部跑馬燈訊息燈箱 (y: 434 ~ 514)
+  drawGlassPanel(12, 434, 816, 80, 10, '#334155', ['#151929', '#0b0d16']);
 
   if (state.specialWins.length > 0) {
-    drawLEDText(state.specialWins.join('  |  '), 400, 436, 14, '#ff7675', 'center');
-    drawLEDText(state.bannerText, 400, 468, 17, state.bannerColor, 'center');
+    drawNeonText(state.specialWins.join('   |   '), 420, 456, 14, '#fb7185', 'center', "'Noto Sans TC', sans-serif");
+    drawNeonText(state.bannerText, 420, 490, 17, state.bannerColor, 'center', "'Noto Sans TC', sans-serif");
   } else if (state.phase === 'DOUBLE_UP' && state.doubleMessage) {
-    drawLEDText(state.doubleMessage, 400, 438, 15, '#ffeb3b', 'center');
-    drawLEDText(state.bannerText, 400, 468, 15, state.bannerColor, 'center');
+    drawNeonText(state.doubleMessage, 420, 458, 15, '#fde047', 'center', "'Noto Sans TC', sans-serif");
+    drawNeonText(state.bannerText, 420, 490, 14, state.bannerColor, 'center', "'Noto Sans TC', sans-serif");
   } else {
-    drawLEDText(state.bannerText, 400, 453, 18, state.bannerColor, 'center');
+    drawNeonText(state.bannerText, 420, 474, 17, state.bannerColor, 'center', "'Noto Sans TC', sans-serif");
+  }
+
+  // 9. 更新並繪製粒子特效
+  for (let i = state.particles.length - 1; i >= 0; i--) {
+    const p = state.particles[i];
+    p.x += p.vx;
+    p.y += p.vy;
+    p.vy += 0.14; // 重力
+    p.life -= p.decay;
+    if (p.life <= 0) {
+      state.particles.splice(i, 1);
+      continue;
+    }
+    ctx.save();
+    ctx.globalAlpha = p.life;
+    ctx.fillStyle = p.color;
+    ctx.shadowColor = p.color;
+    ctx.shadowBlur = 8;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
   }
 
   requestAnimationFrame(render);
@@ -1332,7 +1547,7 @@ function render() {
 
 /**
  * ==========================================
- * 7. 按鈕狀態同步與鍵盤/觸控綁定
+ * 7. 按鈕同步與鍵盤綁定
  * ==========================================
  */
 const btnCoin = document.getElementById('btnCoin');
@@ -1348,7 +1563,6 @@ function updateButtons() {
   btnBet.disabled = (p !== 'IDLE');
   btnDouble.disabled = (p !== 'WIN_HOLD');
 
-  // 清除閃爍提示
   [btnStop1, btnStop2, btnStop3, btnDouble, btnStart].forEach(b => b.classList.remove('blink'));
 
   if (p === 'SPINNING') {
@@ -1384,11 +1598,10 @@ function updateButtons() {
     btnStop1.disabled = true;
     btnStop2.disabled = true;
     btnStop3.disabled = true;
-    btnStart.innerHTML = '開始<span class="sub">START (Enter)</span>';
+    btnStart.innerHTML = '開始 / 得分<span class="sub">START</span>';
   }
 }
 
-// 滑鼠與觸控事件
 btnCoin.addEventListener('click', insertCoin);
 btnBet.addEventListener('click', changeBet);
 btnStart.addEventListener('click', startOrTake);
@@ -1411,7 +1624,6 @@ btnStop3.addEventListener('click', () => {
   else if (state.phase === 'DOUBLE_UP') guessDouble('BIG');
 });
 
-// 切換機台咬度 (RTP)
 const btnRtp = document.getElementById('btn-rtp');
 const rtpLabel = document.getElementById('rtp-label');
 btnRtp.addEventListener('click', () => {
@@ -1421,14 +1633,12 @@ btnRtp.addEventListener('click', () => {
   rtpLabel.style.color = m.color;
 });
 
-// 音效開關
 const btnSound = document.getElementById('btn-sound');
 btnSound.addEventListener('click', () => {
   sfx.enabled = !sfx.enabled;
   btnSound.textContent = `音效: ${sfx.enabled ? '開' : '關'}`;
 });
 
-// 賠率說明切換
 let prevPhase = 'IDLE';
 document.getElementById('btn-help').addEventListener('click', () => {
   if (state.phase === 'HELP') {
@@ -1439,17 +1649,12 @@ document.getElementById('btn-help').addEventListener('click', () => {
   }
 });
 
-// 鍵盤對應 (完整對應 MAME 街機操作鍵位)
 window.addEventListener('keydown', (e) => {
   if (e.repeat) return;
   switch (e.key) {
-    case '8':
-      insertCoin();
-      break;
+    case '8': insertCoin(); break;
     case '+':
-    case '=':
-      changeBet();
-      break;
+    case '=': changeBet(); break;
     case 'Enter':
     case ' ':
     case '.':
@@ -1474,7 +1679,6 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
-// 初始化啟動
 loadSave();
 updateButtons();
 requestAnimationFrame(render);
