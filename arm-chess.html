@@ -1,0 +1,1664 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>陸軍棋（三軍棋）戰術指揮版</title>
+<style>
+  :root {
+    --bg-dark: #141a17;
+    --panel-bg: #1e2722;
+    --panel-border: #36473e;
+    --board-bg: #d9cfa8;
+    --board-border: #5c4b32;
+    --road-color: #4a3f30;
+    --rail-color: #1f2421;
+    --red-main: #c0392b;
+    --red-light: #e74c3c;
+    --blue-main: #2471a3;
+    --blue-light: #3498db;
+    --gold: #f1c40f;
+    --text-main: #ecf0f1;
+    --text-muted: #95a5a6;
+  }
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    background: radial-gradient(circle at center, #1e2823 0%, #0f1411 100%);
+    color: var(--text-main);
+    font-family: "Microsoft JhengHei", "PingFang TC", system-ui, -apple-system, sans-serif;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* 頂部控制列 */
+  header {
+    background: var(--panel-bg);
+    border-bottom: 1px solid var(--panel-border);
+    padding: 8px 12px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    z-index: 10;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.4);
+  }
+
+  .title-area {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .title-area h1 {
+    font-size: 1.05rem;
+    letter-spacing: 1px;
+    color: var(--gold);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .controls-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+
+  select, button {
+    background: #2b3831;
+    color: var(--text-main);
+    border: 1px solid #485e52;
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-weight: 600;
+  }
+
+  select:hover, button:hover {
+    background: #384940;
+    border-color: #6b8a79;
+  }
+
+  button:active {
+    transform: scale(0.96);
+  }
+
+  button.primary {
+    background: #276749;
+    border-color: #38a169;
+  }
+  button.primary:hover {
+    background: #2f855a;
+  }
+
+  button.active-toggle {
+    background: #b7791f;
+    border-color: var(--gold);
+    color: #fff;
+    box-shadow: 0 0 10px rgba(241, 196, 15, 0.4);
+  }
+
+  button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  /* 狀態提示橫幅 */
+  .status-bar {
+    background: rgba(20, 26, 23, 0.9);
+    border-bottom: 1px solid #2b3831;
+    padding: 6px 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.85rem;
+    gap: 10px;
+  }
+
+  .turn-badge {
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-weight: bold;
+    font-size: 0.8rem;
+  }
+  .turn-red { background: var(--red-main); color: #fff; }
+  .turn-blue { background: var(--blue-main); color: #fff; }
+
+  #statusText {
+    flex: 1;
+    text-align: center;
+    color: #e2e8f0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* 主遊戲舞台 */
+  main {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 8px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .board-wrapper {
+    position: relative;
+    height: 100%;
+    max-height: 100%;
+    aspect-ratio: 5 / 12.2;
+    max-width: 96vw;
+    background: var(--board-bg);
+    border: 4px solid var(--board-border);
+    border-radius: 10px;
+    box-shadow: 0 12px 35px rgba(0,0,0,0.7), inset 0 0 25px rgba(92, 75, 50, 0.35);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+
+  canvas#boardCanvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    border-radius: 6px;
+    touch-action: manipulation;
+  }
+
+  /* 戰報與圖例浮動按鈕 / 抽屜 */
+  .side-info {
+    position: absolute;
+    right: 14px;
+    bottom: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    z-index: 5;
+  }
+
+  .fab-btn {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    justify-content: center;
+    padding: 0;
+    font-size: 1.1rem;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+  }
+
+  /* 彈窗 Modal */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.72);
+    display: none;
+    justify-content: center;
+    align-items: center;
+    z-index: 100;
+    padding: 16px;
+  }
+  .modal-backdrop.show {
+    display: flex;
+  }
+
+  .modal-box {
+    background: var(--panel-bg);
+    border: 1px solid #4d6357;
+    border-radius: 12px;
+    max-width: 480px;
+    width: 100%;
+    max-height: 85vh;
+    overflow-y: auto;
+    padding: 20px;
+    box-shadow: 0 16px 40px rgba(0,0,0,0.8);
+  }
+
+  .modal-box h2 {
+    color: var(--gold);
+    margin-bottom: 12px;
+    font-size: 1.25rem;
+    border-bottom: 1px solid #36473e;
+    padding-bottom: 8px;
+  }
+
+  .modal-box p, .modal-box li {
+    font-size: 0.9rem;
+    line-height: 1.55;
+    color: #d5ded9;
+    margin-bottom: 8px;
+  }
+
+  .modal-box ul {
+    padding-left: 18px;
+    margin-bottom: 12px;
+  }
+
+  .modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 16px;
+  }
+
+  /* 手機版微調 */
+  @media (max-width: 600px) {
+    header {
+      padding: 6px 8px;
+      gap: 5px;
+    }
+    .title-area h1 {
+      font-size: 0.95rem;
+    }
+    select, button {
+      padding: 5px 7px;
+      font-size: 0.78rem;
+    }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="title-area">
+    <h1>🎖️ 三軍棋（陸軍棋）</h1>
+    <select id="modeSelect" title="選擇遊戲模式">
+      <option value="hidden">半暗棋（經典對戰）</option>
+      <option value="open">明棋（全視野策略）</option>
+      <option value="flip">翻棋（隨機暗棋混戰）</option>
+    </select>
+  </div>
+
+  <div class="controls-group">
+    <button id="btnNewGame" class="primary">🔄 新局</button>
+    <button id="btnHint">💡 AI 提示</button>
+    <button id="btnAutoPlay">🤖 AI 代理：關</button>
+    <button id="btnSound">🔊 音效</button>
+    <button id="btnFullscreen">⛶ 全螢幕</button>
+    <button id="btnRules">📖 規則</button>
+  </div>
+</header>
+
+<div class="status-bar">
+  <span id="turnBadge" class="turn-badge turn-red">紅方（我方）回合</span>
+  <span id="statusText">請點選紅方棋子開始進攻</span>
+  <span id="stepCounter" style="color:var(--text-muted); font-size:0.8rem;">回合: 1</span>
+</div>
+
+<main>
+  <div class="board-wrapper" id="boardWrapper">
+    <canvas id="boardCanvas"></canvas>
+  </div>
+</main>
+
+<!-- 規則說明與結算彈窗 -->
+<div class="modal-backdrop" id="rulesModal">
+  <div class="modal-box">
+    <h2>📖 三軍棋（陸軍棋）作戰手冊</h2>
+    <ul>
+      <li><strong>三種遊戲模式：</strong>
+        <br>1. <b>半暗棋</b>：只能看見己方棋種，敵方為蓋牌狀態（若敵方「司令」陣亡，其「軍旗」位置將自動亮出）。
+        <br>2. <b>明棋</b>：雙方棋子完全公開，考驗純粹布陣與計算。
+        <br>3. <b>翻棋</b>：開局隨機蓋牌散落（行營留空），輪流翻牌或移動。
+      </li>
+      <li><strong>階級大小：</strong>司令(9) &gt; 軍長(8) &gt; 師長(7) &gt; 旅長(6) &gt; 團長(5) &gt; 營長(4) &gt; 連長(3) &gt; 排長(2) &gt; 工兵(1)。</li>
+      <li><strong>特殊棋子：</strong>
+        <br>• <b>炸彈</b>：與任何敵子碰撞皆雙雙同歸於盡（含地雷、司令）。
+        <br>• <b>地雷</b>：不可移動，僅「工兵」可排雷存活，「炸彈」可炸毀，其餘軍官撞雷陣亡。
+        <br>• <b>軍旗</b>：不可移動，置於大本營內，被敵方任意可移動棋子奪取即判負。
+      </li>
+      <li><strong>地形與交通：</strong>
+        <br>• <b>公路線（細線）</b>：每次移動 1 格。
+        <br>• <b>鐵路線（黑白相間粗線）</b>：一般棋子可沿直線無阻擋任意移動；<b>工兵</b>在鐵路上只要暢通可自由轉彎！
+        <br>• <b>行營（圓圈）</b>：安全區，棋子進入行營後敵方不可攻擊。
+        <br>• <b>大本營（五角星陣地）</b>：進入大本營的棋子不可再移動。
+      </li>
+    </ul>
+    <div class="modal-actions">
+      <button class="primary" onclick="closeModal('rulesModal')">了解，返回戰場</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="endModal">
+  <div class="modal-box" style="text-align:center;">
+    <h2 id="endTitle" style="font-size:1.5rem;">🎉 紅方勝利！</h2>
+    <p id="endReason" style="font-size:1.05rem; margin: 16px 0;">成功奪取敵軍軍旗！</p>
+    <div class="modal-actions" style="justify-content:center;">
+      <button class="primary" onclick="closeModal('endModal'); startNewGame();">🔄 再來一局</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/**
+ * ============================================================================
+ * 1. 音效合成器 (Web Audio API)
+ * ============================================================================
+ */
+class SoundEngine {
+  constructor() {
+    this.ctx = null;
+    this.enabled = true;
+  }
+  init() {
+    if (!this.ctx) {
+      this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (this.ctx.state === 'suspended') {
+      this.ctx.resume();
+    }
+  }
+  playTone(freq, type, duration, vol = 0.15, slideFreq = null) {
+    if (!this.enabled) return;
+    this.init();
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+    if (slideFreq) {
+      osc.frequency.exponentialRampToValueAtTime(slideFreq, this.ctx.currentTime + duration);
+    }
+    gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start();
+    osc.stop(this.ctx.currentTime + duration);
+  }
+  select() { this.playTone(520, 'sine', 0.08, 0.12); }
+  move() { this.playTone(220, 'triangle', 0.12, 0.18, 140); }
+  flip() { this.playTone(380, 'sine', 0.12, 0.15, 620); }
+  capture() {
+    this.playTone(160, 'sawtooth', 0.22, 0.22, 55);
+    setTimeout(() => this.playTone(320, 'square', 0.14, 0.15, 440), 70);
+  }
+  bomb() {
+    this.playTone(110, 'sawtooth', 0.45, 0.3, 30);
+    this.playTone(75, 'square', 0.4, 0.25, 25);
+  }
+  hint() {
+    this.playTone(660, 'sine', 0.1, 0.12);
+    setTimeout(() => this.playTone(880, 'sine', 0.16, 0.14), 90);
+  }
+  win() {
+    [523, 659, 784, 1046].forEach((f, i) => {
+      setTimeout(() => this.playTone(f, 'triangle', 0.25, 0.18), i * 110);
+    });
+  }
+  lose() {
+    [440, 392, 349, 293].forEach((f, i) => {
+      setTimeout(() => this.playTone(f, 'sawtooth', 0.28, 0.15), i * 130);
+    });
+  }
+}
+const sfx = new SoundEngine();
+
+/**
+ * ============================================================================
+ * 2. 棋子圖示 SVG 向量繪製引擎（確保每顆棋子都有精緻軍事徽章圖案）
+ * ============================================================================
+ */
+const PIECE_TYPES = {
+  FLAG:      { id: 'FLAG',      name: '軍旗', rank: 0,  movable: false, count: 1 },
+  MINE:      { id: 'MINE',      name: '地雷', rank: 0,  movable: false, count: 3 },
+  BOMB:      { id: 'BOMB',      name: '炸彈', rank: 0,  movable: true,  count: 2 },
+  ENGINEER:  { id: 'ENGINEER',  name: '工兵', rank: 1,  movable: true,  count: 3 },
+  PLATOON:   { id: 'PLATOON',   name: '排長', rank: 2,  movable: true,  count: 3 },
+  COMPANY:   { id: 'COMPANY',   name: '連長', rank: 3,  movable: true,  count: 3 },
+  BATTALION: { id: 'BATTALION', name: '營長', rank: 4,  movable: true,  count: 2 },
+  REGIMENT:  { id: 'REGIMENT',  name: '團長', rank: 5,  movable: true,  count: 2 },
+  BRIGADE:   { id: 'BRIGADE',   name: '旅長', rank: 6,  movable: true,  count: 2 },
+  DIVISION:  { id: 'DIVISION',  name: '師長', rank: 7,  movable: true,  count: 2 },
+  CORPS:     { id: 'CORPS',     name: '軍長', rank: 8,  movable: true,  count: 1 },
+  COMMANDER: { id: 'COMMANDER', name: '司令', rank: 9,  movable: true,  count: 1 }
+};
+
+const spriteCache = {};
+
+function createPieceSprite(typeId, side, hidden = false) {
+  const key = hidden ? `${side}_HIDDEN` : `${side}_${typeId}`;
+  if (spriteCache[key]) return spriteCache[key];
+
+  const isRed = side === 'RED';
+  const mainColor = isRed ? '#b8291e' : '#1b5e91';
+  const lightColor = isRed ? '#e54d42' : '#3498db';
+  const darkColor = isRed ? '#70140d' : '#0e3452';
+  const accent = '#f5d061';
+
+  let iconSvg = '';
+
+  if (hidden) {
+    // 蓋牌軍事迷彩盾牌圖騰
+    iconSvg = `
+      <path d="M50 18 L76 28 L76 52 C76 68 50 82 50 82 C50 82 24 68 24 52 L24 28 Z" fill="${darkColor}" stroke="${accent}" stroke-width="3"/>
+      <polygon points="50,30 55,44 70,44 58,53 62,67 50,58 38,67 42,53 30,44 45,44" fill="${accent}" opacity="0.85"/>
+    `;
+  } else {
+    switch (typeId) {
+      case 'COMMANDER': // 司令：雙交叉指揮刀 + 皇冠五角星
+        iconSvg = `
+          <line x1="26" y1="54" x2="74" y2="22" stroke="#e0e6ed" stroke-width="4" stroke-linecap="round"/>
+          <line x1="74" y1="54" x2="26" y2="22" stroke="#e0e6ed" stroke-width="4" stroke-linecap="round"/>
+          <circle cx="50" cy="36" r="15" fill="${darkColor}" stroke="${accent}" stroke-width="2.5"/>
+          <polygon points="50,23 53.5,32 63,32 55.5,38 58.5,47 50,41.5 41.5,47 44.5,38 37,32 46.5,32" fill="${accent}"/>
+        `;
+        break;
+      case 'CORPS': // 軍長：雙金星 + 麥穗底托
+        iconSvg = `
+          <path d="M24 44 Q50 58 76 44" fill="none" stroke="${accent}" stroke-width="3" stroke-linecap="round"/>
+          <polygon points="36,24 39,32 47,32 40.5,37 43,45 36,40 29,45 31.5,37 25,32 33,32" fill="${accent}"/>
+          <polygon points="64,24 67,32 75,32 68.5,37 71,45 64,40 57,45 59.5,37 53,32 61,32" fill="${accent}"/>
+        `;
+        break;
+      case 'DIVISION': // 師長：三顆金星橫列 + 雙槓
+        iconSvg = `
+          <rect x="26" y="45" width="48" height="4" rx="2" fill="${accent}"/>
+          <polygon points="30,25 32.5,31 39,31 34,35 36,41 30,37.5 24,41 26,35 21,31 27.5,31" fill="${accent}"/>
+          <polygon points="50,23 52.5,29 59,29 54,33 56,39 50,35.5 44,39 46,33 41,29 47.5,29" fill="${accent}"/>
+          <polygon points="70,25 72.5,31 79,31 74,35 76,41 70,37.5 64,41 66,35 61,31 67.5,31" fill="${accent}"/>
+        `;
+        break;
+      case 'BRIGADE': // 旅長：雙金星 + 雙槓
+        iconSvg = `
+          <rect x="28" y="43" width="44" height="3.5" rx="1.5" fill="${accent}"/>
+          <rect x="28" y="49" width="44" height="3.5" rx="1.5" fill="${accent}"/>
+          <polygon points="38,23 40.5,29 47,29 42,33 44,39 38,35.5 32,39 34,33 29,29 35.5,29" fill="${accent}"/>
+          <polygon points="62,23 64.5,29 71,29 66,33 68,39 62,35.5 56,39 58,33 53,29 59.5,29" fill="${accent}"/>
+        `;
+        break;
+      case 'REGIMENT': // 團長：單大金星 + 雙槓
+        iconSvg = `
+          <rect x="28" y="44" width="44" height="3.5" rx="1.5" fill="${accent}"/>
+          <rect x="28" y="50" width="44" height="3.5" rx="1.5" fill="${accent}"/>
+          <polygon points="50,21 53.5,29 62,29 55,34 57.5,42 50,37 42.5,42 45,34 38,29 46.5,29" fill="${accent}"/>
+        `;
+        break;
+      case 'BATTALION': // 營長：三顆銀星 + 單槓
+        iconSvg = `
+          <rect x="26" y="45" width="48" height="4" rx="2" fill="#e2e8f0"/>
+          <polygon points="30,26 32,31 38,31 33.5,34.5 35,40 30,37 25,40 26.5,34.5 22,31 28,31" fill="#ffffff"/>
+          <polygon points="50,24 52,29 58,29 53.5,32.5 55,38 50,35 45,38 46.5,32.5 42,29 48,29" fill="#ffffff"/>
+          <polygon points="70,26 72,31 78,31 73.5,34.5 75,40 70,37 65,40 66.5,34.5 62,31 68,31" fill="#ffffff"/>
+        `;
+        break;
+      case 'COMPANY': // 連長：雙銀星 + 單槓
+        iconSvg = `
+          <rect x="28" y="45" width="44" height="4" rx="2" fill="#e2e8f0"/>
+          <polygon points="38,24 40.5,30 47,30 42,34 44,40 38,36.5 32,40 34,34 29,30 35.5,30" fill="#ffffff"/>
+          <polygon points="62,24 64.5,30 71,30 66,34 68,40 62,36.5 56,40 58,34 53,30 59.5,30" fill="#ffffff"/>
+        `;
+        break;
+      case 'PLATOON': // 排長：單銀星 + 單槓
+        iconSvg = `
+          <rect x="30" y="45" width="40" height="4" rx="2" fill="#e2e8f0"/>
+          <polygon points="50,22 53,30 61,30 54.5,35 57,42 50,37.5 43,42 45.5,35 39,30 47,30" fill="#ffffff"/>
+        `;
+        break;
+      case 'ENGINEER': // 工兵：工兵鏟 + 齒輪圖示
+        iconSvg = `
+          <circle cx="50" cy="36" r="13" fill="none" stroke="${accent}" stroke-width="3.5" stroke-dasharray="5 3"/>
+          <path d="M36 50 L54 32 M51 27 L61 37 L55 43 L45 33 Z" stroke="#ffffff" stroke-width="3.5" fill="#cbd5e1" stroke-linejoin="round"/>
+        `;
+        break;
+      case 'BOMB': // 炸彈：經典黑鐵圓炸彈 + 火花引信
+        iconSvg = `
+          <circle cx="48" cy="40" r="14" fill="#1e293b" stroke="#94a3b8" stroke-width="2"/>
+          <circle cx="43" cy="35" r="3.5" fill="#64748b"/>
+          <path d="M57 29 Q64 21 69 24" fill="none" stroke="#d97706" stroke-width="3" stroke-linecap="round"/>
+          <polygon points="70,17 72,22 77,22 73,25 74,30 70,27 66,30 67,25 63,22 68,22" fill="#facc15"/>
+        `;
+        break;
+      case 'MINE': // 地雷：半球壓發地雷 + 警示引信頭
+        iconSvg = `
+          <rect x="44" y="23" width="12" height="6" rx="1" fill="#ef4444" stroke="#fff" stroke-width="1"/>
+          <path d="M27 48 C27 32, 73 32, 73 48 Z" fill="#334155" stroke="#cbd5e1" stroke-width="2.5"/>
+          <rect x="24" y="48" width="52" height="5" rx="2" fill="#94a3b8"/>
+        `;
+        break;
+      case 'FLAG': // 軍旗：飄揚戰旗 + 五角星
+        iconSvg = `
+          <rect x="31" y="20" width="4" height="36" rx="1.5" fill="${accent}"/>
+          <path d="M35 22 Q52 18 69 24 L69 42 Q52 36 35 40 Z" fill="${accent}" stroke="#fff" stroke-width="1.5"/>
+          <polygon points="48,26 49.5,29.5 53,29.5 50.2,31.8 51.2,35 48,33 44.8,35 45.8,31.8 43,29.5 46.5,29.5" fill="${darkColor}"/>
+        `;
+        break;
+    }
+  }
+
+  const labelText = hidden ? '軍' : PIECE_TYPES[typeId].name;
+  const textSection = hidden ? '' : `
+    <rect x="14" y="59" width="72" height="25" rx="5" fill="rgba(0,0,0,0.45)"/>
+    <text x="50" y="77" font-family="Microsoft JhengHei, sans-serif" font-weight="900" font-size="18" fill="#ffffff" text-anchor="middle" letter-spacing="1">${labelText}</text>
+  `;
+
+  const svg = `
+    <svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100">
+      <defs>
+        <linearGradient id="g_${key}" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="${lightColor}"/>
+          <stop offset="100%" stop-color="${mainColor}"/>
+        </linearGradient>
+      </defs>
+      <!-- 棋子外框與陰影 -->
+      <rect x="6" y="6" width="88" height="88" rx="14" fill="${darkColor}" />
+      <rect x="6" y="4" width="88" height="86" rx="14" fill="url(#g_${key})" stroke="${accent}" stroke-width="3.5"/>
+      <rect x="11" y="9" width="78" height="76" rx="10" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="1.5"/>
+      ${iconSvg}
+      ${textSection}
+    </svg>
+  `;
+
+  const img = new Image();
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  spriteCache[key] = img;
+  return img;
+}
+
+// 預先載入所有棋子圖示
+function preloadSprites() {
+  ['RED', 'BLUE'].forEach(side => {
+    createPieceSprite('FLAG', side, true);
+    Object.keys(PIECE_TYPES).forEach(typeId => {
+      createPieceSprite(typeId, side, false);
+    });
+  });
+}
+
+/**
+ * ============================================================================
+ * 3. 棋盤拓撲資料結構（12列 × 5行，含公路、鐵路、行營、大本營、山界）
+ * ============================================================================
+ */
+const ROWS = 12; // 0..5 藍方陣地, 6..11 紅方陣地
+const COLS = 5;
+
+const NODE_TYPE = {
+  NORMAL: 'NORMAL',
+  CAMP: 'CAMP',
+  HQ: 'HQ'
+};
+
+let boardNodes = []; // [r][c]
+
+function initBoardGraph() {
+  boardNodes = [];
+  for (let r = 0; r < ROWS; r++) {
+    const rowArr = [];
+    for (let c = 0; c < COLS; c++) {
+      let type = NODE_TYPE.NORMAL;
+      // 行營位置 (藍方: r=2,4 的 c=1,3 及 r=3,c=2；紅方: r=7,9 的 c=1,3 及 r=8,c=2)
+      if (((r === 2 || r === 4 || r === 7 || r === 9) && (c === 1 || c === 3)) ||
+          ((r === 3 || r === 8) && c === 2)) {
+        type = NODE_TYPE.CAMP;
+      }
+      // 大本營位置 (藍方: r=0, c=1,3；紅方: r=11, c=1,3)
+      if ((r === 0 || r === 11) && (c === 1 || c === 3)) {
+        type = NODE_TYPE.HQ;
+      }
+      rowArr.push({
+        r, c,
+        type,
+        roadNeighbors: [],
+        railNeighbors: [],
+        piece: null
+      });
+    }
+    boardNodes.push(rowArr);
+  }
+
+  const addRoad = (r1, c1, r2, c2) => {
+    if (r2 < 0 || r2 >= ROWS || c2 < 0 || c2 >= COLS) return;
+    const n1 = boardNodes[r1][c1];
+    const n2 = boardNodes[r2][c2];
+    if (!n1.roadNeighbors.includes(n2)) n1.roadNeighbors.push(n2);
+    if (!n2.roadNeighbors.includes(n1)) n2.roadNeighbors.push(n1);
+  };
+
+  const addRail = (r1, c1, r2, c2) => {
+    if (r2 < 0 || r2 >= ROWS || c2 < 0 || c2 >= COLS) return;
+    const n1 = boardNodes[r1][c1];
+    const n2 = boardNodes[r2][c2];
+    if (!n1.railNeighbors.includes(n2)) n1.railNeighbors.push(n2);
+    if (!n2.railNeighbors.includes(n1)) n2.railNeighbors.push(n1);
+    addRoad(r1, c1, r2, c2); // 鐵路同時具備相鄰 1 格連通性
+  };
+
+  // 1. 建立正交基礎公路線（注意：r=5 與 r=6 之間為山界，僅 c=0, 2, 4 相連！）
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      if (c + 1 < COLS) addRoad(r, c, r, c + 1);
+      if (r + 1 < ROWS) {
+        if (r === 5 && (c === 1 || c === 3)) continue; // 山界阻隔
+        addRoad(r, c, r + 1, c);
+      }
+    }
+  }
+
+  // 2. 建立行營八方斜線公路
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      if (boardNodes[r][c].type === NODE_TYPE.CAMP) {
+        for (let dr = -1; dr <= 1; dr += 2) {
+          for (let dc = -1; dc <= 1; dc += 2) {
+            addRoad(r, c, r + dr, c + dc);
+          }
+        }
+      }
+    }
+  }
+
+  // 3. 建立鐵路線
+  // 橫向鐵路：r = 1, 5, 6, 10
+  [1, 5, 6, 10].forEach(r => {
+    for (let c = 0; c < COLS - 1; c++) addRail(r, c, r, c + 1);
+  });
+  // 縱向左右兩側鐵路：c = 0, 4 (從 r=1 到 r=10)
+  [0, 4].forEach(c => {
+    for (let r = 1; r < 10; r++) addRail(r, c, r + 1, c);
+  });
+  // 中央前線直達鐵路：c = 2, r = 5 <-> r = 6
+  addRail(5, 2, 6, 2);
+}
+
+/**
+ * ============================================================================
+ * 4. 遊戲狀態與佈陣邏輯
+ * ============================================================================
+ */
+let gameState = {
+  mode: 'hidden',       // 'hidden' | 'open' | 'flip'
+  turn: 'RED',          // 'RED' | 'BLUE'
+  selected: null,       // { r, c }
+  validMoves: [],       // [{ r, c, isAttack }]
+  hintMove: null,       // { from: {r,c}, to: {r,c}, type: 'move'|'flip' }
+  autoPlay: false,      // 紅方 AI 代理開關
+  gameOver: false,
+  stepCount: 1,
+  noCaptureSteps: 0,
+  lastMoveAnim: null    // { from, to, alpha }
+};
+
+function generateSideArmy(side) {
+  const list = [];
+  Object.values(PIECE_TYPES).forEach(pt => {
+    for (let i = 0; i < pt.count; i++) {
+      list.push({
+        side,
+        type: pt.id,
+        revealed: false, // 是否在暗棋模式下已亮牌
+        flipped: false   // 翻棋模式專用：是否已翻開
+      });
+    }
+  });
+  return list;
+}
+
+// 智慧合法佈陣產生器（符合軍旗在大本營、地雷在後兩排、炸彈不在前線）
+function deployStandardArmy(side) {
+  const isRed = side === 'RED';
+  const rows = isRed ? [6, 7, 8, 9, 10, 11] : [5, 4, 3, 2, 1, 0]; // 由前線到後排
+  const campCoords = isRed
+    ? ['7,1', '7,3', '8,2', '9,1', '9,3']
+    : ['4,1', '4,3', '3,2', '2,1', '2,3'];
+  const hqCoords = isRed ? ['11,1', '11,3'] : ['0,1', '0,3'];
+
+  // 清空該側棋盤
+  rows.forEach(r => {
+    for (let c = 0; c < COLS; c++) boardNodes[r][c].piece = null;
+  });
+
+  const army = generateSideArmy(side);
+  const pickPiece = (typeId) => {
+    const idx = army.findIndex(p => p.type === typeId);
+    return army.splice(idx, 1)[0];
+  };
+
+  // 1. 軍旗放入其中一個大本營，另一個大本營放工兵或排長保護
+  const flagHq = hqCoords[Math.random() < 0.5 ? 0 : 1];
+  const otherHq = hqCoords.find(k => k !== flagHq);
+  const [fr, fc] = flagHq.split(',').map(Number);
+  const [or, oc] = otherHq.split(',').map(Number);
+
+  boardNodes[fr][fc].piece = pickPiece('FLAG');
+  boardNodes[or][oc].piece = pickPiece('PLATOON');
+
+  // 2. 地雷放入後兩排（排除大本營與行營）
+  const backRows = [rows[4], rows[5]];
+  const mineSlots = [];
+  backRows.forEach(r => {
+    for (let c = 0; c < COLS; c++) {
+      if (!boardNodes[r][c].piece && !campCoords.includes(`${r},${c}`)) {
+        mineSlots.push({ r, c });
+      }
+    }
+  });
+  shuffle(mineSlots);
+  for (let i = 0; i < 3; i++) {
+    const slot = mineSlots.pop();
+    boardNodes[slot.r][slot.c].piece = pickPiece('MINE');
+  }
+
+  // 3. 炸彈放入第 2~5 排（不可放第 1 排前線 rows[0]）
+  const bombSlots = [];
+  [rows[1], rows[2], rows[3], rows[4]].forEach(r => {
+    for (let c = 0; c < COLS; c++) {
+      if (!boardNodes[r][c].piece && !campCoords.includes(`${r},${c}`)) {
+        bombSlots.push({ r, c });
+      }
+    }
+  });
+  shuffle(bombSlots);
+  for (let i = 0; i < 2; i++) {
+    const slot = bombSlots.pop();
+    boardNodes[slot.r][slot.c].piece = pickPiece('BOMB');
+  }
+
+  // 4. 剩餘棋子隨機填入所有非行營空位（優先確保前線有主力與工兵）
+  const remainSlots = [];
+  rows.forEach(r => {
+    for (let c = 0; c < COLS; c++) {
+      if (!boardNodes[r][c].piece && !campCoords.includes(`${r},${c}`)) {
+        remainSlots.push({ r, c });
+      }
+    }
+  });
+  shuffle(remainSlots);
+  shuffle(army);
+  remainSlots.forEach(slot => {
+    const p = army.pop();
+    if (p) {
+      if (gameState.mode === 'open') p.revealed = true;
+      boardNodes[slot.r][slot.c].piece = p;
+    }
+  });
+
+  if (gameState.mode === 'open') {
+    rows.forEach(r => {
+      for (let c = 0; c < COLS; c++) {
+        if (boardNodes[r][c].piece) boardNodes[r][c].piece.revealed = true;
+      }
+    });
+  }
+}
+
+// 翻棋模式佈陣（全部 50 顆棋子蓋牌隨機散落於 50 個非行營格）
+function deployFlipMode() {
+  const allPieces = [...generateSideArmy('RED'), ...generateSideArmy('BLUE')];
+  shuffle(allPieces);
+  const validSlots = [];
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      boardNodes[r][c].piece = null;
+      if (boardNodes[r][c].type !== NODE_TYPE.CAMP) {
+        validSlots.push({ r, c });
+      }
+    }
+  }
+  validSlots.forEach((slot, i) => {
+    const p = allPieces[i];
+    p.flipped = false;
+    p.revealed = false;
+    boardNodes[slot.r][slot.c].piece = p;
+  });
+}
+
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+}
+
+/**
+ * ============================================================================
+ * 5. 合法步法生成與戰鬥判定邏輯
+ * ============================================================================
+ */
+function getValidMoves(r, c) {
+  const node = boardNodes[r][c];
+  const piece = node.piece;
+  if (!piece) return [];
+  if (gameState.mode === 'flip' && !piece.flipped) return [];
+
+  const pt = PIECE_TYPES[piece.type];
+  // 不可動棋子或位於大本營內（翻棋模式下大本營允許移出）
+  if (!pt.movable) return [];
+  if (gameState.mode !== 'flip' && node.type === NODE_TYPE.HQ) return [];
+
+  const moves = new Map(); // key: "r,c" -> { r, c, isAttack }
+
+  const canEnter = (targetNode) => {
+    if (!targetNode.piece) return { ok: true, isAttack: false };
+    if (gameState.mode === 'flip' && !targetNode.piece.flipped) return { ok: false };
+    if (targetNode.piece.side === piece.side) return { ok: false };
+    if (targetNode.type === NODE_TYPE.CAMP) return { ok: false }; // 行營受保護不可攻入
+    return { ok: true, isAttack: true };
+  };
+
+  // 1. 公路相鄰 1 步
+  node.roadNeighbors.forEach(nb => {
+    const check = canEnter(nb);
+    if (check.ok) {
+      moves.set(`${nb.r},${nb.c}`, { r: nb.r, c: nb.c, isAttack: check.isAttack });
+    }
+  });
+
+  // 2. 鐵路移動
+  if (node.railNeighbors.length > 0) {
+    if (piece.type === 'ENGINEER') {
+      // 工兵：BFS 任意轉彎連通搜尋
+      const visited = new Set([`${r},${c}`]);
+      const queue = [node];
+      while (queue.length > 0) {
+        const curr = queue.shift();
+        curr.railNeighbors.forEach(nb => {
+          const key = `${nb.r},${nb.c}`;
+          if (visited.has(key)) return;
+          visited.add(key);
+
+          if (!nb.piece) {
+            moves.set(key, { r: nb.r, c: nb.c, isAttack: false });
+            queue.push(nb); // 空地可繼續轉彎前進
+          } else {
+            const check = canEnter(nb);
+            if (check.ok) {
+              moves.set(key, { r: nb.r, c: nb.c, isAttack: true });
+            }
+            // 碰到任何棋子不可穿透
+          }
+        });
+      }
+    } else {
+      // 一般棋子：沿四個正交方向直線射線搜尋
+      const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+      dirs.forEach(([dr, dc]) => {
+        let curr = node;
+        while (true) {
+          const next = curr.railNeighbors.find(nb => nb.r === curr.r + dr && nb.c === curr.c + dc);
+          if (!next) break;
+          if (!next.piece) {
+            moves.set(`${next.r},${next.c}`, { r: next.r, c: next.c, isAttack: false });
+            curr = next;
+          } else {
+            const check = canEnter(next);
+            if (check.ok) {
+              moves.set(`${next.r},${next.c}`, { r: next.r, c: next.c, isAttack: true });
+            }
+            break; // 遇子停止
+          }
+        }
+      });
+    }
+  }
+
+  return Array.from(moves.values());
+}
+
+// 戰鬥結果判定：回傳 'WIN' (攻方勝), 'LOSE' (守方勝), 'DRAW' (同歸於盡), 'CAPTURE_FLAG' (奪旗)
+function resolveCombat(attacker, defender) {
+  if (defender.type === 'FLAG') return 'CAPTURE_FLAG';
+  if (attacker.type === 'BOMB' || defender.type === 'BOMB') return 'DRAW';
+  if (defender.type === 'MINE') {
+    return attacker.type === 'ENGINEER' ? 'WIN' : 'LOSE';
+  }
+  const atkRank = PIECE_TYPES[attacker.type].rank;
+  const defRank = PIECE_TYPES[defender.type].rank;
+  if (atkRank > defRank) return 'WIN';
+  if (atkRank < defRank) return 'LOSE';
+  return 'DRAW';
+}
+
+/**
+ * ============================================================================
+ * 6. 執行移動、翻牌與勝負檢查
+ * ============================================================================
+ */
+function executeMove(fromR, fromC, toR, toC) {
+  const fromNode = boardNodes[fromR][fromC];
+  const toNode = boardNodes[toR][toC];
+  const attacker = fromNode.piece;
+  const defender = toNode.piece;
+
+  gameState.hintMove = null;
+  gameState.selected = null;
+  gameState.validMoves = [];
+  gameState.lastMoveAnim = { from: { r: fromR, c: fromC }, to: { r: toR, c: toC }, alpha: 1.0 };
+
+  let msg = '';
+  const sideName = attacker.side === 'RED' ? '紅方' : '藍方';
+
+  if (!defender) {
+    // 純移動
+    toNode.piece = attacker;
+    fromNode.piece = null;
+    gameState.noCaptureSteps++;
+    sfx.move();
+    msg = `${sideName}移動了一枚棋子`;
+  } else {
+    // 發生戰鬥
+    gameState.noCaptureSteps = 0;
+    const result = resolveCombat(attacker, defender);
+    const atkName = PIECE_TYPES[attacker.type].name;
+    const defName = PIECE_TYPES[defender.type].name;
+
+    if (result === 'CAPTURE_FLAG') {
+      toNode.piece = attacker;
+      fromNode.piece = null;
+      attacker.revealed = true;
+      sfx.capture();
+      endGame(attacker.side, `${sideName}「${atkName}」成功奪取敵方軍旗！`);
+      return;
+    } else if (result === 'WIN') {
+      toNode.piece = attacker;
+      fromNode.piece = null;
+      // 若吃掉地雷，工兵身分在暗棋中曝光
+      if (defender.type === 'MINE') attacker.revealed = true;
+      sfx.capture();
+      msg = `${sideName}擊敗了敵方「${defName}」`;
+    } else if (result === 'LOSE') {
+      fromNode.piece = null;
+      if (defender.type === 'MINE') defender.revealed = true;
+      sfx.capture();
+      msg = `${sideName}進攻失利（撞上「${defName}」）`;
+    } else {
+      // 同歸於盡
+      fromNode.piece = null;
+      toNode.piece = null;
+      sfx.bomb();
+      msg = `轟隆！「${atkName}」與「${defName}」同歸於盡！`;
+    }
+
+    // 檢查是否有「司令」陣亡 -> 自動亮出該方軍旗！
+    checkCommanderDeathReveal('RED');
+    checkCommanderDeathReveal('BLUE');
+  }
+
+  updateStatus(msg);
+  nextTurn();
+}
+
+function executeFlip(r, c) {
+  const piece = boardNodes[r][c].piece;
+  if (!piece || piece.flipped) return;
+  piece.flipped = true;
+  piece.revealed = true;
+  gameState.hintMove = null;
+  gameState.selected = null;
+  gameState.validMoves = [];
+  gameState.noCaptureSteps = 0;
+  gameState.lastMoveAnim = { from: { r, c }, to: { r, c }, alpha: 1.0 };
+  sfx.flip();
+
+  const sideText = piece.side === 'RED' ? '紅方' : '藍方';
+  updateStatus(`翻開了${sideText}「${PIECE_TYPES[piece.type].name}」`);
+  nextTurn();
+}
+
+function checkCommanderDeathReveal(side) {
+  if (gameState.mode !== 'hidden') return;
+  let hasCommander = false;
+  let flagPiece = null;
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      const p = boardNodes[r][c].piece;
+      if (p && p.side === side) {
+        if (p.type === 'COMMANDER') hasCommander = true;
+        if (p.type === 'FLAG') flagPiece = p;
+      }
+    }
+  }
+  if (!hasCommander && flagPiece && !flagPiece.revealed) {
+    flagPiece.revealed = true;
+  }
+}
+
+function hasAnyValidAction(side) {
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      const p = boardNodes[r][c].piece;
+      if (!p) continue;
+      if (gameState.mode === 'flip' && !p.flipped) return true; // 還有蓋牌可翻
+      if (p.side === side && getValidMoves(r, c).length > 0) return true;
+    }
+  }
+  return false;
+}
+
+function nextTurn() {
+  if (gameState.gameOver) return;
+
+  gameState.turn = gameState.turn === 'RED' ? 'BLUE' : 'RED';
+  if (gameState.turn === 'RED') gameState.stepCount++;
+  document.getElementById('stepCounter').textContent = `回合: ${gameState.stepCount}`;
+
+  // 檢查困斃 / 全滅
+  if (!hasAnyValidAction(gameState.turn)) {
+    const winner = gameState.turn === 'RED' ? 'BLUE' : 'RED';
+    const loserName = gameState.turn === 'RED' ? '紅方' : '藍方';
+    endGame(winner, `${loserName}已無任何可移動棋子，判定困斃敗北！`);
+    return;
+  }
+
+  // 檢查連續無吃子上限
+  if (gameState.noCaptureSteps >= 80) {
+    endGame('DRAW', '雙方連續 80 步無交戰，戰局勢均力敵判定和局！');
+    return;
+  }
+
+  const badge = document.getElementById('turnBadge');
+  if (gameState.turn === 'RED') {
+    badge.className = 'turn-badge turn-red';
+    badge.textContent = gameState.autoPlay ? '紅方（AI代理）思考中' : '紅方（我方）回合';
+  } else {
+    badge.className = 'turn-badge turn-blue';
+    badge.textContent = '藍方（敵軍）思考中';
+  }
+
+  // 觸發 AI 行動（藍方固定為 AI；若紅方開啟 AI 代理則也由 AI 代打）
+  if (gameState.turn === 'BLUE' || (gameState.turn === 'RED' && gameState.autoPlay)) {
+    setTimeout(() => {
+      if (gameState.gameOver) return;
+      const best = computeBestAIMove(gameState.turn);
+      if (best) {
+        if (best.type === 'flip') executeFlip(best.to.r, best.to.c);
+        else executeMove(best.from.r, best.from.c, best.to.r, best.to.c);
+      }
+    }, 420);
+  }
+}
+
+function endGame(winnerSide, reason) {
+  gameState.gameOver = true;
+  gameState.autoPlay = false;
+  updateAutoPlayBtn();
+
+  // 揭露所有棋子方便復盤
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      if (boardNodes[r][c].piece) {
+        boardNodes[r][c].piece.revealed = true;
+        boardNodes[r][c].piece.flipped = true;
+      }
+    }
+  }
+
+  const titleEl = document.getElementById('endTitle');
+  if (winnerSide === 'RED') {
+    titleEl.textContent = '🏆 紅方（我軍）大獲全勝！';
+    titleEl.style.color = '#f1c40f';
+    sfx.win();
+  } else if (winnerSide === 'BLUE') {
+    titleEl.textContent = '💥 藍方（敵軍）獲得勝利！';
+    titleEl.style.color = '#e74c3c';
+    sfx.lose();
+  } else {
+    titleEl.textContent = '🤝 雙方握手言和！';
+    titleEl.style.color = '#ecf0f1';
+  }
+  document.getElementById('endReason').textContent = reason;
+  document.getElementById('endModal').classList.add('show');
+}
+
+/**
+ * ============================================================================
+ * 7. 戰術 AI 決策引擎（支援 AI 提示 & AI 代理 & 藍方電腦對手）
+ * ============================================================================
+ */
+const PIECE_VALUES = {
+  FLAG: 10000,
+  COMMANDER: 100,
+  CORPS: 85,
+  DIVISION: 70,
+  BRIGADE: 58,
+  REGIMENT: 48,
+  BATTALION: 38,
+  COMPANY: 28,
+  PLATOON: 18,
+  ENGINEER: 42, // 工兵可排雷與鐵路轉彎，戰術價值高
+  BOMB: 65,
+  MINE: 35
+};
+
+function computeBestAIMove(side) {
+  const candidates = [];
+  const enemyHqRows = side === 'RED' ? [0] : [11];
+
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      const node = boardNodes[r][c];
+      const p = node.piece;
+
+      // 翻棋模式下的蓋牌選項
+      if (gameState.mode === 'flip' && p && !p.flipped) {
+        let score = 18 + Math.random() * 12;
+        // 優先翻開靠近己方或中央的牌
+        candidates.push({
+          type: 'flip',
+          from: { r, c },
+          to: { r, c },
+          score
+        });
+        continue;
+      }
+
+      if (!p || p.side !== side) continue;
+      const moves = getValidMoves(r, c);
+      moves.forEach(m => {
+        let score = (Math.random() - 0.5) * 6; // 加入微幅隨機性避免重複循環
+        const targetNode = boardNodes[m.r][m.c];
+        const defender = targetNode.piece;
+
+        // 1. 進攻評估
+        if (defender) {
+          const isKnown = gameState.mode === 'open' || gameState.mode === 'flip' || defender.revealed;
+          if (isKnown) {
+            const res = resolveCombat(p, defender);
+            if (res === 'CAPTURE_FLAG') score += 99999;
+            else if (res === 'WIN') score += PIECE_VALUES[defender.type] * 1.4;
+            else if (res === 'DRAW') score += (PIECE_VALUES[defender.type] - PIECE_VALUES[p.type]) * 1.1;
+            else if (res === 'LOSE') score -= PIECE_VALUES[p.type] * 1.6;
+          } else {
+            // 暗棋未知敵子推論：
+            // 若敵方在最後兩排且從未移動，極可能是地雷或軍旗 -> 派工兵或小兵試探，主力避開！
+            const isEnemyBackTwo = side === 'RED' ? (m.r <= 1) : (m.r >= 10);
+            if (isEnemyBackTwo) {
+              if (p.type === 'ENGINEER') score += 65; // 工兵優先排雷奪旗
+              else if (PIECE_VALUES[p.type] <= 28) score += 25; // 小兵探路
+              else if (PIECE_VALUES[p.type] >= 70) score -= 55; // 司令/軍長不輕易撞後排未知子
+            } else {
+              // 前線未知敵子
+              if (p.type === 'BOMB') score += 20;
+              else if (PIECE_VALUES[p.type] >= 70) score += 22;
+              else score += 12;
+            }
+          }
+        }
+
+        // 2. 戰術走位評估
+        if (targetNode.type === NODE_TYPE.CAMP) {
+          score += 16; // 佔領行營安全樞紐
+        }
+        if (node.type === NODE_TYPE.CAMP && !defender) {
+          score -= 6; // 無故離開行營略扣分
+        }
+        if (targetNode.type === NODE_TYPE.HQ && !defender) {
+          score -= 80; // 避免沒事自己走進大本營被困死
+        }
+
+        // 推進向敵方大本營方向
+        const distBefore = Math.abs(r - enemyHqRows[0]);
+        const distAfter = Math.abs(m.r - enemyHqRows[0]);
+        if (distAfter < distBefore && p.type !== 'BOMB') {
+          score += 7;
+        }
+
+        candidates.push({
+          type: 'move',
+          from: { r, c },
+          to: { r: m.r, c: m.c },
+          score
+        });
+      });
+    }
+  }
+
+  if (candidates.length === 0) return null;
+  candidates.sort((a, b) => b.score - a.score);
+  return candidates[0];
+}
+
+/**
+ * ============================================================================
+ * 8. Canvas 棋盤與棋子渲染引擎
+ * ============================================================================
+ */
+const canvas = document.getElementById('boardCanvas');
+const ctx = canvas.getContext('2d');
+
+let layout = {
+  w: 0, h: 0,
+  padX: 0, padY: 0,
+  cellW: 0, cellH: 0
+};
+
+function resizeCanvas() {
+  const wrapper = document.getElementById('boardWrapper');
+  const dpr = window.devicePixelRatio || 1;
+  const rect = wrapper.getBoundingClientRect();
+  canvas.width = rect.width * dpr;
+  canvas.height = rect.height * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  layout.w = rect.width;
+  layout.h = rect.height;
+  layout.padX = rect.width * 0.11;
+  layout.padY = rect.height * 0.055;
+  layout.cellW = (rect.width - layout.padX * 2) / (COLS - 1);
+  layout.cellH = (rect.height - layout.padY * 2) / (ROWS - 0.6); // 中間山界留略寬間距
+}
+
+function getNodePos(r, c) {
+  const x = layout.padX + c * layout.cellW;
+  // r >= 6 下半部多加 0.4 個 cellH 作為前線山界視覺緩衝
+  const extraGap = r >= 6 ? layout.cellH * 0.4 : 0;
+  const y = layout.padY + r * layout.cellH + extraGap;
+  return { x, y };
+}
+
+function renderLoop() {
+  ctx.clearRect(0, 0, layout.w, layout.h);
+
+  // 1. 繪製棋盤底紋與山界河道
+  const p5 = getNodePos(5, 0);
+  const p6 = getNodePos(6, 4);
+  const midTop = p5.y + layout.cellH * 0.18;
+  const midBot = p6.y - layout.cellH * 0.18;
+
+  ctx.fillStyle = 'rgba(72, 94, 73, 0.25)';
+  ctx.fillRect(layout.padX * 0.4, midTop, layout.w - layout.padX * 0.8, midBot - midTop);
+
+  // 山界標示文字
+  ctx.fillStyle = '#5c4b32';
+  ctx.font = `bold ${Math.max(11, layout.cellW * 0.22)}px "Microsoft JhengHei", sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('⛰️ 山 界', getNodePos(5, 1).x, (midTop + midBot) / 2);
+  ctx.fillText('前 線 ⛰️', getNodePos(5, 3).x, (midTop + midBot) / 2);
+
+  // 2. 繪製公路線
+  ctx.strokeStyle = '#594a36';
+  ctx.lineWidth = Math.max(2, layout.cellW * 0.035);
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      const n1 = boardNodes[r][c];
+      const pos1 = getNodePos(r, c);
+      n1.roadNeighbors.forEach(n2 => {
+        if (n2.r > r || (n2.r === r && n2.c > c)) {
+          const pos2 = getNodePos(n2.r, n2.c);
+          ctx.beginPath();
+          ctx.moveTo(pos1.x, pos1.y);
+          ctx.lineTo(pos2.x, pos2.y);
+          ctx.stroke();
+        }
+      });
+    }
+  }
+
+  // 3. 繪製鐵路線（黑白相間枕木效果）
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      const n1 = boardNodes[r][c];
+      const pos1 = getNodePos(r, c);
+      n1.railNeighbors.forEach(n2 => {
+        if (n2.r > r || (n2.r === r && n2.c > c)) {
+          const pos2 = getNodePos(n2.r, n2.c);
+          ctx.save();
+          ctx.strokeStyle = '#1c211e';
+          ctx.lineWidth = Math.max(5, layout.cellW * 0.09);
+          ctx.beginPath();
+          ctx.moveTo(pos1.x, pos1.y);
+          ctx.lineTo(pos2.x, pos2.y);
+          ctx.stroke();
+
+          ctx.strokeStyle = '#f8fafc';
+          ctx.lineWidth = Math.max(2.5, layout.cellW * 0.045);
+          ctx.setLineDash([6, 6]);
+          ctx.beginPath();
+          ctx.moveTo(pos1.x, pos1.y);
+          ctx.lineTo(pos2.x, pos2.y);
+          ctx.stroke();
+          ctx.restore();
+        }
+      });
+    }
+  }
+
+  // 4. 繪製節點底座（兵站、行營、大本營）
+  const nodeR = Math.min(layout.cellW, layout.cellH) * 0.34;
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      const node = boardNodes[r][c];
+      const { x, y } = getNodePos(r, c);
+
+      if (node.type === NODE_TYPE.CAMP) {
+        // 行營：雙圈安全區
+        ctx.fillStyle = '#efe6c8';
+        ctx.beginPath();
+        ctx.arc(x, y, nodeR * 1.15, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#2d6a4f';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        ctx.fillStyle = '#2d6a4f';
+        ctx.font = `bold ${Math.max(10, nodeR * 0.65)}px "Microsoft JhengHei"`;
+        ctx.fillText('行營', x, y);
+      } else if (node.type === NODE_TYPE.HQ) {
+        // 大本營：五邊形碉堡標記
+        ctx.fillStyle = r === 0 ? '#2471a3' : '#c0392b';
+        ctx.beginPath();
+        ctx.roundRect(x - nodeR * 1.15, y - nodeR * 0.95, nodeR * 2.3, nodeR * 1.9, 6);
+        ctx.fill();
+        ctx.strokeStyle = '#f1c40f';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        ctx.fillStyle = '#fff';
+        ctx.font = `bold ${Math.max(10, nodeR * 0.6)}px "Microsoft JhengHei"`;
+        ctx.fillText('大本營', x, y);
+      } else {
+        // 一般兵站
+        ctx.fillStyle = '#cbbd93';
+        ctx.beginPath();
+        ctx.roundRect(x - nodeR * 0.9, y - nodeR * 0.72, nodeR * 1.8, nodeR * 1.44, 5);
+        ctx.fill();
+        ctx.strokeStyle = '#6e5c43';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
+    }
+  }
+
+  // 5. 繪製 AI 提示高亮路徑
+  if (gameState.hintMove) {
+    const { from, to, type } = gameState.hintMove;
+    const pFrom = getNodePos(from.r, from.c);
+    const pTo = getNodePos(to.r, to.c);
+    const pulse = 0.6 + 0.4 * Math.sin(Date.now() / 180);
+
+    ctx.save();
+    ctx.strokeStyle = `rgba(241, 196, 15, ${pulse})`;
+    ctx.fillStyle = `rgba(241, 196, 15, ${pulse * 0.35})`;
+    ctx.lineWidth = 4;
+
+    if (type === 'move') {
+      ctx.beginPath();
+      ctx.moveTo(pFrom.x, pFrom.y);
+      ctx.lineTo(pTo.x, pTo.y);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(pFrom.x, pFrom.y, nodeR * 1.25, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.arc(pTo.x, pTo.y, nodeR * 1.25, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // 6. 繪製棋子圖片
+  const pieceSize = Math.min(layout.cellW * 0.86, layout.cellH * 0.88);
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      const piece = boardNodes[r][c].piece;
+      if (!piece) continue;
+      const { x, y } = getNodePos(r, c);
+
+      let showHidden = false;
+      if (gameState.mode === 'hidden') {
+        if (piece.side === 'BLUE' && !piece.revealed) showHidden = true;
+      } else if (gameState.mode === 'flip') {
+        if (!piece.flipped) showHidden = true;
+      }
+
+      const sprite = createPieceSprite(piece.type, piece.side, showHidden);
+      if (sprite.complete) {
+        ctx.drawImage(sprite, x - pieceSize / 2, y - pieceSize / 2, pieceSize, pieceSize);
+      }
+
+      // 選取框高亮
+      if (gameState.selected && gameState.selected.r === r && gameState.selected.c === c) {
+        ctx.strokeStyle = '#2ecc71';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.roundRect(x - pieceSize / 2 - 2, y - pieceSize / 2 - 2, pieceSize + 4, pieceSize + 4, 8);
+        ctx.stroke();
+      }
+    }
+  }
+
+  // 7. 繪製合法可移動落點指示標記
+  gameState.validMoves.forEach(m => {
+    const { x, y } = getNodePos(m.r, m.c);
+    ctx.save();
+    if (m.isAttack) {
+      // 可攻擊目標：紅色準星外框
+      ctx.strokeStyle = '#ff3b30';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.arc(x, y, pieceSize * 0.54, 0, Math.PI * 2);
+      ctx.stroke();
+    } else {
+      // 可移動空地：翠綠圓點
+      ctx.fillStyle = 'rgba(46, 204, 113, 0.85)';
+      ctx.beginPath();
+      ctx.arc(x, y, pieceSize * 0.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+    ctx.restore();
+  });
+
+  // 8. 繪製上一步移動軌跡提示
+  if (gameState.lastMoveAnim && gameState.lastMoveAnim.alpha > 0.02) {
+    const { from, to, alpha } = gameState.lastMoveAnim;
+    const p1 = getNodePos(from.r, from.c);
+    const p2 = getNodePos(to.r, to.c);
+    ctx.save();
+    ctx.strokeStyle = `rgba(255, 255, 255, ${alpha * 0.7})`;
+    ctx.lineWidth = 3;
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(p1.x, p1.y);
+    ctx.lineTo(p2.x, p2.y);
+    ctx.stroke();
+    ctx.restore();
+    gameState.lastMoveAnim.alpha *= 0.985;
+  }
+
+  requestAnimationFrame(renderLoop);
+}
+
+/**
+ * ============================================================================
+ * 9. 互動點擊事件與控制按鈕綁定
+ * ============================================================================
+ */
+canvas.addEventListener('pointerdown', (e) => {
+  if (gameState.gameOver) return;
+  if (gameState.turn !== 'RED' || gameState.autoPlay) return;
+
+  const rect = canvas.getBoundingClientRect();
+  const clickX = e.clientX - rect.left;
+  const clickY = e.clientY - rect.top;
+
+  // 尋找最近節點
+  let hitNode = null;
+  let minDist = Math.min(layout.cellW, layout.cellH) * 0.52;
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      const { x, y } = getNodePos(r, c);
+      const d = Math.hypot(clickX - x, clickY - y);
+      if (d < minDist) {
+        minDist = d;
+        hitNode = { r, c };
+      }
+    }
+  }
+  if (!hitNode) return;
+
+  const { r, c } = hitNode;
+  const clickedPiece = boardNodes[r][c].piece;
+
+  // 1. 若點擊到合法可移動落點 -> 執行移動或攻擊
+  const targetMove = gameState.validMoves.find(m => m.r === r && m.c === c);
+  if (targetMove && gameState.selected) {
+    executeMove(gameState.selected.r, gameState.selected.c, r, c);
+    return;
+  }
+
+  // 2. 翻棋模式下點擊未翻開棋子 -> 翻牌
+  if (gameState.mode === 'flip' && clickedPiece && !clickedPiece.flipped) {
+    executeFlip(r, c);
+    return;
+  }
+
+  // 3. 選取己方（紅方）棋子
+  if (clickedPiece && clickedPiece.side === 'RED') {
+    sfx.select();
+    gameState.selected = { r, c };
+    gameState.validMoves = getValidMoves(r, c);
+    const pName = PIECE_TYPES[clickedPiece.type].name;
+    if (gameState.validMoves.length > 0) {
+      updateStatus(`已選取「${pName}」，共有 ${gameState.validMoves.length} 個可行動位置`);
+    } else {
+      updateStatus(`「${pName}」目前無法移動（被阻擋或不可移動單位）`);
+    }
+  } else {
+    gameState.selected = null;
+    gameState.validMoves = [];
+  }
+});
+
+function updateStatus(text) {
+  document.getElementById('statusText').textContent = text;
+}
+
+function updateAutoPlayBtn() {
+  const btn = document.getElementById('btnAutoPlay');
+  if (gameState.autoPlay) {
+    btn.classList.add('active-toggle');
+    btn.textContent = '🤖 AI 代理：開';
+  } else {
+    btn.classList.remove('active-toggle');
+    btn.textContent = '🤖 AI 代理：關';
+  }
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove('show');
+}
+
+function startNewGame() {
+  gameState.mode = document.getElementById('modeSelect').value;
+  gameState.turn = 'RED';
+  gameState.selected = null;
+  gameState.validMoves = [];
+  gameState.hintMove = null;
+  gameState.autoPlay = false;
+  gameState.gameOver = false;
+  gameState.stepCount = 1;
+  gameState.noCaptureSteps = 0;
+  gameState.lastMoveAnim = null;
+
+  updateAutoPlayBtn();
+  document.getElementById('stepCounter').textContent = '回合: 1';
+  const badge = document.getElementById('turnBadge');
+  badge.className = 'turn-badge turn-red';
+  badge.textContent = '紅方（我方）回合';
+
+  initBoardGraph();
+  if (gameState.mode === 'flip') {
+    deployFlipMode();
+    updateStatus('翻棋模式：請點選任一蓋牌翻開棋子！');
+  } else {
+    deployStandardArmy('RED');
+    deployStandardArmy('BLUE');
+    const modeLabel = gameState.mode === 'hidden' ? '半暗棋' : '明棋';
+    updateStatus(`${modeLabel}戰局已部署完成，請指揮紅軍進攻！`);
+  }
+}
+
+// 按鈕事件監聽
+document.getElementById('modeSelect').addEventListener('change', startNewGame);
+document.getElementById('btnNewGame').addEventListener('click', startNewGame);
+
+document.getElementById('btnHint').addEventListener('click', () => {
+  if (gameState.gameOver || gameState.turn !== 'RED' || gameState.autoPlay) return;
+  const best = computeBestAIMove('RED');
+  if (best) {
+    sfx.hint();
+    gameState.hintMove = best;
+    if (best.type === 'flip') {
+      updateStatus('💡 AI 提示：建議翻開金色光圈標示的蓋牌！');
+    } else {
+      const pName = PIECE_TYPES[boardNodes[best.from.r][best.from.c].piece.type].name;
+      gameState.selected = { r: best.from.r, c: best.from.c };
+      gameState.validMoves = getValidMoves(best.from.r, best.from.c);
+      updateStatus(`💡 AI 提示：建議調動「${pName}」前往金色光圈標示位置！`);
+    }
+  }
+});
+
+document.getElementById('btnAutoPlay').addEventListener('click', () => {
+  if (gameState.gameOver) return;
+  gameState.autoPlay = !gameState.autoPlay;
+  updateAutoPlayBtn();
+
+  if (gameState.autoPlay) {
+    updateStatus('🤖 AI 代理已接管紅方指揮權！');
+    if (gameState.turn === 'RED') {
+      const best = computeBestAIMove('RED');
+      if (best) {
+        setTimeout(() => {
+          if (!gameState.autoPlay || gameState.gameOver || gameState.turn !== 'RED') return;
+          if (best.type === 'flip') executeFlip(best.to.r, best.to.c);
+          else executeMove(best.from.r, best.from.c, best.to.r, best.to.c);
+        }, 350);
+      }
+    }
+  } else {
+    updateStatus('已解除 AI 代理，恢復手動指揮。');
+  }
+});
+
+document.getElementById('btnSound').addEventListener('click', (e) => {
+  sfx.enabled = !sfx.enabled;
+  e.target.textContent = sfx.enabled ? '🔊 音效' : '🔇 靜音';
+});
+
+document.getElementById('btnFullscreen').addEventListener('click', () => {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen().catch(() => {});
+  } else {
+    document.exitFullscreen().catch(() => {});
+  }
+});
+
+document.getElementById('btnRules').addEventListener('click', () => {
+  document.getElementById('rulesModal').classList.add('show');
+});
+
+window.addEventListener('resize', resizeCanvas);
+
+// 初始化啟動
+preloadSprites();
+resizeCanvas();
+startNewGame();
+requestAnimationFrame(renderLoop);
+</script>
+</body>
+</html>
