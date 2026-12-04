@@ -1,0 +1,1711 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>大富翁 Monopoly - 單檔 Canvas 豪華版</title>
+<style>
+  :root {
+    --bg-dark: #0f172a;
+    --panel-bg: #1e293b;
+    --border-color: #334155;
+    --text-main: #f8fafc;
+    --text-muted: #94a3b8;
+    --accent: #38bdf8;
+    --gold: #fbbf24;
+    --danger: #ef4444;
+    --success: #22c55e;
+  }
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    margin: 0;
+    padding: 0;
+    background-color: var(--bg-dark);
+    color: var(--text-main);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Microsoft JhengHei", sans-serif;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    width: 100vw;
+  }
+
+  /* 頂部工具列 */
+  header {
+    height: 48px;
+    background: var(--panel-bg);
+    border-bottom: 1px solid var(--border-color);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 14px;
+    flex-shrink: 0;
+    z-index: 10;
+  }
+
+  .title-area {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 700;
+    font-size: 1.05rem;
+    color: var(--gold);
+  }
+
+  .badge {
+    background: #334155;
+    color: #e2e8f0;
+    font-size: 0.75rem;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-weight: 600;
+  }
+
+  .toolbar {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  button {
+    background: #334155;
+    color: var(--text-main);
+    border: 1px solid #475569;
+    border-radius: 6px;
+    padding: 6px 11px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  button:hover:not(:disabled) {
+    background: #475569;
+    border-color: #64748b;
+  }
+
+  button:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+
+  button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  button.primary {
+    background: #0284c7;
+    border-color: #0369a1;
+  }
+  button.primary:hover:not(:disabled) {
+    background: #0369a1;
+  }
+
+  button.active-ai {
+    background: #16a34a;
+    border-color: #15803d;
+    box-shadow: 0 0 10px rgba(34, 197, 94, 0.4);
+  }
+
+  /* 主遊戲區佈局 */
+  #main-container {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+    position: relative;
+  }
+
+  #canvas-wrapper {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px;
+    position: relative;
+    background: radial-gradient(circle at center, #1e293b 0%, #0f172a 100%);
+  }
+
+  canvas {
+    box-shadow: 0 12px 35px rgba(0, 0, 0, 0.6);
+    border-radius: 10px;
+    background: #e2e8f0;
+  }
+
+  /* 右側資訊與控制面板 */
+  #side-panel {
+    width: 320px;
+    background: var(--panel-bg);
+    border-left: 1px solid var(--border-color);
+    display: flex;
+    flex-direction: column;
+    padding: 12px;
+    gap: 10px;
+    flex-shrink: 0;
+    overflow-y: auto;
+  }
+
+  .player-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .player-card {
+    background: #0f172a;
+    border: 2px solid #334155;
+    border-radius: 8px;
+    padding: 8px 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    transition: all 0.2s;
+  }
+
+  .player-card.active {
+    border-color: var(--gold);
+    background: #172554;
+    box-shadow: 0 0 12px rgba(251, 191, 36, 0.25);
+  }
+
+  .player-card.bankrupt {
+    opacity: 0.4;
+    text-decoration: line-through;
+  }
+
+  .p-info {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .p-dot {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: 2px solid #fff;
+    flex-shrink: 0;
+  }
+
+  .p-name {
+    font-weight: 700;
+    font-size: 0.9rem;
+  }
+
+  .p-tag {
+    font-size: 0.7rem;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: #334155;
+    color: #cbd5e1;
+  }
+
+  .p-money {
+    font-family: 'Courier New', monospace;
+    font-weight: 800;
+    font-size: 1rem;
+    color: var(--gold);
+  }
+
+  /* 骰子與行動控制區 */
+  .action-box {
+    background: #0f172a;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .dice-display {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    justify-content: center;
+    height: 52px;
+  }
+
+  .die {
+    width: 46px;
+    height: 46px;
+    background: #f8fafc;
+    color: #0f172a;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+    font-weight: 900;
+    box-shadow: 0 4px 0 #94a3b8;
+    transition: transform 0.1s;
+  }
+
+  .die.rolling {
+    animation: shake 0.15s infinite;
+  }
+
+  @keyframes shake {
+    0% { transform: rotate(0deg) scale(1.05); }
+    25% { transform: rotate(12deg) scale(1.05); }
+    75% { transform: rotate(-12deg) scale(1.05); }
+    100% { transform: rotate(0deg) scale(1.05); }
+  }
+
+  .action-buttons {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .action-buttons button {
+    justify-content: center;
+    padding: 9px 8px;
+    font-size: 0.9rem;
+  }
+
+  .btn-roll {
+    grid-column: span 2;
+    background: linear-gradient(135deg, #2563eb, #1d4ed8);
+    border-color: #3b82f6;
+    font-size: 1rem !important;
+    padding: 11px !important;
+  }
+
+  /* 戰況日誌 */
+  .log-box {
+    flex: 1;
+    background: #0f172a;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    padding: 8px 10px;
+    overflow-y: auto;
+    font-size: 0.82rem;
+    line-height: 1.45;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-height: 120px;
+  }
+
+  .log-entry {
+    border-bottom: 1px dashed #1e293b;
+    padding-bottom: 3px;
+    color: #cbd5e1;
+  }
+  .log-entry:first-child {
+    color: #fff;
+    font-weight: 600;
+  }
+
+  /* 設定與勝利彈窗 */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.85);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    padding: 16px;
+  }
+
+  .modal {
+    background: var(--panel-bg);
+    border: 1px solid #475569;
+    border-radius: 12px;
+    width: 100%;
+    max-width: 440px;
+    padding: 22px;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.6);
+  }
+
+  .modal h2 {
+    margin: 0 0 16px 0;
+    color: var(--gold);
+    font-size: 1.35rem;
+    text-align: center;
+  }
+
+  .form-group {
+    margin-bottom: 14px;
+  }
+
+  .form-group label {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 0.88rem;
+    color: #cbd5e1;
+    font-weight: 600;
+  }
+
+  select, .radio-group {
+    width: 100%;
+  }
+
+  select {
+    background: #0f172a;
+    color: #fff;
+    border: 1px solid #475569;
+    padding: 9px 12px;
+    border-radius: 6px;
+    font-size: 0.95rem;
+  }
+
+  .radio-group {
+    display: flex;
+    gap: 8px;
+  }
+
+  .radio-btn {
+    flex: 1;
+    text-align: center;
+    padding: 8px;
+    background: #0f172a;
+    border: 1px solid #475569;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.88rem;
+    font-weight: 600;
+  }
+
+  .radio-btn.selected {
+    background: #0284c7;
+    border-color: #38bdf8;
+    color: #fff;
+  }
+
+  .modal-footer {
+    margin-top: 20px;
+    display: flex;
+    justify-content: center;
+  }
+
+  .modal-footer button {
+    width: 100%;
+    justify-content: center;
+    padding: 11px;
+    font-size: 1rem;
+  }
+
+  /* 響應式調整（直式平板或手機） */
+  @media (max-width: 820px) {
+    #main-container {
+      flex-direction: column;
+    }
+    #side-panel {
+      width: 100%;
+      height: 250px;
+      border-left: none;
+      border-top: 1px solid var(--border-color);
+      flex-direction: row;
+      flex-wrap: wrap;
+      padding: 8px;
+    }
+    .player-cards {
+      width: 48%;
+      overflow-y: auto;
+      max-height: 100%;
+    }
+    .action-box {
+      width: 50%;
+      padding: 8px;
+    }
+    .log-box {
+      display: none;
+    }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="title-area">
+    <span>🎲 大富翁 MONOPOLY</span>
+    <span class="badge" id="header-info">經典台北 | 普通</span>
+  </div>
+  <div class="toolbar">
+    <button id="btn-ai-proxy" title="開啟後由電腦自動幫您操作買地、蓋房與擲骰">🤖 AI 代理：關</button>
+    <button id="btn-speed" title="切換動畫與AI速度">⏩ 1x</button>
+    <button id="btn-sound" title="開啟/關閉音效">🔊</button>
+    <button id="btn-fullscreen" title="切換全螢幕">⛶ 全螢幕</button>
+    <button id="btn-new-game" class="primary">⚙️ 新局設定</button>
+  </div>
+</header>
+
+<div id="main-container">
+  <div id="canvas-wrapper">
+    <canvas id="boardCanvas"></canvas>
+  </div>
+
+  <aside id="side-panel">
+    <div class="player-cards" id="player-cards"></div>
+
+    <div class="action-box">
+      <div class="dice-display">
+        <div class="die" id="die1">🎲</div>
+        <div class="die" id="die2">🎲</div>
+      </div>
+      <div id="turn-hint" style="font-size:0.85rem; color:#38bdf8; font-weight:600; text-align:center;">
+        準備開始遊戲
+      </div>
+      <div class="action-buttons">
+        <button id="btn-roll" class="btn-roll">🎲 擲骰子</button>
+        <button id="btn-buy" disabled>🏠 購買地產</button>
+        <button id="btn-build" disabled>🏗️ 加蓋房屋</button>
+        <button id="btn-end" disabled style="grid-column: span 2;">⏭️ 結束回合</button>
+      </div>
+    </div>
+
+    <div class="log-box" id="game-log"></div>
+  </aside>
+</div>
+
+<!-- 開局設定彈窗 -->
+<div class="modal-overlay" id="setup-modal">
+  <div class="modal">
+    <h2>🎲 大富翁新局設定</h2>
+
+    <div class="form-group">
+      <label>選擇地圖主題</label>
+      <select id="cfg-map">
+        <option value="taipei">🇹🇼 經典台北（28格 - 捷運、商圈與科技園區）</option>
+        <option value="world">🌍 環球之旅（28格 - 世界知名都會巡禮）</option>
+        <option value="mini">⚡ 迷你快閃（20格 - 節奏緊湊快速決戰）</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label>玩家總人數</label>
+      <div class="radio-group" id="cfg-players">
+        <div class="radio-btn" data-val="2">2 人</div>
+        <div class="radio-btn" data-val="3">3 人</div>
+        <div class="radio-btn selected" data-val="4">4 人</div>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>玩家 1（您）控制方式</label>
+      <div class="radio-group" id="cfg-p1-mode">
+        <div class="radio-btn selected" data-val="human">👤 親自操作（可隨時切 AI）</div>
+        <div class="radio-btn" data-val="ai">🤖 全程 AI 觀戰</div>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>AI 難易度</label>
+      <div class="radio-group" id="cfg-diff">
+        <div class="radio-btn" data-val="easy">簡單（保守）</div>
+        <div class="radio-btn selected" data-val="normal">普通（均衡）</div>
+        <div class="radio-btn" data-val="hard">困難（精算侵略）</div>
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button id="btn-start-game" class="primary">🚀 開始遊戲</button>
+    </div>
+  </div>
+</div>
+
+<!-- 勝利結算彈窗 -->
+<div class="modal-overlay" id="win-modal" style="display:none;">
+  <div class="modal" style="text-align:center;">
+    <h2 id="win-title">🏆 恭喜獲勝！</h2>
+    <p id="win-desc" style="color:#cbd5e1; line-height:1.6; margin-bottom:20px;"></p>
+    <button id="btn-restart" class="primary" style="width:100%; justify-content:center; padding:11px;">再來一局</button>
+  </div>
+</div>
+
+<script>
+/**
+ * 1. Web Audio API 音效引擎（無外部依賴）
+ */
+class SoundFX {
+  constructor() {
+    this.enabled = true;
+    this.ctx = null;
+  }
+  init() {
+    if (!this.ctx) {
+      this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (this.ctx.state === 'suspended') {
+      this.ctx.resume();
+    }
+  }
+  playTone(freq, type, duration, vol = 0.12, delay = 0) {
+    if (!this.enabled) return;
+    this.init();
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, this.ctx.currentTime + delay);
+    gain.gain.setValueAtTime(vol, this.ctx.currentTime + delay);
+    gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + delay + duration);
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start(this.ctx.currentTime + delay);
+    osc.stop(this.ctx.currentTime + delay + duration);
+  }
+  dice() {
+    for (let i = 0; i < 4; i++) {
+      this.playTone(220 + Math.random() * 200, 'triangle', 0.06, 0.1, i * 0.06);
+    }
+  }
+  step() {
+    this.playTone(520, 'sine', 0.07, 0.08);
+  }
+  coin() {
+    this.playTone(987.77, 'sine', 0.09, 0.12, 0);
+    this.playTone(1318.51, 'sine', 0.25, 0.12, 0.08);
+  }
+  build() {
+    this.playTone(330, 'square', 0.08, 0.08, 0);
+    this.playTone(440, 'square', 0.08, 0.08, 0.07);
+    this.playTone(660, 'square', 0.15, 0.08, 0.14);
+  }
+  bad() {
+    this.playTone(300, 'sawtooth', 0.15, 0.1, 0);
+    this.playTone(210, 'sawtooth', 0.3, 0.1, 0.14);
+  }
+  win() {
+    [523.25, 659.25, 783.99, 1046.50].forEach((f, idx) => {
+      this.playTone(f, 'triangle', 0.25, 0.15, idx * 0.12);
+    });
+  }
+}
+const sfx = new SoundFX();
+
+/**
+ * 2. 地圖資料庫（支援 28 格與 20 格環狀棋盤）
+ */
+const MAPS = {
+  taipei: {
+    name: '經典台北',
+    cols: 8, rows: 8, // 總計 (8+8)*2 - 4 = 28 格
+    tiles: [
+      { name: '起點 GO', type: 'go', color: '#22c55e' },
+      { name: '淡水老街', type: 'prop', group: '#92400e', price: 600, rent: 50 },
+      { name: '北投溫泉', type: 'prop', group: '#92400e', price: 600, rent: 60 },
+      { name: '捷運淡水線', type: 'rail', group: '#475569', price: 2000, rent: 250 },
+      { name: '機會', type: 'chance', color: '#f59e0b' },
+      { name: '士林夜市', type: 'prop', group: '#0ea5e9', price: 1000, rent: 90 },
+      { name: '芝山商圈', type: 'prop', group: '#0ea5e9', price: 1200, rent: 110 },
+      { name: '監獄/探監', type: 'jail', color: '#64748b' },
+
+      { name: '天母棒球場', type: 'prop', group: '#ec4899', price: 1400, rent: 130 },
+      { name: '房屋稅', type: 'tax', amount: 1000, color: '#ef4444' },
+      { name: '陽明山', type: 'prop', group: '#ec4899', price: 1600, rent: 150 },
+      { name: '捷運板南線', type: 'rail', group: '#475569', price: 2000, rent: 250 },
+      { name: '命運', type: 'chest', color: '#8b5cf6' },
+      { name: '內湖科學園區', type: 'prop', group: '#f97316', price: 1800, rent: 170 },
+      { name: '免費停車', type: 'free', color: '#10b981' },
+
+      { name: '美麗華摩天輪', type: 'prop', group: '#f97316', price: 2000, rent: 190 },
+      { name: '西門町', type: 'prop', group: '#ef4444', price: 2200, rent: 210 },
+      { name: '機會', type: 'chance', color: '#f59e0b' },
+      { name: '台北車站', type: 'rail', group: '#475569', price: 2000, rent: 250 },
+      { name: '東區忠孝', type: 'prop', group: '#ef4444', price: 2400, rent: 230 },
+      { name: '大巨蛋', type: 'prop', group: '#eab308', price: 2600, rent: 250 },
+      { name: '立刻入獄', type: 'gotojail', color: '#dc2626' },
+
+      { name: '松山文創', type: 'prop', group: '#eab308', price: 2800, rent: 270 },
+      { name: '命運', type: 'chest', color: '#8b5cf6' },
+      { name: '信義計畫區', type: 'prop', group: '#16a34a', price: 3200, rent: 320 },
+      { name: '高鐵南港站', type: 'rail', group: '#475569', price: 2000, rent: 250 },
+      { name: '所得稅', type: 'tax', amount: 1500, color: '#ef4444' },
+      { name: '台北 101', type: 'prop', group: '#2563eb', price: 4000, rent: 450 }
+    ]
+  },
+  world: {
+    name: '環球之旅',
+    cols: 8, rows: 8,
+    tiles: [
+      { name: '起點 GO', type: 'go', color: '#22c55e' },
+      { name: '曼谷', type: 'prop', group: '#92400e', price: 600, rent: 50 },
+      { name: '吉隆坡', type: 'prop', group: '#92400e', price: 700, rent: 65 },
+      { name: '樟宜機場', type: 'rail', group: '#475569', price: 2000, rent: 250 },
+      { name: '機會', type: 'chance', color: '#f59e0b' },
+      { name: '首爾', type: 'prop', group: '#0ea5e9', price: 1100, rent: 100 },
+      { name: '大阪', type: 'prop', group: '#0ea5e9', price: 1300, rent: 120 },
+      { name: '海關拘留所', type: 'jail', color: '#64748b' },
+
+      { name: '雪梨', type: 'prop', group: '#ec4899', price: 1500, rent: 140 },
+      { name: '關稅稽查', type: 'tax', amount: 1000, color: '#ef4444' },
+      { name: '墨爾本', type: 'prop', group: '#ec4899', price: 1600, rent: 150 },
+      { name: '羽田機場', type: 'rail', group: '#475569', price: 2000, rent: 250 },
+      { name: '命運', type: 'chest', color: '#8b5cf6' },
+      { name: '柏林', type: 'prop', group: '#f97316', price: 1900, rent: 180 },
+      { name: '世界博覽會', type: 'free', color: '#10b981' },
+
+      { name: '羅馬', type: 'prop', group: '#f97316', price: 2100, rent: 200 },
+      { name: '巴黎', type: 'prop', group: '#ef4444', price: 2400, rent: 230 },
+      { name: '機會', type: 'chance', color: '#f59e0b' },
+      { name: '希斯洛機場', type: 'rail', group: '#475569', price: 2000, rent: 250 },
+      { name: '倫敦', type: 'prop', group: '#ef4444', price: 2600, rent: 250 },
+      { name: '蘇黎世', type: 'prop', group: '#eab308', price: 2800, rent: 270 },
+      { name: '遣返拘留', type: 'gotojail', color: '#dc2626' },
+
+      { name: '舊金山', type: 'prop', group: '#eab308', price: 3000, rent: 290 },
+      { name: '命運', type: 'chest', color: '#8b5cf6' },
+      { name: '東京', type: 'prop', group: '#16a34a', price: 3500, rent: 350 },
+      { name: '甘迺迪機場', type: 'rail', group: '#475569', price: 2000, rent: 250 },
+      { name: '奢侈稅', type: 'tax', amount: 1500, color: '#ef4444' },
+      { name: '紐約曼哈頓', type: 'prop', group: '#2563eb', price: 4200, rent: 480 }
+    ]
+  },
+  mini: {
+    name: '迷你快閃',
+    cols: 6, rows: 6, // 總計 (6+6)*2 - 4 = 20 格
+    tiles: [
+      { name: '起點 GO', type: 'go', color: '#22c55e' },
+      { name: '新創車庫', type: 'prop', group: '#0ea5e9', price: 800, rent: 80 },
+      { name: '機會', type: 'chance', color: '#f59e0b' },
+      { name: '雲端機房', type: 'prop', group: '#0ea5e9', price: 1000, rent: 100 },
+      { name: '高速光纖網', type: 'rail', group: '#475569', price: 1800, rent: 250 },
+      { name: '系統維護獄', type: 'jail', color: '#64748b' },
+
+      { name: '晶片研發室', type: 'prop', group: '#f97316', price: 1400, rent: 140 },
+      { name: '專利稅', type: 'tax', amount: 1000, color: '#ef4444' },
+      { name: 'AI 算力中心', type: 'prop', group: '#f97316', price: 1600, rent: 160 },
+      { name: '命運', type: 'chest', color: '#8b5cf6' },
+      { name: '免費充電站', type: 'free', color: '#10b981' },
+
+      { name: '量子實驗室', type: 'prop', group: '#ef4444', price: 2000, rent: 210 },
+      { name: '衛星通訊站', type: 'rail', group: '#475569', price: 1800, rent: 250 },
+      { name: '太空電梯', type: 'prop', group: '#ef4444', price: 2400, rent: 250 },
+      { name: '機會', type: 'chance', color: '#f59e0b' },
+      { name: '強制隔離', type: 'gotojail', color: '#dc2626' },
+
+      { name: '月球基地', type: 'prop', group: '#2563eb', price: 3000, rent: 320 },
+      { name: '宇宙稅', type: 'tax', amount: 1200, color: '#ef4444' },
+      { name: '命運', type: 'chest', color: '#8b5cf6' },
+      { name: '火星殖民地', type: 'prop', group: '#2563eb', price: 3600, rent: 400 }
+    ]
+  }
+};
+
+const CHANCE_CARDS = [
+  { text: '股市大漲，獲得股息 $1,500！', money: 1500 },
+  { text: '超速罰單，繳納罰款 $800。', money: -800 },
+  { text: '直飛起點領取薪水 $2,000！', moveTo: 0, collectGo: true },
+  { text: '獲得創新研發補助 $1,200！', money: 1200 },
+  { text: '房屋修繕費用，支付 $1,000。', money: -1000 },
+  { text: '前進 3 步！', moveRel: 3 },
+  { text: '違規遭檢舉，直接送入監獄！', goToJail: true }
+];
+
+const CHEST_CARDS = [
+  { text: '統一發票中獎，獲得 $1,000！', money: 1000 },
+  { text: '健康檢查自費，支付 $600。', money: -600 },
+  { text: '年終獎金入帳，獲得 $2,000！', money: 2000 },
+  { text: '銀行計算錯誤，退還利息 $900！', money: 900 },
+  { text: '後退 2 步！', moveRel: -2 },
+  { text: '親友聚餐請客，花費 $700。', money: -700 }
+];
+
+const PLAYER_PRESETS = [
+  { name: '玩家 1', color: '#ef4444' },
+  { name: '電腦 2', color: '#3b82f6' },
+  { name: '電腦 3', color: '#10b981' },
+  { name: '電腦 4', color: '#f59e0b' }
+];
+
+/**
+ * 3. 遊戲核心狀態與邏輯控制器
+ */
+const game = {
+  mapKey: 'taipei',
+  difficulty: 'normal', // easy, normal, hard
+  players: [],
+  board: [],
+  currentIndex: 0,
+  phase: 'IDLE', // IDLE, ROLLING, MOVING, ACTION, GAMEOVER
+  doublesCount: 0,
+  speedMult: 1,
+  aiProxyP1: false,
+  selectedTileIndex: null,
+  activeCardBanner: null, // 中央顯示的機會/命運卡或事件提示
+  aiTimer: null
+};
+
+const canvas = document.getElementById('boardCanvas');
+const ctx = canvas.getContext('2d');
+
+// 初始化設定 UI 互動
+document.querySelectorAll('.radio-group').forEach(group => {
+  group.addEventListener('click', e => {
+    const btn = e.target.closest('.radio-btn');
+    if (!btn) return;
+    group.querySelectorAll('.radio-btn').forEach(b => b.classList.remove('selected'));
+    btn.classList.add('selected');
+  });
+});
+
+function getSelectedVal(groupId) {
+  return document.querySelector(`#${groupId} .radio-btn.selected`).dataset.val;
+}
+
+// 啟動新遊戲
+function startNewGame() {
+  clearTimeout(game.aiTimer);
+  game.mapKey = document.getElementById('cfg-map').value;
+  const playerCount = parseInt(getSelectedVal('cfg-players'), 10);
+  const p1Mode = getSelectedVal('cfg-p1-mode');
+  game.difficulty = getSelectedVal('cfg-diff');
+
+  const mapDef = MAPS[game.mapKey];
+  game.board = mapDef.tiles.map((t, idx) => ({
+    ...t,
+    index: idx,
+    owner: null,
+    houses: 0 // 0=空地, 1~4=房屋, 5=旅館
+  }));
+
+  const startMoney = game.difficulty === 'easy' ? 18000 : (game.difficulty === 'normal' ? 15000 : 13000);
+
+  game.players = [];
+  for (let i = 0; i < playerCount; i++) {
+    const isP1 = (i === 0);
+    const isAI = isP1 ? (p1Mode === 'ai') : true;
+    game.players.push({
+      id: i,
+      name: isP1 ? '玩家 1' : `電腦 ${i + 1}`,
+      color: PLAYER_PRESETS[i].color,
+      money: startMoney,
+      pos: 0,
+      isAI: isAI,
+      inJail: false,
+      jailTurns: 0,
+      bankrupt: false
+    });
+  }
+
+  game.aiProxyP1 = (p1Mode === 'ai');
+  updateAiProxyButton();
+
+  game.currentIndex = 0;
+  game.doublesCount = 0;
+  game.phase = 'IDLE';
+  game.activeCardBanner = null;
+  game.selectedTileIndex = null;
+
+  const diffLabel = { easy: '簡單', normal: '普通', hard: '困難' }[game.difficulty];
+  document.getElementById('header-info').textContent = `${mapDef.name} | ${diffLabel}`;
+  document.getElementById('game-log').innerHTML = '';
+  document.getElementById('setup-modal').style.display = 'none';
+  document.getElementById('win-modal').style.display = 'none';
+
+  addLog(`🎮 遊戲開始！地圖：【${mapDef.name}】，難度：【${diffLabel}】，初始資金 $${startMoney.toLocaleString()}。`);
+  resizeCanvas();
+  renderUI();
+  beginTurn();
+}
+
+function addLog(msg) {
+  const logBox = document.getElementById('game-log');
+  const div = document.createElement('div');
+  div.className = 'log-entry';
+  div.textContent = msg;
+  logBox.insertBefore(div, logBox.firstChild);
+  if (logBox.children.length > 50) {
+    logBox.removeChild(logBox.lastChild);
+  }
+}
+
+function currentPlayer() {
+  return game.players[game.currentIndex];
+}
+
+function isCurrentControlledByAI() {
+  const p = currentPlayer();
+  if (!p) return false;
+  if (p.id === 0) return game.aiProxyP1;
+  return p.isAI;
+}
+
+// 回合開始
+function beginTurn() {
+  if (game.phase === 'GAMEOVER') return;
+  const p = currentPlayer();
+  if (p.bankrupt) {
+    nextPlayer();
+    return;
+  }
+
+  game.phase = 'IDLE';
+  renderUI();
+
+  if (p.inJail) {
+    addLog(`🔒 ${p.name} 正在獄中（第 ${p.jailTurns + 1} 回合），擲出雙骰或滿 3 回合可出獄。`);
+  } else {
+    addLog(`👉 輪到 ${p.name} 行動。`);
+  }
+
+  if (isCurrentControlledByAI()) {
+    scheduleAI(() => handleRollDice(), 650);
+  }
+}
+
+function scheduleAI(fn, baseMs = 600) {
+  clearTimeout(game.aiTimer);
+  game.aiTimer = setTimeout(() => {
+    if (game.phase === 'GAMEOVER') return;
+    if (isCurrentControlledByAI()) {
+      fn();
+    }
+  }, baseMs / game.speedMult);
+}
+
+// 擲骰子邏輯
+function handleRollDice() {
+  if (game.phase !== 'IDLE') return;
+  game.phase = 'ROLLING';
+  renderUI();
+  sfx.dice();
+
+  const d1El = document.getElementById('die1');
+  const d2El = document.getElementById('die2');
+  d1El.classList.add('rolling');
+  d2El.classList.add('rolling');
+
+  let ticks = 0;
+  const anim = setInterval(() => {
+    d1El.textContent = Math.floor(Math.random() * 6) + 1;
+    d2El.textContent = Math.floor(Math.random() * 6) + 1;
+    ticks++;
+    if (ticks >= 6) {
+      clearInterval(anim);
+      d1El.classList.remove('rolling');
+      d2El.classList.remove('rolling');
+
+      const d1 = Math.floor(Math.random() * 6) + 1;
+      const d2 = Math.floor(Math.random() * 6) + 1;
+      d1El.textContent = d1;
+      d2El.textContent = d2;
+      resolveDiceResult(d1, d2);
+    }
+  }, 60 / game.speedMult);
+}
+
+function resolveDiceResult(d1, d2) {
+  const p = currentPlayer();
+  const sum = d1 + d2;
+  const isDouble = (d1 === d2);
+
+  addLog(`🎲 ${p.name} 擲出了 ${d1} + ${d2} = ${sum}${isDouble ? '（雙骰！）' : ''}`);
+
+  // 獄中處理
+  if (p.inJail) {
+    if (isDouble) {
+      p.inJail = false;
+      p.jailTurns = 0;
+      addLog(`🔓 ${p.name} 擲出雙骰成功越獄！`);
+      movePlayerSteps(p, sum, false);
+    } else {
+      p.jailTurns++;
+      if (p.jailTurns >= 3) {
+        const bail = 500;
+        addLog(`💰 ${p.name} 拘留期滿，支付保釋金 $${bail} 出獄並移動！`);
+        adjustMoney(p, -bail, null);
+        if (!p.bankrupt) {
+          p.inJail = false;
+          p.jailTurns = 0;
+          movePlayerSteps(p, sum, false);
+        }
+      } else {
+        addLog(`⏳ ${p.name} 未擲出雙骰，繼續留在獄中。`);
+        game.doublesCount = 0;
+        enterActionPhase();
+      }
+    }
+    return;
+  }
+
+  // 連續三次雙骰直接入獄
+  if (isDouble) {
+    game.doublesCount++;
+    if (game.doublesCount >= 3) {
+      addLog(`🚨 ${p.name} 連續擲出 3 次雙骰，直接送入監獄！`);
+      sfx.bad();
+      sendToJail(p);
+      return;
+    }
+  } else {
+    game.doublesCount = 0;
+  }
+
+  movePlayerSteps(p, sum, isDouble);
+}
+
+// 逐步移動動畫
+function movePlayerSteps(p, steps, bonusTurn) {
+  game.phase = 'MOVING';
+  renderUI();
+
+  const totalTiles = game.board.length;
+  const dir = steps >= 0 ? 1 : -1;
+  let remaining = Math.abs(steps);
+
+  const stepInterval = setInterval(() => {
+    if (remaining <= 0) {
+      clearInterval(stepInterval);
+      onLanded(p, bonusTurn);
+      return;
+    }
+
+    p.pos = (p.pos + dir + totalTiles) % totalTiles;
+    remaining--;
+    sfx.step();
+
+    // 經過起點
+    if (dir === 1 && p.pos === 0) {
+      const goBonus = (p.isAI && game.difficulty === 'hard') ? 2500 : 2000;
+      addLog(`💵 ${p.name} 經過起點，領取薪水 $${goBonus.toLocaleString()}！`);
+      sfx.coin();
+      adjustMoney(p, goBonus, null);
+    }
+
+    drawBoard();
+  }, 160 / game.speedMult);
+}
+
+// 落地事件判定
+function onLanded(p, bonusTurn) {
+  const tile = game.board[p.pos];
+  game.selectedTileIndex = p.pos;
+  addLog(`📍 ${p.name} 抵達【${tile.name}】`);
+
+  if (tile.type === 'prop' || tile.type === 'rail') {
+    if (tile.owner === null) {
+      // 無主地產
+      addLog(`🏷️ 【${tile.name}】目前無主，售價 $${tile.price.toLocaleString()}。`);
+    } else if (tile.owner !== p.id) {
+      // 他人地產 -> 支付過路費
+      const owner = game.players[tile.owner];
+      if (!owner.bankrupt) {
+        const rent = calculateRent(tile);
+        addLog(`💸 ${p.name} 支付過路費 $${rent.toLocaleString()} 給 ${owner.name}！`);
+        sfx.bad();
+        adjustMoney(p, -rent, owner);
+      }
+    } else {
+      addLog(`🏡 回到自家地產【${tile.name}】。`);
+    }
+  } else if (tile.type === 'tax') {
+    addLog(`🧾 ${p.name} 繳納【${tile.name}】$${tile.amount.toLocaleString()}。`);
+    sfx.bad();
+    adjustMoney(p, -tile.amount, null);
+  } else if (tile.type === 'gotojail') {
+    addLog(`🚔 ${p.name} 踩到【${tile.name}】，立刻入獄！`);
+    sfx.bad();
+    sendToJail(p);
+    return;
+  } else if (tile.type === 'chance' || tile.type === 'chest') {
+    const deck = tile.type === 'chance' ? CHANCE_CARDS : CHEST_CARDS;
+    const card = deck[Math.floor(Math.random() * deck.length)];
+    const deckName = tile.type === 'chance' ? '機會' : '命運';
+    game.activeCardBanner = { title: `🃏 ${deckName}卡`, text: card.text };
+    addLog(`🃏 ${p.name} 抽到${deckName}：「${card.text}」`);
+    drawBoard();
+
+    setTimeout(() => {
+      game.activeCardBanner = null;
+      drawBoard();
+      if (card.money) {
+        card.money > 0 ? sfx.coin() : sfx.bad();
+        adjustMoney(p, card.money, null);
+      }
+      if (card.goToJail) {
+        sendToJail(p);
+        return;
+      }
+      if (card.moveTo !== undefined) {
+        const total = game.board.length;
+        const dist = (card.moveTo - p.pos + total) % total;
+        movePlayerSteps(p, dist, bonusTurn);
+        return;
+      }
+      if (card.moveRel !== undefined) {
+        movePlayerSteps(p, card.moveRel, bonusTurn);
+        return;
+      }
+      if (!p.bankrupt) enterActionPhase(bonusTurn);
+    }, 1100 / game.speedMult);
+    return;
+  }
+
+  if (!p.bankrupt) {
+    enterActionPhase(bonusTurn);
+  }
+}
+
+function sendToJail(p) {
+  const jailIdx = game.board.findIndex(t => t.type === 'jail');
+  p.pos = jailIdx >= 0 ? jailIdx : 0;
+  p.inJail = true;
+  p.jailTurns = 0;
+  game.doublesCount = 0;
+  drawBoard();
+  enterActionPhase(false);
+}
+
+// 計算租金（含同色壟斷翻倍、房屋指數成長、車站等比）
+function calculateRent(tile) {
+  if (tile.owner === null) return 0;
+  if (tile.type === 'rail') {
+    const ownedRails = game.board.filter(t => t.type === 'rail' && t.owner === tile.owner).length;
+    return tile.rent * Math.pow(2, ownedRails - 1);
+  }
+  const hasMonopoly = checkMonopoly(tile.owner, tile.group);
+  if (tile.houses === 0) {
+    return hasMonopoly ? tile.rent * 2 : tile.rent;
+  }
+  // 房屋租金倍率：1棟3倍、2棟7倍、3棟14倍、4棟22倍、旅館32倍
+  const mults = [1, 3, 7, 14, 22, 32];
+  return tile.rent * mults[tile.houses];
+}
+
+function checkMonopoly(playerId, group) {
+  if (!group) return false;
+  const groupTiles = game.board.filter(t => t.type === 'prop' && t.group === group);
+  return groupTiles.length > 0 && groupTiles.every(t => t.owner === playerId);
+}
+
+function getHouseCost(tile) {
+  return Math.round(tile.price * 0.5);
+}
+
+// 金錢變動與破產清算邏輯
+function adjustMoney(p, delta, creditor) {
+  p.money += delta;
+  if (p.money >= 0) {
+    renderUI();
+    return;
+  }
+
+  // 現金為負：自動變賣房屋（半價）抵債
+  while (p.money < 0) {
+    const builtTiles = game.board
+      .filter(t => t.owner === p.id && t.houses > 0)
+      .sort((a, b) => b.houses - a.houses);
+    if (builtTiles.length === 0) break;
+    const target = builtTiles[0];
+    target.houses--;
+    const refund = Math.round(getHouseCost(target) * 0.5);
+    p.money += refund;
+    addLog(`🏚️ ${p.name} 資金不足，變賣【${target.name}】建築換取 $${refund.toLocaleString()}。`);
+  }
+
+  // 若仍為負數 -> 宣告破產
+  if (p.money < 0) {
+    const remainingCash = Math.max(0, p.money - delta);
+    p.money = 0;
+    p.bankrupt = true;
+    sfx.bad();
+
+    if (creditor && !creditor.bankrupt) {
+      creditor.money += remainingCash;
+      game.board.forEach(t => {
+        if (t.owner === p.id) {
+          t.owner = creditor.id;
+          t.houses = 0;
+        }
+      });
+      addLog(`💀 ${p.name} 破產！所有地產無條件轉交給 ${creditor.name}！`);
+    } else {
+      game.board.forEach(t => {
+        if (t.owner === p.id) {
+          t.owner = null;
+          t.houses = 0;
+        }
+      });
+      addLog(`💀 ${p.name} 破產！名下地產已全數充公拍賣！`);
+    }
+
+    renderUI();
+    drawBoard();
+    checkVictory();
+  } else {
+    renderUI();
+  }
+}
+
+// 自由行動階段（買地 / 加蓋 / AI 決策）
+function enterActionPhase(bonusTurn = false) {
+  if (game.phase === 'GAMEOVER') return;
+  game.phase = 'ACTION';
+  game.pendingBonusTurn = bonusTurn;
+  renderUI();
+
+  if (isCurrentControlledByAI()) {
+    scheduleAI(() => runAIDecisions(), 550);
+  }
+}
+
+function handleBuyProperty() {
+  if (game.phase !== 'ACTION') return;
+  const p = currentPlayer();
+  const tile = game.board[p.pos];
+  if ((tile.type !== 'prop' && tile.type !== 'rail') || tile.owner !== null) return;
+  if (p.money < tile.price) return;
+
+  p.money -= tile.price;
+  tile.owner = p.id;
+  sfx.coin();
+  addLog(`🤝 ${p.name} 花費 $${tile.price.toLocaleString()} 買下【${tile.name}】！`);
+  renderUI();
+  drawBoard();
+}
+
+function getBuildableTiles(playerId) {
+  return game.board.filter(t => {
+    if (t.type !== 'prop' || t.owner !== playerId || t.houses >= 5) return false;
+    // 困難模式或一般規則：同色壟斷才能蓋房（若該色系僅1塊地則直接可蓋）
+    if (!checkMonopoly(playerId, t.group)) return false;
+    // 均勻蓋房限制
+    const minHouses = Math.min(...game.board.filter(g => g.group === t.group).map(g => g.houses));
+    return t.houses === minHouses;
+  });
+}
+
+function handleBuildHouse() {
+  if (game.phase !== 'ACTION') return;
+  const p = currentPlayer();
+  const candidates = getBuildableTiles(p.id).filter(t => p.money >= getHouseCost(t));
+  if (candidates.length === 0) return;
+
+  // 優先加蓋目前踩到的地，否則挑最高價地段
+  let target = candidates.find(t => t.index === p.pos);
+  if (!target) {
+    candidates.sort((a, b) => b.price - a.price);
+    target = candidates[0];
+  }
+
+  const cost = getHouseCost(target);
+  p.money -= cost;
+  target.houses++;
+  sfx.build();
+  const label = target.houses === 5 ? '豪華旅館 ★' : `第 ${target.houses} 棟房屋`;
+  addLog(`🏗️ ${p.name} 花費 $${cost.toLocaleString()} 在【${target.name}】興建了${label}！`);
+  renderUI();
+  drawBoard();
+}
+
+function handleEndTurn() {
+  if (game.phase !== 'ACTION') return;
+  if (game.pendingBonusTurn && !currentPlayer().inJail && !currentPlayer().bankrupt) {
+    addLog(`✨ ${currentPlayer().name} 獲得雙骰獎勵回合！`);
+    beginTurn();
+  } else {
+    game.doublesCount = 0;
+    nextPlayer();
+  }
+}
+
+function nextPlayer() {
+  const total = game.players.length;
+  for (let i = 1; i <= total; i++) {
+    const nextIdx = (game.currentIndex + i) % total;
+    if (!game.players[nextIdx].bankrupt) {
+      game.currentIndex = nextIdx;
+      beginTurn();
+      return;
+    }
+  }
+}
+
+function checkVictory() {
+  const alive = game.players.filter(p => !p.bankrupt);
+  if (alive.length <= 1) {
+    game.phase = 'GAMEOVER';
+    clearTimeout(game.aiTimer);
+    sfx.win();
+    const winner = alive[0];
+    const assetValue = game.board
+      .filter(t => t.owner === winner.id)
+      .reduce((acc, t) => acc + t.price + t.houses * getHouseCost(t), 0);
+
+    document.getElementById('win-title').textContent = `🏆 ${winner.name} 稱霸全場！`;
+    document.getElementById('win-desc').innerHTML =
+      `現金結餘：<strong>$${winner.money.toLocaleString()}</strong><br>` +
+      `地產總值：<strong>$${assetValue.toLocaleString()}</strong><br>` +
+      `總身價：<strong>$${(winner.money + assetValue).toLocaleString()}</strong>`;
+    document.getElementById('win-modal').style.display = 'flex';
+    renderUI();
+  }
+}
+
+/**
+ * 4. AI 決策引擎（依據難易度調整安全水位與侵略度）
+ */
+function runAIDecisions() {
+  if (game.phase !== 'ACTION') return;
+  const p = currentPlayer();
+  const tile = game.board[p.pos];
+
+  // 計算場上最高單次過路費作為風險參考
+  const maxEnemyRent = Math.max(
+    400,
+    ...game.board.filter(t => t.owner !== null && t.owner !== p.id).map(t => calculateRent(t))
+  );
+
+  // 依難易度決定現金安全保留比例
+  const reserveFactor = game.difficulty === 'easy' ? 1.5 : (game.difficulty === 'normal' ? 0.9 : 0.45);
+  const safetyBuffer = Math.round(maxEnemyRent * reserveFactor);
+
+  // 1. 評估是否買地
+  if ((tile.type === 'prop' || tile.type === 'rail') && tile.owner === null) {
+    // 檢查買下後是否能湊成同色壟斷（高優先級）
+    const sameGroup = game.board.filter(t => t.group === tile.group);
+    const ownedInGroup = sameGroup.filter(t => t.owner === p.id).length;
+    const completesMonopoly = (ownedInGroup + 1 === sameGroup.length);
+
+    const minCashNeeded = completesMonopoly ? tile.price + 200 : tile.price + safetyBuffer;
+    if (p.money >= minCashNeeded) {
+      handleBuyProperty();
+    }
+  }
+
+  // 2. 評估是否加蓋房屋（困難模式下會積極連蓋）
+  const maxBuildsPerTurn = game.difficulty === 'easy' ? 1 : (game.difficulty === 'normal' ? 2 : 4);
+  for (let i = 0; i < maxBuildsPerTurn; i++) {
+    const buildables = getBuildableTiles(p.id).filter(t => p.money - getHouseCost(t) >= safetyBuffer);
+    if (buildables.length === 0) break;
+    handleBuildHouse();
+  }
+
+  // 3. 結束回合
+  scheduleAI(() => handleEndTurn(), 450);
+}
+
+/**
+ * 5. Canvas 棋盤繪製引擎
+ */
+function resizeCanvas() {
+  const wrapper = document.getElementById('canvas-wrapper');
+  const size = Math.min(wrapper.clientWidth - 20, wrapper.clientHeight - 20, 760);
+  const dpr = window.devicePixelRatio || 1;
+  canvas.style.width = `${size}px`;
+  canvas.style.height = `${size}px`;
+  canvas.width = size * dpr;
+  canvas.height = size * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  drawBoard();
+}
+
+// 取得第 idx 格在棋盤上的座標與寬高
+function getTileRect(idx, boardSize) {
+  const mapDef = MAPS[game.mapKey];
+  const cols = mapDef.cols; // 8 或 6
+  const rows = mapDef.rows;
+  const cw = boardSize / cols;
+  const ch = boardSize / rows;
+
+  let col = 0, row = 0;
+  const bottomCount = cols - 1; // 7
+  const leftCount = rows - 1;   // 7
+  const topCount = cols - 1;    // 7
+
+  if (idx < bottomCount) {
+    // 下排（由右往左：起點在右下角）
+    row = rows - 1;
+    col = cols - 1 - idx;
+  } else if (idx < bottomCount + leftCount) {
+    // 左排（由下往上）
+    col = 0;
+    row = rows - 1 - (idx - bottomCount);
+  } else if (idx < bottomCount + leftCount + topCount) {
+    // 上排（由左往右）
+    row = 0;
+    col = idx - (bottomCount + leftCount);
+  } else {
+    // 右排（由上往下）
+    col = cols - 1;
+    row = idx - (bottomCount + leftCount + topCount);
+  }
+
+  return { x: col * cw, y: row * ch, w: cw, h: ch, col, row, cols, rows };
+}
+
+function drawBoard() {
+  if (!game.board.length) return;
+  const size = parseFloat(canvas.style.width);
+  ctx.clearRect(0, 0, size, size);
+
+  // 中央桌面底色
+  ctx.fillStyle = '#cbd5e1';
+  ctx.fillRect(0, 0, size, size);
+
+  const mapDef = MAPS[game.mapKey];
+  const innerX = size / mapDef.cols;
+  const innerY = size / mapDef.rows;
+  const innerW = size - innerX * 2;
+  const innerH = size - innerY * 2;
+
+  // 中央裝飾區
+  ctx.fillStyle = '#e2e8f0';
+  ctx.fillRect(innerX, innerY, innerW, innerH);
+  ctx.strokeStyle = '#94a3b8';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(innerX + 6, innerY + 6, innerW - 12, innerH - 12);
+
+  // 中央 Logo
+  ctx.save();
+  ctx.translate(size / 2, size / 2);
+  ctx.rotate(-Math.PI / 12);
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.08)';
+  ctx.font = `900 ${Math.round(size * 0.09)}px sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('MONOPOLY', 0, -14);
+  ctx.font = `700 ${Math.round(size * 0.04)}px sans-serif`;
+  ctx.fillText(mapDef.name, 0, 24);
+  ctx.restore();
+
+  // 繪製每一格
+  game.board.forEach((tile, idx) => {
+    const r = getTileRect(idx, size);
+
+    // 格子背景（若有人擁有，淡染擁有者顏色）
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(r.x, r.y, r.w, r.h);
+
+    if (tile.owner !== null) {
+      const ownerColor = game.players[tile.owner].color;
+      ctx.fillStyle = hexToRgba(ownerColor, 0.16);
+      ctx.fillRect(r.x, r.y, r.w, r.h);
+    }
+
+    // 選中高亮框
+    if (game.selectedTileIndex === idx) {
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(r.x + 1.5, r.y + 1.5, r.w - 3, r.h - 3);
+    } else {
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(r.x, r.y, r.w, r.h);
+    }
+
+    // 頂部色條（地產色系或特殊格標示）
+    const barH = r.h * 0.22;
+    const barColor = tile.group || tile.color || '#94a3b8';
+    ctx.fillStyle = barColor;
+    ctx.fillRect(r.x + 1, r.y + 1, r.w - 2, barH);
+
+    // 地名文字
+    ctx.fillStyle = '#0f172a';
+    const fontSize = Math.max(10, Math.round(r.w * 0.145));
+    ctx.font = `700 ${fontSize}px sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    const nameText = tile.name;
+    if (nameText.length > 4) {
+      const mid = Math.ceil(nameText.length / 2);
+      ctx.fillText(nameText.slice(0, mid), r.x + r.w / 2, r.y + barH + (r.h - barH) * 0.30);
+      ctx.fillText(nameText.slice(mid), r.x + r.w / 2, r.y + barH + (r.h - barH) * 0.56);
+    } else {
+      ctx.fillText(nameText, r.x + r.w / 2, r.y + barH + (r.h - barH) * 0.42);
+    }
+
+    // 價格或過路費標籤
+    ctx.font = `600 ${Math.max(9, Math.round(r.w * 0.13))}px monospace`;
+    if (tile.type === 'prop' || tile.type === 'rail') {
+      if (tile.owner === null) {
+        ctx.fillStyle = '#475569';
+        ctx.fillText(`$${tile.price}`, r.x + r.w / 2, r.y + r.h - 10);
+      } else {
+        ctx.fillStyle = game.players[tile.owner].color;
+        ctx.fillText(`租$${calculateRent(tile)}`, r.x + r.w / 2, r.y + r.h - 10);
+      }
+    } else if (tile.type === 'tax') {
+      ctx.fillStyle = '#dc2626';
+      ctx.fillText(`-$${tile.amount}`, r.x + r.w / 2, r.y + r.h - 10);
+    }
+
+    // 繪製房屋 / 旅館
+    if (tile.houses > 0) {
+      ctx.fillStyle = '#fef08a';
+      ctx.font = `900 ${Math.max(10, Math.round(barH * 0.78))}px sans-serif`;
+      const icon = tile.houses === 5 ? '★旅館' : '🏠'.repeat(tile.houses);
+      ctx.fillText(icon, r.x + r.w / 2, r.y + barH / 2 + 1);
+    }
+  });
+
+  // 繪製玩家棋子（同格自動錯開偏移）
+  game.players.forEach((p, pIdx) => {
+    if (p.bankrupt) return;
+    const r = getTileRect(p.pos, size);
+    const offsets = [
+      [-0.22, -0.15],
+      [0.22, -0.15],
+      [-0.22, 0.22],
+      [0.22, 0.22]
+    ];
+    const [ox, oy] = offsets[pIdx];
+    const cx = r.x + r.w * (0.5 + ox);
+    const cy = r.y + r.h * (0.55 + oy);
+    const radius = Math.max(8, r.w * 0.14);
+
+    // 當前行動玩家外圈光暈
+    if (pIdx === game.currentIndex) {
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius + 4, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(251, 191, 36, 0.7)';
+      ctx.fill();
+    }
+
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+    ctx.fillStyle = p.color;
+    ctx.fill();
+    ctx.lineWidth = 2.2;
+    ctx.strokeStyle = '#ffffff';
+    ctx.stroke();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = `900 ${Math.round(radius * 1.05)}px sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(pIdx + 1, cx, cy + 0.5);
+  });
+
+  // 繪製中央事件卡 / 地產詳情資訊卡
+  drawCenterInfoBox(innerX, innerY, innerW, innerH);
+}
+
+function drawCenterInfoBox(ix, iy, iw, ih) {
+  const boxW = iw * 0.78;
+  const boxH = ih * 0.42;
+  const bx = ix + (iw - boxW) / 2;
+  const by = iy + (ih - boxH) / 2;
+
+  if (game.activeCardBanner) {
+    ctx.fillStyle = '#1e293b';
+    ctx.beginPath();
+    ctx.roundRect(bx, by, boxW, boxH, 12);
+    ctx.fill();
+    ctx.strokeStyle = '#fbbf24';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    ctx.fillStyle = '#fbbf24';
+    ctx.font = '800 18px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(game.activeCardBanner.title, bx + boxW / 2, by + boxH * 0.34);
+
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = '600 14px sans-serif';
+    ctx.fillText(game.activeCardBanner.text, bx + boxW / 2, by + boxH * 0.68);
+    return;
+  }
+
+  // 若點擊查看某格地產，顯示地契詳情
+  if (game.selectedTileIndex !== null) {
+    const t = game.board[game.selectedTileIndex];
+    if (t && (t.type === 'prop' || t.type === 'rail')) {
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+      ctx.beginPath();
+      ctx.roundRect(bx, by, boxW, boxH, 10);
+      ctx.fill();
+      ctx.strokeStyle = t.group || '#64748b';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      ctx.fillStyle = t.group || '#64748b';
+      ctx.fillRect(bx + 2, by + 2, boxW - 4, 24);
+
+      ctx.fillStyle = '#fff';
+      ctx.font = '800 14px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(t.name, bx + boxW / 2, by + 18);
+
+      const ownerName = t.owner !== null ? game.players[t.owner].name : '無主（可購買）';
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = '600 12px sans-serif';
+      ctx.fillText(`地價：$${t.price} ｜ 過路費：$${calculateRent(t)}`, bx + boxW / 2, by + boxH * 0.52);
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillText(`持有者：${ownerName} ｜ 建築：${t.houses === 5 ? '旅館' : t.houses + ' 棟'}`, bx + boxW / 2, by + boxH * 0.78);
+    }
+  }
+}
+
+function hexToRgba(hex, alpha) {
+  const num = parseInt(hex.replace('#', ''), 16);
+  return `rgba(${(num >> 16) & 255}, ${(num >> 8) & 255}, ${num & 255}, ${alpha})`;
+}
+
+/**
+ * 6. UI 狀態同步與按鈕事件綁定
+ */
+function renderUI() {
+  // 渲染玩家卡片
+  const container = document.getElementById('player-cards');
+  container.innerHTML = '';
+  game.players.forEach((p, idx) => {
+    const isCurrent = (idx === game.currentIndex && game.phase !== 'GAMEOVER');
+    const isProxy = (idx === 0 && game.aiProxyP1) || p.isAI;
+    const card = document.createElement('div');
+    card.className = `player-card ${isCurrent ? 'active' : ''} ${p.bankrupt ? 'bankrupt' : ''}`;
+    card.innerHTML = `
+      <div class="p-info">
+        <div class="p-dot" style="background:${p.color}"></div>
+        <div>
+          <div class="p-name">${p.name} ${p.inJail ? '🔒' : ''}</div>
+          <span class="p-tag">${isProxy ? '🤖 AI 控制' : '👤 手動操作'}</span>
+        </div>
+      </div>
+      <div class="p-money">${p.bankrupt ? '已破產' : '$' + p.money.toLocaleString()}</div>
+    `;
+    container.appendChild(card);
+  });
+
+  // 按鈕啟用判定
+  const p = currentPlayer();
+  const isHumanTurn = p && !isCurrentControlledByAI() && game.phase !== 'GAMEOVER';
+
+  const btnRoll = document.getElementById('btn-roll');
+  const btnBuy = document.getElementById('btn-buy');
+  const btnBuild = document.getElementById('btn-build');
+  const btnEnd = document.getElementById('btn-end');
+  const hint = document.getElementById('turn-hint');
+
+  btnRoll.disabled = !(isHumanTurn && game.phase === 'IDLE');
+  btnEnd.disabled = !(isHumanTurn && game.phase === 'ACTION');
+
+  let canBuy = false;
+  let canBuild = false;
+  if (isHumanTurn && game.phase === 'ACTION') {
+    const tile = game.board[p.pos];
+    if ((tile.type === 'prop' || tile.type === 'rail') && tile.owner === null && p.money >= tile.price) {
+      canBuy = true;
+    }
+    const buildables = getBuildableTiles(p.id).filter(t => p.money >= getHouseCost(t));
+    if (buildables.length > 0) {
+      canBuild = true;
+    }
+  }
+  btnBuy.disabled = !canBuy;
+  btnBuild.disabled = !canBuild;
+
+  if (game.phase === 'GAMEOVER') {
+    hint.textContent = '遊戲結束';
+  } else if (isCurrentControlledByAI()) {
+    hint.textContent = `🤖 ${p.name}（AI）思考行動中...`;
+  } else if (game.phase === 'IDLE') {
+    hint.textContent = `輪到您了！請點擊「擲骰子」`;
+  } else if (game.phase === 'ACTION') {
+    hint.textContent = `可購買/加蓋地產，完成後請結束回合`;
+  } else {
+    hint.textContent = `移動中...`;
+  }
+
+  drawBoard();
+}
+
+function updateAiProxyButton() {
+  const btn = document.getElementById('btn-ai-proxy');
+  if (game.aiProxyP1) {
+    btn.classList.add('active-ai');
+    btn.textContent = '🤖 AI 代理：開';
+  } else {
+    btn.classList.remove('active-ai');
+    btn.textContent = '🤖 AI 代理：關';
+  }
+}
+
+// 綁定互動事件
+document.getElementById('btn-start-game').addEventListener('click', startNewGame);
+document.getElementById('btn-restart').addEventListener('click', () => {
+  document.getElementById('win-modal').style.display = 'none';
+  document.getElementById('setup-modal').style.display = 'flex';
+});
+document.getElementById('btn-new-game').addEventListener('click', () => {
+  document.getElementById('setup-modal').style.display = 'flex';
+});
+
+document.getElementById('btn-roll').addEventListener('click', handleRollDice);
+document.getElementById('btn-buy').addEventListener('click', handleBuyProperty);
+document.getElementById('btn-build').addEventListener('click', handleBuildHouse);
+document.getElementById('btn-end').addEventListener('click', handleEndTurn);
+
+// AI 代理即時切換
+document.getElementById('btn-ai-proxy').addEventListener('click', () => {
+  game.aiProxyP1 = !game.aiProxyP1;
+  updateAiProxyButton();
+  addLog(game.aiProxyP1 ? '🤖 已開啟玩家 1 AI 自動代理模式。' : '👤 已切換回玩家 1 手動操作模式。');
+  renderUI();
+
+  // 若切換瞬間正好輪到玩家 1，立即接手執行
+  if (game.aiProxyP1 && game.currentIndex === 0) {
+    if (game.phase === 'IDLE') scheduleAI(() => handleRollDice(), 300);
+    if (game.phase === 'ACTION') scheduleAI(() => runAIDecisions(), 300);
+  }
+});
+
+// 速度切換（1x -> 2x -> 4x）
+document.getElementById('btn-speed').addEventListener('click', e => {
+  const speeds = [1, 2, 4];
+  const next = speeds[(speeds.indexOf(game.speedMult) + 1) % speeds.length];
+  game.speedMult = next;
+  e.target.textContent = `⏩ ${next}x`;
+});
+
+// 音效切換
+document.getElementById('btn-sound').addEventListener('click', e => {
+  sfx.enabled = !sfx.enabled;
+  e.target.textContent = sfx.enabled ? '🔊' : '🔇';
+});
+
+// 全螢幕切換
+document.getElementById('btn-fullscreen').addEventListener('click', () => {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen().catch(() => {});
+  } else {
+    document.exitFullscreen().catch(() => {});
+  }
+});
+
+// 點擊棋盤格子檢視地契資訊
+canvas.addEventListener('click', e => {
+  const rect = canvas.getBoundingClientRect();
+  const x = e.clientX - rect.left;
+  const y = e.clientY - rect.top;
+  const size = rect.width;
+
+  const clicked = game.board.findIndex((_, idx) => {
+    const r = getTileRect(idx, size);
+    return x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
+  });
+
+  if (clicked !== -1) {
+    game.selectedTileIndex = (game.selectedTileIndex === clicked) ? null : clicked;
+    drawBoard();
+  }
+});
+
+window.addEventListener('resize', resizeCanvas);
+document.addEventListener('fullscreenchange', () => setTimeout(resizeCanvas, 100));
+
+// 預設先繪製背景棋盤
+window.addEventListener('load', () => {
+  const mapDef = MAPS.taipei;
+  game.board = mapDef.tiles.map((t, idx) => ({ ...t, index: idx, owner: null, houses: 0 }));
+  resizeCanvas();
+});
+</script>
+</body>
+</html>
