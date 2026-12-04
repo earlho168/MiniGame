@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>俄羅斯方塊 TETRIS</title>
+<title>俄羅斯方塊 TETRIS - 單人 & AI 對戰版</title>
 <style>
   :root {
     --bg: #0f172a;
@@ -12,6 +12,7 @@
     --text: #f8fafc;
     --muted: #94a3b8;
     --accent: #38bdf8;
+    --danger: #ef4444;
     --btn-bg: #263348;
     --btn-active: #3b82f6;
   }
@@ -41,7 +42,7 @@
   /* 頂部工具列 */
   header {
     width: 100%;
-    max-width: 480px;
+    max-width: 680px;
     padding: 8px 12px 4px;
     display: flex;
     align-items: center;
@@ -51,9 +52,9 @@
   }
 
   .title {
-    font-size: 1.1rem;
+    font-size: 1.05rem;
     font-weight: 800;
-    letter-spacing: 1px;
+    letter-spacing: 0.5px;
     background: linear-gradient(90deg, #38bdf8, #818cf8);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
@@ -69,8 +70,8 @@
     color: var(--text);
     border: 1px solid var(--border);
     border-radius: 8px;
-    padding: 6px 10px;
-    font-size: 0.85rem;
+    padding: 5px 9px;
+    font-size: 0.8rem;
     font-weight: 600;
     cursor: pointer;
     display: flex;
@@ -82,24 +83,34 @@
     background: var(--btn-active);
   }
 
-  /* 主遊戲區 */
-  .game-wrapper {
+  /* 主舞台容器 */
+  .stage {
+    position: relative;
     flex: 1;
     width: 100%;
-    max-width: 480px;
+    max-width: 680px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px 8px;
+    min-height: 0;
+  }
+
+  /* 單人與對戰排版切換 */
+  .arena {
+    width: 100%;
+    height: 100%;
     display: flex;
     align-items: center;
     justify-content: center;
     gap: 8px;
-    padding: 4px 8px;
-    min-height: 0;
   }
 
   .side-col {
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    width: 76px;
+    gap: 6px;
+    width: 72px;
     flex-shrink: 0;
   }
 
@@ -107,20 +118,20 @@
     background: var(--panel);
     border: 1px solid var(--border);
     border-radius: 10px;
-    padding: 6px;
+    padding: 5px;
     text-align: center;
   }
 
   .box-label {
-    font-size: 0.7rem;
+    font-size: 0.66rem;
     font-weight: 700;
     color: var(--muted);
     letter-spacing: 0.5px;
-    margin-bottom: 4px;
+    margin-bottom: 2px;
   }
 
   .box-val {
-    font-size: 0.95rem;
+    font-size: 0.92rem;
     font-weight: 800;
     color: var(--text);
     font-variant-numeric: tabular-nums;
@@ -129,14 +140,44 @@
   .mini-canvas {
     display: block;
     margin: 0 auto;
-    width: 60px;
-    height: 48px;
+    width: 56px;
+    height: 44px;
+  }
+
+  /* 玩家棋盤區（含垃圾行警告條） */
+  .player-board-wrap {
+    position: relative;
+    height: 100%;
+    max-height: 100%;
+    display: flex;
+    align-items: stretch;
+    gap: 4px;
+  }
+
+  .garbage-meter {
+    width: 8px;
+    background: #1e293b;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    display: flex;
+    flex-direction: column-reverse;
+    overflow: hidden;
+  }
+
+  .garbage-meter.hidden {
+    display: none;
+  }
+
+  .garbage-fill {
+    width: 100%;
+    height: 0%;
+    background: linear-gradient(180deg, #f87171, #dc2626);
+    transition: height 0.15s ease-out;
   }
 
   .board-container {
     position: relative;
     height: 100%;
-    max-height: 100%;
     aspect-ratio: 1 / 2;
     background: #090d16;
     border: 2px solid var(--border);
@@ -154,81 +195,239 @@
     display: block;
   }
 
-  /* 浮動提示訊息（消行 / Combo / B2B） */
-  #toast {
+  /* AI 對手區 */
+  .ai-section {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .ai-section.hidden {
+    display: none;
+  }
+
+  .ai-header {
+    width: 100%;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 4px 6px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.72rem;
+    font-weight: 700;
+  }
+
+  .ai-badge {
+    color: #f472b6;
+  }
+
+  .ai-board-wrap {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    align-items: stretch;
+    gap: 4px;
+  }
+
+  .ai-board-box {
+    position: relative;
+    height: 100%;
+    aspect-ratio: 1 / 2;
+    background: #090d16;
+    border: 2px solid #475569;
+    border-radius: 10px;
+    overflow: hidden;
+  }
+
+  #aiBoard {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  /* 對戰模式下縮小側欄以適應手機直屏 */
+  .arena.vs-mode .side-col {
+    width: 58px;
+    gap: 4px;
+  }
+  .arena.vs-mode .mini-canvas {
+    width: 46px;
+    height: 36px;
+  }
+  .arena.vs-mode .box {
+    padding: 4px 2px;
+  }
+  .arena.vs-mode .box-val {
+    font-size: 0.8rem;
+  }
+
+  /* 浮動提示訊息 */
+  .toast {
     position: absolute;
     top: 18%;
     left: 50%;
     transform: translateX(-50%);
     pointer-events: none;
     font-weight: 900;
-    font-size: 1.05rem;
+    font-size: 0.95rem;
     color: #fde047;
-    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9);
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.95);
     opacity: 0;
     transition: opacity 0.25s, transform 0.25s;
     white-space: nowrap;
     text-align: center;
+    z-index: 5;
   }
 
-  #toast.show {
+  .toast.show {
     opacity: 1;
     transform: translate(-50%, -8px);
   }
 
-  /* 遮罩層（開始 / 暫停 / 結束） */
-  .overlay {
+  /* 覆蓋層（模式選擇 / 暫停 / 結算） */
+  .modal-backdrop {
     position: absolute;
     inset: 0;
-    background: rgba(15, 23, 42, 0.88);
-    backdrop-filter: blur(4px);
+    background: rgba(15, 23, 42, 0.92);
+    backdrop-filter: blur(6px);
     display: flex;
-    flex-direction: column;
     align-items: center;
     justify-content: center;
     padding: 16px;
-    text-align: center;
-    z-index: 10;
+    z-index: 20;
   }
 
-  .overlay.hidden {
+  .modal-backdrop.hidden {
     display: none;
   }
 
-  .overlay h2 {
-    margin: 0 0 8px;
-    font-size: 1.5rem;
+  .modal-card {
+    width: 100%;
+    max-width: 380px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    text-align: center;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
+  }
+
+  .modal-card h2 {
+    margin: 0 0 6px;
+    font-size: 1.4rem;
     color: #38bdf8;
   }
 
-  .overlay p {
-    margin: 4px 0;
-    font-size: 0.85rem;
+  .modal-card p {
+    margin: 0 0 14px;
+    font-size: 0.84rem;
     color: var(--muted);
-    line-height: 1.4;
+    line-height: 1.45;
+  }
+
+  .mode-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .mode-card {
+    background: #0f172a;
+    border: 2px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 14px;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 0.15s, transform 0.1s;
+    color: var(--text);
+  }
+
+  .mode-card:hover, .mode-card.selected {
+    border-color: #38bdf8;
+    background: #162238;
+  }
+
+  .mode-card-title {
+    font-size: 1rem;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 4px;
+  }
+
+  .mode-card-desc {
+    font-size: 0.78rem;
+    color: var(--muted);
+    line-height: 1.35;
+  }
+
+  .ai-diff-row {
+    display: flex;
+    gap: 6px;
+    margin-top: 10px;
+  }
+
+  .diff-btn {
+    flex: 1;
+    background: #1e293b;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 0;
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .diff-btn.active {
+    background: #2563eb;
+    color: #fff;
+    border-color: #60a5fa;
   }
 
   .primary-btn {
-    margin-top: 14px;
+    width: 100%;
     background: linear-gradient(135deg, #0284c7, #2563eb);
     color: #fff;
     border: none;
     border-radius: 10px;
-    padding: 10px 24px;
+    padding: 11px 20px;
     font-size: 1rem;
-    font-weight: 700;
+    font-weight: 800;
     cursor: pointer;
     box-shadow: 0 4px 12px rgba(37, 99, 235, 0.4);
   }
 
   .primary-btn:active {
-    transform: scale(0.97);
+    transform: scale(0.98);
+  }
+
+  .secondary-btn {
+    width: 100%;
+    margin-top: 8px;
+    background: #334155;
+    color: #f8fafc;
+    border: none;
+    border-radius: 10px;
+    padding: 9px 16px;
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: pointer;
   }
 
   /* 手機觸控按鈕列 */
   .controls {
     width: 100%;
-    max-width: 480px;
+    max-width: 680px;
     padding: 6px 10px 12px;
     display: grid;
     grid-template-columns: repeat(5, 1fr);
@@ -241,8 +440,8 @@
     color: var(--text);
     border: 1px solid var(--border);
     border-radius: 12px;
-    height: 52px;
-    font-size: 1.15rem;
+    height: 50px;
+    font-size: 1.1rem;
     font-weight: 700;
     display: flex;
     flex-direction: column;
@@ -254,7 +453,7 @@
   }
 
   .ctrl-btn span {
-    font-size: 0.62rem;
+    font-size: 0.6rem;
     color: var(--muted);
     margin-top: 2px;
     font-weight: 600;
@@ -271,11 +470,10 @@
     color: #e0f2fe;
   }
 
-  /* 桌面端提示 */
   .key-hint {
     font-size: 0.72rem;
     color: var(--muted);
-    padding-bottom: 6px;
+    padding-bottom: 4px;
     display: none;
   }
 
@@ -289,70 +487,120 @@
 <body>
 
 <header>
-  <div class="title">TETRIS 俄羅斯方塊</div>
+  <div class="title" id="headerTitle">TETRIS 俄羅斯方塊</div>
   <div class="toolbar">
+    <button class="icon-btn" id="btnModeMenu" title="切換模式">🎮 模式</button>
     <button class="icon-btn" id="btnSound" title="音效開關">🔊 音效</button>
     <button class="icon-btn" id="btnPause" title="暫停">⏸ 暫停</button>
     <button class="icon-btn" id="btnFullscreen" title="全螢幕">⛶ 全螢幕</button>
   </div>
 </header>
 
-<div class="game-wrapper">
-  <!-- 左側欄：Hold 與數據 -->
-  <div class="side-col">
-    <div class="box" id="holdBox" style="cursor:pointer;" title="點擊暫存 (C / Shift)">
-      <div class="box-label">HOLD 暫存</div>
-      <canvas id="holdCanvas" class="mini-canvas" width="120" height="96"></canvas>
+<div class="stage">
+  <div class="arena" id="arena">
+    <!-- 左側欄：Hold 與數據 -->
+    <div class="side-col">
+      <div class="box" id="holdBox" style="cursor:pointer;" title="點擊暫存 (C / Shift)">
+        <div class="box-label">HOLD</div>
+        <canvas id="holdCanvas" class="mini-canvas" width="120" height="96"></canvas>
+      </div>
+      <div class="box">
+        <div class="box-label">NEXT</div>
+        <canvas id="nextCanvas" class="mini-canvas" width="120" height="96"></canvas>
+      </div>
+      <div class="box">
+        <div class="box-label">分數</div>
+        <div class="box-val" id="scoreVal">0</div>
+      </div>
+      <div class="box" id="statExtraBox">
+        <div class="box-label" id="statExtraLabel">LV / 消行</div>
+        <div class="box-val" id="statExtraVal">1 / 0</div>
+      </div>
+      <div class="box" id="bestBox">
+        <div class="box-label">最高分</div>
+        <div class="box-val" id="bestVal">0</div>
+      </div>
     </div>
-    <div class="box">
-      <div class="box-label">等級 LV</div>
-      <div class="box-val" id="levelVal">1</div>
+
+    <!-- 玩家中央棋盤 -->
+    <div class="player-board-wrap">
+      <div class="garbage-meter hidden" id="playerGarbageMeter" title="待承受垃圾行">
+        <div class="garbage-fill" id="playerGarbageFill"></div>
+      </div>
+      <div class="board-container" id="boardContainer">
+        <canvas id="board" width="300" height="600"></canvas>
+        <div class="toast" id="playerToast"></div>
+      </div>
     </div>
-    <div class="box">
-      <div class="box-label">消行 LINES</div>
-      <div class="box-val" id="linesVal">0</div>
-    </div>
-    <div class="box">
-      <div class="box-label">最高分</div>
-      <div class="box-val" id="bestVal">0</div>
+
+    <!-- AI 對手區（僅 VS AI 模式顯示） -->
+    <div class="ai-section hidden" id="aiSection">
+      <div class="ai-header">
+        <span class="ai-badge" id="aiTitleLabel">🤖 AI (普通)</span>
+        <span id="aiLinesLabel">消行: 0</span>
+      </div>
+      <div class="ai-board-wrap">
+        <div class="garbage-meter" id="aiGarbageMeter" title="AI 待承受垃圾行">
+          <div class="garbage-fill" id="aiGarbageFill"></div>
+        </div>
+        <div class="ai-board-box">
+          <canvas id="aiBoard" width="300" height="600"></canvas>
+          <div class="toast" id="aiToast"></div>
+        </div>
+      </div>
     </div>
   </div>
 
-  <!-- 中央棋盤 -->
-  <div class="board-container" id="boardContainer">
-    <canvas id="board" width="300" height="600"></canvas>
-    <div id="toast"></div>
+  <!-- 開局模式選擇 / 暫停 / 結算視窗 -->
+  <div class="modal-backdrop" id="modalBackdrop">
+    <!-- 1. 模式選擇卡片 -->
+    <div class="modal-card" id="modeSelectCard">
+      <h2>選擇遊戲模式</h2>
+      <p>支援 7-Bag 隨機、SRS 踢牆旋轉、幽靈落點與 Hold 暫存</p>
 
-    <div class="overlay" id="overlay">
-      <h2 id="overlayTitle">俄羅斯方塊</h2>
-      <p id="overlayDesc">
-        支援 7-Bag 隨機、SRS 踢牆旋轉、<br>幽靈落點與 Hold 暫存機制。<br>
-        手機可直接滑動盤面或使用下方按鍵。
-      </p>
-      <p id="finalScoreText" style="color:#fde047; font-weight:700; display:none;"></p>
-      <button class="primary-btn" id="startBtn">開始遊戲</button>
-    </div>
-  </div>
+      <div class="mode-grid">
+        <div class="mode-card selected" id="optSolo">
+          <div class="mode-card-title">
+            <span>🧱 單人馬拉松模式</span>
+            <span style="font-size:0.75rem; color:#38bdf8;">無盡挑戰</span>
+          </div>
+          <div class="mode-card-desc">
+            經典計分與等級加速，支援 Combo 連擊、B2B 與 T-Spin 高分加成。
+          </div>
+        </div>
 
-  <!-- 右側欄：Next 與分數 -->
-  <div class="side-col">
-    <div class="box">
-      <div class="box-label">NEXT 下一個</div>
-      <canvas id="nextCanvas" class="mini-canvas" width="120" height="96"></canvas>
+        <div class="mode-card" id="optVsAi">
+          <div class="mode-card-title">
+            <span>⚔️ 人機對戰（VS AI）</span>
+            <span style="font-size:0.75rem; color:#f472b6;">垃圾行攻防</span>
+          </div>
+          <div class="mode-card-desc">
+            消除 2 行以上或連擊可向對手傳送垃圾行，消行可優先抵消來襲攻擊！
+          </div>
+          <div class="ai-diff-row" id="aiDiffRow">
+            <button type="button" class="diff-btn" data-diff="easy">簡單</button>
+            <button type="button" class="diff-btn active" data-diff="normal">普通</button>
+            <button type="button" class="diff-btn" data-diff="hard">困難</button>
+          </div>
+        </div>
+      </div>
+
+      <button class="primary-btn" id="btnStartGame">開始遊戲</button>
     </div>
-    <div class="box">
-      <div class="box-label">分數 SCORE</div>
-      <div class="box-val" id="scoreVal">0</div>
-    </div>
-    <div class="box">
-      <div class="box-label">連擊 COMBO</div>
-      <div class="box-val" id="comboVal">-</div>
+
+    <!-- 2. 暫停與結算卡片 -->
+    <div class="modal-card hidden" id="statusCard">
+      <h2 id="statusTitle">遊戲暫停</h2>
+      <p id="statusDesc">點擊下方按鈕繼續遊戲</p>
+      <p id="statusHighlight" style="color:#fde047; font-weight:800; font-size:1rem; display:none;"></p>
+      <button class="primary-btn" id="btnStatusPrimary">繼續遊戲</button>
+      <button class="secondary-btn" id="btnStatusChangeMode">返回模式選擇</button>
     </div>
   </div>
 </div>
 
 <div class="key-hint">
-  鍵盤操作：← → 移動 ｜ ↑ / X 順轉 ｜ Z 逆轉 ｜ ↓ 軟降 ｜ 空白鍵 硬降 ｜ C / Shift 暫存 ｜ P 暫停
+  鍵盤：← → 移動 ｜ ↑ / X 順轉 ｜ Z 逆轉 ｜ ↓ 軟降 ｜ 空白鍵 硬降 ｜ C / Shift 暫存 ｜ P 暫停
 </div>
 
 <!-- 底部手機觸控按鍵 -->
@@ -367,7 +615,7 @@
 <script>
 (() => {
   /* =========================================================
-     1. 音效合成器 (Web Audio API，零外部檔案)
+     1. 音效合成器 (Web Audio API)
      ========================================================= */
   class SoundFX {
     constructor() {
@@ -385,7 +633,7 @@
       }
     }
 
-    tone(freq, type, duration, vol = 0.12, slideTo = null, delay = 0) {
+    tone(freq, type, duration, vol = 0.11, slideTo = null, delay = 0) {
       if (!this.enabled) return;
       this.init();
       if (!this.ctx) return;
@@ -410,32 +658,40 @@
       osc.stop(now + duration);
     }
 
-    move() { this.tone(240, 'triangle', 0.045, 0.08); }
-    rotate() { this.tone(420, 'sine', 0.07, 0.11, 580); }
-    softDrop() { this.tone(180, 'sine', 0.03, 0.05); }
-    hardDrop() { this.tone(160, 'sawtooth', 0.11, 0.14, 55); }
-    lock() { this.tone(130, 'triangle', 0.08, 0.12, 90); }
-    hold() { this.tone(330, 'sine', 0.06, 0.1); this.tone(495, 'sine', 0.08, 0.1, null, 0.05); }
+    move() { this.tone(240, 'triangle', 0.04, 0.07); }
+    rotate() { this.tone(420, 'sine', 0.065, 0.1, 580); }
+    softDrop() { this.tone(180, 'sine', 0.025, 0.04); }
+    hardDrop() { this.tone(160, 'sawtooth', 0.1, 0.13, 55); }
+    lock() { this.tone(130, 'triangle', 0.07, 0.1, 90); }
+    hold() { this.tone(330, 'sine', 0.055, 0.09); this.tone(495, 'sine', 0.075, 0.09, null, 0.045); }
 
-    clear(lines, isTetris) {
-      if (isTetris) {
+    garbageHit() {
+      this.tone(110, 'sawtooth', 0.16, 0.14, 65);
+    }
+
+    attackSend() {
+      this.tone(587.33, 'triangle', 0.08, 0.1, 880);
+    }
+
+    clear(lines, isSpecial) {
+      if (isSpecial) {
         const notes = [523.25, 659.25, 783.99, 1046.50];
-        notes.forEach((n, i) => this.tone(n, 'square', 0.14, 0.11, null, i * 0.055));
+        notes.forEach((n, i) => this.tone(n, 'square', 0.13, 0.1, null, i * 0.05));
       } else {
         for (let i = 0; i < lines; i++) {
-          this.tone(440 + i * 110, 'triangle', 0.12, 0.12, null, i * 0.05);
+          this.tone(440 + i * 110, 'triangle', 0.11, 0.11, null, i * 0.045);
         }
       }
     }
 
-    levelUp() {
-      const notes = [392, 523.25, 659.25, 783.99];
-      notes.forEach((n, i) => this.tone(n, 'sine', 0.12, 0.12, null, i * 0.06));
+    victory() {
+      const notes = [523.25, 659.25, 783.99, 1046.50, 783.99, 1046.50];
+      notes.forEach((n, i) => this.tone(n, 'triangle', 0.16, 0.13, null, i * 0.09));
     }
 
     gameOver() {
       const notes = [330, 293.66, 261.63, 196];
-      notes.forEach((n, i) => this.tone(n, 'sawtooth', 0.22, 0.12, n * 0.85, i * 0.16));
+      notes.forEach((n, i) => this.tone(n, 'sawtooth', 0.2, 0.11, n * 0.85, i * 0.15));
     }
   }
 
@@ -446,20 +702,20 @@
      ========================================================= */
   const COLS = 10;
   const ROWS = 20;
-  const BUFFER_ROWS = 4; // 頂部隱藏緩衝區
+  const BUFFER_ROWS = 4;
   const TOTAL_ROWS = ROWS + BUFFER_ROWS;
 
   const COLORS = {
-    I: '#06b6d4', // 青色
-    J: '#3b82f6', // 藍色
-    L: '#f97316', // 橘色
-    O: '#eab308', // 黃色
-    S: '#22c55e', // 綠色
-    T: '#a855f7', // 紫色
-    Z: '#ef4444'  // 紅色
+    I: '#06b6d4',
+    J: '#3b82f6',
+    L: '#f97316',
+    O: '#eab308',
+    S: '#22c55e',
+    T: '#a855f7',
+    Z: '#ef4444',
+    G: '#64748b' // 垃圾行灰色方塊
   };
 
-  // 各方塊 4 個旋轉狀態 (0: 初始, 1: 順90, 2: 180, 3: 逆90)
   const SHAPES = {
     I: [
       [[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]],
@@ -505,7 +761,6 @@
     ]
   };
 
-  // SRS 標準踢牆偏移表 (注意：Canvas Y 軸向下為正，因此向上踢為負值)
   const KICKS_JLSTZ = {
     '0>1': [[0,0], [-1,0], [-1,-1], [0,2], [-1,2]],
     '1>0': [[0,0], [1,0], [1,1], [0,-2], [1,-2]],
@@ -529,373 +784,579 @@
   };
 
   /* =========================================================
-     3. 遊戲狀態與 DOM 參照
+     3. 獨立玩家 / AI 盤面引擎類別 (TetrisEngine)
+     ========================================================= */
+  class TetrisEngine {
+    constructor({ isAI = false, onAttack = null, onTopOut = null, onStatsChange = null, onToast = null }) {
+      this.isAI = isAI;
+      this.onAttack = onAttack;
+      this.onTopOut = onTopOut;
+      this.onStatsChange = onStatsChange;
+      this.onToast = onToast;
+
+      this.LOCK_DELAY = 500;
+      this.MAX_LOCK_MOVES = 15;
+      this.reset();
+    }
+
+    reset() {
+      this.grid = Array.from({ length: TOTAL_ROWS }, () => Array(COLS).fill(null));
+      this.bag = [];
+      this.refillBag();
+
+      this.current = null;
+      this.nextType = this.drawFromBag();
+      this.holdType = null;
+      this.canHold = true;
+
+      this.score = 0;
+      this.lines = 0;
+      this.level = 1;
+      this.combo = -1;
+      this.b2b = false;
+
+      this.incomingGarbage = 0;
+      this.dead = false;
+
+      this.dropAccumulator = 0;
+      this.lockTimer = 0;
+      this.lockMoves = 0;
+      this.flashRows = [];
+      this.flashTimer = 0;
+
+      // AI 決策狀態
+      this.aiPlan = null;
+      this.aiActionTimer = 0;
+    }
+
+    refillBag() {
+      const types = ['I', 'J', 'L', 'O', 'S', 'T', 'Z'];
+      for (let i = types.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [types[i], types[j]] = [types[j], types[i]];
+      }
+      this.bag.push(...types);
+    }
+
+    drawFromBag() {
+      if (this.bag.length <= 7) this.refillBag();
+      return this.bag.shift();
+    }
+
+    spawnPiece(forcedType = null) {
+      if (this.dead) return;
+      const type = forcedType || this.nextType;
+      if (!forcedType) {
+        this.nextType = this.drawFromBag();
+      }
+
+      const matrix = SHAPES[type][0];
+      const x = Math.floor((COLS - matrix[0].length) / 2);
+      const y = type === 'I' ? BUFFER_ROWS - 2 : BUFFER_ROWS - 1;
+
+      this.current = {
+        type,
+        rot: 0,
+        x,
+        y,
+        lastMoveWasRotate: false
+      };
+
+      this.lockTimer = 0;
+      this.lockMoves = 0;
+      if (!forcedType) this.canHold = true;
+      this.aiPlan = null;
+
+      if (!this.isValid(this.current.x, this.current.y, this.current.rot)) {
+        this.dead = true;
+        if (this.onTopOut) this.onTopOut(this);
+      }
+      this.notifyStats();
+    }
+
+    isValid(testX, testY, testRot, type = this.current.type, customGrid = this.grid) {
+      const matrix = SHAPES[type][testRot];
+      for (let r = 0; r < matrix.length; r++) {
+        for (let c = 0; c < matrix[r].length; c++) {
+          if (!matrix[r][c]) continue;
+          const bx = testX + c;
+          const by = testY + r;
+          if (bx < 0 || bx >= COLS || by >= TOTAL_ROWS) return false;
+          if (by >= 0 && customGrid[by][bx] !== null) return false;
+        }
+      }
+      return true;
+    }
+
+    isGrounded() {
+      return this.current && !this.isValid(this.current.x, this.current.y + 1, this.current.rot);
+    }
+
+    resetLockDelay() {
+      if (this.lockMoves < this.MAX_LOCK_MOVES) {
+        this.lockTimer = 0;
+        this.lockMoves++;
+      }
+    }
+
+    moveHorizontal(dx) {
+      if (!this.current || this.dead) return false;
+      if (this.isValid(this.current.x + dx, this.current.y, this.current.rot)) {
+        this.current.x += dx;
+        this.current.lastMoveWasRotate = false;
+        if (this.isGrounded()) this.resetLockDelay();
+        if (!this.isAI) sfx.move();
+        return true;
+      }
+      return false;
+    }
+
+    rotatePiece(dir) {
+      if (!this.current || this.dead) return false;
+      if (this.current.type === 'O') return true;
+
+      const oldRot = this.current.rot;
+      const newRot = (oldRot + dir + 4) % 4;
+      const key = `${oldRot}>${newRot}`;
+      const kicks = this.current.type === 'I' ? KICKS_I[key] : KICKS_JLSTZ[key];
+
+      for (let i = 0; i < kicks.length; i++) {
+        const [kx, ky] = kicks[i];
+        if (this.isValid(this.current.x + kx, this.current.y + ky, newRot)) {
+          this.current.x += kx;
+          this.current.y += ky;
+          this.current.rot = newRot;
+          this.current.lastMoveWasRotate = true;
+          if (this.isGrounded()) this.resetLockDelay();
+          if (!this.isAI) sfx.rotate();
+          return true;
+        }
+      }
+      return false;
+    }
+
+    softDrop() {
+      if (!this.current || this.dead) return false;
+      if (this.isValid(this.current.x, this.current.y + 1, this.current.rot)) {
+        this.current.y += 1;
+        this.current.lastMoveWasRotate = false;
+        this.dropAccumulator = 0;
+        this.score += 1;
+        this.notifyStats();
+        if (!this.isAI) sfx.softDrop();
+        return true;
+      }
+      return false;
+    }
+
+    getGhostY() {
+      if (!this.current) return 0;
+      let gy = this.current.y;
+      while (this.isValid(this.current.x, gy + 1, this.current.rot)) {
+        gy++;
+      }
+      return gy;
+    }
+
+    hardDrop() {
+      if (!this.current || this.dead) return;
+      const gy = this.getGhostY();
+      const dropped = gy - this.current.y;
+      if (dropped > 0) {
+        this.current.y = gy;
+        this.current.lastMoveWasRotate = false;
+        this.score += dropped * 2;
+      }
+      if (!this.isAI) sfx.hardDrop();
+      this.lockPiece();
+    }
+
+    holdPiece() {
+      if (!this.current || !this.canHold || this.dead) return false;
+      if (!this.isAI) sfx.hold();
+      this.canHold = false;
+      const prevHold = this.holdType;
+      this.holdType = this.current.type;
+      if (prevHold === null) {
+        this.spawnPiece();
+      } else {
+        this.spawnPiece(prevHold);
+      }
+      this.notifyStats();
+      return true;
+    }
+
+    detectTSpin() {
+      if (this.current.type !== 'T' || !this.current.lastMoveWasRotate) return false;
+      const cx = this.current.x + 1;
+      const cy = this.current.y + 1;
+      const corners = [
+        [cx - 1, cy - 1], [cx + 1, cy - 1],
+        [cx - 1, cy + 1], [cx + 1, cy + 1]
+      ];
+      let occupied = 0;
+      for (const [x, y] of corners) {
+        if (x < 0 || x >= COLS || y >= TOTAL_ROWS || (y >= 0 && this.grid[y][x] !== null)) {
+          occupied++;
+        }
+      }
+      return occupied >= 3;
+    }
+
+    receiveGarbage(linesCount) {
+      if (this.dead || linesCount <= 0) return;
+      this.incomingGarbage = Math.min(16, this.incomingGarbage + linesCount);
+      this.notifyStats();
+    }
+
+    applyIncomingGarbage() {
+      if (this.incomingGarbage <= 0 || this.dead) return;
+      const count = this.incomingGarbage;
+      this.incomingGarbage = 0;
+
+      // 每次來襲共用同一個缺口欄位（標準現代對戰規則，方便玩家反擊消行）
+      const holeCol = Math.floor(Math.random() * COLS);
+      for (let i = 0; i < count; i++) {
+        // 檢查頂端是否被頂爆
+        if (this.grid[0].some(cell => cell !== null)) {
+          this.dead = true;
+          if (this.onTopOut) this.onTopOut(this);
+          return;
+        }
+        this.grid.shift();
+        const row = Array(COLS).fill('G');
+        row[holeCol] = null;
+        this.grid.push(row);
+      }
+      if (!this.isAI) sfx.garbageHit();
+      this.notifyStats();
+    }
+
+    lockPiece() {
+      const matrix = SHAPES[this.current.type][this.current.rot];
+      let allAboveVisible = true;
+
+      for (let r = 0; r < matrix.length; r++) {
+        for (let c = 0; c < matrix[r].length; c++) {
+          if (!matrix[r][c]) continue;
+          const bx = this.current.x + c;
+          const by = this.current.y + r;
+          if (by >= BUFFER_ROWS) allAboveVisible = false;
+          if (by >= 0 && by < TOTAL_ROWS) {
+            this.grid[by][bx] = this.current.type;
+          }
+        }
+      }
+
+      if (allAboveVisible) {
+        this.dead = true;
+        if (this.onTopOut) this.onTopOut(this);
+        return;
+      }
+
+      const isTSpin = this.detectTSpin();
+      const fullRows = [];
+      for (let r = 0; r < TOTAL_ROWS; r++) {
+        if (this.grid[r].every(cell => cell !== null)) {
+          fullRows.push(r);
+        }
+      }
+
+      if (fullRows.length > 0) {
+        this.flashRows = fullRows;
+        this.flashTimer = 140;
+        this.processLineClear(fullRows, isTSpin);
+      } else {
+        this.combo = -1;
+        if (isTSpin) {
+          this.score += 400 * this.level;
+          if (this.onToast) this.onToast('T-SPIN!');
+        }
+        if (!this.isAI) sfx.lock();
+        // 未消行時，結算待承受的垃圾行
+        this.applyIncomingGarbage();
+        this.spawnPiece();
+      }
+    }
+
+    processLineClear(fullRows, isTSpin) {
+      const count = fullRows.length;
+      this.combo++;
+
+      let basePoints = 0;
+      let attackLines = 0;
+      let label = '';
+      const isDifficult = isTSpin || count === 4;
+
+      if (isTSpin) {
+        const tNames = ['', 'T-SPIN SINGLE', 'T-SPIN DOUBLE', 'T-SPIN TRIPLE'];
+        const tScores = [0, 800, 1200, 1600];
+        const tAttacks = [0, 2, 4, 6];
+        basePoints = tScores[count];
+        attackLines = tAttacks[count];
+        label = tNames[count];
+      } else {
+        const names = ['', 'SINGLE', 'DOUBLE', 'TRIPLE', 'TETRIS!'];
+        const scores = [0, 100, 300, 500, 800];
+        const attacks = [0, 0, 1, 2, 4];
+        basePoints = scores[count];
+        attackLines = attacks[count];
+        label = names[count];
+      }
+
+      if (isDifficult && this.b2b) {
+        basePoints = Math.floor(basePoints * 1.5);
+        attackLines += 1;
+        label = 'B2B ' + label;
+      }
+      this.b2b = isDifficult;
+
+      if (this.combo > 0) {
+        attackLines += Math.min(4, Math.floor((this.combo + 1) / 2));
+        label += `\n${this.combo} COMBO!`;
+      }
+
+      const comboBonus = this.combo > 0 ? 50 * this.combo * this.level : 0;
+      this.score += basePoints * this.level + comboBonus;
+
+      // 移除滿行
+      for (const r of fullRows) {
+        this.grid.splice(r, 1);
+        this.grid.unshift(Array(COLS).fill(null));
+      }
+
+      this.lines += count;
+      // 對戰模式下固定為標準速度，單人模式隨消行升級加速
+      if (gameMode === 'solo') {
+        this.level = Math.floor(this.lines / 10) + 1;
+      }
+
+      // 垃圾行抵消與反擊結算
+      if (gameMode === 'vs' && attackLines > 0) {
+        if (this.incomingGarbage > 0) {
+          const canceled = Math.min(this.incomingGarbage, attackLines);
+          this.incomingGarbage -= canceled;
+          attackLines -= canceled;
+          if (canceled > 0) label += `\n抵消 ${canceled} 行!`;
+        }
+        if (attackLines > 0 && this.onAttack) {
+          this.onAttack(attackLines);
+          label += `\n攻擊 +${attackLines}!`;
+          if (!this.isAI) sfx.attackSend();
+        }
+      }
+
+      if (this.onToast) this.onToast(label);
+      if (!this.isAI) sfx.clear(count, isDifficult);
+
+      this.notifyStats();
+      this.spawnPiece();
+    }
+
+    getDropInterval() {
+      if (gameMode === 'vs') return 850;
+      return Math.max(55, Math.pow(0.8 - (this.level - 1) * 0.007, this.level - 1) * 1000);
+    }
+
+    update(dt) {
+      if (this.dead || !this.current) return;
+
+      if (this.flashTimer > 0) {
+        this.flashTimer = Math.max(0, this.flashTimer - dt);
+      }
+
+      this.dropAccumulator += dt;
+      const interval = this.getDropInterval();
+
+      while (this.dropAccumulator >= interval) {
+        this.dropAccumulator -= interval;
+        if (this.isValid(this.current.x, this.current.y + 1, this.current.rot)) {
+          this.current.y += 1;
+          this.current.lastMoveWasRotate = false;
+        }
+      }
+
+      if (this.isGrounded()) {
+        this.lockTimer += dt;
+        if (this.lockTimer >= this.LOCK_DELAY) {
+          this.lockPiece();
+        }
+      } else {
+        this.lockTimer = 0;
+      }
+    }
+
+    notifyStats() {
+      if (this.onStatsChange) this.onStatsChange(this);
+    }
+  }
+
+  /* =========================================================
+     4. AI 啟發式盤面評估與操作控制器
+     ========================================================= */
+  const AI_CONFIG = {
+    easy:   { label: '簡單', stepMs: 260, noise: 3.2, useHold: false },
+    normal: { label: '普通', stepMs: 135, noise: 0.9, useHold: true },
+    hard:   { label: '困難', stepMs: 62,  noise: 0.0, useHold: true }
+  };
+
+  function evaluateBoardState(grid, clearedLines, isTetris) {
+    const heights = Array(COLS).fill(0);
+    let holes = 0;
+
+    for (let c = 0; c < COLS; c++) {
+      let blockFound = false;
+      for (let r = 0; r < TOTAL_ROWS; r++) {
+        if (grid[r][c] !== null) {
+          if (!blockFound) {
+            heights[c] = TOTAL_ROWS - r;
+            blockFound = true;
+          }
+        } else if (blockFound) {
+          holes++;
+        }
+      }
+    }
+
+    const aggregateHeight = heights.reduce((a, b) => a + b, 0);
+    const maxHeight = Math.max(...heights);
+    let bumpiness = 0;
+    for (let c = 0; c < COLS - 1; c++) {
+      bumpiness += Math.abs(heights[c] - heights[c + 1]);
+    }
+
+    // El-Tetris 經典權重：懲罰高度與空洞，獎勵多行消除
+    const lineReward = isTetris ? 1.8 : (clearedLines === 3 ? 0.95 : clearedLines * 0.35);
+    const dangerPenalty = maxHeight > 14 ? (maxHeight - 14) * 0.65 : 0;
+
+    return (
+      -0.51 * aggregateHeight +
+      lineReward * 1.2 -
+      0.78 * holes -
+      0.19 * bumpiness -
+      dangerPenalty
+    );
+  }
+
+  function findBestMoveForType(engine, pieceType, noiseLevel) {
+    let best = null;
+    const maxRots = pieceType === 'O' ? 1 : (pieceType === 'I' || pieceType === 'S' || pieceType === 'Z' ? 2 : 4);
+
+    for (let rot = 0; rot < maxRots; rot++) {
+      const matrix = SHAPES[pieceType][rot];
+      for (let x = -2; x < COLS + 1; x++) {
+        const startY = BUFFER_ROWS - 2;
+        if (!engine.isValid(x, startY, rot, pieceType)) continue;
+
+        let y = startY;
+        while (engine.isValid(x, y + 1, rot, pieceType)) {
+          y++;
+        }
+
+        // 複製棋盤模擬落子
+        const simGrid = engine.grid.map(row => row.slice());
+        let overflow = false;
+        for (let r = 0; r < matrix.length; r++) {
+          for (let c = 0; c < matrix[r].length; c++) {
+            if (!matrix[r][c]) continue;
+            const bx = x + c;
+            const by = y + r;
+            if (by < BUFFER_ROWS) overflow = true;
+            if (by >= 0 && by < TOTAL_ROWS) simGrid[by][bx] = pieceType;
+          }
+        }
+        if (overflow) continue;
+
+        let cleared = 0;
+        for (let r = TOTAL_ROWS - 1; r >= 0; r--) {
+          if (simGrid[r].every(cell => cell !== null)) {
+            simGrid.splice(r, 1);
+            simGrid.unshift(Array(COLS).fill(null));
+            cleared++;
+            r++;
+          }
+        }
+
+        let score = evaluateBoardState(simGrid, cleared, cleared === 4);
+        if (noiseLevel > 0) {
+          score += (Math.random() - 0.5) * noiseLevel;
+        }
+
+        if (!best || score > best.score) {
+          best = { x, rot, score, useHold: false };
+        }
+      }
+    }
+    return best;
+  }
+
+  function stepAI(engine, dt, diffKey) {
+    if (engine.dead || !engine.current) return;
+    const cfg = AI_CONFIG[diffKey] || AI_CONFIG.normal;
+
+    if (!engine.aiPlan) {
+      const currentBest = findBestMoveForType(engine, engine.current.type, cfg.noise);
+      let chosen = currentBest;
+
+      if (cfg.useHold && engine.canHold) {
+        const candidateType = engine.holdType || engine.nextType;
+        const holdBest = findBestMoveForType(engine, candidateType, cfg.noise);
+        if (holdBest && (!chosen || holdBest.score > chosen.score + 0.35)) {
+          chosen = { ...holdBest, useHold: true };
+        }
+      }
+
+      engine.aiPlan = chosen || { x: engine.current.x, rot: engine.current.rot, useHold: false };
+      engine.aiActionTimer = 0;
+    }
+
+    engine.aiActionTimer += dt;
+    if (engine.aiActionTimer < cfg.stepMs) return;
+    engine.aiActionTimer = 0;
+
+    // 1. 若決定使用 Hold
+    if (engine.aiPlan.useHold) {
+      engine.aiPlan.useHold = false;
+      engine.holdPiece();
+      return;
+    }
+
+    // 2. 調整旋轉角度
+    if (engine.current.rot !== engine.aiPlan.rot) {
+      const rotated = engine.rotatePiece(1);
+      if (!rotated) {
+        // 若被卡住無法旋轉，直接硬降避免死鎖
+        engine.hardDrop();
+      }
+      return;
+    }
+
+    // 3. 水平移動到目標 X
+    if (engine.current.x < engine.aiPlan.x) {
+      if (!engine.moveHorizontal(1)) engine.hardDrop();
+      return;
+    }
+    if (engine.current.x > engine.aiPlan.x) {
+      if (!engine.moveHorizontal(-1)) engine.hardDrop();
+      return;
+    }
+
+    // 4. 對齊完成，執行硬降
+    engine.hardDrop();
+  }
+
+  /* =========================================================
+     5. 繪圖渲染系統
      ========================================================= */
   const boardCanvas = document.getElementById('board');
   const ctx = boardCanvas.getContext('2d');
+  const aiCanvas = document.getElementById('aiBoard');
+  const aiCtx = aiCanvas.getContext('2d');
   const holdCanvas = document.getElementById('holdCanvas');
   const holdCtx = holdCanvas.getContext('2d');
   const nextCanvas = document.getElementById('nextCanvas');
   const nextCtx = nextCanvas.getContext('2d');
 
-  const scoreEl = document.getElementById('scoreVal');
-  const bestEl = document.getElementById('bestVal');
-  const levelEl = document.getElementById('levelVal');
-  const linesEl = document.getElementById('linesVal');
-  const comboEl = document.getElementById('comboVal');
-  const toastEl = document.getElementById('toast');
-
-  const overlay = document.getElementById('overlay');
-  const overlayTitle = document.getElementById('overlayTitle');
-  const overlayDesc = document.getElementById('overlayDesc');
-  const finalScoreText = document.getElementById('finalScoreText');
-  const startBtn = document.getElementById('startBtn');
-
-  let bestScore = parseInt(localStorage.getItem('tetris_best_score') || '0', 10);
-  bestEl.textContent = bestScore;
-
-  let grid = [];
-  let bag = [];
-  let current = null;
-  let nextType = null;
-  let holdType = null;
-  let canHold = true;
-
-  let score = 0;
-  let lines = 0;
-  let level = 1;
-  let combo = -1;
-  let b2b = false;
-
-  let isRunning = false;
-  let isPaused = false;
-  let isGameOver = false;
-
-  // 時間與鎖定延遲控制
-  let lastTime = 0;
-  let dropAccumulator = 0;
-  let lockTimer = 0;
-  let lockMoves = 0;
-  const LOCK_DELAY = 500; // 0.5 秒
-  const MAX_LOCK_MOVES = 15;
-
-  // 消行閃爍特效
-  let flashRows = [];
-  let flashTimer = 0;
-  let toastTimer = null;
-
-  /* =========================================================
-     4. 核心邏輯：7-Bag、生成、碰撞、SRS 旋轉
-     ========================================================= */
-  function createEmptyGrid() {
-    return Array.from({ length: TOTAL_ROWS }, () => Array(COLS).fill(null));
-  }
-
-  function refillBag() {
-    const types = ['I', 'J', 'L', 'O', 'S', 'T', 'Z'];
-    for (let i = types.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [types[i], types[j]] = [types[j], types[i]];
-    }
-    bag.push(...types);
-  }
-
-  function drawFromBag() {
-    if (bag.length <= 7) refillBag();
-    return bag.shift();
-  }
-
-  function spawnPiece(forcedType = null) {
-    const type = forcedType || nextType;
-    if (!forcedType) {
-      nextType = drawFromBag();
-    }
-
-    const matrix = SHAPES[type][0];
-    const x = Math.floor((COLS - matrix[0].length) / 2);
-    const y = type === 'I' ? BUFFER_ROWS - 2 : BUFFER_ROWS - 1;
-
-    current = {
-      type,
-      rot: 0,
-      x,
-      y,
-      lastMoveWasRotate: false,
-      usedKick: false
-    };
-
-    lockTimer = 0;
-    lockMoves = 0;
-    if (!forcedType) canHold = true;
-
-    // 檢查 Block Out (出生即重疊)
-    if (!isValid(current.x, current.y, current.rot)) {
-      triggerGameOver();
-    }
-
-    drawMiniPiece(nextCtx, nextType, true);
-    drawMiniPiece(holdCtx, holdType, canHold);
-  }
-
-  function isValid(testX, testY, testRot, type = current.type) {
-    const matrix = SHAPES[type][testRot];
-    for (let r = 0; r < matrix.length; r++) {
-      for (let c = 0; c < matrix[r].length; c++) {
-        if (!matrix[r][c]) continue;
-        const boardX = testX + c;
-        const boardY = testY + r;
-        if (boardX < 0 || boardX >= COLS || boardY >= TOTAL_ROWS) return false;
-        if (boardY >= 0 && grid[boardY][boardX] !== null) return false;
-      }
-    }
-    return true;
-  }
-
-  function isGrounded() {
-    return !isValid(current.x, current.y + 1, current.rot);
-  }
-
-  function resetLockDelay() {
-    if (lockMoves < MAX_LOCK_MOVES) {
-      lockTimer = 0;
-      lockMoves++;
-    }
-  }
-
-  function moveHorizontal(dx) {
-    if (!current || isPaused || isGameOver) return false;
-    if (isValid(current.x + dx, current.y, current.rot)) {
-      current.x += dx;
-      current.lastMoveWasRotate = false;
-      if (isGrounded()) resetLockDelay();
-      sfx.move();
-      return true;
-    }
-    return false;
-  }
-
-  function rotatePiece(dir) {
-    // dir: 1 = 順時針, -1 = 逆時針
-    if (!current || isPaused || isGameOver) return false;
-    if (current.type === 'O') return true;
-
-    const oldRot = current.rot;
-    const newRot = (oldRot + dir + 4) % 4;
-    const key = `${oldRot}>${newRot}`;
-    const kicks = current.type === 'I' ? KICKS_I[key] : KICKS_JLSTZ[key];
-
-    for (let i = 0; i < kicks.length; i++) {
-      const [kx, ky] = kicks[i];
-      if (isValid(current.x + kx, current.y + ky, newRot)) {
-        current.x += kx;
-        current.y += ky;
-        current.rot = newRot;
-        current.lastMoveWasRotate = true;
-        current.usedKick = i > 0;
-        if (isGrounded()) resetLockDelay();
-        sfx.rotate();
-        return true;
-      }
-    }
-    return false;
-  }
-
-  function softDrop() {
-    if (!current || isPaused || isGameOver) return false;
-    if (isValid(current.x, current.y + 1, current.rot)) {
-      current.y += 1;
-      current.lastMoveWasRotate = false;
-      dropAccumulator = 0;
-      addScore(1);
-      sfx.softDrop();
-      return true;
-    }
-    return false;
-  }
-
-  function getGhostY() {
-    let gy = current.y;
-    while (isValid(current.x, gy + 1, current.rot)) {
-      gy++;
-    }
-    return gy;
-  }
-
-  function hardDrop() {
-    if (!current || isPaused || isGameOver) return;
-    const gy = getGhostY();
-    const dropped = gy - current.y;
-    if (dropped > 0) {
-      current.y = gy;
-      current.lastMoveWasRotate = false;
-      addScore(dropped * 2);
-    }
-    sfx.hardDrop();
-    lockPiece();
-  }
-
-  function holdPiece() {
-    if (!current || !canHold || isPaused || isGameOver) return;
-    sfx.hold();
-    canHold = false;
-    const prevHold = holdType;
-    holdType = current.type;
-    if (prevHold === null) {
-      spawnPiece();
-    } else {
-      spawnPiece(prevHold);
-    }
-    drawMiniPiece(holdCtx, holdType, false);
-  }
-
-  /* =========================================================
-     5. 鎖定、T-Spin 判定、消行與計分
-     ========================================================= */
-  function detectTSpin() {
-    if (current.type !== 'T' || !current.lastMoveWasRotate) return false;
-    // 檢查 T 方塊 3x3 中心周圍 4 個對角格
-    const cx = current.x + 1;
-    const cy = current.y + 1;
-    const corners = [
-      [cx - 1, cy - 1],
-      [cx + 1, cy - 1],
-      [cx - 1, cy + 1],
-      [cx + 1, cy + 1]
-    ];
-    let occupied = 0;
-    for (const [x, y] of corners) {
-      if (x < 0 || x >= COLS || y >= TOTAL_ROWS || (y >= 0 && grid[y][x] !== null)) {
-        occupied++;
-      }
-    }
-    return occupied >= 3;
-  }
-
-  function lockPiece() {
-    const matrix = SHAPES[current.type][current.rot];
-    let allAboveVisible = true;
-
-    for (let r = 0; r < matrix.length; r++) {
-      for (let c = 0; c < matrix[r].length; c++) {
-        if (!matrix[r][c]) continue;
-        const bx = current.x + c;
-        const by = current.y + r;
-        if (by >= BUFFER_ROWS) allAboveVisible = false;
-        if (by >= 0 && by < TOTAL_ROWS) {
-          grid[by][bx] = current.type;
-        }
-      }
-    }
-
-    // Lock Out: 完全鎖定在可見區域上方
-    if (allAboveVisible) {
-      triggerGameOver();
-      return;
-    }
-
-    const isTSpin = detectTSpin();
-
-    // 掃描滿行
-    const fullRows = [];
-    for (let r = 0; r < TOTAL_ROWS; r++) {
-      if (grid[r].every(cell => cell !== null)) {
-        fullRows.push(r);
-      }
-    }
-
-    if (fullRows.length > 0) {
-      flashRows = fullRows;
-      flashTimer = 140; // 消行閃白動畫毫秒數
-      processLineClear(fullRows, isTSpin);
-    } else {
-      combo = -1;
-      comboEl.textContent = '-';
-      if (isTSpin) {
-        addScore(400 * level);
-        showToast('T-SPIN!');
-      }
-      sfx.lock();
-      spawnPiece();
-    }
-  }
-
-  function processLineClear(fullRows, isTSpin) {
-    const count = fullRows.length;
-    combo++;
-    comboEl.textContent = combo > 0 ? `${combo}` : '-';
-
-    let basePoints = 0;
-    let label = '';
-    const isDifficult = isTSpin || count === 4;
-
-    if (isTSpin) {
-      const tNames = ['', 'T-SPIN SINGLE', 'T-SPIN DOUBLE', 'T-SPIN TRIPLE'];
-      const tScores = [0, 800, 1200, 1600];
-      basePoints = tScores[count];
-      label = tNames[count];
-    } else {
-      const names = ['', 'SINGLE', 'DOUBLE', 'TRIPLE', 'TETRIS!'];
-      const scores = [0, 100, 300, 500, 800];
-      basePoints = scores[count];
-      label = names[count];
-    }
-
-    if (isDifficult && b2b) {
-      basePoints = Math.floor(basePoints * 1.5);
-      label = 'B2B ' + label;
-    }
-    b2b = isDifficult;
-
-    const comboBonus = combo > 0 ? 50 * combo * level : 0;
-    addScore(basePoints * level + comboBonus);
-
-    if (combo > 0) {
-      label += `\n${combo} COMBO!`;
-    }
-    showToast(label);
-    sfx.clear(count, count === 4 || isTSpin);
-
-    // 移除滿行並從頂部補空列
-    for (const r of fullRows) {
-      grid.splice(r, 1);
-      grid.unshift(Array(COLS).fill(null));
-    }
-
-    lines += count;
-    linesEl.textContent = lines;
-
-    const newLevel = Math.floor(lines / 10) + 1;
-    if (newLevel > level) {
-      level = newLevel;
-      levelEl.textContent = level;
-      sfx.levelUp();
-    }
-
-    spawnPiece();
-  }
-
-  function addScore(pts) {
-    score += pts;
-    scoreEl.textContent = score;
-    if (score > bestScore) {
-      bestScore = score;
-      bestEl.textContent = bestScore;
-      localStorage.setItem('tetris_best_score', bestScore);
-    }
-  }
-
-  function showToast(text) {
-    toastEl.innerText = text;
-    toastEl.classList.add('show');
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => {
-      toastEl.classList.remove('show');
-    }, 950);
-  }
-
-  /* =========================================================
-     6. 繪圖渲染（主棋盤、幽靈方塊、Hold / Next 預覽）
-     ========================================================= */
   function drawCell(context, x, y, size, color, alpha = 1, isGhost = false) {
     context.save();
     context.globalAlpha = alpha;
@@ -909,11 +1370,9 @@
       context.globalAlpha = 0.14;
       context.fillRect(x * size + pad, y * size + pad, size - pad * 2, size - pad * 2);
     } else {
-      // 主色塊
       context.fillStyle = color;
       context.fillRect(x * size + pad, y * size + pad, size - pad * 2, size - pad * 2);
 
-      // 立體高光與陰影邊緣
       context.fillStyle = 'rgba(255, 255, 255, 0.28)';
       context.fillRect(x * size + pad, y * size + pad, size - pad * 2, 3);
       context.fillRect(x * size + pad, y * size + pad, 3, size - pad * 2);
@@ -924,75 +1383,73 @@
     context.restore();
   }
 
-  function renderBoard() {
-    const cellSize = boardCanvas.width / COLS;
-    ctx.clearRect(0, 0, boardCanvas.width, boardCanvas.height);
+  function renderEngineBoard(engine, targetCtx, canvasEl) {
+    const cellSize = canvasEl.width / COLS;
+    targetCtx.clearRect(0, 0, canvasEl.width, canvasEl.height);
 
-    // 繪製背景微弱網格線
-    ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
-    ctx.lineWidth = 1;
+    // 網格線
+    targetCtx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
+    targetCtx.lineWidth = 1;
     for (let c = 1; c < COLS; c++) {
-      ctx.beginPath();
-      ctx.moveTo(c * cellSize, 0);
-      ctx.lineTo(c * cellSize, boardCanvas.height);
-      ctx.stroke();
+      targetCtx.beginPath();
+      targetCtx.moveTo(c * cellSize, 0);
+      targetCtx.lineTo(c * cellSize, canvasEl.height);
+      targetCtx.stroke();
     }
     for (let r = 1; r < ROWS; r++) {
-      ctx.beginPath();
-      ctx.moveTo(0, r * cellSize);
-      ctx.lineTo(boardCanvas.width, r * cellSize);
-      ctx.stroke();
+      targetCtx.beginPath();
+      targetCtx.moveTo(0, r * cellSize);
+      targetCtx.lineTo(canvasEl.width, r * cellSize);
+      targetCtx.stroke();
     }
 
-    // 繪製已鎖定方塊 (只繪製可見的 20 列)
+    // 已鎖定方塊
     for (let r = BUFFER_ROWS; r < TOTAL_ROWS; r++) {
       const visR = r - BUFFER_ROWS;
       for (let c = 0; c < COLS; c++) {
-        const type = grid[r][c];
+        const type = engine.grid[r][c];
         if (type) {
-          drawCell(ctx, c, visR, cellSize, COLORS[type]);
+          drawCell(targetCtx, c, visR, cellSize, COLORS[type]);
         }
       }
     }
 
-    // 繪製幽靈方塊與當前活動方塊
-    if (current && !isGameOver) {
-      const matrix = SHAPES[current.type][current.rot];
-      const ghostY = getGhostY();
+    // 幽靈方塊與活動方塊
+    if (engine.current && !engine.dead) {
+      const matrix = SHAPES[engine.current.type][engine.current.rot];
+      const ghostY = engine.getGhostY();
 
-      // 1. 幽靈方塊
-      if (ghostY > current.y) {
+      if (ghostY > engine.current.y) {
         for (let r = 0; r < matrix.length; r++) {
           for (let c = 0; c < matrix[r].length; c++) {
             if (!matrix[r][c]) continue;
             const visR = ghostY + r - BUFFER_ROWS;
             if (visR >= 0) {
-              drawCell(ctx, current.x + c, visR, cellSize, COLORS[current.type], 0.85, true);
+              drawCell(targetCtx, engine.current.x + c, visR, cellSize, COLORS[engine.current.type], 0.85, true);
             }
           }
         }
       }
 
-      // 2. 當前方塊 (鎖定延遲期間微微變暗提示)
-      const lockAlpha = isGrounded() ? 1 - (lockTimer / LOCK_DELAY) * 0.3 : 1;
+      const lockAlpha = engine.isGrounded() ? 1 - (engine.lockTimer / engine.LOCK_DELAY) * 0.3 : 1;
       for (let r = 0; r < matrix.length; r++) {
         for (let c = 0; c < matrix[r].length; c++) {
           if (!matrix[r][c]) continue;
-          const visR = current.y + r - BUFFER_ROWS;
+          const visR = engine.current.y + r - BUFFER_ROWS;
           if (visR >= 0) {
-            drawCell(ctx, current.x + c, visR, cellSize, COLORS[current.type], lockAlpha, false);
+            drawCell(targetCtx, engine.current.x + c, visR, cellSize, COLORS[engine.current.type], lockAlpha, false);
           }
         }
       }
     }
 
-    // 消行閃光特效
-    if (flashTimer > 0 && flashRows.length > 0) {
-      ctx.fillStyle = `rgba(255, 255, 255, ${(flashTimer / 140) * 0.65})`;
-      for (const r of flashRows) {
+    // 消行閃光
+    if (engine.flashTimer > 0 && engine.flashRows.length > 0) {
+      targetCtx.fillStyle = `rgba(255, 255, 255, ${(engine.flashTimer / 140) * 0.65})`;
+      for (const r of engine.flashRows) {
         const visR = r - BUFFER_ROWS;
         if (visR >= 0) {
-          ctx.fillRect(0, visR * cellSize, boardCanvas.width, cellSize);
+          targetCtx.fillRect(0, visR * cellSize, canvasEl.width, cellSize);
         }
       }
     }
@@ -1005,7 +1462,6 @@
     if (!type) return;
 
     const matrix = SHAPES[type][0];
-    // 計算方塊實際邊界以置中
     let minR = 4, maxR = -1, minC = 4, maxC = -1;
     for (let r = 0; r < matrix.length; r++) {
       for (let c = 0; c < matrix[r].length; c++) {
@@ -1035,122 +1491,257 @@
   }
 
   /* =========================================================
-     7. 主遊戲迴圈
+     6. 遊戲狀態、模式切換與 UI 綁定
      ========================================================= */
-  function getDropInterval() {
-    // 經典指數速度曲線 (毫秒)
-    return Math.max(55, Math.pow(0.8 - (level - 1) * 0.007, level - 1) * 1000);
+  let gameMode = 'solo'; // 'solo' | 'vs'
+  let aiDifficulty = 'normal'; // 'easy' | 'normal' | 'hard'
+  let bestScore = parseInt(localStorage.getItem('tetris_best_score') || '0', 10);
+  document.getElementById('bestVal').textContent = bestScore;
+
+  let isRunning = false;
+  let isPaused = false;
+  let isRoundOver = false;
+  let lastTime = 0;
+
+  let playerToastTimer = null;
+  let aiToastTimer = null;
+
+  function showToast(el, text, isAI = false) {
+    el.innerText = text;
+    el.classList.add('show');
+    if (isAI) {
+      clearTimeout(aiToastTimer);
+      aiToastTimer = setTimeout(() => el.classList.remove('show'), 950);
+    } else {
+      clearTimeout(playerToastTimer);
+      playerToastTimer = setTimeout(() => el.classList.remove('show'), 950);
+    }
   }
 
-  function update(timestamp) {
-    if (!isRunning) return;
-    const dt = timestamp - lastTime;
-    lastTime = timestamp;
-
-    if (!isPaused && !isGameOver) {
-      if (flashTimer > 0) {
-        flashTimer = Math.max(0, flashTimer - dt);
-      }
-
-      dropAccumulator += dt;
-      const interval = getDropInterval();
-
-      while (dropAccumulator >= interval) {
-        dropAccumulator -= interval;
-        if (isValid(current.x, current.y + 1, current.rot)) {
-          current.y += 1;
-          current.lastMoveWasRotate = false;
-        }
-      }
-
-      // 觸底鎖定延遲計時
-      if (isGrounded()) {
-        lockTimer += dt;
-        if (lockTimer >= LOCK_DELAY) {
-          lockPiece();
+  const playerEngine = new TetrisEngine({
+    isAI: false,
+    onAttack: (lines) => {
+      if (gameMode === 'vs') aiEngine.receiveGarbage(lines);
+    },
+    onTopOut: () => handleRoundEnd('lose'),
+    onStatsChange: (eng) => {
+      document.getElementById('scoreVal').textContent = eng.score;
+      if (gameMode === 'solo') {
+        document.getElementById('statExtraLabel').textContent = 'LV / 消行';
+        document.getElementById('statExtraVal').textContent = `${eng.level} / ${eng.lines}`;
+        if (eng.score > bestScore) {
+          bestScore = eng.score;
+          document.getElementById('bestVal').textContent = bestScore;
+          localStorage.setItem('tetris_best_score', bestScore);
         }
       } else {
-        lockTimer = 0;
+        document.getElementById('statExtraLabel').textContent = '我方消行';
+        document.getElementById('statExtraVal').textContent = eng.lines;
       }
-    }
+      document.getElementById('playerGarbageFill').style.height = `${Math.min(100, (eng.incomingGarbage / 16) * 100)}%`;
+      drawMiniPiece(nextCtx, eng.nextType, true);
+      drawMiniPiece(holdCtx, eng.holdType, eng.canHold);
+    },
+    onToast: (msg) => showToast(document.getElementById('playerToast'), msg, false)
+  });
 
-    renderBoard();
-    requestAnimationFrame(update);
+  const aiEngine = new TetrisEngine({
+    isAI: true,
+    onAttack: (lines) => {
+      if (gameMode === 'vs') playerEngine.receiveGarbage(lines);
+    },
+    onTopOut: () => handleRoundEnd('win'),
+    onStatsChange: (eng) => {
+      document.getElementById('aiLinesLabel').textContent = `消行: ${eng.lines}`;
+      document.getElementById('aiGarbageFill').style.height = `${Math.min(100, (eng.incomingGarbage / 16) * 100)}%`;
+    },
+    onToast: (msg) => showToast(document.getElementById('aiToast'), msg, true)
+  });
+
+  function applyLayoutForMode() {
+    const arena = document.getElementById('arena');
+    const aiSection = document.getElementById('aiSection');
+    const pMeter = document.getElementById('playerGarbageMeter');
+    const bestBox = document.getElementById('bestBox');
+    const headerTitle = document.getElementById('headerTitle');
+
+    if (gameMode === 'vs') {
+      arena.classList.add('vs-mode');
+      aiSection.classList.remove('hidden');
+      pMeter.classList.remove('hidden');
+      bestBox.style.display = 'none';
+      const diffName = AI_CONFIG[aiDifficulty].label;
+      document.getElementById('aiTitleLabel').textContent = `🤖 AI (${diffName})`;
+      headerTitle.textContent = `TETRIS · VS AI (${diffName})`;
+    } else {
+      arena.classList.remove('vs-mode');
+      aiSection.classList.add('hidden');
+      pMeter.classList.add('hidden');
+      bestBox.style.display = 'block';
+      headerTitle.textContent = 'TETRIS · 單人馬拉松';
+    }
   }
 
-  /* =========================================================
-     8. 遊戲流程控制（開始 / 暫停 / 結束 / 全螢幕）
-     ========================================================= */
-  function startNewGame() {
+  function startMatch() {
     sfx.init();
-    grid = createEmptyGrid();
-    bag = [];
-    refillBag();
+    applyLayoutForMode();
 
-    score = 0;
-    lines = 0;
-    level = 1;
-    combo = -1;
-    b2b = false;
-    holdType = null;
-    canHold = true;
+    playerEngine.reset();
+    playerEngine.spawnPiece();
 
-    scoreEl.textContent = '0';
-    linesEl.textContent = '0';
-    levelEl.textContent = '1';
-    comboEl.textContent = '-';
+    if (gameMode === 'vs') {
+      aiEngine.reset();
+      aiEngine.spawnPiece();
+    }
 
-    nextType = drawFromBag();
-    spawnPiece();
-
-    isGameOver = false;
+    isRoundOver = false;
     isPaused = false;
-    overlay.classList.add('hidden');
-    finalScoreText.style.display = 'none';
+    document.getElementById('modalBackdrop').classList.add('hidden');
     document.getElementById('btnPause').textContent = '⏸ 暫停';
 
     lastTime = performance.now();
-    dropAccumulator = 0;
     if (!isRunning) {
       isRunning = true;
-      requestAnimationFrame(update);
+      requestAnimationFrame(gameLoop);
     }
   }
 
+  function handleRoundEnd(result) {
+    if (isRoundOver) return;
+    isRoundOver = true;
+
+    const modal = document.getElementById('modalBackdrop');
+    const modeCard = document.getElementById('modeSelectCard');
+    const statusCard = document.getElementById('statusCard');
+    const titleEl = document.getElementById('statusTitle');
+    const descEl = document.getElementById('statusDesc');
+    const hiEl = document.getElementById('statusHighlight');
+    const primaryBtn = document.getElementById('btnStatusPrimary');
+
+    modeCard.classList.add('hidden');
+    statusCard.classList.remove('hidden');
+    modal.classList.remove('hidden');
+    hiEl.style.display = 'block';
+
+    if (gameMode === 'solo') {
+      sfx.gameOver();
+      titleEl.textContent = 'GAME OVER';
+      titleEl.style.color = '#38bdf8';
+      descEl.textContent = `達成等級 LV.${playerEngine.level}，共消除 ${playerEngine.lines} 行`;
+      hiEl.textContent = `最終得分：${playerEngine.score}`;
+      primaryBtn.textContent = '再玩一局';
+    } else {
+      const diffName = AI_CONFIG[aiDifficulty].label;
+      if (result === 'win') {
+        sfx.victory();
+        titleEl.textContent = '🎉 你贏了！';
+        titleEl.style.color = '#4ade80';
+        descEl.textContent = `成功擊敗 AI (${diffName})！我方消除 ${playerEngine.lines} 行 vs AI ${aiEngine.lines} 行`;
+        hiEl.textContent = `本局得分：${playerEngine.score}`;
+      } else {
+        sfx.gameOver();
+        titleEl.textContent = '💥 AI 獲勝';
+        titleEl.style.color = '#f87171';
+        descEl.textContent = `不敵 AI (${diffName}) 攻勢！我方消除 ${playerEngine.lines} 行 vs AI ${aiEngine.lines} 行`;
+        hiEl.textContent = `本局得分：${playerEngine.score}`;
+      }
+      primaryBtn.textContent = '再戰一場';
+    }
+  }
+
+  function openModeMenu() {
+    isPaused = true;
+    const modal = document.getElementById('modalBackdrop');
+    document.getElementById('modeSelectCard').classList.remove('hidden');
+    document.getElementById('statusCard').classList.add('hidden');
+    modal.classList.remove('hidden');
+  }
+
   function togglePause() {
-    if (!isRunning || isGameOver) return;
+    if (!isRunning || isRoundOver) return;
+    if (!document.getElementById('modeSelectCard').classList.contains('hidden')) return;
+
     isPaused = !isPaused;
     const btn = document.getElementById('btnPause');
+    const modal = document.getElementById('modalBackdrop');
+
     if (isPaused) {
       btn.textContent = '▶ 繼續';
-      overlayTitle.textContent = '遊戲暫停';
-      overlayDesc.textContent = '點擊下方按鈕或按 P 鍵繼續遊戲';
-      finalScoreText.style.display = 'none';
-      startBtn.textContent = '繼續遊戲';
-      overlay.classList.remove('hidden');
+      document.getElementById('modeSelectCard').classList.add('hidden');
+      document.getElementById('statusCard').classList.remove('hidden');
+      document.getElementById('statusTitle').textContent = '遊戲暫停';
+      document.getElementById('statusTitle').style.color = '#38bdf8';
+      document.getElementById('statusDesc').textContent = '點擊下方按鈕繼續，或切換其他模式';
+      document.getElementById('statusHighlight').style.display = 'none';
+      document.getElementById('btnStatusPrimary').textContent = '繼續遊戲';
+      modal.classList.remove('hidden');
     } else {
       btn.textContent = '⏸ 暫停';
-      overlay.classList.add('hidden');
+      modal.classList.add('hidden');
       lastTime = performance.now();
     }
   }
 
-  function triggerGameOver() {
-    isGameOver = true;
-    sfx.gameOver();
-    overlayTitle.textContent = 'GAME OVER';
-    overlayDesc.textContent = `達成等級 LV.${level}，共消除 ${lines} 行`;
-    finalScoreText.textContent = `最終得分：${score}`;
-    finalScoreText.style.display = 'block';
-    startBtn.textContent = '再玩一局';
-    overlay.classList.remove('hidden');
+  function gameLoop(timestamp) {
+    if (!isRunning) return;
+    const dt = timestamp - lastTime;
+    lastTime = timestamp;
+
+    if (!isPaused && !isRoundOver) {
+      playerEngine.update(dt);
+      if (gameMode === 'vs') {
+        stepAI(aiEngine, dt, aiDifficulty);
+        aiEngine.update(dt);
+      }
+    }
+
+    renderEngineBoard(playerEngine, ctx, boardCanvas);
+    if (gameMode === 'vs') {
+      renderEngineBoard(aiEngine, aiCtx, aiCanvas);
+    }
+
+    requestAnimationFrame(gameLoop);
   }
 
-  startBtn.addEventListener('click', () => {
-    if (isPaused && !isGameOver) {
+  /* =========================================================
+     7. UI 事件與模式選擇卡片互動
+     ========================================================= */
+  const optSolo = document.getElementById('optSolo');
+  const optVsAi = document.getElementById('optVsAi');
+
+  optSolo.addEventListener('click', () => {
+    gameMode = 'solo';
+    optSolo.classList.add('selected');
+    optVsAi.classList.remove('selected');
+  });
+
+  optVsAi.addEventListener('click', () => {
+    gameMode = 'vs';
+    optVsAi.classList.add('selected');
+    optSolo.classList.remove('selected');
+  });
+
+  document.querySelectorAll('.diff-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      gameMode = 'vs';
+      optVsAi.classList.add('selected');
+      optSolo.classList.remove('selected');
+      document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      aiDifficulty = btn.dataset.diff;
+    });
+  });
+
+  document.getElementById('btnStartGame').addEventListener('click', startMatch);
+  document.getElementById('btnModeMenu').addEventListener('click', openModeMenu);
+  document.getElementById('btnStatusChangeMode').addEventListener('click', openModeMenu);
+
+  document.getElementById('btnStatusPrimary').addEventListener('click', () => {
+    if (isPaused && !isRoundOver) {
       togglePause();
     } else {
-      startNewGame();
+      startMatch();
     }
   });
 
@@ -1170,10 +1761,12 @@
     }
   });
 
-  document.getElementById('holdBox').addEventListener('click', holdPiece);
+  document.getElementById('holdBox').addEventListener('click', () => {
+    if (isRunning && !isPaused && !isRoundOver) playerEngine.holdPiece();
+  });
 
   /* =========================================================
-     9. 鍵盤與手機觸控操作（含長按連發 DAS / ARR）
+     8. 鍵盤與手機觸控操作
      ========================================================= */
   document.addEventListener('keydown', (e) => {
     if (['ArrowLeft', 'ArrowRight', 'ArrowDown', 'ArrowUp', 'Space'].includes(e.code)) {
@@ -1183,49 +1776,48 @@
       togglePause();
       return;
     }
-    if (!isRunning || isPaused || isGameOver) return;
+    if (!isRunning || isPaused || isRoundOver) return;
 
     switch (e.code) {
       case 'ArrowLeft':
       case 'KeyA':
-        moveHorizontal(-1);
+        playerEngine.moveHorizontal(-1);
         break;
       case 'ArrowRight':
       case 'KeyD':
-        moveHorizontal(1);
+        playerEngine.moveHorizontal(1);
         break;
       case 'ArrowDown':
       case 'KeyS':
-        softDrop();
+        playerEngine.softDrop();
         break;
       case 'ArrowUp':
       case 'KeyX':
-        rotatePiece(1);
+        playerEngine.rotatePiece(1);
         break;
       case 'KeyZ':
       case 'ControlLeft':
-        rotatePiece(-1);
+        playerEngine.rotatePiece(-1);
         break;
       case 'Space':
-        hardDrop();
+        playerEngine.hardDrop();
         break;
       case 'KeyC':
       case 'ShiftLeft':
       case 'ShiftRight':
-        holdPiece();
+        playerEngine.holdPiece();
         break;
     }
   });
 
-  // 為底部虛擬按鍵綁定「按下即觸發 + 長按自動連發 (DAS/ARR)」
-  function bindRepeatableButton(btnId, actionFn, das = 160, arr = 45) {
+  function bindRepeatableButton(btnId, actionFn, das = 155, arr = 45) {
     const btn = document.getElementById(btnId);
     let dasTimeout = null;
     let arrInterval = null;
 
     const start = (e) => {
       e.preventDefault();
-      if (!isRunning || isPaused || isGameOver) return;
+      if (!isRunning || isPaused || isRoundOver) return;
       btn.classList.add('active');
       actionFn();
       clearTimers();
@@ -1246,16 +1838,15 @@
     btn.addEventListener('pointercancel', clearTimers);
   }
 
-  bindRepeatableButton('btnLeft', () => moveHorizontal(-1));
-  bindRepeatableButton('btnRight', () => moveHorizontal(1));
-  bindRepeatableButton('btnSoft', () => softDrop(), 110, 40);
+  bindRepeatableButton('btnLeft', () => playerEngine.moveHorizontal(-1));
+  bindRepeatableButton('btnRight', () => playerEngine.moveHorizontal(1));
+  bindRepeatableButton('btnSoft', () => playerEngine.softDrop(), 110, 40);
 
-  // 單次觸發按鈕（硬降與旋轉不連發，避免誤觸）
   function bindSingleButton(btnId, actionFn) {
     const btn = document.getElementById(btnId);
     btn.addEventListener('pointerdown', (e) => {
       e.preventDefault();
-      if (!isRunning || isPaused || isGameOver) return;
+      if (!isRunning || isPaused || isRoundOver) return;
       btn.classList.add('active');
       actionFn();
     });
@@ -1265,10 +1856,10 @@
     btn.addEventListener('pointercancel', release);
   }
 
-  bindSingleButton('btnHard', hardDrop);
-  bindSingleButton('btnRotate', () => rotatePiece(1));
+  bindSingleButton('btnHard', () => playerEngine.hardDrop());
+  bindSingleButton('btnRotate', () => playerEngine.rotatePiece(1));
 
-  // 棋盤手勢滑動操作（左右拖曳移動、下滑軟降、快速上滑硬降、輕點旋轉）
+  // 玩家棋盤滑動操作
   const boardContainer = document.getElementById('boardContainer');
   let touchStartX = 0;
   let touchStartY = 0;
@@ -1278,7 +1869,7 @@
   let movedDuringTouch = false;
 
   boardContainer.addEventListener('touchstart', (e) => {
-    if (!isRunning || isPaused || isGameOver) return;
+    if (!isRunning || isPaused || isRoundOver) return;
     const t = e.touches[0];
     touchStartX = lastStepX = t.clientX;
     touchStartY = lastStepY = t.clientY;
@@ -1287,12 +1878,12 @@
   }, { passive: true });
 
   boardContainer.addEventListener('touchmove', (e) => {
-    if (!isRunning || isPaused || isGameOver) return;
+    if (!isRunning || isPaused || isRoundOver) return;
     e.preventDefault();
     const t = e.touches[0];
     const cellPx = boardContainer.clientWidth / COLS;
-    const stepX = Math.max(18, cellPx * 0.85);
-    const stepY = Math.max(20, cellPx * 0.9);
+    const stepX = Math.max(16, cellPx * 0.85);
+    const stepY = Math.max(18, cellPx * 0.9);
 
     const dx = t.clientX - lastStepX;
     const dy = t.clientY - lastStepY;
@@ -1300,7 +1891,7 @@
     if (Math.abs(dx) >= stepX) {
       const steps = Math.trunc(dx / stepX);
       for (let i = 0; i < Math.abs(steps); i++) {
-        moveHorizontal(steps > 0 ? 1 : -1);
+        playerEngine.moveHorizontal(steps > 0 ? 1 : -1);
       }
       lastStepX += steps * stepX;
       movedDuringTouch = true;
@@ -1309,7 +1900,7 @@
     if (dy >= stepY) {
       const steps = Math.trunc(dy / stepY);
       for (let i = 0; i < steps; i++) {
-        softDrop();
+        playerEngine.softDrop();
       }
       lastStepY += steps * stepY;
       movedDuringTouch = true;
@@ -1317,27 +1908,25 @@
   }, { passive: false });
 
   boardContainer.addEventListener('touchend', (e) => {
-    if (!isRunning || isPaused || isGameOver) return;
+    if (!isRunning || isPaused || isRoundOver) return;
     const t = e.changedTouches[0];
     const totalDx = t.clientX - touchStartX;
     const totalDy = t.clientY - touchStartY;
     const elapsed = performance.now() - touchStartTime;
 
-    // 快速上滑觸發硬降
     if (totalDy < -45 && Math.abs(totalDy) > Math.abs(totalDx) * 1.4 && elapsed < 260) {
-      hardDrop();
+      playerEngine.hardDrop();
       return;
     }
 
-    // 短時間輕點盤面觸發順時針旋轉
     if (!movedDuringTouch && Math.abs(totalDx) < 12 && Math.abs(totalDy) < 12 && elapsed < 250) {
-      rotatePiece(1);
+      playerEngine.rotatePiece(1);
     }
   });
 
-  // 初始繪製空棋盤
-  grid = createEmptyGrid();
-  renderBoard();
+  // 初始渲染空盤面
+  renderEngineBoard(playerEngine, ctx, boardCanvas);
+  renderEngineBoard(aiEngine, aiCtx, aiCanvas);
 })();
 </script>
 </body>
