@@ -1869,6 +1869,7 @@ function stopTimer() {
 function persistActiveSave() {
   if (!gameState.active) return;
   try {
+    const serializeLimit = (v) => (isFinite(v) ? v : "INF");
     const payload = {
       mode: gameState.mode,
       stageNum: gameState.stageNum,
@@ -1879,13 +1880,18 @@ function persistActiveSave() {
       combo: gameState.combo,
       elapsedSec: gameState.elapsedSec,
       remainSec: gameState.remainSec,
-      itemsLeft: gameState.itemsLeft,
+      itemsLeft: {
+        undo: serializeLimit(gameState.itemsLeft.undo),
+        hint: serializeLimit(gameState.itemsLeft.hint),
+        shuffle: serializeLimit(gameState.itemsLeft.shuffle)
+      },
       highlightFree: gameState.highlightFree,
       savedAt: Date.now()
     };
     localStorage.setItem(STORAGE_SAVE_KEY, JSON.stringify(payload));
   } catch (e) {}
 }
+
 
 function clearActiveSave() {
   try { localStorage.removeItem(STORAGE_SAVE_KEY); } catch (e) {}
@@ -1920,6 +1926,13 @@ function resumeSavedGame() {
     const raw = localStorage.getItem(STORAGE_SAVE_KEY);
     if (!raw) return;
     const save = JSON.parse(raw);
+    const isFree = (save.mode || "FREE") === "FREE";
+    const parseLimit = (v, fallback) => {
+      if (v === "INF" || v === null || v === undefined) return isFree ? Infinity : fallback;
+      return Number(v);
+    };
+    const savedItems = save.itemsLeft || {};
+
     gameState = {
       active: true,
       mode: save.mode || "FREE",
@@ -1934,7 +1947,11 @@ function resumeSavedGame() {
       lastMatchTime: 0,
       elapsedSec: save.elapsedSec || 0,
       remainSec: save.remainSec ?? 180,
-      itemsLeft: save.itemsLeft || { undo: Infinity, hint: Infinity, shuffle: Infinity },
+      itemsLeft: {
+        undo: parseLimit(savedItems.undo, 3),
+        hint: parseLimit(savedItems.hint, 3),
+        shuffle: parseLimit(savedItems.shuffle, 2)
+      },
       highlightFree: save.highlightFree !== undefined ? save.highlightFree : true,
       particles: [],
       animTime: 0
@@ -1952,6 +1969,7 @@ function resumeSavedGame() {
     showToast("存檔讀取失敗，請重新開局");
   }
 }
+
 
 // ==========================================
 // 11. 模式啟動與 HUD 更新
