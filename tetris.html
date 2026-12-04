@@ -40,20 +40,29 @@
     justify-content: space-between;
   }
 
-  /* 頂部工具列 */
+  /* 平板與桌面螢幕：讓遊戲主體與控制列垂直集中，避免按鈕沉到平板最底部 */
+  @media (min-width: 600px) {
+    body {
+      justify-content: center;
+      gap: 10px;
+      padding: 8px 0;
+    }
+  }
+
+  /* 頂部工具列：放大按鈕尺寸以利觸控 */
   header {
     width: 100%;
-    max-width: 680px;
-    padding: 6px 10px 4px;
+    max-width: 720px;
+    padding: 8px 12px 4px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 6px;
+    gap: 8px;
     flex-shrink: 0;
   }
 
   .title {
-    font-size: 0.98rem;
+    font-size: 1.05rem;
     font-weight: 800;
     letter-spacing: 0.5px;
     background: linear-gradient(90deg, #38bdf8, #818cf8);
@@ -64,26 +73,44 @@
 
   .toolbar {
     display: flex;
-    gap: 5px;
+    gap: 7px;
   }
 
   .icon-btn {
     background: var(--panel);
     color: var(--text);
     border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 5px 8px;
-    font-size: 0.76rem;
-    font-weight: 600;
+    border-radius: 10px;
+    padding: 7px 11px;
+    min-height: 36px;
+    font-size: 0.84rem;
+    font-weight: 700;
     cursor: pointer;
     display: flex;
     align-items: center;
     justify-content: center;
     white-space: nowrap;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.25);
   }
 
   .icon-btn:active {
     background: var(--btn-active);
+    transform: translateY(1px);
+  }
+
+  @media (min-width: 600px) {
+    .title {
+      font-size: 1.25rem;
+    }
+    .toolbar {
+      gap: 10px;
+    }
+    .icon-btn {
+      padding: 9px 15px;
+      min-height: 44px;
+      font-size: 0.95rem;
+      border-radius: 12px;
+    }
   }
 
   /* 主舞台容器 */
@@ -91,7 +118,7 @@
     position: relative;
     flex: 1;
     width: 100%;
-    max-width: 680px;
+    max-width: 720px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -100,7 +127,12 @@
     overflow: hidden;
   }
 
-  /* 預設（桌面或單人）橫向排列 */
+  @media (min-width: 600px) {
+    .stage {
+      flex: 0 1 auto;
+    }
+  }
+
   .arena {
     width: 100%;
     height: 100%;
@@ -111,12 +143,25 @@
     min-height: 0;
   }
 
+  @media (min-width: 600px) {
+    .arena {
+      gap: 14px;
+    }
+  }
+
   .side-col {
     display: flex;
     flex-direction: column;
     gap: 6px;
     width: 68px;
     flex-shrink: 0;
+  }
+
+  @media (min-width: 600px) {
+    .side-col {
+      width: 84px;
+      gap: 8px;
+    }
   }
 
   .box {
@@ -127,12 +172,25 @@
     text-align: center;
   }
 
+  @media (min-width: 600px) {
+    .box {
+      padding: 7px 6px;
+      border-radius: 11px;
+    }
+  }
+
   .box-label {
     font-size: 0.62rem;
     font-weight: 700;
     color: var(--muted);
     letter-spacing: 0.4px;
     margin-bottom: 2px;
+  }
+
+  @media (min-width: 600px) {
+    .box-label {
+      font-size: 0.72rem;
+    }
   }
 
   .box-val {
@@ -142,11 +200,24 @@
     font-variant-numeric: tabular-nums;
   }
 
+  @media (min-width: 600px) {
+    .box-val {
+      font-size: 1rem;
+    }
+  }
+
   .mini-canvas {
     display: block;
     margin: 0 auto;
     width: 52px;
     height: 40px;
+  }
+
+  @media (min-width: 600px) {
+    .mini-canvas {
+      width: 64px;
+      height: 50px;
+    }
   }
 
   /* 玩家棋盤區（含垃圾行警告條） */
@@ -167,6 +238,12 @@
     flex-direction: column-reverse;
     overflow: hidden;
     flex-shrink: 0;
+  }
+
+  @media (min-width: 600px) {
+    .garbage-meter {
+      width: 10px;
+    }
   }
 
   .garbage-meter.hidden {
@@ -198,7 +275,7 @@
     display: block;
   }
 
-  /* AI 對手區（桌面橫向大視窗，手機直屏自動縮為緊湊小視窗） */
+  /* AI 對手區 */
   .ai-section {
     display: flex;
     flex-direction: column;
@@ -217,12 +294,12 @@
     background: var(--panel);
     border: 1px solid var(--border);
     border-radius: 8px;
-    padding: 3px 6px;
+    padding: 4px 8px;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 4px;
-    font-size: 0.68rem;
+    font-size: 0.74rem;
     font-weight: 700;
   }
 
@@ -235,7 +312,7 @@
     position: relative;
     display: flex;
     align-items: stretch;
-    gap: 3px;
+    gap: 4px;
   }
 
   .ai-board-box {
@@ -252,7 +329,7 @@
     display: block;
   }
 
-  /* 手機窄螢幕（< 600px）對戰模式專用：三欄緊湊排版（左資訊欄 | 中央全尺寸我方盤面 | 右側迷你AI戰況欄） */
+  /* 手機窄螢幕（< 600px）對戰模式專用：三欄緊湊排版 */
   @media (max-width: 599px) {
     .arena.vs-mode {
       gap: 6px;
@@ -320,15 +397,15 @@
 
   /* 覆蓋層（模式選擇 / 暫停 / 結算） */
   .modal-backdrop {
-    position: absolute;
+    position: fixed;
     inset: 0;
     background: rgba(15, 23, 42, 0.92);
     backdrop-filter: blur(6px);
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 14px;
-    z-index: 20;
+    padding: 16px;
+    z-index: 50;
   }
 
   .modal-backdrop.hidden {
@@ -337,24 +414,24 @@
 
   .modal-card {
     width: 100%;
-    max-width: 380px;
+    max-width: 400px;
     background: var(--panel);
     border: 1px solid var(--border);
     border-radius: 16px;
-    padding: 18px;
+    padding: 20px;
     text-align: center;
     box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
   }
 
   .modal-card h2 {
     margin: 0 0 6px;
-    font-size: 1.35rem;
+    font-size: 1.4rem;
     color: #38bdf8;
   }
 
   .modal-card p {
-    margin: 0 0 12px;
-    font-size: 0.82rem;
+    margin: 0 0 14px;
+    font-size: 0.84rem;
     color: var(--muted);
     line-height: 1.4;
   }
@@ -363,14 +440,14 @@
     display: flex;
     flex-direction: column;
     gap: 10px;
-    margin-bottom: 12px;
+    margin-bottom: 14px;
   }
 
   .mode-card {
     background: #0f172a;
     border: 2px solid var(--border);
     border-radius: 12px;
-    padding: 11px 13px;
+    padding: 12px 14px;
     text-align: left;
     cursor: pointer;
     transition: border-color 0.15s, transform 0.1s;
@@ -383,7 +460,7 @@
   }
 
   .mode-card-title {
-    font-size: 0.96rem;
+    font-size: 0.98rem;
     font-weight: 800;
     display: flex;
     align-items: center;
@@ -392,15 +469,15 @@
   }
 
   .mode-card-desc {
-    font-size: 0.76rem;
+    font-size: 0.78rem;
     color: var(--muted);
     line-height: 1.35;
   }
 
   .ai-diff-row {
     display: flex;
-    gap: 6px;
-    margin-top: 8px;
+    gap: 8px;
+    margin-top: 10px;
   }
 
   .diff-btn {
@@ -409,8 +486,8 @@
     color: var(--muted);
     border: 1px solid var(--border);
     border-radius: 8px;
-    padding: 6px 0;
-    font-size: 0.78rem;
+    padding: 8px 0;
+    font-size: 0.84rem;
     font-weight: 700;
     cursor: pointer;
   }
@@ -427,8 +504,8 @@
     color: #fff;
     border: none;
     border-radius: 10px;
-    padding: 11px 20px;
-    font-size: 0.98rem;
+    padding: 12px 20px;
+    font-size: 1rem;
     font-weight: 800;
     cursor: pointer;
     box-shadow: 0 4px 12px rgba(37, 99, 235, 0.4);
@@ -445,16 +522,16 @@
     color: #f8fafc;
     border: none;
     border-radius: 10px;
-    padding: 9px 16px;
-    font-size: 0.88rem;
+    padding: 10px 16px;
+    font-size: 0.9rem;
     font-weight: 700;
     cursor: pointer;
   }
 
-  /* 手機觸控按鈕列 */
+  /* 底部觸控按鈕列 */
   .controls {
     width: 100%;
-    max-width: 680px;
+    max-width: 620px;
     padding: 4px 10px 10px;
     display: grid;
     grid-template-columns: repeat(5, 1fr);
@@ -467,8 +544,8 @@
     color: var(--text);
     border: 1px solid var(--border);
     border-radius: 12px;
-    height: 48px;
-    font-size: 1.08rem;
+    height: 50px;
+    font-size: 1.12rem;
     font-weight: 700;
     display: flex;
     flex-direction: column;
@@ -480,10 +557,25 @@
   }
 
   .ctrl-btn span {
-    font-size: 0.58rem;
+    font-size: 0.62rem;
     color: var(--muted);
-    margin-top: 1px;
+    margin-top: 2px;
     font-weight: 600;
+  }
+
+  @media (min-width: 600px) {
+    .controls {
+      padding: 4px 16px 8px;
+      gap: 12px;
+    }
+    .ctrl-btn {
+      height: 58px;
+      font-size: 1.25rem;
+      border-radius: 14px;
+    }
+    .ctrl-btn span {
+      font-size: 0.72rem;
+    }
   }
 
   .ctrl-btn.active, .ctrl-btn:active {
@@ -500,11 +592,12 @@
   .key-hint {
     font-size: 0.72rem;
     color: var(--muted);
-    padding-bottom: 4px;
+    padding-bottom: 2px;
     display: none;
   }
 
-  @media (min-width: 768px) and (pointer: fine) {
+  /* 僅在有精準滑鼠指標且非觸控裝置時顯示鍵盤提示，平板純觸控不佔空間 */
+  @media (min-width: 900px) and (pointer: fine) and (hover: hover) {
     .key-hint {
       display: block;
     }
@@ -560,7 +653,7 @@
       </div>
     </div>
 
-    <!-- AI 對手區（手機窄屏自動縮為右側緊湊戰況視窗，寬屏則為並排大盤面） -->
+    <!-- AI 對手區 -->
     <div class="ai-section hidden" id="aiSection">
       <div class="ai-header">
         <span class="ai-badge" id="aiTitleLabel">🤖 AI</span>
@@ -577,66 +670,66 @@
       </div>
     </div>
   </div>
-
-  <!-- 開局模式選擇 / 暫停 / 結算視窗 -->
-  <div class="modal-backdrop" id="modalBackdrop">
-    <!-- 1. 模式選擇卡片 -->
-    <div class="modal-card" id="modeSelectCard">
-      <h2>選擇遊戲模式</h2>
-      <p>支援 7-Bag 隨機、SRS 踢牆旋轉、幽靈落點與 Hold 暫存</p>
-
-      <div class="mode-grid">
-        <div class="mode-card selected" id="optSolo">
-          <div class="mode-card-title">
-            <span>🧱 單人馬拉松模式</span>
-            <span style="font-size:0.75rem; color:#38bdf8;">無盡挑戰</span>
-          </div>
-          <div class="mode-card-desc">
-            經典計分與等級加速，支援 Combo 連擊、B2B 與 T-Spin 高分加成。
-          </div>
-        </div>
-
-        <div class="mode-card" id="optVsAi">
-          <div class="mode-card-title">
-            <span>⚔️ 人機對戰（VS AI）</span>
-            <span style="font-size:0.75rem; color:#f472b6;">垃圾行攻防</span>
-          </div>
-          <div class="mode-card-desc">
-            消除 2 行以上或連擊可向對手傳送垃圾行，消行可優先抵消來襲攻擊！
-          </div>
-          <div class="ai-diff-row" id="aiDiffRow">
-            <button type="button" class="diff-btn" data-diff="easy">簡單</button>
-            <button type="button" class="diff-btn active" data-diff="normal">普通</button>
-            <button type="button" class="diff-btn" data-diff="hard">困難</button>
-          </div>
-        </div>
-      </div>
-
-      <button class="primary-btn" id="btnStartGame">開始遊戲</button>
-    </div>
-
-    <!-- 2. 暫停與結算卡片 -->
-    <div class="modal-card hidden" id="statusCard">
-      <h2 id="statusTitle">遊戲暫停</h2>
-      <p id="statusDesc">點擊下方按鈕繼續遊戲</p>
-      <p id="statusHighlight" style="color:#fde047; font-weight:800; font-size:1rem; display:none;"></p>
-      <button class="primary-btn" id="btnStatusPrimary">繼續遊戲</button>
-      <button class="secondary-btn" id="btnStatusChangeMode">返回模式選擇</button>
-    </div>
-  </div>
 </div>
 
 <div class="key-hint" id="keyHint">
   鍵盤：← → 移動 ｜ ↑ / X 順轉 ｜ Z 逆轉 ｜ ↓ 軟降 ｜ 空白鍵 硬降 ｜ C / Shift 暫存 ｜ P 暫停
 </div>
 
-<!-- 底部手機觸控按鍵 -->
+<!-- 底部觸控按鍵 -->
 <div class="controls" id="bottomControls">
   <button class="ctrl-btn" id="btnLeft">◀<span>左移</span></button>
   <button class="ctrl-btn" id="btnRight">▶<span>右移</span></button>
   <button class="ctrl-btn" id="btnSoft">▼<span>軟降</span></button>
   <button class="ctrl-btn" id="btnHard">⤓<span>硬降</span></button>
   <button class="ctrl-btn" id="btnRotate">↻<span>旋轉</span></button>
+</div>
+
+<!-- 開局模式選擇 / 暫停 / 結算視窗 -->
+<div class="modal-backdrop" id="modalBackdrop">
+  <!-- 1. 模式選擇卡片 -->
+  <div class="modal-card" id="modeSelectCard">
+    <h2>選擇遊戲模式</h2>
+    <p>支援 7-Bag 隨機、SRS 踢牆旋轉、幽靈落點與 Hold 暫存</p>
+
+    <div class="mode-grid">
+      <div class="mode-card selected" id="optSolo">
+        <div class="mode-card-title">
+          <span>🧱 單人馬拉松模式</span>
+          <span style="font-size:0.75rem; color:#38bdf8;">無盡挑戰</span>
+        </div>
+        <div class="mode-card-desc">
+          經典計分與等級加速，支援 Combo 連擊、B2B 與 T-Spin 高分加成。
+        </div>
+      </div>
+
+      <div class="mode-card" id="optVsAi">
+        <div class="mode-card-title">
+          <span>⚔️ 人機對戰（VS AI）</span>
+          <span style="font-size:0.75rem; color:#f472b6;">垃圾行攻防</span>
+        </div>
+        <div class="mode-card-desc">
+          消除 2 行以上或連擊可向對手傳送垃圾行，消行可優先抵消來襲攻擊！
+        </div>
+        <div class="ai-diff-row" id="aiDiffRow">
+          <button type="button" class="diff-btn" data-diff="easy">簡單</button>
+          <button type="button" class="diff-btn active" data-diff="normal">普通</button>
+          <button type="button" class="diff-btn" data-diff="hard">困難</button>
+        </div>
+      </div>
+    </div>
+
+    <button class="primary-btn" id="btnStartGame">開始遊戲</button>
+  </div>
+
+  <!-- 2. 暫停與結算卡片 -->
+  <div class="modal-card hidden" id="statusCard">
+    <h2 id="statusTitle">遊戲暫停</h2>
+    <p id="statusDesc">點擊下方按鈕繼續遊戲</p>
+    <p id="statusHighlight" style="color:#fde047; font-weight:800; font-size:1rem; display:none;"></p>
+    <button class="primary-btn" id="btnStatusPrimary">繼續遊戲</button>
+    <button class="secondary-btn" id="btnStatusChangeMode">返回模式選擇</button>
+  </div>
 </div>
 
 <script>
@@ -1351,29 +1444,34 @@
   }
 
   /* =========================================================
-     5. 動態視窗自適應縮放（確保手機窄屏完整顯示無裁切）
+     5. 動態視窗自適應縮放（針對手機與平板精準計算最大可用空間）
      ========================================================= */
   const boardContainer = document.getElementById('boardContainer');
   const aiBoardBox = document.getElementById('aiBoardBox');
   const aiHeaderEl = document.querySelector('.ai-header');
 
   function fitBoardsToViewport() {
-    const stage = document.getElementById('stage');
-    const availW = stage.clientWidth - 16;
-    const availH = stage.clientHeight - 8;
+    const headerH = document.getElementById('topHeader').offsetHeight || 52;
+    const controlsH = document.getElementById('bottomControls').offsetHeight || 66;
+    const keyHintEl = document.getElementById('keyHint');
+    const hintH = (keyHintEl && getComputedStyle(keyHintEl).display !== 'none') ? keyHintEl.offsetHeight : 0;
+
+    // 計算扣除上下工具列與安全間距後的精確可用高度與寬度
+    const isTabletOrWide = window.innerWidth >= 600;
+    const verticalPadding = isTabletOrWide ? 36 : 16;
+    const availW = Math.min(window.innerWidth, 720) - 16;
+    const availH = window.innerHeight - headerH - controlsH - hintH - verticalPadding;
     if (availW <= 0 || availH <= 0) return;
 
-    const isNarrowMobile = window.innerWidth < 600;
-
     if (gameMode === 'solo') {
-      // 單人模式：左側欄約 74px + 間距 8px
-      const maxBoardW = availW - 84;
+      const sideW = isTabletOrWide ? 98 : 84;
+      const maxBoardW = availW - sideW;
       const maxBoardH = availH;
       const cell = Math.max(12, Math.floor(Math.min(maxBoardW / COLS, maxBoardH / ROWS)));
       boardContainer.style.width = `${cell * COLS + 4}px`;
       boardContainer.style.height = `${cell * ROWS + 4}px`;
-    } else if (isNarrowMobile) {
-      // 手機窄屏對戰模式：左資訊欄(56) + 垃圾條(10) + 我方盤面 + 右側迷你AI區(68) + 間距(18)
+    } else if (!isTabletOrWide) {
+      // 手機窄屏對戰模式：左資訊欄(56) + 垃圾條(10) + 我方盤面 + 右側迷你AI區(68) + 間距(20)
       const reservedW = 56 + 10 + 68 + 20;
       const maxPlayerW = availW - reservedW;
       const maxPlayerH = availH;
@@ -1382,16 +1480,15 @@
       boardContainer.style.width = `${pCell * COLS + 4}px`;
       boardContainer.style.height = `${pCell * ROWS + 4}px`;
 
-      // 右側 AI 盤面縮放為緊湊戰況小視窗（寬度約 56px，維持 1:2 比例不裁切）
       const aiCell = Math.max(5, Math.floor(54 / COLS));
       aiBoardBox.style.width = `${aiCell * COLS + 4}px`;
       aiBoardBox.style.height = `${aiCell * ROWS + 4}px`;
     } else {
-      // 平板橫向或電腦寬螢幕：左右並排雙大盤面
-      const reservedW = 72 + 24 + 24;
+      // 平板或寬螢幕對戰模式：左資訊欄(84) + 雙主盤面 + 垃圾條與間距
+      const reservedW = 84 + 32 + 36;
       const maxSingleW = (availW - reservedW) / 2;
-      const headerH = aiHeaderEl ? aiHeaderEl.offsetHeight + 6 : 28;
-      const maxSingleH = availH - headerH;
+      const aiHeadH = aiHeaderEl ? aiHeaderEl.offsetHeight + 6 : 30;
+      const maxSingleH = availH - aiHeadH;
       const cell = Math.max(14, Math.floor(Math.min(maxSingleW / COLS, maxSingleH / ROWS)));
 
       boardContainer.style.width = `${cell * COLS + 4}px`;
@@ -1829,7 +1926,7 @@
   });
 
   /* =========================================================
-     9. 鍵盤與手機觸控操作
+     9. 鍵盤與手機/平板觸控操作
      ========================================================= */
   document.addEventListener('keydown', (e) => {
     if (['ArrowLeft', 'ArrowRight', 'ArrowDown', 'ArrowUp', 'Space'].includes(e.code)) {
