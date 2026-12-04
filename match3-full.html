@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>三消遊戲 - 200關高辨識與長按說明版</title>
+<title>三消遊戲 - 200關特殊合體技完全版</title>
 <style>
   :root {
     --bg-color: #141420;
@@ -146,7 +146,7 @@
   }
 
   .board-wrapper.mega-shake {
-    animation: megaShake 0.5s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+    animation: megaShake 0.55s cubic-bezier(0.36, 0.07, 0.19, 0.97);
   }
 
   @keyframes boardShake {
@@ -159,11 +159,11 @@
 
   @keyframes megaShake {
     0%, 100% { transform: translate(0, 0) scale(1); }
-    15% { transform: translate(-9px, 6px) scale(1.02); }
-    30% { transform: translate(9px, -6px) scale(1.03); }
-    45% { transform: translate(-7px, -5px) scale(1.02); }
-    60% { transform: translate(7px, 5px) scale(1.02); }
-    75% { transform: translate(-4px, 3px) scale(1.01); }
+    15% { transform: translate(-10px, 7px) scale(1.025); }
+    30% { transform: translate(10px, -7px) scale(1.035); }
+    45% { transform: translate(-8px, -6px) scale(1.025); }
+    60% { transform: translate(8px, 6px) scale(1.02); }
+    75% { transform: translate(-5px, 3px) scale(1.01); }
   }
 
   .board {
@@ -263,7 +263,7 @@
     box-shadow: 0 0 10px rgba(114, 239, 221, 0.45), inset 0 0 8px rgba(255, 255, 255, 0.35);
   }
 
-  /* 高辨識度鎖頭狀態外觀（金黃鎖框 + 交叉鎖帶 + 鎖頭圖示） */
+  /* 高辨識度鎖頭狀態外觀 */
   .candy.locked {
     box-shadow: 0 0 0 3px #fbbf24, inset 0 0 0 2px #451a03, 0 4px 10px rgba(0,0,0,0.6);
   }
@@ -402,6 +402,12 @@
     animation: beamHAnim 0.36s ease-out forwards;
   }
 
+  .beam-h.giant {
+    height: calc(var(--cell-size) * 2.8);
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.95), #ffd166, #72efdd, rgba(255,255,255,0.95), transparent);
+    box-shadow: 0 0 36px #ffd166, 0 0 55px #ffffff;
+  }
+
   @keyframes beamHAnim {
     0% { opacity: 0.4; transform: translateY(-50%) scaleY(0.1); }
     35% { opacity: 1; transform: translateY(-50%) scaleY(1.15); }
@@ -419,6 +425,12 @@
     animation: beamVAnim 0.36s ease-out forwards;
   }
 
+  .beam-v.giant {
+    width: calc(var(--cell-size) * 2.8);
+    background: linear-gradient(180deg, transparent, rgba(255,255,255,0.95), #72efdd, #ffd166, rgba(255,255,255,0.95), transparent);
+    box-shadow: 0 0 36px #72efdd, 0 0 55px #ffffff;
+  }
+
   @keyframes beamVAnim {
     0% { opacity: 0.4; transform: translateX(-50%) scaleX(0.1); }
     35% { opacity: 1; transform: translateX(-50%) scaleX(1.15); }
@@ -433,6 +445,12 @@
     background: radial-gradient(circle, rgba(255,255,255,0.98) 0%, rgba(255,183,3,0.8) 45%, rgba(230,57,70,0) 75%);
     transform: translate(-50%, -50%) scale(0.2);
     animation: blastAnim 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+
+  .blast-wave.mega {
+    width: calc(var(--cell-size) * 5.6);
+    height: calc(var(--cell-size) * 5.6);
+    background: radial-gradient(circle, rgba(255,255,255,1) 0%, rgba(255,215,0,0.9) 38%, rgba(255,89,94,0.65) 65%, rgba(230,57,70,0) 80%);
   }
 
   @keyframes blastAnim {
@@ -778,7 +796,7 @@
   </div>
 
   <div class="footer-info" id="footerInfo">
-    長按任一格子可查看規則說明 • 自動存檔
+    特殊糖果互相交換可觸發 6 種合體技 • 長按格子可看說明
   </div>
 
   <!-- 進入遊戲前的模式選擇畫面 -->
@@ -794,7 +812,7 @@
 
       <button class="mode-card-btn" id="chooseFreeFixedBtn">
         <span class="mode-card-title">♾️ 自由遊玩（單一難度）</span>
-        <span class="mode-card-desc">無障礙物干擾，專注連消與特殊寶石連鎖刷高分</span>
+        <span class="mode-card-desc">無障礙物干擾，專注連消與特殊寶石合體技刷高分</span>
       </button>
 
       <button class="mode-card-btn" id="chooseFreeProgBtn">
@@ -1126,7 +1144,7 @@
     boardWrapper.classList.remove('shake', 'mega-shake');
     void boardWrapper.offsetWidth;
     boardWrapper.classList.add(mega ? 'mega-shake' : 'shake');
-    vibrate(mega ? [60, 30, 90, 30, 120] : [35, 20, 45]);
+    vibrate(mega ? [65, 30, 95, 30, 130] : [35, 20, 45]);
   }
 
   function spawnParticles(r, c, count = 10) {
@@ -1154,28 +1172,28 @@
     const x = (c + 0.5) * step;
     const y = (r + 0.5) * step;
 
-    if (type === 'H') {
+    if (type === 'H' || type === 'GH') {
       const beam = document.createElement('div');
-      beam.className = 'beam-h';
+      beam.className = type === 'GH' ? 'beam-h giant' : 'beam-h';
       beam.style.top = `${y}%`;
       fxLayer.appendChild(beam);
       setTimeout(() => beam.remove(), 380);
-      spawnParticles(r, c, 12);
-    } else if (type === 'V') {
+      spawnParticles(r, c, type === 'GH' ? 20 : 12);
+    } else if (type === 'V' || type === 'GV') {
       const beam = document.createElement('div');
-      beam.className = 'beam-v';
+      beam.className = type === 'GV' ? 'beam-v giant' : 'beam-v';
       beam.style.left = `${x}%`;
       fxLayer.appendChild(beam);
       setTimeout(() => beam.remove(), 380);
-      spawnParticles(r, c, 12);
-    } else if (type === 'W') {
+      spawnParticles(r, c, type === 'GV' ? 20 : 12);
+    } else if (type === 'W' || type === 'MW') {
       const wave = document.createElement('div');
-      wave.className = 'blast-wave';
+      wave.className = type === 'MW' ? 'blast-wave mega' : 'blast-wave';
       wave.style.left = `${x}%`;
       wave.style.top = `${y}%`;
       fxLayer.appendChild(wave);
       setTimeout(() => wave.remove(), 420);
-      spawnParticles(r, c, 18);
+      spawnParticles(r, c, type === 'MW' ? 28 : 18);
     } else if (type === 'B') {
       const flash = document.createElement('div');
       flash.className = 'rainbow-flash';
@@ -1216,22 +1234,18 @@
     const locked = lockGrid[r][c];
 
     if (item) {
-      if (item.special === 'H') {
-        title = '⚡ 水平雷射糖果';
+      if (item.special === 'H' || item.special === 'V') {
+        title = item.special === 'H' ? '⚡ 水平雷射糖果' : '⚡ 垂直雷射糖果';
         badge = '特殊道具';
-        parts.push('消除或與其他特殊糖果交換時，發射水平光束清除整列 8 格。');
-      } else if (item.special === 'V') {
-        title = '⚡ 垂直雷射糖果';
-        badge = '特殊道具';
-        parts.push('消除或與其他特殊糖果交換時，發射垂直光束清除整行 8 格。');
+        parts.push('單獨消除清除整列/整行；與另一顆雷射交換發射「十字光束」，與炸彈交換觸發「3×3 巨型十字雷射」。');
       } else if (item.special === 'W') {
         title = '💥 3×3 範圍炸彈';
         badge = '特殊道具';
-        parts.push('引爆周圍 3×3 九宮格範圍內的糖果與障礙物。');
+        parts.push('單獨引爆周圍 3×3 範圍；兩顆炸彈交換升級為「5×5 超級大爆炸」，與雷射交換觸發「3×3 巨型十字光束」。');
       } else if (item.special === 'B') {
         title = '🌈 彩虹萬能球';
         badge = '終極道具';
-        parts.push('與任意糖果交換，可清除全場所有同色糖果；兩顆彩虹球交換可全場大清場！');
+        parts.push('與普通糖果交換清除全場同色；與雷射/炸彈交換會將全場該色糖果全部變成雷射或炸彈並引爆！雙彩虹交換則全場大清場。');
       }
     }
 
@@ -1252,7 +1266,7 @@
     }
 
     if (parts.length === 0) {
-      parts.push('滑動與相鄰糖果交換，湊齊 3 顆同色即可消除；4 連產生雷射、L/T 型產生炸彈、5 連產生彩虹球。');
+      parts.push('滑動與相鄰糖果交換，湊齊 3 顆同色即可消除；4 連產生雷射、L/T 型產生炸彈、5 連產生彩虹球。特殊糖果彼此交換還能觸發合體技！');
     }
 
     return {
@@ -1362,8 +1376,8 @@
       progressWrap.style.display = 'block';
       progressBar.style.width = `${Math.min(100, Math.round((score / target) * 100))}%`;
       footerInfo.textContent = jellyLeft > 0
-        ? `第 ${stage} 關 • 長按格子可看說明 • 達標且清完果凍過關`
-        : `第 ${stage} 關 • 長按格子可看說明 • 達到目標分數即過關`;
+        ? `第 ${stage} 關 • 特殊糖果互換觸發合體技 • 達標且清完果凍過關`
+        : `第 ${stage} 關 • 特殊糖果互換觸發合體技 • 達到目標分數即過關`;
     } else {
       const growthText = freeGrowth === 'progressive' ? `漸進 Lv.${freeTier}` : '單一難度';
       modeBadge.textContent = `自由遊玩 • ${diffLabel} • ${growthText}`;
@@ -1373,7 +1387,7 @@
       scoreEl.textContent = score;
       targetWrap.style.display = 'none';
       progressWrap.style.display = 'none';
-      footerInfo.textContent = `自由遊玩 • 長按格子可看說明 • 最高紀錄 ${bestFreeScore}`;
+      footerInfo.textContent = `自由遊玩 • 特殊糖果互換觸發合體技 • 最高紀錄 ${bestFreeScore}`;
     }
 
     jellyLeftEl.textContent = jellyLeft;
@@ -1424,6 +1438,9 @@
 
         for (const nb of neighbors) {
           const other = grid[nb.r][nb.c];
+          if (cur.special && other.special) {
+            return [{ r, c }, { r: nb.r, c: nb.c }];
+          }
           if (cur.special === 'B' || other.special === 'B') {
             return [{ r, c }, { r: nb.r, c: nb.c }];
           }
@@ -1693,23 +1710,147 @@
     return { matchedCells: Array.from(allMatchedMap.values()), spawns };
   }
 
-  function expandSpecialTriggers(initialCoords, extraRainbowColor = null) {
-    const toDestroy = new Set();
-    const triggeredSpecials = new Set();
-    const queue = [...initialCoords];
-    const fxEvents = [];
-    const typesCount = getActiveTypesCount();
+  // 解析 6 種特殊糖果合體技
+  async function resolveSpecialCombo(r1, c1, r2, c2) {
+    const a = board[r1][c1];
+    const b = board[r2][c2];
+    if (!a || !b) return null;
 
-    if (extraRainbowColor !== null) {
+    const sA = a.special;
+    const sB = b.special;
+    if (!sA && !sB) return null;
+
+    // 至少其中一顆是彩虹球，或兩顆都是特殊糖果，才觸發合體技
+    if (sA !== 'B' && sB !== 'B' && !(sA && sB)) return null;
+
+    const coords = [];
+    const customFx = [];
+    let isMega = true;
+    let rainbowAll = false;
+
+    // 1. 🌈 彩虹 + 🌈 彩虹：宇宙大清場
+    if (sA === 'B' && sB === 'B') {
+      showToast('🌌 雙彩虹宇宙大清場！', 1200);
+      rainbowAll = true;
+      customFx.push({ special: 'B', r: r2, c: c2 });
       for (let r = 0; r < ROWS; r++) {
         for (let c = 0; c < COLS; c++) {
-          const item = board[r][c];
-          if (item && !chocoGrid[r][c] && (extraRainbowColor === 'ALL' || item.type === extraRainbowColor)) {
-            queue.push({ r, c });
+          coords.push({ r, c });
+        }
+      }
+      return { coords, customFx, isMega, rainbowAll };
+    }
+
+    // 2. 🌈 彩虹 + 其他（普通 / 雷射 / 炸彈）
+    if (sA === 'B' || sB === 'B') {
+      const rainbowPos = sA === 'B' ? { r: r1, c: c1 } : { r: r2, c: c2 };
+      const otherItem = sA === 'B' ? b : a;
+      const otherPos = sA === 'B' ? { r: r2, c: c2 } : { r: r1, c: c1 };
+      const targetColor = otherItem.type;
+      const targetSpecial = otherItem.special;
+
+      coords.push(rainbowPos, otherPos);
+      customFx.push({ special: 'B', r: rainbowPos.r, c: rainbowPos.c });
+
+      const transformedCoords = new Set();
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const cell = board[r][c];
+          if (cell && !chocoGrid[r][c] && cell.type === targetColor) {
+            coords.push({ r, c });
+            // 若彩虹與雷射或炸彈交換，先把場上同色糖果全部變身成該特殊糖果！
+            if (targetSpecial === 'H' || targetSpecial === 'V') {
+              cell.special = Math.random() < 0.5 ? 'H' : 'V';
+              transformedCoords.add(`${r},${c}`);
+            } else if (targetSpecial === 'W') {
+              cell.special = 'W';
+              transformedCoords.add(`${r},${c}`);
+            }
           }
         }
       }
+
+      if (targetSpecial === 'H' || targetSpecial === 'V') {
+        showToast('🌈⚡ 全場雷射風暴！', 1200);
+        playSpawnSound();
+        renderBoard(null, transformedCoords);
+        await sleep(360);
+      } else if (targetSpecial === 'W') {
+        showToast('🌈💥 全場炸彈雨！', 1200);
+        playSpawnSound();
+        renderBoard(null, transformedCoords);
+        await sleep(360);
+      } else {
+        showToast('🌈 彩虹同色消除！', 950);
+      }
+
+      return { coords, customFx, isMega, rainbowAll: false };
     }
+
+    // 以下為兩顆非彩虹特殊糖果的合體（以玩家滑入的目標格 r2, c2 為中心）
+    const cr = r2;
+    const cc = c2;
+    // 先把兩顆合體糖果本身清除（避免重複觸發）
+    board[r1][c1].special = null;
+    board[r2][c2].special = null;
+    coords.push({ r: r1, c: c1 }, { r: r2, c: c2 });
+
+    const isLaserA = sA === 'H' || sA === 'V';
+    const isLaserB = sB === 'H' || sB === 'V';
+
+    // 3. ⚡ 雷射 + ⚡ 雷射：十字光束（整列 + 整行）
+    if (isLaserA && isLaserB) {
+      showToast('⚡ 十字雷射光束！', 1100);
+      for (let col = 0; col < COLS; col++) coords.push({ r: cr, c: col });
+      for (let row = 0; row < ROWS; row++) coords.push({ r: row, c: cc });
+      customFx.push({ special: 'H', r: cr, c: cc }, { special: 'V', r: cr, c: cc });
+      return { coords, customFx, isMega: true, rainbowAll: false };
+    }
+
+    // 4. 💥 炸彈 + 💥 炸彈：5×5 超級大爆炸
+    if (sA === 'W' && sB === 'W') {
+      showToast('💥 5×5 超級大爆炸！', 1200);
+      for (let dr = -2; dr <= 2; dr++) {
+        for (let dc = -2; dc <= 2; dc++) {
+          const nr = cr + dr;
+          const nc = cc + dc;
+          if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS) {
+            coords.push({ r: nr, c: nc });
+          }
+        }
+      }
+      customFx.push({ special: 'MW', r: cr, c: cc });
+      return { coords, customFx, isMega: true, rainbowAll: false };
+    }
+
+    // 5. ⚡ 雷射 + 💥 炸彈：巨型十字雷射（3 整列 + 3 整行）
+    if ((isLaserA && sB === 'W') || (sA === 'W' && isLaserB)) {
+      showToast('⚡💥 巨型十字雷射！', 1200);
+      for (let dr = -1; dr <= 1; dr++) {
+        const rr = cr + dr;
+        if (rr >= 0 && rr < ROWS) {
+          for (let col = 0; col < COLS; col++) coords.push({ r: rr, c: col });
+        }
+      }
+      for (let dc = -1; dc <= 1; dc++) {
+        const cc2 = cc + dc;
+        if (cc2 >= 0 && cc2 < COLS) {
+          for (let row = 0; row < ROWS; row++) coords.push({ r: row, c: cc2 });
+        }
+      }
+      customFx.push({ special: 'GH', r: cr, c: cc }, { special: 'GV', r: cr, c: cc });
+      return { coords, customFx, isMega: true, rainbowAll: false };
+    }
+
+    return null;
+  }
+
+  function expandSpecialTriggers(initialCoords, presetFx = []) {
+    const toDestroy = new Set();
+    const triggeredSpecials = new Set();
+    const queue = [...initialCoords];
+    const fxEvents = [...presetFx];
+    const typesCount = getActiveTypesCount();
 
     while (queue.length > 0) {
       const { r, c } = queue.shift();
@@ -1845,7 +1986,7 @@
   function hasValidMove(grid) {
     for (let r = 0; r < ROWS; r++) {
       for (let c = 0; c < COLS; c++) {
-        if (!chocoGrid[r][c] && grid[r][c]?.special === 'B') return true;
+        if (!chocoGrid[r][c] && !lockGrid[r][c] && grid[r][c]?.special === 'B') return true;
       }
     }
     const clone = grid.map(row => row.map(cell => cell ? { ...cell } : null));
@@ -1853,11 +1994,13 @@
       for (let c = 0; c < COLS; c++) {
         if (chocoGrid[r][c] || lockGrid[r][c] || !clone[r][c]) continue;
         if (c + 1 < COLS && !chocoGrid[r][c + 1] && !lockGrid[r][c + 1] && clone[r][c + 1]) {
+          if (clone[r][c].special && clone[r][c + 1].special) return true;
           [clone[r][c], clone[r][c + 1]] = [clone[r][c + 1], clone[r][c]];
           if (analyzeMatches(clone).matchedCells.length > 0) return true;
           [clone[r][c], clone[r][c + 1]] = [clone[r][c + 1], clone[r][c]];
         }
         if (r + 1 < ROWS && !chocoGrid[r + 1][c] && !lockGrid[r + 1][c] && clone[r + 1][c]) {
+          if (clone[r][c].special && clone[r + 1][c].special) return true;
           [clone[r][c], clone[r + 1][c]] = [clone[r + 1][c], clone[r][c]];
           if (analyzeMatches(clone).matchedCells.length > 0) return true;
           [clone[r][c], clone[r + 1][c]] = [clone[r + 1][c], clone[r][c]];
@@ -2021,29 +2164,12 @@
     await sleep(220);
 
     [board[r1][c1], board[r2][c2]] = [board[r2][c2], board[r1][c1]];
-    const itemA = board[r1][c1];
-    const itemB = board[r2][c2];
 
-    let directTriggerCells = [];
-    let rainbowTargetColor = null;
-
-    if (itemA.special === 'B' && itemB.special === 'B') {
-      directTriggerCells = [{ r: r1, c: c1 }, { r: r2, c: c2 }];
-      rainbowTargetColor = 'ALL';
-      showToast('🌈 雙彩虹大清場！', 1100);
-    } else if (itemA.special === 'B') {
-      directTriggerCells = [{ r: r1, c: c1 }];
-      rainbowTargetColor = itemB.type;
-    } else if (itemB.special === 'B') {
-      directTriggerCells = [{ r: r2, c: c2 }];
-      rainbowTargetColor = itemA.type;
-    } else if (itemA.special && itemB.special) {
-      directTriggerCells = [{ r: r1, c: c1 }, { r: r2, c: c2 }];
-    }
-
+    // 檢查 6 種特殊糖果合體技
+    const comboResult = await resolveSpecialCombo(r1, c1, r2, c2);
     let analysis = analyzeMatches(board, [{ r: r1, c: c1 }, { r: r2, c: c2 }], swapDir);
 
-    if (analysis.matchedCells.length === 0 && directTriggerCells.length === 0) {
+    if (analysis.matchedCells.length === 0 && !comboResult) {
       [board[r1][c1], board[r2][c2]] = [board[r2][c2], board[r1][c1]];
       cell1.style.transform = 'translate(0, 0)';
       cell2.style.transform = 'translate(0, 0)';
@@ -2067,18 +2193,19 @@
     let firstPass = true;
     let clearedAnyChocoThisTurn = false;
 
-    while (analysis.matchedCells.length > 0 || (firstPass && directTriggerCells.length > 0)) {
+    while (analysis.matchedCells.length > 0 || (firstPass && comboResult)) {
       combo++;
       updateHypeGlow(combo);
       if (combo > 1) showToast(`🔥 Combo x${combo}!`, 850);
 
-      const baseCoords = firstPass
-        ? [...analysis.matchedCells, ...directTriggerCells]
+      const baseCoords = firstPass && comboResult
+        ? [...analysis.matchedCells, ...comboResult.coords]
         : analysis.matchedCells;
-      const rColor = firstPass ? rainbowTargetColor : null;
+      const presetFx = firstPass && comboResult ? comboResult.customFx : [];
+      const forceMega = firstPass && comboResult ? comboResult.isMega : false;
       firstPass = false;
 
-      const { finalCells, unlockedCoords, destroyedChoco, fxEvents } = expandSpecialTriggers(baseCoords, rColor);
+      const { finalCells, unlockedCoords, destroyedChoco, fxEvents } = expandSpecialTriggers(baseCoords, presetFx);
 
       if (unlockedCoords.size > 0) {
         playUnlockSound();
@@ -2093,15 +2220,12 @@
         playObstacleBreakSound();
       }
 
-      if (fxEvents.length > 0 || rColor !== null || combo >= 3) {
-        const isMega = rColor !== null || fxEvents.some(e => e.special === 'B' || e.special === 'W') || combo >= 3;
+      if (fxEvents.length > 0 || forceMega || combo >= 3) {
+        const isMega = forceMega || fxEvents.some(e => e.special === 'B' || e.special === 'W' || e.special === 'MW' || e.special === 'GH') || combo >= 3;
         triggerShake(isMega);
-        if (rColor !== null || fxEvents.some(e => e.special === 'B')) {
-          playRainbowSound();
-          spawnFx('B', r1, c1);
-        }
-        if (fxEvents.some(e => e.special === 'W')) playBombSound();
-        if (fxEvents.some(e => e.special === 'H' || e.special === 'V')) playLaserSound();
+        if (fxEvents.some(e => e.special === 'B')) playRainbowSound();
+        if (fxEvents.some(e => e.special === 'W' || e.special === 'MW')) playBombSound();
+        if (fxEvents.some(e => e.special === 'H' || e.special === 'V' || e.special === 'GH' || e.special === 'GV')) playLaserSound();
         fxEvents.forEach(ev => spawnFx(ev.special, ev.r, ev.c));
       } else {
         playTone(480 + combo * 95, 0.14, 'sine');
@@ -2491,7 +2615,6 @@
     clearLongPressTimer();
     if (!pointerStart) return;
     if (pointerStart.longPressed) {
-      // 放開手指時自動收起說明卡並攔截點擊
       setTimeout(hideInspectCard, 120);
       pointerStart = null;
       return;
