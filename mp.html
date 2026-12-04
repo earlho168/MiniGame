@@ -35,7 +35,7 @@
     flex-direction: column;
   }
 
-  /* 頂部極簡工具列（嚴禁文字折行） */
+  /* 頂部極簡工具列 */
   header {
     height: 46px;
     background: rgba(15, 23, 42, 0.92);
@@ -108,13 +108,24 @@
   }
 
   button:disabled {
-    opacity: 0.38;
+    opacity: 0.35;
     cursor: not-allowed;
   }
 
   button.primary {
     background: linear-gradient(135deg, #3b82f6, #1d4ed8);
     border-color: #60a5fa;
+  }
+
+  button.success {
+    background: linear-gradient(135deg, #22c55e, #15803d);
+    border-color: #4ade80;
+  }
+
+  button.warning {
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+    border-color: #fcd34d;
+    color: #0f172a;
   }
 
   button.active-ai {
@@ -140,6 +151,7 @@
     min-width: 0;
     min-height: 0;
     overflow: hidden;
+    position: relative;
   }
 
   canvas {
@@ -149,7 +161,61 @@
     background: #cde6d0;
   }
 
-  /* 控制與資訊側邊欄（桌面版） */
+  /* 棋盤中央主動跳出的行動浮動卡片 */
+  #floating-prompt {
+    position: absolute;
+    z-index: 15;
+    background: rgba(15, 23, 42, 0.94);
+    backdrop-filter: blur(8px);
+    border: 2px solid var(--gold);
+    border-radius: 14px;
+    padding: 12px 14px;
+    width: min(250px, 62%);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.75), 0 0 20px rgba(251, 191, 36, 0.25);
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 8px;
+    animation: popIn 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  }
+
+  @keyframes popIn {
+    from { opacity: 0; transform: scale(0.85); }
+    to { opacity: 1; transform: scale(1); }
+  }
+
+  .fp-header {
+    width: 100%;
+    padding: 4px 8px;
+    border-radius: 6px;
+    font-weight: 900;
+    font-size: 0.92rem;
+    color: #fff;
+    background: #334155;
+  }
+
+  .fp-desc {
+    font-size: 0.8rem;
+    color: #e2e8f0;
+    line-height: 1.4;
+  }
+
+  .fp-actions {
+    display: flex;
+    gap: 8px;
+    width: 100%;
+    margin-top: 2px;
+  }
+
+  .fp-actions button {
+    flex: 1;
+    padding: 9px 6px;
+    font-size: 0.85rem;
+    border-radius: 9px;
+  }
+
+  /* 控制與資訊側邊欄 */
   #side-panel {
     width: 330px;
     background: rgba(21, 30, 50, 0.95);
@@ -525,6 +591,8 @@
 <div id="main-container">
   <div id="canvas-wrapper">
     <canvas id="boardCanvas"></canvas>
+    <!-- 中央主動彈出的行動決策卡片 -->
+    <div id="floating-prompt"></div>
   </div>
 
   <aside id="side-panel">
@@ -796,7 +864,9 @@ const game = {
   selectedTileIndex: null,
   activeCardBanner: null,
   aiTimer: null,
-  boardSize: 320
+  autoEndTimer: null,
+  boardSize: 320,
+  skipBuyCurrentTile: false
 };
 
 const canvas = document.getElementById('boardCanvas');
@@ -817,6 +887,7 @@ function getSelectedVal(groupId) {
 
 function startNewGame() {
   clearTimeout(game.aiTimer);
+  clearTimeout(game.autoEndTimer);
   game.mapKey = document.getElementById('cfg-map').value;
   const playerCount = parseInt(getSelectedVal('cfg-players'), 10);
   const p1Mode = getSelectedVal('cfg-p1-mode');
@@ -890,12 +961,14 @@ function isCurrentControlledByAI() {
 
 function beginTurn() {
   if (game.phase === 'GAMEOVER') return;
+  clearTimeout(game.autoEndTimer);
   const p = currentPlayer();
   if (p.bankrupt) {
     nextPlayer();
     return;
   }
   game.phase = 'IDLE';
+  game.skipBuyCurrentTile = false;
   renderUI();
 
   if (p.inJail) {
@@ -1047,7 +1120,7 @@ function onLanded(p, bonusTurn) {
     const deckName = tile.type === 'chance' ? '機會' : '命運';
     game.activeCardBanner = { title: `🃏 ${deckName}`, text: card.text };
     addLog(`🃏 ${p.name} 抽到${deckName}：「${card.text}」`);
-    drawBoard();
+    renderUI();
 
     setTimeout(() => {
       game.activeCardBanner = null;
@@ -1150,13 +1223,58 @@ function adjustMoney(p, delta, creditor) {
   }
 }
 
+// 取得目前可執行的後續行動（買地 / 連續蓋房）
+function getAvailableActions(p) {
+  const tile = game.board[p.pos];
+  const canBuy = !game.skipBuyCurrentTile &&
+                 (tile.type === 'prop' || tile.type === 'rail') &&
+                 tile.owner === null &&
+                 p.money >= tile.price;
+
+  const buildableCandidates = getBuildableTiles(p.id).filter(t => p.money >= getHouseCost(t));
+  // 優先選腳下這格，否則挑最高價地段
+  const nextBuildTarget = buildableCandidates.find(t => t.index === p.pos) ||
+                          buildableCandidates.sort((a, b) => b.price - a.price)[0] || null;
+
+  return {
+    canBuy,
+    buyTile: canBuy ? tile : null,
+    canBuild: nextBuildTarget !== null,
+    buildTile: nextBuildTarget
+  };
+}
+
+// 進入行動階段：若無任何其他選擇，自動結束回合
 function enterActionPhase(bonusTurn = false) {
   if (game.phase === 'GAMEOVER') return;
   game.phase = 'ACTION';
   game.pendingBonusTurn = bonusTurn;
-  renderUI();
+
+  const p = currentPlayer();
   if (isCurrentControlledByAI()) {
+    renderUI();
     scheduleAI(() => runAIDecisions(), 500);
+    return;
+  }
+
+  checkAutoEndOrRender();
+}
+
+function checkAutoEndOrRender() {
+  clearTimeout(game.autoEndTimer);
+  const p = currentPlayer();
+  const actions = getAvailableActions(p);
+
+  renderUI();
+
+  // 判斷後續若已無「買地」也無「蓋房」選擇 -> 自動結束回合
+  if (!actions.canBuy && !actions.canBuild) {
+    document.getElementById('turn-hint').textContent = '無其他可執行動作，自動結束...';
+    game.autoEndTimer = setTimeout(() => {
+      if (game.phase === 'ACTION' && !isCurrentControlledByAI()) {
+        handleEndTurn();
+      }
+    }, 850 / game.speedMult);
   }
 }
 
@@ -1170,8 +1288,13 @@ function handleBuyProperty() {
   tile.owner = p.id;
   sfx.coin();
   addLog(`🤝 ${p.name} 買下【${tile.name}】（-$${tile.price}）`);
-  renderUI();
-  drawBoard();
+
+  // 買下後若剛好湊齊同色系，立即檢查是否可連續蓋房，否則自動結束回合
+  if (!isCurrentControlledByAI()) {
+    checkAutoEndOrRender();
+  } else {
+    renderUI();
+  }
 }
 
 function getBuildableTiles(playerId) {
@@ -1186,21 +1309,28 @@ function getBuildableTiles(playerId) {
 function handleBuildHouse() {
   if (game.phase !== 'ACTION') return;
   const p = currentPlayer();
-  const candidates = getBuildableTiles(p.id).filter(t => p.money >= getHouseCost(t));
-  if (candidates.length === 0) return;
+  const actions = getAvailableActions(p);
+  if (!actions.canBuild) return;
 
-  let target = candidates.find(t => t.index === p.pos) || candidates.sort((a, b) => b.price - a.price)[0];
+  const target = actions.buildTile;
   const cost = getHouseCost(target);
   p.money -= cost;
   target.houses++;
+  game.selectedTileIndex = target.index;
   sfx.build();
   addLog(`🏗️ ${p.name} 在【${target.name}】蓋了${target.houses === 5 ? '豪華旅館' : '第' + target.houses + '棟房'}`);
-  renderUI();
-  drawBoard();
+
+  // 蓋完一棟後，若資金與上限仍允許，會繼續停留在蓋房提示讓玩家連續蓋房；若已無選擇則自動結束
+  if (!isCurrentControlledByAI()) {
+    checkAutoEndOrRender();
+  } else {
+    renderUI();
+  }
 }
 
 function handleEndTurn() {
   if (game.phase !== 'ACTION') return;
+  clearTimeout(game.autoEndTimer);
   if (game.pendingBonusTurn && !currentPlayer().inJail && !currentPlayer().bankrupt) {
     addLog(`✨ ${currentPlayer().name} 獲得雙骰獎勵回合！`);
     beginTurn();
@@ -1227,6 +1357,7 @@ function checkVictory() {
   if (alive.length <= 1) {
     game.phase = 'GAMEOVER';
     clearTimeout(game.aiTimer);
+    clearTimeout(game.autoEndTimer);
     sfx.win();
     const w = alive[0];
     const assets = game.board.filter(t => t.owner === w.id).reduce((s, t) => s + t.price + t.houses * getHouseCost(t), 0);
@@ -1267,7 +1398,76 @@ function runAIDecisions() {
 }
 
 /**
- * 修正：防退出全螢幕縮小的 Canvas 自適應重繪引擎
+ * 中央主動彈出行動浮動卡片控制器
+ */
+function updateFloatingPrompt() {
+  const promptEl = document.getElementById('floating-prompt');
+  const p = currentPlayer();
+
+  // 若遊戲未開始、結束、AI 控制中、或正在顯示機會命運大卡，則隱藏浮動操作卡
+  if (!p || game.phase === 'GAMEOVER' || isCurrentControlledByAI() || game.activeCardBanner) {
+    promptEl.style.display = 'none';
+    return;
+  }
+
+  // 1. 回合開始 -> 主動跳出「擲骰」卡
+  if (game.phase === 'IDLE') {
+    promptEl.style.display = 'flex';
+    promptEl.innerHTML = `
+      <div class="fp-header" style="background:#1d4ed8;">🎲 ${p.name} 的回合</div>
+      <div class="fp-desc">${p.inJail ? '拘留中！擲出雙骰即可立即越獄' : '點擊下方按鈕擲骰前進'}</div>
+      <div class="fp-actions">
+        <button class="primary" onclick="handleRollDice()">🎲 擲骰子</button>
+      </div>
+    `;
+    return;
+  }
+
+  // 2. 行動階段 -> 主動跳出「買地」或「連續蓋房」卡
+  if (game.phase === 'ACTION') {
+    const actions = getAvailableActions(p);
+
+    if (actions.canBuy) {
+      const t = actions.buyTile;
+      promptEl.style.display = 'flex';
+      promptEl.innerHTML = `
+        <div class="fp-header" style="background:${t.group || '#334155'};">🏠 購買地產：${t.name}</div>
+        <div class="fp-desc">售價 <strong>$${t.price.toLocaleString()}</strong> ｜ 基礎租金 $${t.rent}</div>
+        <div class="fp-actions">
+          <button class="success" onclick="handleBuyProperty()">💰 買下</button>
+          <button onclick="skipBuyAndCheck()">略過</button>
+        </div>
+      `;
+      return;
+    }
+
+    if (actions.canBuild) {
+      const t = actions.buildTile;
+      const cost = getHouseCost(t);
+      const nextLevel = t.houses + 1 === 5 ? '豪華旅館 ★' : `第 ${t.houses + 1} 棟房屋`;
+      promptEl.style.display = 'flex';
+      promptEl.innerHTML = `
+        <div class="fp-header" style="background:${t.group || '#15803d'};">🏗️ 連續加蓋：${t.name}</div>
+        <div class="fp-desc">升級為 <strong>${nextLevel}</strong><br>費用 <strong>$${cost.toLocaleString()}</strong>（可連續點擊）</div>
+        <div class="fp-actions">
+          <button class="warning" onclick="handleBuildHouse()">🏗️ 蓋一棟</button>
+          <button onclick="handleEndTurn()">完成結束</button>
+        </div>
+      `;
+      return;
+    }
+  }
+
+  promptEl.style.display = 'none';
+}
+
+function skipBuyAndCheck() {
+  game.skipBuyCurrentTile = true;
+  checkAutoEndOrRender();
+}
+
+/**
+ * Canvas 渲染與自適應防縮小引擎
  */
 function resizeCanvas() {
   const wrapper = document.getElementById('canvas-wrapper');
@@ -1283,7 +1483,6 @@ function resizeCanvas() {
   canvas.width = Math.round(size * dpr);
   canvas.height = Math.round(size * dpr);
 
-  // 先重置變換矩陣再套用 DPR，避免退出全螢幕時殘留舊比例
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.scale(dpr, dpr);
   drawBoard();
@@ -1564,7 +1763,9 @@ function drawCenterOverlay(ix, iy, iw, ih) {
     return;
   }
 
-  if (game.selectedTileIndex !== null) {
+  // 當沒有浮動操作卡遮擋時，點擊格子可顯示地契詳情
+  const promptVisible = document.getElementById('floating-prompt').style.display !== 'none';
+  if (!promptVisible && game.selectedTileIndex !== null) {
     const t = game.board[game.selectedTileIndex];
     if (t && (t.type === 'prop' || t.type === 'rail')) {
       ctx.fillStyle = 'rgba(15, 23, 42, 0.93)';
@@ -1634,9 +1835,9 @@ function renderUI() {
 
   let canBuy = false, canBuild = false;
   if (isHumanTurn && game.phase === 'ACTION') {
-    const tile = game.board[p.pos];
-    if ((tile.type === 'prop' || tile.type === 'rail') && tile.owner === null && p.money >= tile.price) canBuy = true;
-    if (getBuildableTiles(p.id).filter(t => p.money >= getHouseCost(t)).length > 0) canBuild = true;
+    const actions = getAvailableActions(p);
+    canBuy = actions.canBuy;
+    canBuild = actions.canBuild;
   }
   document.getElementById('btn-buy').disabled = !canBuy;
   document.getElementById('btn-build').disabled = !canBuild;
@@ -1645,9 +1846,10 @@ function renderUI() {
   if (game.phase === 'GAMEOVER') hint.textContent = '遊戲結束';
   else if (isCurrentControlledByAI()) hint.textContent = `🤖 ${p.name} 思考中...`;
   else if (game.phase === 'IDLE') hint.textContent = '請點擊「擲骰」';
-  else if (game.phase === 'ACTION') hint.textContent = '可買地/蓋房或結束';
+  else if (game.phase === 'ACTION') hint.textContent = canBuy || canBuild ? '請選擇買地或加蓋' : '準備結束回合...';
   else hint.textContent = '移動中...';
 
+  updateFloatingPrompt();
   drawBoard();
 }
 
@@ -1678,6 +1880,7 @@ document.getElementById('btn-end').addEventListener('click', handleEndTurn);
 
 document.getElementById('btn-ai-proxy').addEventListener('click', () => {
   game.aiProxyP1 = !game.aiProxyP1;
+  clearTimeout(game.autoEndTimer);
   updateAiProxyButton();
   addLog(game.aiProxyP1 ? '🤖 已開啟玩家 1 AI 自動代理。' : '👤 已切回手動操作。');
   renderUI();
@@ -1720,7 +1923,6 @@ canvas.addEventListener('click', e => {
   }
 });
 
-// 使用 ResizeObserver 持續追蹤容器大小（解決退出全螢幕、切換分頁或轉向時縮小問題）
 const wrapperObserver = new ResizeObserver(() => {
   requestAnimationFrame(resizeCanvas);
 });
