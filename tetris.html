@@ -29,6 +29,7 @@
     padding: 0;
     width: 100%;
     height: 100%;
+    height: 100dvh;
     background: var(--bg);
     color: var(--text);
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
@@ -43,26 +44,27 @@
   header {
     width: 100%;
     max-width: 680px;
-    padding: 8px 12px 4px;
+    padding: 6px 10px 4px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
+    gap: 6px;
     flex-shrink: 0;
   }
 
   .title {
-    font-size: 1.05rem;
+    font-size: 0.98rem;
     font-weight: 800;
     letter-spacing: 0.5px;
     background: linear-gradient(90deg, #38bdf8, #818cf8);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
+    white-space: nowrap;
   }
 
   .toolbar {
     display: flex;
-    gap: 6px;
+    gap: 5px;
   }
 
   .icon-btn {
@@ -70,13 +72,14 @@
     color: var(--text);
     border: 1px solid var(--border);
     border-radius: 8px;
-    padding: 5px 9px;
-    font-size: 0.8rem;
+    padding: 5px 8px;
+    font-size: 0.76rem;
     font-weight: 600;
     cursor: pointer;
     display: flex;
     align-items: center;
     justify-content: center;
+    white-space: nowrap;
   }
 
   .icon-btn:active {
@@ -92,11 +95,12 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 4px 8px;
+    padding: 2px 8px;
     min-height: 0;
+    overflow: hidden;
   }
 
-  /* 單人與對戰排版切換 */
+  /* 預設（桌面或單人）橫向排列 */
   .arena {
     width: 100%;
     height: 100%;
@@ -104,34 +108,35 @@
     align-items: center;
     justify-content: center;
     gap: 8px;
+    min-height: 0;
   }
 
   .side-col {
     display: flex;
     flex-direction: column;
     gap: 6px;
-    width: 72px;
+    width: 68px;
     flex-shrink: 0;
   }
 
   .box {
     background: var(--panel);
     border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 5px;
+    border-radius: 9px;
+    padding: 4px;
     text-align: center;
   }
 
   .box-label {
-    font-size: 0.66rem;
+    font-size: 0.62rem;
     font-weight: 700;
     color: var(--muted);
-    letter-spacing: 0.5px;
+    letter-spacing: 0.4px;
     margin-bottom: 2px;
   }
 
   .box-val {
-    font-size: 0.92rem;
+    font-size: 0.86rem;
     font-weight: 800;
     color: var(--text);
     font-variant-numeric: tabular-nums;
@@ -140,18 +145,17 @@
   .mini-canvas {
     display: block;
     margin: 0 auto;
-    width: 56px;
-    height: 44px;
+    width: 52px;
+    height: 40px;
   }
 
   /* 玩家棋盤區（含垃圾行警告條） */
   .player-board-wrap {
     position: relative;
-    height: 100%;
-    max-height: 100%;
     display: flex;
     align-items: stretch;
     gap: 4px;
+    flex-shrink: 0;
   }
 
   .garbage-meter {
@@ -162,6 +166,7 @@
     display: flex;
     flex-direction: column-reverse;
     overflow: hidden;
+    flex-shrink: 0;
   }
 
   .garbage-meter.hidden {
@@ -177,8 +182,6 @@
 
   .board-container {
     position: relative;
-    height: 100%;
-    aspect-ratio: 1 / 2;
     background: #090d16;
     border: 2px solid var(--border);
     border-radius: 10px;
@@ -195,14 +198,13 @@
     display: block;
   }
 
-  /* AI 對手區 */
+  /* AI 對手區（桌面橫向大視窗，手機直屏自動縮為緊湊小視窗） */
   .ai-section {
-    height: 100%;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 6px;
+    gap: 4px;
     flex-shrink: 0;
   }
 
@@ -215,34 +217,32 @@
     background: var(--panel);
     border: 1px solid var(--border);
     border-radius: 8px;
-    padding: 4px 6px;
+    padding: 3px 6px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    font-size: 0.72rem;
+    gap: 4px;
+    font-size: 0.68rem;
     font-weight: 700;
   }
 
   .ai-badge {
     color: #f472b6;
+    white-space: nowrap;
   }
 
   .ai-board-wrap {
     position: relative;
-    flex: 1;
-    min-height: 0;
     display: flex;
     align-items: stretch;
-    gap: 4px;
+    gap: 3px;
   }
 
   .ai-board-box {
     position: relative;
-    height: 100%;
-    aspect-ratio: 1 / 2;
     background: #090d16;
     border: 2px solid #475569;
-    border-radius: 10px;
+    border-radius: 8px;
     overflow: hidden;
   }
 
@@ -252,20 +252,43 @@
     display: block;
   }
 
-  /* 對戰模式下縮小側欄以適應手機直屏 */
-  .arena.vs-mode .side-col {
-    width: 58px;
-    gap: 4px;
-  }
-  .arena.vs-mode .mini-canvas {
-    width: 46px;
-    height: 36px;
-  }
-  .arena.vs-mode .box {
-    padding: 4px 2px;
-  }
-  .arena.vs-mode .box-val {
-    font-size: 0.8rem;
+  /* 手機窄螢幕（< 600px）對戰模式專用：三欄緊湊排版（左資訊欄 | 中央全尺寸我方盤面 | 右側迷你AI戰況欄） */
+  @media (max-width: 599px) {
+    .arena.vs-mode {
+      gap: 6px;
+      padding: 0 2px;
+    }
+    .arena.vs-mode .side-col {
+      width: 56px;
+      gap: 4px;
+    }
+    .arena.vs-mode .mini-canvas {
+      width: 44px;
+      height: 34px;
+    }
+    .arena.vs-mode .box {
+      padding: 3px 2px;
+    }
+    .arena.vs-mode .box-label {
+      font-size: 0.58rem;
+    }
+    .arena.vs-mode .box-val {
+      font-size: 0.76rem;
+    }
+    .arena.vs-mode .ai-section {
+      width: 68px;
+      justify-content: flex-start;
+    }
+    .arena.vs-mode .ai-header {
+      flex-direction: column;
+      align-items: center;
+      padding: 3px 2px;
+      font-size: 0.6rem;
+      line-height: 1.25;
+    }
+    .arena.vs-mode .garbage-meter {
+      width: 6px;
+    }
   }
 
   /* 浮動提示訊息 */
@@ -276,7 +299,7 @@
     transform: translateX(-50%);
     pointer-events: none;
     font-weight: 900;
-    font-size: 0.95rem;
+    font-size: 0.92rem;
     color: #fde047;
     text-shadow: 0 2px 8px rgba(0, 0, 0, 0.95);
     opacity: 0;
@@ -284,6 +307,10 @@
     white-space: nowrap;
     text-align: center;
     z-index: 5;
+  }
+
+  .ai-board-box .toast {
+    font-size: 0.68rem;
   }
 
   .toast.show {
@@ -300,7 +327,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 16px;
+    padding: 14px;
     z-index: 20;
   }
 
@@ -314,22 +341,22 @@
     background: var(--panel);
     border: 1px solid var(--border);
     border-radius: 16px;
-    padding: 20px;
+    padding: 18px;
     text-align: center;
     box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
   }
 
   .modal-card h2 {
     margin: 0 0 6px;
-    font-size: 1.4rem;
+    font-size: 1.35rem;
     color: #38bdf8;
   }
 
   .modal-card p {
-    margin: 0 0 14px;
-    font-size: 0.84rem;
+    margin: 0 0 12px;
+    font-size: 0.82rem;
     color: var(--muted);
-    line-height: 1.45;
+    line-height: 1.4;
   }
 
   .mode-grid {
@@ -343,7 +370,7 @@
     background: #0f172a;
     border: 2px solid var(--border);
     border-radius: 12px;
-    padding: 12px 14px;
+    padding: 11px 13px;
     text-align: left;
     cursor: pointer;
     transition: border-color 0.15s, transform 0.1s;
@@ -356,7 +383,7 @@
   }
 
   .mode-card-title {
-    font-size: 1rem;
+    font-size: 0.96rem;
     font-weight: 800;
     display: flex;
     align-items: center;
@@ -365,7 +392,7 @@
   }
 
   .mode-card-desc {
-    font-size: 0.78rem;
+    font-size: 0.76rem;
     color: var(--muted);
     line-height: 1.35;
   }
@@ -373,7 +400,7 @@
   .ai-diff-row {
     display: flex;
     gap: 6px;
-    margin-top: 10px;
+    margin-top: 8px;
   }
 
   .diff-btn {
@@ -383,7 +410,7 @@
     border: 1px solid var(--border);
     border-radius: 8px;
     padding: 6px 0;
-    font-size: 0.8rem;
+    font-size: 0.78rem;
     font-weight: 700;
     cursor: pointer;
   }
@@ -401,7 +428,7 @@
     border: none;
     border-radius: 10px;
     padding: 11px 20px;
-    font-size: 1rem;
+    font-size: 0.98rem;
     font-weight: 800;
     cursor: pointer;
     box-shadow: 0 4px 12px rgba(37, 99, 235, 0.4);
@@ -419,7 +446,7 @@
     border: none;
     border-radius: 10px;
     padding: 9px 16px;
-    font-size: 0.9rem;
+    font-size: 0.88rem;
     font-weight: 700;
     cursor: pointer;
   }
@@ -428,7 +455,7 @@
   .controls {
     width: 100%;
     max-width: 680px;
-    padding: 6px 10px 12px;
+    padding: 4px 10px 10px;
     display: grid;
     grid-template-columns: repeat(5, 1fr);
     gap: 8px;
@@ -440,8 +467,8 @@
     color: var(--text);
     border: 1px solid var(--border);
     border-radius: 12px;
-    height: 50px;
-    font-size: 1.1rem;
+    height: 48px;
+    font-size: 1.08rem;
     font-weight: 700;
     display: flex;
     flex-direction: column;
@@ -453,9 +480,9 @@
   }
 
   .ctrl-btn span {
-    font-size: 0.6rem;
+    font-size: 0.58rem;
     color: var(--muted);
-    margin-top: 2px;
+    margin-top: 1px;
     font-weight: 600;
   }
 
@@ -486,7 +513,7 @@
 </head>
 <body>
 
-<header>
+<header id="topHeader">
   <div class="title" id="headerTitle">TETRIS 俄羅斯方塊</div>
   <div class="toolbar">
     <button class="icon-btn" id="btnModeMenu" title="切換模式">🎮 模式</button>
@@ -496,10 +523,10 @@
   </div>
 </header>
 
-<div class="stage">
+<div class="stage" id="stage">
   <div class="arena" id="arena">
     <!-- 左側欄：Hold 與數據 -->
-    <div class="side-col">
+    <div class="side-col" id="leftSideCol">
       <div class="box" id="holdBox" style="cursor:pointer;" title="點擊暫存 (C / Shift)">
         <div class="box-label">HOLD</div>
         <canvas id="holdCanvas" class="mini-canvas" width="120" height="96"></canvas>
@@ -523,7 +550,7 @@
     </div>
 
     <!-- 玩家中央棋盤 -->
-    <div class="player-board-wrap">
+    <div class="player-board-wrap" id="playerBoardWrap">
       <div class="garbage-meter hidden" id="playerGarbageMeter" title="待承受垃圾行">
         <div class="garbage-fill" id="playerGarbageFill"></div>
       </div>
@@ -533,17 +560,17 @@
       </div>
     </div>
 
-    <!-- AI 對手區（僅 VS AI 模式顯示） -->
+    <!-- AI 對手區（手機窄屏自動縮為右側緊湊戰況視窗，寬屏則為並排大盤面） -->
     <div class="ai-section hidden" id="aiSection">
       <div class="ai-header">
-        <span class="ai-badge" id="aiTitleLabel">🤖 AI (普通)</span>
-        <span id="aiLinesLabel">消行: 0</span>
+        <span class="ai-badge" id="aiTitleLabel">🤖 AI</span>
+        <span id="aiLinesLabel">0 行</span>
       </div>
       <div class="ai-board-wrap">
         <div class="garbage-meter" id="aiGarbageMeter" title="AI 待承受垃圾行">
           <div class="garbage-fill" id="aiGarbageFill"></div>
         </div>
-        <div class="ai-board-box">
+        <div class="ai-board-box" id="aiBoardBox">
           <canvas id="aiBoard" width="300" height="600"></canvas>
           <div class="toast" id="aiToast"></div>
         </div>
@@ -599,12 +626,12 @@
   </div>
 </div>
 
-<div class="key-hint">
+<div class="key-hint" id="keyHint">
   鍵盤：← → 移動 ｜ ↑ / X 順轉 ｜ Z 逆轉 ｜ ↓ 軟降 ｜ 空白鍵 硬降 ｜ C / Shift 暫存 ｜ P 暫停
 </div>
 
 <!-- 底部手機觸控按鍵 -->
-<div class="controls">
+<div class="controls" id="bottomControls">
   <button class="ctrl-btn" id="btnLeft">◀<span>左移</span></button>
   <button class="ctrl-btn" id="btnRight">▶<span>右移</span></button>
   <button class="ctrl-btn" id="btnSoft">▼<span>軟降</span></button>
@@ -664,14 +691,8 @@
     hardDrop() { this.tone(160, 'sawtooth', 0.1, 0.13, 55); }
     lock() { this.tone(130, 'triangle', 0.07, 0.1, 90); }
     hold() { this.tone(330, 'sine', 0.055, 0.09); this.tone(495, 'sine', 0.075, 0.09, null, 0.045); }
-
-    garbageHit() {
-      this.tone(110, 'sawtooth', 0.16, 0.14, 65);
-    }
-
-    attackSend() {
-      this.tone(587.33, 'triangle', 0.08, 0.1, 880);
-    }
+    garbageHit() { this.tone(110, 'sawtooth', 0.16, 0.14, 65); }
+    attackSend() { this.tone(587.33, 'triangle', 0.08, 0.1, 880); }
 
     clear(lines, isSpecial) {
       if (isSpecial) {
@@ -713,7 +734,7 @@
     S: '#22c55e',
     T: '#a855f7',
     Z: '#ef4444',
-    G: '#64748b' // 垃圾行灰色方塊
+    G: '#64748b'
   };
 
   const SHAPES = {
@@ -824,7 +845,6 @@
       this.flashRows = [];
       this.flashTimer = 0;
 
-      // AI 決策狀態
       this.aiPlan = null;
       this.aiActionTimer = 0;
     }
@@ -1014,10 +1034,8 @@
       const count = this.incomingGarbage;
       this.incomingGarbage = 0;
 
-      // 每次來襲共用同一個缺口欄位（標準現代對戰規則，方便玩家反擊消行）
       const holeCol = Math.floor(Math.random() * COLS);
       for (let i = 0; i < count; i++) {
-        // 檢查頂端是否被頂爆
         if (this.grid[0].some(cell => cell !== null)) {
           this.dead = true;
           if (this.onTopOut) this.onTopOut(this);
@@ -1073,7 +1091,6 @@
           if (this.onToast) this.onToast('T-SPIN!');
         }
         if (!this.isAI) sfx.lock();
-        // 未消行時，結算待承受的垃圾行
         this.applyIncomingGarbage();
         this.spawnPiece();
       }
@@ -1119,19 +1136,16 @@
       const comboBonus = this.combo > 0 ? 50 * this.combo * this.level : 0;
       this.score += basePoints * this.level + comboBonus;
 
-      // 移除滿行
       for (const r of fullRows) {
         this.grid.splice(r, 1);
         this.grid.unshift(Array(COLS).fill(null));
       }
 
       this.lines += count;
-      // 對戰模式下固定為標準速度，單人模式隨消行升級加速
       if (gameMode === 'solo') {
         this.level = Math.floor(this.lines / 10) + 1;
       }
 
-      // 垃圾行抵消與反擊結算
       if (gameMode === 'vs' && attackLines > 0) {
         if (this.incomingGarbage > 0) {
           const canceled = Math.min(this.incomingGarbage, attackLines);
@@ -1225,7 +1239,6 @@
       bumpiness += Math.abs(heights[c] - heights[c + 1]);
     }
 
-    // El-Tetris 經典權重：懲罰高度與空洞，獎勵多行消除
     const lineReward = isTetris ? 1.8 : (clearedLines === 3 ? 0.95 : clearedLines * 0.35);
     const dangerPenalty = maxHeight > 14 ? (maxHeight - 14) * 0.65 : 0;
 
@@ -1253,7 +1266,6 @@
           y++;
         }
 
-        // 複製棋盤模擬落子
         const simGrid = engine.grid.map(row => row.slice());
         let overflow = false;
         for (let r = 0; r < matrix.length; r++) {
@@ -1314,24 +1326,18 @@
     if (engine.aiActionTimer < cfg.stepMs) return;
     engine.aiActionTimer = 0;
 
-    // 1. 若決定使用 Hold
     if (engine.aiPlan.useHold) {
       engine.aiPlan.useHold = false;
       engine.holdPiece();
       return;
     }
 
-    // 2. 調整旋轉角度
     if (engine.current.rot !== engine.aiPlan.rot) {
       const rotated = engine.rotatePiece(1);
-      if (!rotated) {
-        // 若被卡住無法旋轉，直接硬降避免死鎖
-        engine.hardDrop();
-      }
+      if (!rotated) engine.hardDrop();
       return;
     }
 
-    // 3. 水平移動到目標 X
     if (engine.current.x < engine.aiPlan.x) {
       if (!engine.moveHorizontal(1)) engine.hardDrop();
       return;
@@ -1341,12 +1347,65 @@
       return;
     }
 
-    // 4. 對齊完成，執行硬降
     engine.hardDrop();
   }
 
   /* =========================================================
-     5. 繪圖渲染系統
+     5. 動態視窗自適應縮放（確保手機窄屏完整顯示無裁切）
+     ========================================================= */
+  const boardContainer = document.getElementById('boardContainer');
+  const aiBoardBox = document.getElementById('aiBoardBox');
+  const aiHeaderEl = document.querySelector('.ai-header');
+
+  function fitBoardsToViewport() {
+    const stage = document.getElementById('stage');
+    const availW = stage.clientWidth - 16;
+    const availH = stage.clientHeight - 8;
+    if (availW <= 0 || availH <= 0) return;
+
+    const isNarrowMobile = window.innerWidth < 600;
+
+    if (gameMode === 'solo') {
+      // 單人模式：左側欄約 74px + 間距 8px
+      const maxBoardW = availW - 84;
+      const maxBoardH = availH;
+      const cell = Math.max(12, Math.floor(Math.min(maxBoardW / COLS, maxBoardH / ROWS)));
+      boardContainer.style.width = `${cell * COLS + 4}px`;
+      boardContainer.style.height = `${cell * ROWS + 4}px`;
+    } else if (isNarrowMobile) {
+      // 手機窄屏對戰模式：左資訊欄(56) + 垃圾條(10) + 我方盤面 + 右側迷你AI區(68) + 間距(18)
+      const reservedW = 56 + 10 + 68 + 20;
+      const maxPlayerW = availW - reservedW;
+      const maxPlayerH = availH;
+      const pCell = Math.max(12, Math.floor(Math.min(maxPlayerW / COLS, maxPlayerH / ROWS)));
+
+      boardContainer.style.width = `${pCell * COLS + 4}px`;
+      boardContainer.style.height = `${pCell * ROWS + 4}px`;
+
+      // 右側 AI 盤面縮放為緊湊戰況小視窗（寬度約 56px，維持 1:2 比例不裁切）
+      const aiCell = Math.max(5, Math.floor(54 / COLS));
+      aiBoardBox.style.width = `${aiCell * COLS + 4}px`;
+      aiBoardBox.style.height = `${aiCell * ROWS + 4}px`;
+    } else {
+      // 平板橫向或電腦寬螢幕：左右並排雙大盤面
+      const reservedW = 72 + 24 + 24;
+      const maxSingleW = (availW - reservedW) / 2;
+      const headerH = aiHeaderEl ? aiHeaderEl.offsetHeight + 6 : 28;
+      const maxSingleH = availH - headerH;
+      const cell = Math.max(14, Math.floor(Math.min(maxSingleW / COLS, maxSingleH / ROWS)));
+
+      boardContainer.style.width = `${cell * COLS + 4}px`;
+      boardContainer.style.height = `${cell * ROWS + 4}px`;
+      aiBoardBox.style.width = `${cell * COLS + 4}px`;
+      aiBoardBox.style.height = `${cell * ROWS + 4}px`;
+    }
+  }
+
+  window.addEventListener('resize', fitBoardsToViewport);
+  window.addEventListener('orientationchange', () => setTimeout(fitBoardsToViewport, 120));
+
+  /* =========================================================
+     6. 繪圖渲染系統
      ========================================================= */
   const boardCanvas = document.getElementById('board');
   const ctx = boardCanvas.getContext('2d');
@@ -1387,7 +1446,6 @@
     const cellSize = canvasEl.width / COLS;
     targetCtx.clearRect(0, 0, canvasEl.width, canvasEl.height);
 
-    // 網格線
     targetCtx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
     targetCtx.lineWidth = 1;
     for (let c = 1; c < COLS; c++) {
@@ -1403,7 +1461,6 @@
       targetCtx.stroke();
     }
 
-    // 已鎖定方塊
     for (let r = BUFFER_ROWS; r < TOTAL_ROWS; r++) {
       const visR = r - BUFFER_ROWS;
       for (let c = 0; c < COLS; c++) {
@@ -1414,7 +1471,6 @@
       }
     }
 
-    // 幽靈方塊與活動方塊
     if (engine.current && !engine.dead) {
       const matrix = SHAPES[engine.current.type][engine.current.rot];
       const ghostY = engine.getGhostY();
@@ -1443,7 +1499,6 @@
       }
     }
 
-    // 消行閃光
     if (engine.flashTimer > 0 && engine.flashRows.length > 0) {
       targetCtx.fillStyle = `rgba(255, 255, 255, ${(engine.flashTimer / 140) * 0.65})`;
       for (const r of engine.flashRows) {
@@ -1491,10 +1546,10 @@
   }
 
   /* =========================================================
-     6. 遊戲狀態、模式切換與 UI 綁定
+     7. 遊戲狀態、模式切換與 UI 綁定
      ========================================================= */
-  let gameMode = 'solo'; // 'solo' | 'vs'
-  let aiDifficulty = 'normal'; // 'easy' | 'normal' | 'hard'
+  let gameMode = 'solo';
+  let aiDifficulty = 'normal';
   let bestScore = parseInt(localStorage.getItem('tetris_best_score') || '0', 10);
   document.getElementById('bestVal').textContent = bestScore;
 
@@ -1552,7 +1607,7 @@
     },
     onTopOut: () => handleRoundEnd('win'),
     onStatsChange: (eng) => {
-      document.getElementById('aiLinesLabel').textContent = `消行: ${eng.lines}`;
+      document.getElementById('aiLinesLabel').textContent = `${eng.lines} 行`;
       document.getElementById('aiGarbageFill').style.height = `${Math.min(100, (eng.incomingGarbage / 16) * 100)}%`;
     },
     onToast: (msg) => showToast(document.getElementById('aiToast'), msg, true)
@@ -1571,8 +1626,8 @@
       pMeter.classList.remove('hidden');
       bestBox.style.display = 'none';
       const diffName = AI_CONFIG[aiDifficulty].label;
-      document.getElementById('aiTitleLabel').textContent = `🤖 AI (${diffName})`;
-      headerTitle.textContent = `TETRIS · VS AI (${diffName})`;
+      document.getElementById('aiTitleLabel').textContent = `🤖 ${diffName}`;
+      headerTitle.textContent = `TETRIS · VS ${diffName}`;
     } else {
       arena.classList.remove('vs-mode');
       aiSection.classList.add('hidden');
@@ -1580,6 +1635,7 @@
       bestBox.style.display = 'block';
       headerTitle.textContent = 'TETRIS · 單人馬拉松';
     }
+    fitBoardsToViewport();
   }
 
   function startMatch() {
@@ -1599,11 +1655,14 @@
     document.getElementById('modalBackdrop').classList.add('hidden');
     document.getElementById('btnPause').textContent = '⏸ 暫停';
 
-    lastTime = performance.now();
-    if (!isRunning) {
-      isRunning = true;
-      requestAnimationFrame(gameLoop);
-    }
+    requestAnimationFrame(() => {
+      fitBoardsToViewport();
+      lastTime = performance.now();
+      if (!isRunning) {
+        isRunning = true;
+        requestAnimationFrame(gameLoop);
+      }
+    });
   }
 
   function handleRoundEnd(result) {
@@ -1704,7 +1763,7 @@
   }
 
   /* =========================================================
-     7. UI 事件與模式選擇卡片互動
+     8. UI 事件與模式選擇卡片互動
      ========================================================= */
   const optSolo = document.getElementById('optSolo');
   const optVsAi = document.getElementById('optVsAi');
@@ -1755,9 +1814,13 @@
 
   document.getElementById('btnFullscreen').addEventListener('click', () => {
     if (!document.fullscreenElement) {
-      document.documentElement.requestFullscreen().catch(() => {});
+      document.documentElement.requestFullscreen().then(() => {
+        setTimeout(fitBoardsToViewport, 100);
+      }).catch(() => {});
     } else {
-      document.exitFullscreen().catch(() => {});
+      document.exitFullscreen().then(() => {
+        setTimeout(fitBoardsToViewport, 100);
+      }).catch(() => {});
     }
   });
 
@@ -1766,7 +1829,7 @@
   });
 
   /* =========================================================
-     8. 鍵盤與手機觸控操作
+     9. 鍵盤與手機觸控操作
      ========================================================= */
   document.addEventListener('keydown', (e) => {
     if (['ArrowLeft', 'ArrowRight', 'ArrowDown', 'ArrowUp', 'Space'].includes(e.code)) {
@@ -1860,7 +1923,6 @@
   bindSingleButton('btnRotate', () => playerEngine.rotatePiece(1));
 
   // 玩家棋盤滑動操作
-  const boardContainer = document.getElementById('boardContainer');
   let touchStartX = 0;
   let touchStartY = 0;
   let lastStepX = 0;
@@ -1924,7 +1986,8 @@
     }
   });
 
-  // 初始渲染空盤面
+  // 初始計算尺寸並渲染空盤面
+  fitBoardsToViewport();
   renderEngineBoard(playerEngine, ctx, boardCanvas);
   renderEngineBoard(aiEngine, aiCtx, aiCanvas);
 })();
