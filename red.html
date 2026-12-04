@@ -1,0 +1,1086 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>台灣撿紅點 - 撲克牌對戰</title>
+<style>
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #0d3b26;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: manipulation;
+  }
+  #startModal, #endModal {
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 22, 14, 0.86);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 20;
+    padding: 16px;
+  }
+  .panel {
+    background: linear-gradient(160deg, #165136 0%, #0d3522 100%);
+    border: 2px solid #d4af37;
+    border-radius: 18px;
+    padding: 22px 24px;
+    max-width: 420px;
+    width: 100%;
+    color: #fff;
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.65);
+    text-align: center;
+  }
+  .panel h1 {
+    margin: 0 0 8px;
+    font-size: 28px;
+    color: #ffd700;
+    letter-spacing: 2px;
+    text-shadow: 0 2px 6px rgba(0,0,0,0.5);
+  }
+  .panel p.sub {
+    margin: 0 0 18px;
+    font-size: 14px;
+    color: #cde6d8;
+  }
+  .opt-group {
+    background: rgba(0, 0, 0, 0.28);
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin-bottom: 14px;
+    text-align: left;
+  }
+  .opt-title {
+    font-size: 13px;
+    color: #f3d266;
+    margin-bottom: 8px;
+    font-weight: bold;
+  }
+  .radio-row {
+    display: flex;
+    gap: 10px;
+  }
+  .radio-btn {
+    flex: 1;
+    padding: 10px;
+    border-radius: 10px;
+    border: 1.5px solid #4d8a6c;
+    background: rgba(255,255,255,0.06);
+    color: #e2f1e9;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.15s;
+  }
+  .radio-btn.active {
+    background: #d4af37;
+    color: #12291d;
+    border-color: #fff2b2;
+  }
+  .check-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 7px 0;
+    font-size: 15px;
+    cursor: pointer;
+  }
+  .check-row input {
+    width: 20px;
+    height: 20px;
+    accent-color: #d4af37;
+  }
+  .btn-primary {
+    width: 100%;
+    padding: 14px;
+    margin-top: 6px;
+    border: none;
+    border-radius: 12px;
+    background: linear-gradient(180deg, #ffd84d 0%, #d49b1a 100%);
+    color: #1a2410;
+    font-size: 19px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+  }
+  .btn-primary:active {
+    transform: scale(0.98);
+  }
+  .score-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 14px 0 18px;
+    font-size: 16px;
+  }
+  .score-table th, .score-table td {
+    padding: 9px 8px;
+    border-bottom: 1px solid rgba(255,255,255,0.15);
+  }
+  .score-table th {
+    color: #ffd700;
+    font-size: 14px;
+  }
+  .winner-row {
+    background: rgba(255, 215, 0, 0.18);
+    color: #ffe66d;
+    font-weight: bold;
+  }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<canvas id="gameCanvas"></canvas>
+
+<!-- 開局設定視窗 -->
+<div id="startModal">
+  <div class="panel">
+    <h1>🀄 台灣撿紅點</h1>
+    <p class="sub">A~9 湊十配對・10~K 同點配對・紅牌計分</p>
+    <div class="opt-group">
+      <div class="opt-title">對戰人數</div>
+      <div class="radio-row">
+        <div class="radio-btn active" id="mode2p" onclick="selectMode(2)">2 人對戰 (12張)</div>
+        <div class="radio-btn" id="mode4p" onclick="selectMode(4)">4 人混戰 (6張)</div>
+      </div>
+    </div>
+    <div class="opt-group">
+      <div class="opt-title">計分變體規則</div>
+      <label class="check-row">
+        <span>♠A 黑桃一算 30 分（基準線提升）</span>
+        <input type="checkbox" id="optSpadeA" checked>
+      </label>
+      <label class="check-row">
+        <span>♥5 + ♦5 雙紅五額外 +20 分</span>
+        <input type="checkbox" id="optDouble5" checked>
+      </label>
+    </div>
+    <button class="btn-primary" onclick="startGame()">開始發牌</button>
+  </div>
+</div>
+
+<!-- 結算視窗 -->
+<div id="endModal" class="hidden">
+  <div class="panel">
+    <h1 id="endTitle">遊戲結束</h1>
+    <p class="sub" id="endSub">本局總分統計</p>
+    <table class="score-table">
+      <thead>
+        <tr>
+          <th>玩家</th>
+          <th>紅牌/特殊張數</th>
+          <th>總得分</th>
+          <th>勝負</th>
+        </tr>
+      </thead>
+      <tbody id="scoreBody"></tbody>
+    </table>
+    <button class="btn-primary" onclick="showStartModal()">再玩一局</button>
+  </div>
+</div>
+
+<script>
+// ==================== 音效引擎 (Web Audio API) ====================
+class SoundFX {
+  constructor() {
+    this.ctx = null;
+    this.muted = false;
+  }
+  init() {
+    if (!this.ctx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx) this.ctx = new AudioCtx();
+    }
+    if (this.ctx && this.ctx.state === 'suspended') {
+      this.ctx.resume();
+    }
+  }
+  playTone(freq, type, duration, vol = 0.15, slideFreq = null) {
+    if (this.muted) return;
+    this.init();
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    if (slideFreq) {
+      osc.frequency.exponentialRampToValueAtTime(slideFreq, now + duration);
+    }
+    gain.gain.setValueAtTime(vol, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start(now);
+    osc.stop(now + duration);
+  }
+  click() { this.playTone(520, 'sine', 0.06, 0.12); }
+  deal() { this.playTone(280, 'triangle', 0.08, 0.12, 160); }
+  place() { this.playTone(200, 'sine', 0.09, 0.14, 130); }
+  capture(isHighScore = false) {
+    if (isHighScore) {
+      this.playTone(587.33, 'triangle', 0.12, 0.18);
+      setTimeout(() => this.playTone(880, 'triangle', 0.22, 0.2), 85);
+    } else {
+      this.playTone(440, 'sine', 0.1, 0.16);
+      setTimeout(() => this.playTone(659.25, 'sine', 0.16, 0.16), 70);
+    }
+  }
+  win() {
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+      setTimeout(() => this.playTone(f, 'triangle', 0.25, 0.18), i * 110);
+    });
+  }
+}
+const sfx = new SoundFX();
+
+// ==================== 遊戲核心狀態與規則 ====================
+const SUITS = ['♠', '♥', '♦', '♣']; // 0:黑桃, 1:紅心, 2:方塊, 3:梅花
+const RANKS = ['', 'A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+
+let config = {
+  numPlayers: 2,
+  spadeA30: true,
+  doubleRed5: true
+};
+
+let state = {
+  phase: 'MENU', // MENU, PLAYER_HAND, PLAYER_SELECT_TABLE, PLAYER_DRAW_SELECT, AI_TURN, ANIMATING, GAME_OVER
+  players: [],
+  turn: 0,
+  deck: [],
+  table: [],
+  selectedHandIdx: -1,
+  drawnCard: null,
+  matchingTableIndices: [],
+  hintPair: null, // { handIdx, tableIdx }
+  toast: '',
+  toastTimer: 0,
+  floatingTexts: [],
+  animCard: null // 動畫過渡用
+};
+
+function selectMode(n) {
+  sfx.click();
+  config.numPlayers = n;
+  document.getElementById('mode2p').classList.toggle('active', n === 2);
+  document.getElementById('mode4p').classList.toggle('active', n === 4);
+}
+
+function showStartModal() {
+  sfx.click();
+  document.getElementById('endModal').classList.add('hidden');
+  document.getElementById('startModal').classList.remove('hidden');
+  state.phase = 'MENU';
+}
+
+function isRed(card) {
+  return card.suit === 1 || card.suit === 2;
+}
+
+function getCardBaseScore(card) {
+  if (card.suit === 0 && card.rank === 1 && config.spadeA30) return 30;
+  if (!isRed(card)) return 0;
+  if (card.rank === 1) return 20;
+  if (card.rank >= 9) return 10;
+  return card.rank;
+}
+
+function canMatch(c1, c2) {
+  if (c1.rank <= 9 && c2.rank <= 9) {
+    return (c1.rank + c2.rank) === 10;
+  }
+  if (c1.rank >= 10 && c2.rank >= 10) {
+    return c1.rank === c2.rank;
+  }
+  return false;
+}
+
+function getMatchingIndices(card) {
+  const res = [];
+  state.table.forEach((tc, idx) => {
+    if (canMatch(card, tc)) res.push(idx);
+  });
+  return res;
+}
+
+function calcPlayerScore(player) {
+  let total = 0;
+  let redCount = 0;
+  let hasHeart5 = false;
+  let hasDiamond5 = false;
+  for (const c of player.captured) {
+    const s = getCardBaseScore(c);
+    if (s > 0) redCount++;
+    total += s;
+    if (c.suit === 1 && c.rank === 5) hasHeart5 = true;
+    if (c.suit === 2 && c.rank === 5) hasDiamond5 = true;
+  }
+  if (config.doubleRed5 && hasHeart5 && hasDiamond5) {
+    total += 20;
+  }
+  return { total, redCount, bonus5: (config.doubleRed5 && hasHeart5 && hasDiamond5) };
+}
+
+function createDeck() {
+  const deck = [];
+  for (let s = 0; s < 4; s++) {
+    for (let r = 1; r <= 13; r++) {
+      deck.push({ suit: s, rank: r, id: `${s}-${r}` });
+    }
+  }
+  // Fisher-Yates 洗牌
+  for (let i = deck.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [deck[i], deck[j]] = [deck[j], deck[i]];
+  }
+  return deck;
+}
+
+function showToast(msg, duration = 2200) {
+  state.toast = msg;
+  state.toastTimer = duration;
+}
+
+function addFloatingText(text, x, y, color = '#ffd700') {
+  state.floatingTexts.push({ text, x, y, color, alpha: 1, vy: -0.7 });
+}
+
+function startGame() {
+  sfx.init();
+  sfx.deal();
+  config.spadeA30 = document.getElementById('optSpadeA').checked;
+  config.doubleRed5 = document.getElementById('optDouble5').checked;
+
+  document.getElementById('startModal').classList.add('hidden');
+  document.getElementById('endModal').classList.add('hidden');
+
+  const deck = createDeck();
+  const handSize = config.numPlayers === 2 ? 12 : 6;
+  const players = [];
+
+  const names2 = ['你 (玩家)', '電腦 AI'];
+  const names4 = ['你 (玩家)', '下家 AI', '對家 AI', '上家 AI'];
+
+  for (let i = 0; i < config.numPlayers; i++) {
+    players.push({
+      id: i,
+      name: config.numPlayers === 2 ? names2[i] : names4[i],
+      isAI: i !== 0,
+      hand: deck.splice(0, handSize),
+      captured: []
+    });
+  }
+
+  // 玩家手牌依點數排序方便閱讀
+  players[0].hand.sort((a, b) => a.rank - b.rank || a.suit - b.suit);
+
+  const table = deck.splice(0, 4);
+
+  state.players = players;
+  state.deck = deck;
+  state.table = table;
+  state.turn = 0;
+  state.selectedHandIdx = -1;
+  state.drawnCard = null;
+  state.matchingTableIndices = [];
+  state.hintPair = null;
+  state.phase = 'PLAYER_HAND';
+
+  // 開局四張同點數特殊規則檢查
+  if (table.length === 4 && table.every(c => c.rank === table[0].rank)) {
+    players[0].captured.push(...table);
+    state.table = [];
+    showToast('開局檯面四張同點！莊家直接全收！', 3000);
+    sfx.capture(true);
+  } else {
+    showToast('輪到你了！請點擊手牌出牌');
+  }
+}
+
+// ==================== 回合流程控制 ====================
+function selectPlayerHand(idx) {
+  if (state.phase !== 'PLAYER_HAND' && state.phase !== 'PLAYER_SELECT_TABLE') return;
+  const hand = state.players[0].hand;
+  if (idx < 0 || idx >= hand.length) return;
+
+  sfx.click();
+  state.hintPair = null;
+
+  // 若再次點擊同一張已選中的牌，且無配對或只有單一配對，直接執行出牌
+  if (state.selectedHandIdx === idx) {
+    if (state.matchingTableIndices.length === 0) {
+      executePlayerHandDiscard(idx);
+      return;
+    } else if (state.matchingTableIndices.length === 1) {
+      executePlayerHandCapture(idx, state.matchingTableIndices[0]);
+      return;
+    }
+  }
+
+  state.selectedHandIdx = idx;
+  const card = hand[idx];
+  const matches = getMatchingIndices(card);
+  state.matchingTableIndices = matches;
+
+  if (matches.length > 0) {
+    state.phase = 'PLAYER_SELECT_TABLE';
+    showToast(matches.length > 1 ? '檯面有多張可配對，請點選要吃哪一張！' : '請點擊發光的檯面牌吃進（或再點一次手牌）');
+  } else {
+    state.phase = 'PLAYER_HAND';
+    showToast('無牌可配，點擊「打出此牌」或檯面空處放置');
+  }
+}
+
+function executePlayerHandCapture(handIdx, tableIdx) {
+  const player = state.players[0];
+  const card = player.hand.splice(handIdx, 1)[0];
+  const target = state.table.splice(tableIdx, 1)[0];
+  player.captured.push(card, target);
+
+  const pts = getCardBaseScore(card) + getCardBaseScore(target);
+  sfx.capture(pts >= 20);
+  if (pts > 0) {
+    addFloatingText(`+${pts} 分`, width * 0.5, height * 0.45, '#ffd700');
+  }
+
+  state.selectedHandIdx = -1;
+  state.matchingTableIndices = [];
+  startPlayerDrawPhase();
+}
+
+function executePlayerHandDiscard(handIdx) {
+  const player = state.players[0];
+  const card = player.hand.splice(handIdx, 1)[0];
+  state.table.push(card);
+  sfx.place();
+
+  state.selectedHandIdx = -1;
+  state.matchingTableIndices = [];
+  startPlayerDrawPhase();
+}
+
+function startPlayerDrawPhase() {
+  if (state.deck.length === 0) {
+    endTurn();
+    return;
+  }
+  state.phase = 'ANIMATING';
+  setTimeout(() => {
+    const drawn = state.deck.pop();
+    sfx.deal();
+    const matches = getMatchingIndices(drawn);
+
+    if (matches.length === 0) {
+      // 無牌可配，直接放上檯面
+      state.table.push(drawn);
+      showToast(`翻出 ${SUITS[drawn.suit]}${RANKS[drawn.rank]}，無牌可配放上檯面`, 1600);
+      setTimeout(() => {
+        sfx.place();
+        endTurn();
+      }, 650);
+    } else if (matches.length === 1) {
+      // 只有一張可配，自動吃進
+      const target = state.table.splice(matches[0], 1)[0];
+      state.players[0].captured.push(drawn, target);
+      const pts = getCardBaseScore(drawn) + getCardBaseScore(target);
+      showToast(`翻出 ${SUITS[drawn.suit]}${RANKS[drawn.rank]}，自動吃進 ${SUITS[target.suit]}${RANKS[target.rank]}！`, 1800);
+      setTimeout(() => {
+        sfx.capture(pts >= 20);
+        if (pts > 0) addFloatingText(`+${pts} 分`, width * 0.5, height * 0.42, '#ffd700');
+        endTurn();
+      }, 700);
+    } else {
+      // 多張可配，讓玩家選擇吃哪一張
+      state.drawnCard = drawn;
+      state.matchingTableIndices = matches;
+      state.phase = 'PLAYER_DRAW_SELECT';
+      showToast(`翻出 ${SUITS[drawn.suit]}${RANKS[drawn.rank]}！請選擇要吃檯面哪一張牌`);
+    }
+  }, 420);
+}
+
+function executePlayerDrawCapture(tableIdx) {
+  if (state.phase !== 'PLAYER_DRAW_SELECT' || !state.drawnCard) return;
+  if (!state.matchingTableIndices.includes(tableIdx)) return;
+
+  const drawn = state.drawnCard;
+  const target = state.table.splice(tableIdx, 1)[0];
+  state.players[0].captured.push(drawn, target);
+
+  const pts = getCardBaseScore(drawn) + getCardBaseScore(target);
+  sfx.capture(pts >= 20);
+  if (pts > 0) addFloatingText(`+${pts} 分`, width * 0.5, height * 0.42, '#ffd700');
+
+  state.drawnCard = null;
+  state.matchingTableIndices = [];
+  endTurn();
+}
+
+function endTurn() {
+  // 檢查是否所有人都沒手牌了
+  const allEmpty = state.players.every(p => p.hand.length === 0);
+  if (allEmpty) {
+    finishGame();
+    return;
+  }
+
+  state.turn = (state.turn + 1) % config.numPlayers;
+  const current = state.players[state.turn];
+
+  if (current.isAI) {
+    state.phase = 'AI_TURN';
+    showToast(`輪到 ${current.name} 思考中...`, 1200);
+    setTimeout(() => runAITurn(current), 650);
+  } else {
+    state.phase = 'PLAYER_HAND';
+    showToast('輪到你了！請點擊手牌出牌');
+  }
+}
+
+// ==================== AI 決策邏輯 ====================
+function chooseBestAIMove(hand) {
+  let bestMove = null;
+  let bestScore = -999;
+
+  hand.forEach((card, hIdx) => {
+    const matches = getMatchingIndices(card);
+    if (matches.length > 0) {
+      matches.forEach(tIdx => {
+        const gain = getCardBaseScore(card) + getCardBaseScore(state.table[tIdx]);
+        // 優先搶高分紅牌；若都是0分，稍微給一點正分鼓勵清牌
+        const priority = gain > 0 ? (gain + 5) : 1;
+        if (priority > bestScore) {
+          bestScore = priority;
+          bestMove = { type: 'capture', handIdx: hIdx, tableIdx: tIdx };
+        }
+      });
+    } else {
+      // 無牌可吃：優先丟出 0 分黑牌，避免丟出高分紅牌被對手吃走
+      const penalty = -getCardBaseScore(card);
+      if (penalty > bestScore) {
+        bestScore = penalty;
+        bestMove = { type: 'discard', handIdx: hIdx };
+      }
+    }
+  });
+  return bestMove;
+}
+
+function runAITurn(aiPlayer) {
+  if (aiPlayer.hand.length === 0) {
+    endTurn();
+    return;
+  }
+
+  const move = chooseBestAIMove(aiPlayer.hand);
+  const card = aiPlayer.hand.splice(move.handIdx, 1)[0];
+
+  if (move.type === 'capture') {
+    const target = state.table.splice(move.tableIdx, 1)[0];
+    aiPlayer.captured.push(card, target);
+    const pts = getCardBaseScore(card) + getCardBaseScore(target);
+    sfx.capture(pts >= 20);
+    showToast(`${aiPlayer.name} 出 ${SUITS[card.suit]}${RANKS[card.rank]} 吃走 ${SUITS[target.suit]}${RANKS[target.rank]}`, 1500);
+  } else {
+    state.table.push(card);
+    sfx.place();
+    showToast(`${aiPlayer.name} 打出 ${SUITS[card.suit]}${RANKS[card.rank]}`, 1400);
+  }
+
+  // AI 翻牌階段
+  setTimeout(() => {
+    if (state.deck.length === 0) {
+      endTurn();
+      return;
+    }
+    const drawn = state.deck.pop();
+    sfx.deal();
+    const matches = getMatchingIndices(drawn);
+
+    if (matches.length > 0) {
+      // 挑選分數最高的檯面牌吃進
+      let bestTIdx = matches[0];
+      let maxS = -1;
+      matches.forEach(idx => {
+        const s = getCardBaseScore(state.table[idx]);
+        if (s > maxS) { maxS = s; bestTIdx = idx; }
+      });
+      const target = state.table.splice(bestTIdx, 1)[0];
+      aiPlayer.captured.push(drawn, target);
+      const pts = getCardBaseScore(drawn) + getCardBaseScore(target);
+      setTimeout(() => {
+        sfx.capture(pts >= 20);
+        showToast(`${aiPlayer.name} 翻出 ${SUITS[drawn.suit]}${RANKS[drawn.rank]} 吃進 ${SUITS[target.suit]}${RANKS[target.rank]}`, 1500);
+        setTimeout(endTurn, 650);
+      }, 450);
+    } else {
+      state.table.push(drawn);
+      setTimeout(() => {
+        sfx.place();
+        showToast(`${aiPlayer.name} 翻出 ${SUITS[drawn.suit]}${RANKS[drawn.rank]} 放上檯面`, 1400);
+        setTimeout(endTurn, 650);
+      }, 450);
+    }
+  }, 750);
+}
+
+function triggerHint() {
+  if (state.phase !== 'PLAYER_HAND' && state.phase !== 'PLAYER_SELECT_TABLE') return;
+  sfx.click();
+  const move = chooseBestAIMove(state.players[0].hand);
+  if (!move) return;
+  state.selectedHandIdx = move.handIdx;
+  if (move.type === 'capture') {
+    state.matchingTableIndices = [move.tableIdx];
+    state.phase = 'PLAYER_SELECT_TABLE';
+    state.hintPair = { handIdx: move.handIdx, tableIdx: move.tableIdx };
+    showToast('💡 建議：出高亮手牌吃掉高亮檯面牌！');
+  } else {
+    state.matchingTableIndices = [];
+    state.phase = 'PLAYER_HAND';
+    state.hintPair = { handIdx: move.handIdx, tableIdx: -1 };
+    showToast('💡 建議：目前無牌可吃，可打出高亮的安全手牌');
+  }
+}
+
+function finishGame() {
+  state.phase = 'GAME_OVER';
+  sfx.win();
+
+  const results = state.players.map(p => {
+    const info = calcPlayerScore(p);
+    return { name: p.name, ...info };
+  });
+
+  const maxScore = Math.max(...results.map(r => r.total));
+  const tbody = document.getElementById('scoreBody');
+  tbody.innerHTML = '';
+
+  results.forEach(r => {
+    const isWin = r.total === maxScore;
+    const tr = document.createElement('tr');
+    if (isWin) tr.className = 'winner-row';
+    tr.innerHTML = `
+      <td>${r.name}</td>
+      <td>${r.redCount} 張 ${r.bonus5 ? '(含雙紅五+20)' : ''}</td>
+      <td><strong>${r.total} 分</strong></td>
+      <td>${isWin ? '🏆 獲勝' : '—'}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  const playerWon = results[0].total === maxScore;
+  document.getElementById('endTitle').textContent = playerWon ? '🎉 恭喜獲勝！' : '牌局結束';
+  document.getElementById('endSub').textContent = `全場最高分：${maxScore} 分`;
+  document.getElementById('endModal').classList.remove('hidden');
+}
+
+// ==================== Canvas 繪圖與排版 ====================
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+let width = 0, height = 0, dpr = 1;
+let hitBoxes = []; // 儲存所有可點擊區域
+
+function resize() {
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  width = window.innerWidth;
+  height = window.innerHeight;
+  canvas.width = width * dpr;
+  canvas.height = height * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener('resize', resize);
+resize();
+
+function drawRoundRect(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+function drawCard(card, x, y, w, h, options = {}) {
+  const { selected = false, highlight = false, faceDown = false, badge = null } = options;
+
+  ctx.save();
+  // 陰影
+  ctx.shadowColor = highlight ? 'rgba(255, 215, 0, 0.9)' : 'rgba(0, 0, 0, 0.45)';
+  ctx.shadowBlur = highlight ? 16 : (selected ? 14 : 6);
+  ctx.shadowOffsetY = selected ? 6 : 3;
+
+  const r = Math.max(6, w * 0.11);
+  drawRoundRect(x, y, w, h, r);
+
+  if (faceDown) {
+    const grad = ctx.createLinearGradient(x, y, x + w, y + h);
+    grad.addColorStop(0, '#1d4ed8');
+    grad.addColorStop(1, '#1e3a8a');
+    ctx.fillStyle = grad;
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#93c5fd';
+    ctx.stroke();
+
+    // 牌背菱形網格裝飾
+    ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+    ctx.lineWidth = 1;
+    drawRoundRect(x + 4, y + 4, w - 8, h - 8, r * 0.7);
+    ctx.stroke();
+    ctx.restore();
+    return;
+  }
+
+  // 牌面背景
+  ctx.fillStyle = '#fffdf9';
+  ctx.fill();
+
+  // 邊框
+  ctx.lineWidth = highlight ? 3.5 : (selected ? 3 : 1.2);
+  ctx.strokeStyle = highlight ? '#ffd700' : (selected ? '#38bdf8' : '#cbd5e1');
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+  ctx.shadowOffsetY = 0;
+
+  const red = isRed(card);
+  const color = red ? '#dc2626' : '#1e293b';
+  ctx.fillStyle = color;
+
+  const rankStr = RANKS[card.rank];
+  const suitStr = SUITS[card.suit];
+  const fontSizeTop = Math.max(13, Math.floor(w * 0.27));
+
+  // 左上角點數與花色（加大字體方便手機閱讀）
+  ctx.font = `900 ${fontSizeTop}px -apple-system, BlinkMacSystemFont, sans-serif`;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'top';
+  ctx.fillText(rankStr, x + w * 0.09, y + h * 0.06);
+
+  ctx.font = `${Math.floor(fontSizeTop * 0.9)}px sans-serif`;
+  ctx.fillText(suitStr, x + w * 0.09, y + h * 0.06 + fontSizeTop * 0.98);
+
+  // 中央大花色
+  const centerSize = Math.max(20, Math.floor(w * 0.46));
+  ctx.font = `${centerSize}px sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(suitStr, x + w * 0.54, y + h * 0.56);
+
+  // 紅牌/特殊牌右上角小分值提示標籤
+  const pts = getCardBaseScore(card);
+  if (pts > 0) {
+    const tagW = w * 0.34;
+    const tagH = h * 0.17;
+    ctx.fillStyle = pts >= 20 ? '#d97706' : '#fee2e2';
+    drawRoundRect(x + w - tagW - 3, y + 3, tagW, tagH, 4);
+    ctx.fill();
+    ctx.fillStyle = pts >= 20 ? '#fff' : '#b91c1c';
+    ctx.font = `bold ${Math.max(9, Math.floor(tagH * 0.72))}px sans-serif`;
+    ctx.fillText(`${pts}分`, x + w - tagW / 2 - 3, y + 3 + tagH / 2);
+  }
+
+  ctx.restore();
+}
+
+function drawButton(id, label, x, y, w, h, bg = 'rgba(255,255,255,0.14)', textColor = '#fff') {
+  ctx.save();
+  drawRoundRect(x, y, w, h, 8);
+  ctx.fillStyle = bg;
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  ctx.fillStyle = textColor;
+  ctx.font = `bold ${Math.min(14, Math.floor(h * 0.45))}px sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(label, x + w / 2, y + h / 2);
+  ctx.restore();
+
+  hitBoxes.push({ id, x, y, w, h });
+}
+
+function render(now) {
+  hitBoxes = [];
+
+  // 桌面綠色絨布漸層
+  const bgGrad = ctx.createRadialGradient(width / 2, height / 2, 40, width / 2, height / 2, Math.max(width, height) * 0.75);
+  bgGrad.addColorStop(0, '#18603e');
+  bgGrad.addColorStop(1, '#09291a');
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(0, 0, width, height);
+
+  if (state.phase === 'MENU') {
+    requestAnimationFrame(render);
+    return;
+  }
+
+  // 頂部狀態列
+  const topBarH = 44;
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.32)';
+  ctx.fillRect(0, 0, width, topBarH);
+
+  const p0Score = calcPlayerScore(state.players[0]).total;
+  ctx.fillStyle = '#ffd700';
+  ctx.font = 'bold 15px sans-serif';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(`我方得分: ${p0Score} 分`, 12, topBarH / 2);
+
+  // 右上角功能按鈕（提示 / 音效 / 全螢幕 / 重開）
+  const btnW = 54, btnH = 30, gap = 6;
+  let bx = width - btnW - 10;
+  drawButton('btnMenu', '重開', bx, 7, btnW, btnH);
+  bx -= (btnW + gap);
+  drawButton('btnFull', '全螢幕', bx, 7, btnW, btnH);
+  bx -= (btnW + gap);
+  drawButton('btnMute', sfx.muted ? '🔇' : '🔊', bx, 7, 40, btnH);
+  bx -= (46 + gap);
+  drawButton('btnHint', '💡提示', bx, 7, 54, btnH, 'rgba(212, 175, 55, 0.35)', '#ffe66d');
+
+  // 繪製 AI 對手資訊區
+  const aiAreaY = topBarH + 8;
+  if (config.numPlayers === 2) {
+    const ai = state.players[1];
+    const aiScore = calcPlayerScore(ai).total;
+    ctx.fillStyle = state.turn === 1 ? '#ffd700' : '#cde6d8';
+    ctx.font = 'bold 14px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`${ai.name}｜手牌 ${ai.hand.length} 張｜已得 ${aiScore} 分`, width / 2, aiAreaY + 12);
+
+    // 繪製 AI 牌背縮圖
+    const miniW = Math.min(34, (width - 40) / Math.max(12, ai.hand.length));
+    const miniH = miniW * 1.38;
+    const totalW = ai.hand.length * (miniW * 0.65);
+    const startX = (width - totalW) / 2;
+    for (let i = 0; i < ai.hand.length; i++) {
+      drawCard(null, startX + i * (miniW * 0.65), aiAreaY + 24, miniW, miniH, { faceDown: true });
+    }
+  } else {
+    // 4 人模式顯示三位 AI 狀態卡片
+    const boxW = Math.min(115, (width - 28) / 3);
+    for (let i = 1; i <= 3; i++) {
+      const ai = state.players[i];
+      const bxPos = width / 2 + (i - 2) * (boxW + 6) - boxW / 2;
+      drawRoundRect(bxPos, aiAreaY, boxW, 50, 8);
+      ctx.fillStyle = state.turn === i ? 'rgba(255, 215, 0, 0.25)' : 'rgba(0,0,0,0.28)';
+      ctx.fill();
+      ctx.strokeStyle = state.turn === i ? '#ffd700' : 'rgba(255,255,255,0.15)';
+      ctx.stroke();
+
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 12px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(ai.name, bxPos + boxW / 2, aiAreaY + 16);
+      ctx.fillStyle = '#a7f3d0';
+      ctx.font = '12px sans-serif';
+      ctx.fillText(`牌:${ai.hand.length}  分:${calcPlayerScore(ai).total}`, bxPos + boxW / 2, aiAreaY + 35);
+    }
+  }
+
+  // ==================== 中央檯面區與牌庫 ====================
+  const centerY = height * 0.44;
+  const maxCardW = Math.min(76, Math.floor((width - 44) / 5.2));
+  const cardW = Math.max(50, maxCardW);
+  const cardH = Math.floor(cardW * 1.42);
+
+  // 牌庫（海底）繪製於左側
+  const deckX = 16;
+  const deckY = centerY - cardH / 2;
+  if (state.deck.length > 0) {
+    drawCard(null, deckX, deckY, cardW * 0.88, cardH * 0.88, { faceDown: true });
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 13px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`海底 ${state.deck.length}`, deckX + (cardW * 0.88) / 2, deckY + cardH * 0.88 + 14);
+  } else {
+    drawRoundRect(deckX, deckY, cardW * 0.88, cardH * 0.88, 8);
+    ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.5)';
+    ctx.font = '12px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('牌庫空', deckX + (cardW * 0.88) / 2, deckY + (cardH * 0.88) / 2);
+  }
+
+  // 若正在翻牌多選狀態，顯示翻出的牌在牌庫旁
+  if (state.phase === 'PLAYER_DRAW_SELECT' && state.drawnCard) {
+    drawCard(state.drawnCard, deckX + 12, deckY + 14, cardW * 0.92, cardH * 0.92, { highlight: true });
+  }
+
+  // 檯面明牌（網格自動排列，支援超過 6 張不重疊）
+  const tableStartX = deckX + cardW * 0.88 + 16;
+  const tableAvailW = width - tableStartX - 12;
+  const cols = Math.max(3, Math.floor(tableAvailW / (cardW + 8)));
+  const rows = Math.ceil(Math.max(1, state.table.length) / cols);
+  const tableTotalH = rows * (cardH + 8) - 8;
+  const tableStartY = centerY - tableTotalH / 2;
+
+  // 檯面背景點擊區（無牌可配時點檯面空白處可直接出牌）
+  hitBoxes.push({
+    id: 'tableArea',
+    x: tableStartX - 6,
+    y: tableStartY - 12,
+    w: tableAvailW + 10,
+    h: Math.max(cardH + 24, tableTotalH + 24)
+  });
+
+  state.table.forEach((tc, idx) => {
+    const r = Math.floor(idx / cols);
+    const c = idx % cols;
+    const cx = tableStartX + c * (cardW + 8);
+    const cy = tableStartY + r * (cardH + 8);
+    const isMatch = state.matchingTableIndices.includes(idx);
+
+    // 呼吸閃爍特效
+    const pulse = isMatch ? (0.5 + 0.5 * Math.sin(now / 180)) : 0;
+    drawCard(tc, cx, cy - pulse * 4, cardW, cardH, { highlight: isMatch });
+    hitBoxes.push({ id: 'tableCard', index: idx, x: cx, y: cy - 6, w: cardW, h: cardH + 12 });
+  });
+
+  // 提示訊息橫幅
+  if (state.toast) {
+    const bannerY = height - (cardH * 2.15) - 52;
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.58)';
+    const textW = Math.min(width - 24, ctx.measureText(state.toast).width + 36);
+    drawRoundRect((width - textW) / 2, bannerY, textW, 30, 15);
+    ctx.fill();
+    ctx.fillStyle = '#fef08a';
+    ctx.font = 'bold 13px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(state.toast, width / 2, bannerY + 15);
+  }
+
+  // 當選中手牌且無牌可配時，顯示「打出此牌」大按鈕
+  if (state.phase === 'PLAYER_HAND' && state.selectedHandIdx !== -1 && state.matchingTableIndices.length === 0) {
+    const actW = 148, actH = 38;
+    const actY = height - (cardH * 2.15) - 96;
+    drawButton('btnDiscard', '⬇ 打出此牌到檯面', (width - actW) / 2, actY, actW, actH, '#d97706', '#fff');
+  }
+
+  // ==================== 玩家手牌區（雙排或單排自適應） ====================
+  const pHand = state.players[0].hand;
+  const handCardW = Math.min(78, Math.floor((width - 24) / 6.3));
+  const handCardH = Math.floor(handCardW * 1.42);
+  const perRow = pHand.length > 6 ? Math.ceil(pHand.length / 2) : Math.max(1, pHand.length);
+  const numRows = pHand.length > 6 ? 2 : 1;
+  const handBaseY = height - (numRows * (handCardH + 8)) - 10;
+
+  pHand.forEach((hc, idx) => {
+    const row = numRows === 2 ? Math.floor(idx / perRow) : 0;
+    const col = numRows === 2 ? (idx % perRow) : idx;
+    const itemsInThisRow = (numRows === 2 && row === 1) ? (pHand.length - perRow) : perRow;
+    const rowWidth = itemsInThisRow * (handCardW + 6) - 6;
+    const startX = (width - rowWidth) / 2;
+
+    const hx = startX + col * (handCardW + 6);
+    const isSel = state.selectedHandIdx === idx;
+    const hy = handBaseY + row * (handCardH + 8) - (isSel ? 12 : 0);
+
+    drawCard(hc, hx, hy, handCardW, handCardH, {
+      selected: isSel,
+      highlight: state.hintPair && state.hintPair.handIdx === idx
+    });
+    hitBoxes.push({ id: 'handCard', index: idx, x: hx, y: hy, w: handCardW, h: handCardH + (isSel ? 12 : 0) });
+  });
+
+  // 浮動得分特效
+  for (let i = state.floatingTexts.length - 1; i >= 0; i--) {
+    const ft = state.floatingTexts[i];
+    ctx.save();
+    ctx.globalAlpha = ft.alpha;
+    ctx.fillStyle = ft.color;
+    ctx.font = '900 24px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(ft.text, ft.x, ft.y);
+    ctx.restore();
+    ft.y += ft.vy;
+    ft.alpha -= 0.016;
+    if (ft.alpha <= 0) state.floatingTexts.splice(i, 1);
+  }
+
+  requestAnimationFrame(render);
+}
+requestAnimationFrame(render);
+
+// ==================== 觸控與滑鼠點擊事件 ====================
+function handlePointerDown(e) {
+  if (state.phase === 'MENU' || state.phase === 'GAME_OVER') return;
+  const rect = canvas.getBoundingClientRect();
+  const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+  const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+  const x = clientX - rect.left;
+  const y = clientY - rect.top;
+
+  // 反向遍歷 hitBoxes 優先命中上層元素
+  for (let i = hitBoxes.length - 1; i >= 0; i--) {
+    const b = hitBoxes[i];
+    if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) {
+      if (b.id === 'btnMenu') { showStartModal(); return; }
+      if (b.id === 'btnMute') { sfx.muted = !sfx.muted; return; }
+      if (b.id === 'btnHint') { triggerHint(); return; }
+      if (b.id === 'btnFull') {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen().catch(() => {});
+        } else {
+          document.exitFullscreen().catch(() => {});
+        }
+        return;
+      }
+      if (b.id === 'btnDiscard') {
+        if (state.phase === 'PLAYER_HAND' && state.selectedHandIdx !== -1) {
+          executePlayerHandDiscard(state.selectedHandIdx);
+        }
+        return;
+      }
+      if (b.id === 'handCard') {
+        selectPlayerHand(b.index);
+        return;
+      }
+      if (b.id === 'tableCard') {
+        if (state.phase === 'PLAYER_SELECT_TABLE' && state.matchingTableIndices.includes(b.index)) {
+          executePlayerHandCapture(state.selectedHandIdx, b.index);
+          return;
+        }
+        if (state.phase === 'PLAYER_DRAW_SELECT' && state.matchingTableIndices.includes(b.index)) {
+          executePlayerDrawCapture(b.index);
+          return;
+        }
+      }
+      if (b.id === 'tableArea') {
+        if (state.phase === 'PLAYER_HAND' && state.selectedHandIdx !== -1 && state.matchingTableIndices.length === 0) {
+          executePlayerHandDiscard(state.selectedHandIdx);
+          return;
+        }
+      }
+    }
+  }
+}
+
+canvas.addEventListener('pointerdown', handlePointerDown);
+</script>
+</body>
+</html>
