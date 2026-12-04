@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>1942 太平洋海空決戰 — 多機型與海空魔王版</title>
+<title>1942 太平洋海空決戰 — 1941/1943 精細視覺版</title>
 <style>
   :root {
     --bg-deep: #07111a;
@@ -216,7 +216,6 @@
     text-align: left;
   }
 
-  /* 戰機選擇網格 */
   .aircraft-grid {
     display: grid;
     grid-template-columns: repeat(5, 1fr);
@@ -241,8 +240,8 @@
   }
 
   .plane-card img {
-    width: 34px;
-    height: 34px;
+    width: 36px;
+    height: 36px;
     object-fit: contain;
   }
 
@@ -440,7 +439,7 @@
     </div>
 
     <div class="overlay" id="overlay">
-      <div class="title-badge">AIR & NAVAL ARCADE SHOOTER</div>
+      <div class="title-badge">1941 / 1943 ARCADE VISUAL EDITION</div>
       <h1 id="overlayTitle">1942 海空決戰</h1>
       <p id="overlayDesc">選擇戰機與模式！迎戰<strong>戰列艦、航母與巨型轟炸機</strong>，全滅<strong>紅機編隊</strong>搶奪多樣武裝。</p>
 
@@ -457,8 +456,8 @@
           <span class="p-tag">極速機動</span>
         </button>
         <button type="button" class="plane-card" data-plane="F16">
-          <span class="p-name" style="margin-top:2px;">F-16</span>
-          <img id="thumbF16" alt="F-16" style="order:-1;" />
+          <img id="thumbF16" alt="F-16" />
+          <span class="p-name">F-16</span>
           <span class="p-tag">高速連射</span>
         </button>
         <button type="button" class="plane-card" data-plane="F22">
@@ -700,7 +699,7 @@
   }
 
   // ==============================
-  // SVG 圖庫（5款戰機 + 敵機 + 海空4款魔王）
+  // 1941 / 1943 風格精細 SVG 圖庫
   // ==============================
   function svgToDataUrl(svgMarkup) {
     return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgMarkup.trim());
@@ -713,195 +712,275 @@
   }
 
   const SVG_SOURCES = {
-    // 1. P-38 閃電式（雙尾桁）
+    // 1. P-38 閃電式（高光金屬＋鉚釘線＋雙尾桁）
     P38: `
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-        <path d="M36 36 L44 36 L45 104 L35 104 Z" fill="#cfd8dc" stroke="#263238" stroke-width="2"/>
-        <path d="M84 36 L92 36 L93 104 L83 104 Z" fill="#cfd8dc" stroke="#263238" stroke-width="2"/>
-        <path d="M24 94 L104 94 L100 105 L28 105 Z" fill="#b0bec5" stroke="#263238" stroke-width="2"/>
-        <path d="M10 56 L118 56 L112 72 L16 72 Z" fill="#eceff1" stroke="#263238" stroke-width="2.2"/>
-        <rect x="16" y="59" width="14" height="5" fill="#e53935"/>
-        <rect x="98" y="59" width="14" height="5" fill="#e53935"/>
-        <path d="M36 36 Q40 20 44 36 Z" fill="#e53935"/>
-        <path d="M84 36 Q88 20 92 36 Z" fill="#e53935"/>
-        <path d="M64 14 L71 38 L70 86 L58 86 L57 38 Z" fill="#ffffff" stroke="#263238" stroke-width="2.2"/>
-        <ellipse cx="64" cy="46" rx="4.5" ry="9" fill="#29b6f6" stroke="#1a237e" stroke-width="1.3"/>
+        <defs>
+          <linearGradient id="p38Metal" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#90a4ae"/>
+            <stop offset="35%" stop-color="#ffffff"/>
+            <stop offset="70%" stop-color="#cfd8dc"/>
+            <stop offset="100%" stop-color="#607d8b"/>
+          </linearGradient>
+          <linearGradient id="p38Wing" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#ffffff"/>
+            <stop offset="65%" stop-color="#cfd8dc"/>
+            <stop offset="100%" stop-color="#78909c"/>
+          </linearGradient>
+        </defs>
+        <!-- 雙尾桁 -->
+        <path d="M35 34 L45 34 L46 105 L34 105 Z" fill="url(#p38Metal)" stroke="#1c2833" stroke-width="2.2"/>
+        <path d="M83 34 L93 34 L94 105 L82 105 Z" fill="url(#p38Metal)" stroke="#1c2833" stroke-width="2.2"/>
+        <!-- 水平尾翼與紅尾舵 -->
+        <path d="M22 94 L106 94 L101 106 L27 106 Z" fill="url(#p38Wing)" stroke="#1c2833" stroke-width="2.2"/>
+        <path d="M36 86 L44 86 L43 112 L37 112 Z" fill="#d32f2f" stroke="#1c2833" stroke-width="1.4"/>
+        <path d="M84 86 L92 86 L91 112 L85 112 Z" fill="#d32f2f" stroke="#1c2833" stroke-width="1.4"/>
+        <!-- 主機翼與面板縫線 -->
+        <path d="M8 55 L120 55 L113 73 L15 73 Z" fill="url(#p38Wing)" stroke="#1c2833" stroke-width="2.4"/>
+        <line x1="20" y1="64" x2="108" y2="64" stroke="#546e7a" stroke-width="1" stroke-dasharray="4 3"/>
+        <!-- 紅條與星徽 -->
+        <rect x="14" y="57" width="16" height="5" fill="#e53935"/>
+        <rect x="98" y="57" width="16" height="5" fill="#e53935"/>
+        <circle cx="25" cy="67" r="5.2" fill="#1565c0" stroke="#ffffff" stroke-width="1.2"/>
+        <polygon points="25,63.2 26.3,65.8 29.2,66 27,67.9 27.7,70.7 25,69.2 22.3,70.7 23,67.9 20.8,66 23.7,65.8" fill="#ffffff"/>
+        <circle cx="103" cy="67" r="5.2" fill="#1565c0" stroke="#ffffff" stroke-width="1.2"/>
+        <polygon points="103,63.2 104.3,65.8 107.2,66 105,67.9 105.7,70.7 103,69.2 100.3,70.7 101,67.9 98.8,66 101.7,65.8" fill="#ffffff"/>
+        <!-- 雙引擎紅機鼻 -->
+        <path d="M35 34 Q40 16 45 34 Z" fill="#e53935" stroke="#1c2833" stroke-width="1.6"/>
+        <path d="M83 34 Q88 16 93 34 Z" fill="#e53935" stroke="#1c2833" stroke-width="1.6"/>
+        <!-- 中央座艙機身 -->
+        <path d="M64 12 L72 38 L71 87 L57 87 L56 38 Z" fill="url(#p38Metal)" stroke="#1c2833" stroke-width="2.4"/>
+        <path d="M64 12 L69 24 L59 24 Z" fill="#e53935"/>
+        <!-- 座艙反光罩 -->
+        <ellipse cx="64" cy="46" rx="4.8" ry="10" fill="#29b6f6" stroke="#0d47a1" stroke-width="1.5"/>
+        <ellipse cx="62.5" cy="43" rx="1.6" ry="4.5" fill="#e1f5fe" opacity="0.85"/>
       </svg>
     `,
 
-    // 2. P-51 野馬式（銀翼黃鼻單引擎）
+    // 2. P-51 野馬式（銀翼光影＋紅黃棋盤機鼻＋藍色翼標）
     P51: `
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-        <path d="M38 96 L90 96 L84 106 L44 106 Z" fill="#b0bec5" stroke="#263238" stroke-width="2"/>
-        <path d="M12 52 L116 55 L110 72 L18 72 Z" fill="#e0e0e0" stroke="#263238" stroke-width="2.2"/>
-        <rect x="18" y="56" width="12" height="12" fill="#1565c0"/>
-        <rect x="98" y="56" width="12" height="12" fill="#1565c0"/>
-        <path d="M64 12 L73 34 L71 108 L64 116 L57 108 L55 34 Z" fill="#f5f5f5" stroke="#263238" stroke-width="2.2"/>
-        <!-- 野馬經典紅黃棋盤機鼻 -->
-        <path d="M64 12 L71 28 L57 28 Z" fill="#fdd835"/>
-        <rect x="57" y="28" width="14" height="7" fill="#e53935"/>
-        <ellipse cx="64" cy="54" rx="5" ry="11" fill="#29b6f6" stroke="#0d47a1" stroke-width="1.4"/>
+        <defs>
+          <linearGradient id="p51Silver" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#ffffff"/>
+            <stop offset="50%" stop-color="#cfd8dc"/>
+            <stop offset="100%" stop-color="#607d8b"/>
+          </linearGradient>
+        </defs>
+        <path d="M36 95 L92 95 L85 107 L43 107 Z" fill="url(#p51Silver)" stroke="#1c2833" stroke-width="2.2"/>
+        <path d="M10 51 L118 54 L111 73 L17 73 Z" fill="url(#p51Silver)" stroke="#1c2833" stroke-width="2.4"/>
+        <rect x="17" y="56" width="14" height="13" rx="2" fill="#1565c0" stroke="#ffffff" stroke-width="1.2"/>
+        <rect x="97" y="56" width="14" height="13" rx="2" fill="#1565c0" stroke="#ffffff" stroke-width="1.2"/>
+        <path d="M64 10 L74 34 L72 108 L64 117 L56 108 L54 34 Z" fill="url(#p51Silver)" stroke="#1c2833" stroke-width="2.4"/>
+        <path d="M64 10 L72 27 L56 27 Z" fill="#fdd835"/>
+        <rect x="56" y="27" width="16" height="8" fill="#e53935"/>
+        <line x1="56" y1="31" x2="72" y2="31" stroke="#fdd835" stroke-width="2" stroke-dasharray="3 3"/>
+        <ellipse cx="64" cy="54" rx="5.2" ry="11.5" fill="#29b6f6" stroke="#0d47a1" stroke-width="1.5"/>
+        <ellipse cx="62.5" cy="51" rx="1.7" ry="5" fill="#e1f5fe" opacity="0.85"/>
       </svg>
     `,
 
-    // 3. F-16 戰隼式（單發三角翼＋翼尖飛彈）
+    // 3. F-16 戰隼式（立體三角翼＋掛載飛彈＋氣泡座艙高光）
     F16: `
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-        <!-- 尾翼 -->
-        <path d="M36 92 L92 92 L86 108 L42 108 Z" fill="#78909c" stroke="#1c2833" stroke-width="2"/>
-        <!-- 主三角翼 -->
-        <path d="M16 74 L54 44 L74 44 L112 74 L112 82 L16 82 Z" fill="#90a4ae" stroke="#1c2833" stroke-width="2.2"/>
-        <!-- 翼尖響尾蛇飛彈 -->
-        <rect x="13" y="62" width="4" height="24" rx="2" fill="#eceff1" stroke="#c62828" stroke-width="1"/>
-        <rect x="111" y="62" width="4" height="24" rx="2" fill="#eceff1" stroke="#c62828" stroke-width="1"/>
-        <!-- 機身 -->
-        <path d="M64 10 L73 40 L72 106 L56 106 L55 40 Z" fill="#b0bec5" stroke="#1c2833" stroke-width="2.2"/>
-        <!-- 氣泡式座艙罩 -->
-        <ellipse cx="64" cy="40" rx="5.5" ry="13" fill="#ffb300" stroke="#263238" stroke-width="1.4"/>
-        <!-- 尾噴口火光 -->
-        <polygon points="58,106 70,106 64,120" fill="#ff7043"/>
+        <defs>
+          <linearGradient id="f16Hull" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#607d8b"/>
+            <stop offset="45%" stop-color="#eceff1"/>
+            <stop offset="100%" stop-color="#546e7a"/>
+          </linearGradient>
+        </defs>
+        <path d="M34 92 L94 92 L87 109 L41 109 Z" fill="#78909c" stroke="#101820" stroke-width="2.2"/>
+        <path d="M14 74 L53 43 L75 43 L114 74 L114 83 L14 83 Z" fill="#90a4ae" stroke="#101820" stroke-width="2.4"/>
+        <!-- 翼下飛彈掛架 -->
+        <rect x="30" y="72" width="5" height="18" rx="1.5" fill="#cfd8dc" stroke="#263238" stroke-width="1"/>
+        <rect x="93" y="72" width="5" height="18" rx="1.5" fill="#cfd8dc" stroke="#263238" stroke-width="1"/>
+        <!-- 翼尖空對空飛彈 -->
+        <rect x="11" y="60" width="4.5" height="26" rx="2" fill="#ffffff" stroke="#d32f2f" stroke-width="1.2"/>
+        <rect x="112.5" y="60" width="4.5" height="26" rx="2" fill="#ffffff" stroke="#d32f2f" stroke-width="1.2"/>
+        <!-- 主機身 -->
+        <path d="M64 8 L74 39 L73 107 L55 107 L54 39 Z" fill="url(#f16Hull)" stroke="#101820" stroke-width="2.4"/>
+        <!-- 座艙罩 -->
+        <ellipse cx="64" cy="39" rx="5.8" ry="14" fill="#ffb300" stroke="#263238" stroke-width="1.5"/>
+        <ellipse cx="62.2" cy="35" rx="1.8" ry="6" fill="#fff8e1" opacity="0.85"/>
       </svg>
     `,
 
-    // 4. F-22 猛禽式（雙發隱形鑽石翼＋雙傾斜尾翼）
+    // 4. F-22 猛禽式（隱形菱形翼＋雙傾斜垂尾＋金屬光澤）
     F22: `
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-        <!-- 水平尾翼 -->
-        <path d="M30 96 L98 96 L90 112 L38 112 Z" fill="#455a64" stroke="#101820" stroke-width="2"/>
-        <!-- 隱形鑽石主翼 -->
-        <path d="M10 74 L50 42 L78 42 L118 74 L106 86 L22 86 Z" fill="#546e7a" stroke="#101820" stroke-width="2.4"/>
-        <!-- 機身稜線 -->
-        <path d="M64 8 L77 38 L76 106 L52 106 L51 38 Z" fill="#607d8b" stroke="#101820" stroke-width="2.4"/>
-        <path d="M64 8 L72 34 L56 34 Z" fill="#37474f"/>
-        <!-- 金色隱形鍍膜座艙 -->
-        <ellipse cx="64" cy="38" rx="6" ry="13" fill="#ffd54f" stroke="#263238" stroke-width="1.5"/>
-        <!-- 雙引擎噴口 -->
-        <polygon points="54,106 62,106 58,121" fill="#4fc3f7"/>
-        <polygon points="66,106 74,106 70,121" fill="#4fc3f7"/>
+        <defs>
+          <linearGradient id="f22Stealth" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#78909c"/>
+            <stop offset="50%" stop-color="#455a64"/>
+            <stop offset="100%" stop-color="#263238"/>
+          </linearGradient>
+        </defs>
+        <path d="M28 96 L100 96 L91 113 L37 113 Z" fill="#37474f" stroke="#0d1318" stroke-width="2.2"/>
+        <path d="M8 74 L49 41 L79 41 L120 74 L107 87 L21 87 Z" fill="url(#f22Stealth)" stroke="#0d1318" stroke-width="2.5"/>
+        <path d="M64 7 L78 38 L77 107 L51 107 L50 38 Z" fill="url(#f22Stealth)" stroke="#0d1318" stroke-width="2.5"/>
+        <path d="M64 7 L73 34 L55 34 Z" fill="#263238"/>
+        <ellipse cx="64" cy="38" rx="6.2" ry="13.5" fill="#ffd54f" stroke="#263238" stroke-width="1.6"/>
+        <ellipse cx="62" cy="34" rx="2" ry="6" fill="#fffde7" opacity="0.8"/>
       </svg>
     `,
 
-    // 5. F-35 閃電 II（寬機身單發隱形機）
+    // 5. F-35 閃電 II（隱形機身＋青色座艙反光）
     F35: `
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-        <path d="M32 95 L96 95 L88 110 L40 110 Z" fill="#37474f" stroke="#0d1318" stroke-width="2"/>
-        <path d="M14 72 L48 44 L80 44 L114 72 L104 84 L24 84 Z" fill="#455a64" stroke="#0d1318" stroke-width="2.3"/>
-        <path d="M64 10 L76 38 L74 106 L54 106 L52 38 Z" fill="#546e7a" stroke="#0d1318" stroke-width="2.3"/>
-        <ellipse cx="64" cy="39" rx="6" ry="12" fill="#26c6da" stroke="#004d40" stroke-width="1.5"/>
-        <polygon points="57,106 71,106 64,122" fill="#29b6f6"/>
+        <defs>
+          <linearGradient id="f35Grad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#607d8b"/>
+            <stop offset="60%" stop-color="#37474f"/>
+            <stop offset="100%" stop-color="#1c252c"/>
+          </linearGradient>
+        </defs>
+        <path d="M30 95 L98 95 L89 111 L39 111 Z" fill="#37474f" stroke="#0d1318" stroke-width="2.2"/>
+        <path d="M12 72 L47 43 L81 43 L116 72 L105 85 L23 85 Z" fill="url(#f35Grad)" stroke="#0d1318" stroke-width="2.4"/>
+        <path d="M64 9 L77 38 L75 107 L53 107 L51 38 Z" fill="url(#f35Grad)" stroke="#0d1318" stroke-width="2.4"/>
+        <ellipse cx="64" cy="39" rx="6.2" ry="12.5" fill="#26c6da" stroke="#004d40" stroke-width="1.6"/>
+        <ellipse cx="62" cy="35" rx="2" ry="5.5" fill="#e0f7fa" opacity="0.85"/>
       </svg>
     `,
 
     // 僚機
     wingman: `
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-        <path d="M16 64 L54 44 L74 44 L112 64 L106 76 L22 76 Z" fill="#42a5f5" stroke="#0d47a1" stroke-width="2.2"/>
-        <path d="M64 16 L71 42 L70 96 L58 96 L57 42 Z" fill="#bbdefb" stroke="#0d47a1" stroke-width="2.2"/>
-        <ellipse cx="64" cy="46" rx="4.5" ry="9" fill="#ffe082" stroke="#0d47a1" stroke-width="1.2"/>
+        <path d="M14 64 L53 43 L75 43 L114 64 L107 77 L21 77 Z" fill="#42a5f5" stroke="#0d47a1" stroke-width="2.2"/>
+        <path d="M64 15 L72 42 L71 97 L57 97 L56 42 Z" fill="#e3f2fd" stroke="#0d47a1" stroke-width="2.2"/>
+        <ellipse cx="64" cy="46" rx="4.5" ry="9" fill="#ffe082" stroke="#0d47a1" stroke-width="1.3"/>
       </svg>
     `,
 
-    // 藍敵機
+    // 一般敵機（1941/1943 海軍藍機翼＋金屬機身）
     enemyBlue: `
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-        <path d="M36 22 L92 22 L86 33 L42 33 Z" fill="#4c6ef5" stroke="#1e293b" stroke-width="2"/>
-        <path d="M14 52 L114 52 L104 68 L24 68 Z" fill="#5c7cfa" stroke="#1e293b" stroke-width="2.4"/>
-        <path d="M56 18 L72 18 L70 96 L64 114 L58 96 Z" fill="#748ffc" stroke="#1e293b" stroke-width="2.4"/>
-        <ellipse cx="64" cy="72" rx="5" ry="9" fill="#ffd43b" stroke="#1e293b" stroke-width="1.5"/>
+        <defs>
+          <linearGradient id="eBlueG" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#748ffc"/>
+            <stop offset="100%" stop-color="#2b45a8"/>
+          </linearGradient>
+        </defs>
+        <path d="M34 21 L94 21 L87 34 L41 34 Z" fill="#4c6ef5" stroke="#111827" stroke-width="2.2"/>
+        <path d="M10 51 L118 51 L106 70 L22 70 Z" fill="url(#eBlueG)" stroke="#111827" stroke-width="2.5"/>
+        <line x1="18" y1="60" x2="110" y2="60" stroke="#dbe4ff" stroke-width="1.2" opacity="0.6"/>
+        <path d="M55 17 L73 17 L71 97 L64 116 L57 97 Z" fill="#91a7ff" stroke="#111827" stroke-width="2.5"/>
+        <ellipse cx="64" cy="72" rx="5.5" ry="9.5" fill="#ffd43b" stroke="#111827" stroke-width="1.5"/>
       </svg>
     `,
 
-    // 紅編隊機
+    // 紅色編隊機（全滅掉 POW）
     enemyRed: `
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-        <path d="M34 20 L94 20 L88 32 L40 32 Z" fill="#fa5252" stroke="#2b0808" stroke-width="2"/>
-        <path d="M10 50 L118 50 L106 68 L22 68 Z" fill="#ff6b6b" stroke="#2b0808" stroke-width="2.5"/>
-        <rect x="18" y="54" width="14" height="6" fill="#ffd43b"/>
-        <rect x="96" y="54" width="14" height="6" fill="#ffd43b"/>
-        <path d="M55 16 L73 16 L71 96 L64 116 L57 96 Z" fill="#ff4747" stroke="#2b0808" stroke-width="2.5"/>
-        <ellipse cx="64" cy="72" rx="5.5" ry="9.5" fill="#ffe066" stroke="#2b0808" stroke-width="1.5"/>
+        <defs>
+          <linearGradient id="eRedG" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#ff8787"/>
+            <stop offset="100%" stop-color="#b51717"/>
+          </linearGradient>
+        </defs>
+        <path d="M32 19 L96 19 L89 33 L39 33 Z" fill="#fa5252" stroke="#240505" stroke-width="2.2"/>
+        <path d="M8 49 L120 49 L107 70 L21 70 Z" fill="url(#eRedG)" stroke="#240505" stroke-width="2.6"/>
+        <rect x="16" y="54" width="16" height="6" fill="#ffd43b"/>
+        <rect x="96" y="54" width="16" height="6" fill="#ffd43b"/>
+        <path d="M54 15 L74 15 L72 97 L64 118 L56 97 Z" fill="#ff4747" stroke="#240505" stroke-width="2.6"/>
+        <ellipse cx="64" cy="72" rx="5.8" ry="10" fill="#ffe066" stroke="#240505" stroke-width="1.6"/>
       </svg>
     `,
 
     // 中型四引擎轟炸機
     bomber: `
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 128">
-        <path d="M44 16 L116 16 L108 28 L52 28 Z" fill="#495057" stroke="#111827" stroke-width="2.2"/>
-        <path d="M8 48 L152 48 L142 68 L18 68 Z" fill="#6c757d" stroke="#111827" stroke-width="2.6"/>
-        <rect x="28" y="42" width="12" height="32" rx="4" fill="#212529" stroke="#adb5bd" stroke-width="1.5"/>
-        <rect x="52" y="42" width="12" height="32" rx="4" fill="#212529" stroke="#adb5bd" stroke-width="1.5"/>
-        <rect x="96" y="42" width="12" height="32" rx="4" fill="#212529" stroke="#adb5bd" stroke-width="1.5"/>
-        <rect x="120" y="42" width="12" height="32" rx="4" fill="#212529" stroke="#adb5bd" stroke-width="1.5"/>
-        <path d="M68 12 L92 12 L94 98 L80 118 L66 98 Z" fill="#5c6770" stroke="#111827" stroke-width="2.6"/>
-        <rect x="73" y="68" width="14" height="18" rx="4" fill="#ffd43b" stroke="#111827" stroke-width="1.5"/>
+        <defs>
+          <linearGradient id="bWingG" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#868e96"/>
+            <stop offset="60%" stop-color="#495057"/>
+            <stop offset="100%" stop-color="#212529"/>
+          </linearGradient>
+        </defs>
+        <path d="M42 15 L118 15 L109 29 L51 29 Z" fill="#495057" stroke="#111827" stroke-width="2.4"/>
+        <path d="M6 47 L154 47 L143 70 L17 70 Z" fill="url(#bWingG)" stroke="#111827" stroke-width="2.8"/>
+        <rect x="26" y="40" width="13" height="35" rx="4" fill="#212529" stroke="#ced4da" stroke-width="1.5"/>
+        <rect x="51" y="40" width="13" height="35" rx="4" fill="#212529" stroke="#ced4da" stroke-width="1.5"/>
+        <rect x="96" y="40" width="13" height="35" rx="4" fill="#212529" stroke="#ced4da" stroke-width="1.5"/>
+        <rect x="121" y="40" width="13" height="35" rx="4" fill="#212529" stroke="#ced4da" stroke-width="1.5"/>
+        <path d="M67 11 L93 11 L95 99 L80 120 L65 99 Z" fill="#5c6770" stroke="#111827" stroke-width="2.8"/>
+        <rect x="72" y="68" width="16" height="19" rx="4" fill="#ffd43b" stroke="#111827" stroke-width="1.6"/>
       </svg>
     `,
 
-    // 魔王 1：大和級重型戰列艦（海面艦艇）
+    // 魔王 1：大和級重型戰列艦（1941/1943 艦體甲板＋三聯主砲＋破浪尾跡）
     boss_battleship: `
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 150">
-        <!-- 艦體破浪白沫 -->
-        <ellipse cx="110" cy="78" rx="102" ry="44" fill="rgba(224, 247, 250, 0.25)"/>
-        <!-- 主艦體甲板 -->
-        <path d="M16 75 Q60 44 110 44 Q160 44 204 75 Q160 106 110 106 Q60 106 16 75 Z" fill="#546e7a" stroke="#102027" stroke-width="3"/>
-        <path d="M32 75 Q70 52 110 52 Q150 52 188 75 Q150 98 110 98 Q70 98 32 75 Z" fill="#8d6e63" stroke="#3e2723" stroke-width="1.5"/>
-        <!-- 中央艦橋堡壘 -->
-        <rect x="90" y="58" width="40" height="34" rx="5" fill="#37474f" stroke="#cfd8dc" stroke-width="2"/>
-        <rect x="100" y="65" width="20" height="20" rx="3" fill="#ff5252" stroke="#ffd740" stroke-width="1.5"/>
-        <!-- 三座三聯裝巨砲塔 -->
-        <circle cx="56" cy="75" r="11" fill="#263238" stroke="#eceff1" stroke-width="2"/>
-        <rect x="34" y="70" width="20" height="3" fill="#eceff1"/>
-        <rect x="34" y="74" width="20" height="3" fill="#eceff1"/>
-        <rect x="34" y="78" width="20" height="3" fill="#eceff1"/>
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160">
+        <defs>
+          <linearGradient id="deckGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#a1887f"/>
+            <stop offset="50%" stop-color="#8d6e63"/>
+            <stop offset="100%" stop-color="#5d4037"/>
+          </linearGradient>
+          <linearGradient id="hullGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#78909c"/>
+            <stop offset="100%" stop-color="#263238"/>
+          </linearGradient>
+        </defs>
+        <!-- 船尾尾跡與破浪 -->
+        <path d="M75 18 Q120 8 165 18 L185 45 L55 45 Z" fill="rgba(225, 245, 254, 0.22)"/>
+        <ellipse cx="120" cy="84" rx="112" ry="48" fill="rgba(200, 240, 255, 0.25)"/>
+        <!-- 外鋼甲艦體 -->
+        <path d="M14 82 Q62 46 120 46 Q178 46 226 82 Q178 118 120 118 Q62 118 14 82 Z" fill="url(#hullGrad)" stroke="#0d171d" stroke-width="3.2"/>
+        <!-- 柚木甲板與拼接線 -->
+        <path d="M30 82 Q70 55 120 55 Q170 55 210 82 Q170 109 120 109 Q70 109 30 82 Z" fill="url(#deckGrad)" stroke="#3e2723" stroke-width="1.8"/>
+        <line x1="65" y1="62" x2="65" y2="102" stroke="#4e342e" stroke-width="1.2" stroke-dasharray="4 3"/>
+        <line x1="175" y1="62" x2="175" y2="102" stroke="#4e342e" stroke-width="1.2" stroke-dasharray="4 3"/>
+        <!-- 中央艦橋指揮塔 -->
+        <rect x="96" y="60" width="48" height="40" rx="6" fill="#37474f" stroke="#eceff1" stroke-width="2.2"/>
+        <rect x="106" y="68" width="28" height="24" rx="4" fill="#d32f2f" stroke="#ffd54f" stroke-width="1.6"/>
+        <!-- 左右三聯裝 46cm 主砲塔 -->
+        <circle cx="56" cy="82" r="12.5" fill="#263238" stroke="#eceff1" stroke-width="2.2"/>
+        <rect x="28" y="76" width="26" height="3.2" fill="#eceff1"/>
+        <rect x="28" y="80.5" width="26" height="3.2" fill="#eceff1"/>
+        <rect x="28" y="85" width="26" height="3.2" fill="#eceff1"/>
 
-        <circle cx="164" cy="75" r="11" fill="#263238" stroke="#eceff1" stroke-width="2"/>
-        <rect x="166" y="70" width="20" height="3" fill="#eceff1"/>
-        <rect x="166" y="74" width="20" height="3" fill="#eceff1"/>
-        <rect x="166" y="78" width="20" height="3" fill="#eceff1"/>
+        <circle cx="184" cy="82" r="12.5" fill="#263238" stroke="#eceff1" stroke-width="2.2"/>
+        <rect x="186" y="76" width="26" height="3.2" fill="#eceff1"/>
+        <rect x="186" y="80.5" width="26" height="3.2" fill="#eceff1"/>
+        <rect x="186" y="85" width="26" height="3.2" fill="#eceff1"/>
 
-        <circle cx="110" cy="112" r="9" fill="#c62828" stroke="#ffd740" stroke-width="2"/>
+        <!-- 艦首防空副砲 -->
+        <circle cx="120" cy="122" r="9.5" fill="#b71c1c" stroke="#ffd54f" stroke-width="2"/>
       </svg>
     `,
 
-    // 魔王 2：重型雙身空中要塞（飛行堡壘）
+    // 魔王 2：雙身空中要塞
     boss_fortress: `
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 145">
         <path d="M10 46 L210 46 L192 76 L28 76 Z" fill="#37474f" stroke="#ff5252" stroke-width="2.5"/>
         <path d="M36 96 L184 96 L168 114 L52 114 Z" fill="#455a64" stroke="#b0bec5" stroke-width="2"/>
-        <!-- 雙主機身 -->
         <path d="M72 16 L90 16 L92 122 L81 134 L70 122 Z" fill="#263238" stroke="#ff7043" stroke-width="2.5"/>
         <path d="M130 16 L148 16 L150 122 L139 134 L128 122 Z" fill="#263238" stroke="#ff7043" stroke-width="2.5"/>
-        <!-- 中央指揮核心 -->
         <rect x="88" y="42" width="44" height="44" rx="8" fill="#b71c1c" stroke="#ffd740" stroke-width="2.5"/>
         <circle cx="110" cy="64" r="11" fill="#ffeb3b"/>
       </svg>
     `,
 
-    // 魔王 3：太平洋航空母艦（海面艦艇）
+    // 魔王 3：太平洋航空母艦（飛行甲板跑道＋艦島＋起降標線）
     boss_carrier: `
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 230 145">
-        <ellipse cx="115" cy="74" rx="108" ry="42" fill="rgba(224, 247, 250, 0.24)"/>
-        <!-- 寬闊飛行甲板 -->
-        <polygon points="18,54 206,48 214,96 22,102" fill="#37474f" stroke="#cfd8dc" stroke-width="2.8"/>
-        <!-- 甲板跑道標線 -->
-        <line x1="28" y1="76" x2="202" y2="72" stroke="#ffd54f" stroke-width="3" stroke-dasharray="12 8"/>
-        <line x1="28" y1="62" x2="202" y2="58" stroke="#ffffff" stroke-width="1.5"/>
-        <line x1="28" y1="90" x2="202" y2="86" stroke="#ffffff" stroke-width="1.5"/>
-        <!-- 側邊艦島 -->
-        <rect x="115" y="34" width="36" height="18" rx="4" fill="#c62828" stroke="#ffd54f" stroke-width="2"/>
-        <!-- 甲板待命艦載機 -->
-        <polygon points="56,74 70,69 70,79" fill="#ff5252"/>
-        <polygon points="88,73 102,68 102,78" fill="#ff5252"/>
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 155">
+        <ellipse cx="120" cy="80" rx="112" ry="44" fill="rgba(200, 240, 255, 0.24)"/>
+        <polygon points="16,58 218,52 226,104 24,110" fill="#37474f" stroke="#cfd8dc" stroke-width="3"/>
+        <line x1="28" y1="82" x2="212" y2="78" stroke="#ffd54f" stroke-width="3.2" stroke-dasharray="14 8"/>
+        <line x1="28" y1="67" x2="212" y2="63" stroke="#ffffff" stroke-width="1.6"/>
+        <line x1="28" y1="97" x2="212" y2="93" stroke="#ffffff" stroke-width="1.6"/>
+        <rect x="122" y="34" width="40" height="20" rx="4" fill="#c62828" stroke="#ffd54f" stroke-width="2"/>
+        <polygon points="56,80 72,74 72,86" fill="#ff5252"/>
+        <polygon points="90,79 106,73 106,85" fill="#ff5252"/>
       </svg>
     `,
 
-    // 魔王 4：超音速隱形戰略轟炸機（飛翼型空中魔王）
+    // 魔王 4：超音速隱形戰略轟炸機
     boss_stealth: `
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 140">
-        <!-- B-2 飛翼鋸齒外型 -->
         <polygon points="110,12 212,72 174,102 142,84 110,114 78,84 46,102 8,72" fill="#1c252c" stroke="#00e5ff" stroke-width="2.6"/>
         <polygon points="110,26 176,68 110,94 44,68" fill="#263238" stroke="#ff4081" stroke-width="1.8"/>
-        <!-- 電漿核心 -->
         <circle cx="110" cy="64" r="14" fill="#d500f9" stroke="#00e5ff" stroke-width="2.5"/>
         <circle cx="110" cy="64" r="6" fill="#ffffff"/>
       </svg>
@@ -913,14 +992,12 @@
     PLANE_SPRITES[key] = svgToImage(SVG_SOURCES[key]);
   });
 
-  // 預覽圖綁定
   document.getElementById('thumbP38').src = svgToDataUrl(SVG_SOURCES.P38);
   document.getElementById('thumbP51').src = svgToDataUrl(SVG_SOURCES.P51);
   document.getElementById('thumbF16').src = svgToDataUrl(SVG_SOURCES.F16);
   document.getElementById('thumbF22').src = svgToDataUrl(SVG_SOURCES.F22);
   document.getElementById('thumbF35').src = svgToDataUrl(SVG_SOURCES.F35);
 
-  // 5 款戰機性能配置
   const AIRCRAFT_SPECS = {
     P38: {
       name: 'P-38 閃電式',
@@ -1041,16 +1118,17 @@
   let bannerTimer = 0;
   let screenShake = 0;
 
-  const waveLines = Array.from({ length: 18 }, (_, i) => ({
-    x: (i * 57) % LOGICAL_W,
-    y: (i * 44) % LOGICAL_H,
-    len: 18 + (i % 4) * 8,
-    speed: 65 + (i % 3) * 18
+  // 1941/1943 風格海浪與珊瑚礁島嶼
+  const waveLines = Array.from({ length: 22 }, (_, i) => ({
+    x: (i * 53) % LOGICAL_W,
+    y: (i * 38) % LOGICAL_H,
+    len: 16 + (i % 4) * 7,
+    speed: 68 + (i % 3) * 18
   }));
 
   const islands = [
-    { x: 95, y: 120, r: 42, speed: 34 },
-    { x: 375, y: 420, r: 56, speed: 34 }
+    { x: 105, y: 140, rx: 48, ry: 34, rot: -0.25, speed: 34 },
+    { x: 365, y: 460, rx: 62, ry: 42, rot: 0.32, speed: 34 }
   ];
 
   const player = {
@@ -1067,7 +1145,7 @@
     rollDuration: 0.52,
     invulnTimer: 0,
     fireCooldown: 0,
-    weaponType: 'vulcan', // 'vulcan' | 'spread' | 'laser' | 'missile'
+    weaponType: 'vulcan',
     weaponLevel: 1,
     hasSideFighters: false,
     respawnTimer: 0
@@ -1342,7 +1420,6 @@
     }
   }
 
-  // 多樣化海空魔王輪替（戰列艦 -> 空中要塞 -> 航空母艦 -> 隱形轟炸機）
   function spawnBoss() {
     bossSpawned = true;
     const bossIndex = (stage - 1) % 4;
@@ -1354,8 +1431,8 @@
         title: `STAGE ${stage} · 大和級戰列艦`,
         sub: '海面巨艦來襲！注意三聯裝主砲扇形齊射',
         isNaval: true,
-        w: 176,
-        h: 98,
+        w: 184,
+        h: 104,
         vx: 46 + stage * 5,
         vy: 34,
         targetY: 120
@@ -1376,8 +1453,8 @@
         title: `STAGE ${stage} · 太平洋航空母艦`,
         sub: '海面航母來襲！甲板將持續起飛護衛艦載機',
         isNaval: true,
-        w: 184,
-        h: 96,
+        w: 192,
+        h: 102,
         vx: 42 + stage * 5,
         vy: 32,
         targetY: 122
@@ -1695,9 +1772,9 @@
 
     islands.forEach((isl) => {
       isl.y += isl.speed * dt;
-      if (isl.y - isl.r > LOGICAL_H + 30) {
-        isl.y = -isl.r - 30;
-        isl.x = 70 + Math.random() * (LOGICAL_W - 140);
+      if (isl.y - isl.ry > LOGICAL_H + 50) {
+        isl.y = -isl.ry - 50;
+        isl.x = 85 + Math.random() * (LOGICAL_W - 170);
       }
     });
 
@@ -1778,7 +1855,6 @@
       }
     }
 
-    // 更新玩家子彈與追蹤飛彈
     for (let i = bullets.length - 1; i >= 0; i--) {
       const b = bullets[i];
       if (b.kind === 'missile' && enemies.length > 0) {
@@ -1813,7 +1889,6 @@
       }
     }
 
-    // 更新敵機與魔王
     for (let i = enemies.length - 1; i >= 0; i--) {
       const e = enemies[i];
       if (e.hitFlash > 0) e.hitFlash = Math.max(0, e.hitFlash - dt);
@@ -1830,7 +1905,6 @@
           }
         }
 
-        // 航空母艦魔王：定期起飛護衛艦載機
         if (e.bossVariant === 'boss_carrier' && e.y >= e.targetY) {
           e.auxTimer -= dt;
           if (e.auxTimer <= 0) {
@@ -1870,12 +1944,10 @@
         }
       }
 
-      // 敵人射擊邏輯
       e.shootTimer -= dt;
       if (e.shootTimer <= 0 && e.y > 24 && e.y < LOGICAL_H * 0.74) {
         if (e.type === 'boss') {
           if (e.bossVariant === 'boss_battleship') {
-            // 戰列艦：左右主砲塔雙重扇形齊射
             e.shootTimer = Math.max(0.85, 1.35 - stage * 0.06);
             [-54, 54].forEach((turretX) => {
               for (let k = -2; k <= 2; k++) {
@@ -1893,7 +1965,6 @@
             });
             e.spreadAngle += 0.7;
           } else if (e.bossVariant === 'boss_stealth') {
-            // 隱形轟炸機：環形電漿散射
             e.shootTimer = Math.max(0.8, 1.25 - stage * 0.05);
             const ringCount = 10;
             for (let k = 0; k < ringCount; k++) {
@@ -1910,7 +1981,6 @@
             }
             e.spreadAngle += 0.35;
           } else {
-            // 空中要塞與航空母艦：廣域扇形彈幕
             e.shootTimer = Math.max(0.65, 1.15 - stage * 0.06);
             const count = 7;
             const baseSpread = Math.sin(e.spreadAngle) * 0.25;
@@ -1958,7 +2028,6 @@
         }
       }
 
-      // 玩家子彈命中判定
       let destroyed = false;
       for (let j = bullets.length - 1; j >= 0; j--) {
         const b = bullets[j];
@@ -1980,7 +2049,6 @@
       }
       if (destroyed) continue;
 
-      // 空中敵機才與玩家發生機體撞擊（海面戰列艦/航母位於海面，玩家低空飛越不會被艦體直接撞毀，但仍需躲避艦砲彈幕）
       if (
         !e.isNaval &&
         player.respawnTimer <= 0 &&
@@ -2003,7 +2071,6 @@
       }
     }
 
-    // 敵彈移動與玩家受擊
     for (let i = enemyBullets.length - 1; i >= 0; i--) {
       const eb = enemyBullets[i];
       eb.x += eb.vx * dt;
@@ -2025,7 +2092,6 @@
       }
     }
 
-    // 道具拾取
     for (let i = powerups.length - 1; i >= 0; i--) {
       const pu = powerups[i];
       pu.y += pu.vy * dt;
@@ -2047,34 +2113,64 @@
     }
   }
 
+  // ==============================
+  // 1941/1943 風格海面與珊瑚礁島嶼繪製
+  // ==============================
   function drawBackground() {
     const grad = ctx.createLinearGradient(0, 0, 0, LOGICAL_H);
-    grad.addColorStop(0, '#0a2e4e');
-    grad.addColorStop(0.55, '#124673');
-    grad.addColorStop(1, '#0c2d4c');
+    grad.addColorStop(0, '#082642');
+    grad.addColorStop(0.5, '#0f3f69');
+    grad.addColorStop(1, '#082540');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
 
+    // 太平洋珊瑚礁小島（淺灘 → 沙灘 → 熱帶林地 → 山脊）
     islands.forEach((isl) => {
       ctx.save();
+      ctx.translate(isl.x, isl.y);
+      ctx.rotate(isl.rot);
+
+      // 外圈淺水珊瑚礁光暈
       ctx.beginPath();
-      ctx.arc(isl.x, isl.y, isl.r + 7, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(120, 215, 235, 0.22)';
+      ctx.ellipse(0, 0, isl.rx + 18, isl.ry + 14, 0, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(77, 208, 225, 0.20)';
+      ctx.fill();
+
+      // 岸邊拍浪白沫
+      ctx.beginPath();
+      ctx.ellipse(0, 0, isl.rx + 6, isl.ry + 4, 0, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(235, 252, 255, 0.55)';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      // 金黃沙灘
+      ctx.beginPath();
+      ctx.ellipse(0, 0, isl.rx + 2, isl.ry + 1, 0, 0, Math.PI * 2);
+      ctx.fillStyle = '#e6cc8a';
+      ctx.fill();
+
+      // 熱帶植被底層
+      ctx.beginPath();
+      ctx.ellipse(-2, -1, isl.rx * 0.84, isl.ry * 0.82, 0.15, 0, Math.PI * 2);
+      ctx.fillStyle = '#2b6e44';
+      ctx.fill();
+
+      // 深綠林冠與山脊高光
+      ctx.beginPath();
+      ctx.ellipse(-6, -4, isl.rx * 0.54, isl.ry * 0.5, -0.1, 0, Math.PI * 2);
+      ctx.fillStyle = '#3d915a';
       ctx.fill();
 
       ctx.beginPath();
-      ctx.arc(isl.x, isl.y, isl.r, 0, Math.PI * 2);
-      ctx.fillStyle = '#2d6a4f';
+      ctx.ellipse(-10, -7, isl.rx * 0.25, isl.ry * 0.22, 0, 0, Math.PI * 2);
+      ctx.fillStyle = '#68b67b';
       ctx.fill();
 
-      ctx.beginPath();
-      ctx.arc(isl.x - isl.r * 0.2, isl.y - isl.r * 0.15, isl.r * 0.55, 0, Math.PI * 2);
-      ctx.fillStyle = '#40916c';
-      ctx.fill();
       ctx.restore();
     });
 
-    ctx.strokeStyle = 'rgba(180, 230, 255, 0.22)';
+    // 海浪反光線
+    ctx.strokeStyle = 'rgba(180, 232, 255, 0.22)';
     ctx.lineWidth = 2;
     waveLines.forEach((w) => {
       ctx.beginPath();
@@ -2096,34 +2192,60 @@
   }
 
   function drawPlayerPlane(x, y, scale = 1, alpha = 1, isSideFighter = false) {
+    const sprite = isSideFighter ? PLANE_SPRITES.wingman : PLANE_SPRITES[selectedPlane];
+    const size = isSideFighter ? 40 : 60;
+
+    // 1941/1943 飛行高度投影陰影（偏移右下方）
+    if (sprite && sprite.complete && sprite.naturalWidth > 0) {
+      ctx.save();
+      ctx.translate(x + (isSideFighter ? 10 : 16) * scale, y + (isSideFighter ? 14 : 22) * scale);
+      ctx.scale(scale, scale);
+      ctx.globalAlpha = alpha * 0.28;
+      ctx.drawImage(sprite, -size / 2, -size / 2, size, size);
+      ctx.restore();
+    }
+
     if (!isSideFighter && player.rollTimer > 0) {
       ctx.save();
       ctx.translate(x, y);
       ctx.beginPath();
-      ctx.arc(0, 0, 28, 0, Math.PI * 2);
-      ctx.strokeStyle = 'rgba(77, 208, 225, 0.85)';
+      ctx.arc(0, 0, 30, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(77, 208, 225, 0.88)';
       ctx.lineWidth = 3;
       ctx.stroke();
       ctx.restore();
     }
 
-    const sprite = isSideFighter ? PLANE_SPRITES.wingman : PLANE_SPRITES[selectedPlane];
-    const size = isSideFighter ? 38 : 58;
     drawSprite(sprite, x, y, size, size, scale, alpha);
 
-    // 螺旋槳機型（P-38 / P-51 / 僚機）顯示螺旋槳閃爍
+    // 螺旋槳機型顯示半透明槳盤
     if (isSideFighter || selectedPlane === 'P38' || selectedPlane === 'P51') {
       ctx.save();
-      ctx.translate(x, y - (isSideFighter ? 16 : 24) * scale);
+      ctx.translate(x, y - (isSideFighter ? 17 : 25) * scale);
       ctx.scale(scale, scale);
-      ctx.globalAlpha = alpha;
-      const propW = 10 + Math.sin(performance.now() * 0.05) * 6;
-      ctx.strokeStyle = '#ffd859';
-      ctx.lineWidth = 2;
+      ctx.globalAlpha = alpha * 0.75;
+      const propW = 11 + Math.sin(performance.now() * 0.06) * 5;
+      ctx.strokeStyle = '#fff3bf';
+      ctx.lineWidth = 2.2;
       ctx.beginPath();
       ctx.moveTo(-propW, 0);
       ctx.lineTo(propW, 0);
       ctx.stroke();
+      ctx.restore();
+    } else {
+      // 噴射機動態尾焰
+      ctx.save();
+      ctx.translate(x, y + 29 * scale);
+      ctx.scale(scale, scale);
+      ctx.globalAlpha = alpha * 0.9;
+      const flameLen = 9 + Math.sin(performance.now() * 0.08) * 5;
+      ctx.fillStyle = selectedPlane === 'F22' ? '#4dd0e1' : '#ff8a65';
+      ctx.beginPath();
+      ctx.moveTo(-4, 0);
+      ctx.lineTo(4, 0);
+      ctx.lineTo(0, flameLen);
+      ctx.closePath();
+      ctx.fill();
       ctx.restore();
     }
 
@@ -2131,7 +2253,7 @@
       const bw = 46;
       const bh = 5;
       const bx = x - bw / 2;
-      const by = y + 31;
+      const by = y + 32;
       const ratio = Math.max(0, player.hp / player.maxHp);
       ctx.save();
       ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
@@ -2144,21 +2266,30 @@
 
   function drawEnemy(e) {
     let sprite = PLANE_SPRITES.enemyBlue;
-    let drawW = 48;
-    let drawH = 48;
+    let drawW = 50;
+    let drawH = 50;
 
     if (e.type === 'boss') {
       sprite = PLANE_SPRITES[e.bossVariant] || PLANE_SPRITES.boss_fortress;
-      drawW = e.w + 18;
-      drawH = e.h + 18;
+      drawW = e.w + 20;
+      drawH = e.h + 20;
     } else if (e.type === 'bomber') {
       sprite = PLANE_SPRITES.bomber;
-      drawW = 104;
-      drawH = 82;
+      drawW = 108;
+      drawH = 86;
     } else if (e.isRed) {
       sprite = PLANE_SPRITES.enemyRed;
-      drawW = 50;
-      drawH = 50;
+      drawW = 52;
+      drawH = 52;
+    }
+
+    // 空中敵機加上投影陰影
+    if (!e.isNaval && sprite && sprite.complete && sprite.naturalWidth > 0) {
+      ctx.save();
+      ctx.translate(e.x + 12, e.y + 18);
+      ctx.globalAlpha = 0.24;
+      ctx.drawImage(sprite, -drawW / 2, -drawH / 2, drawW, drawH);
+      ctx.restore();
     }
 
     drawSprite(sprite, e.x, e.y, drawW, drawH, 1, 1);
@@ -2166,7 +2297,7 @@
     if (e.hitFlash > 0) {
       ctx.save();
       ctx.translate(e.x, e.y);
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.42)';
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
       ctx.beginPath();
       ctx.arc(0, 0, drawW * 0.3, 0, Math.PI * 2);
       ctx.fill();
@@ -2174,11 +2305,11 @@
     }
 
     if (e.type === 'boss') {
-      const bw = 116;
+      const bw = 120;
       const bh = 7;
       ctx.save();
       ctx.translate(e.x, e.y);
-      ctx.fillStyle = 'rgba(0,0,0,0.68)';
+      ctx.fillStyle = 'rgba(0,0,0,0.7)';
       ctx.fillRect(-bw / 2, -e.h * 0.62, bw, bh);
       ctx.fillStyle = e.isNaval ? '#4dd0e1' : '#ff4d4d';
       ctx.fillRect(-bw / 2, -e.h * 0.62, bw * Math.max(0, e.hp / e.maxHp), bh);
@@ -2227,7 +2358,6 @@
 
     drawBackground();
 
-    // 先繪製海面艦艇魔王，再繪製空中單位，營造海空層次感
     enemies.filter((e) => e.isNaval).forEach(drawEnemy);
     powerups.forEach(drawPowerup);
     enemies.filter((e) => !e.isNaval).forEach(drawEnemy);
@@ -2253,7 +2383,6 @@
       }
     }
 
-    // 繪製多樣化玩家子彈
     bullets.forEach((b) => {
       if (b.kind === 'laser') {
         ctx.fillStyle = '#3bc9db';
