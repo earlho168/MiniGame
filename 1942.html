@@ -52,7 +52,6 @@
     border-right: 1px solid var(--panel-border);
   }
 
-  /* 頂部街機 HUD */
   .hud {
     display: grid;
     grid-template-columns: repeat(4, 1fr) auto;
@@ -108,7 +107,6 @@
     background: rgba(255, 255, 255, 0.18);
   }
 
-  /* 畫布容器 */
   .canvas-wrap {
     position: relative;
     flex: 1;
@@ -123,7 +121,6 @@
     height: 100%;
   }
 
-  /* 關卡橫幅提示 */
   .stage-banner {
     position: absolute;
     top: 22%;
@@ -158,7 +155,6 @@
     margin-top: 4px;
   }
 
-  /* 開始 / 暫停 / 結束覆蓋層 */
   .overlay {
     position: absolute;
     inset: 0;
@@ -241,7 +237,6 @@
     transform: scale(0.96);
   }
 
-  /* 觸控與輔助操作列 */
   .touch-bar {
     display: flex;
     align-items: center;
@@ -321,9 +316,9 @@
 
     <div class="overlay" id="overlay">
       <div class="title-badge">ARCADE VERTICAL SHOOTER</div>
-      <h1>1942 空戰</h1>
-      <p>駕駛 Super Ace 突破敵機編隊與密集彈幕。全滅<strong>紅色編隊</strong>奪取 <strong>POW</strong> 道具，善用<strong>翻滾無敵</strong>化險為夷！</p>
-      <div class="legend-box">
+      <h1 id="overlayTitle">1942 空戰</h1>
+      <p id="overlayDesc">駕駛 Super Ace 突破敵機編隊與密集彈幕。全滅<strong>紅色編隊</strong>奪取 <strong>POW</strong> 道具，善用<strong>翻滾無敵</strong>化險為夷！</p>
+      <div class="legend-box" id="overlayLegend">
         <div><strong>移動 / 射擊：</strong>方向鍵／WASD 或畫面拖曳移動；空白鍵／Z 自動連射。</div>
         <div><strong>翻滾無敵（R）：</strong>按 <strong>Shift / X</strong> 或下方<strong>翻滾</strong>鍵，360° 翻滾期間無敵可穿彈幕。</div>
         <div><strong>紅機掉 POW：</strong>整隊<strong>紅機</strong>擊落後掉 <strong>POW</strong>，可升級雙管／四管火力、召喚雙僚機或補翻滾。</div>
@@ -342,9 +337,6 @@
 
 <script>
 (() => {
-  // ==============================
-  // Web Audio 合成音效引擎
-  // ==============================
   class SoundEngine {
     constructor() {
       this.ctx = null;
@@ -353,16 +345,19 @@
 
     ensureContext() {
       if (this.muted) return null;
-      if (!this.ctx) {
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (AudioCtx) {
+      try {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return null;
           this.ctx = new AudioCtx();
         }
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+        return this.ctx;
+      } catch (_) {
+        return null;
       }
-      if (this.ctx && this.ctx.state === 'suspended') {
-        this.ctx.resume().catch(() => {});
-      }
-      return this.ctx;
     }
 
     toggleMute() {
@@ -374,138 +369,148 @@
     playShoot(powerLevel = 1) {
       const ctx = this.ensureContext();
       if (!ctx) return;
-      const now = ctx.currentTime;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = powerLevel >= 3 ? 'sawtooth' : 'square';
-      const startFreq = powerLevel >= 3 ? 760 : 640;
-      osc.frequency.setValueAtTime(startFreq, now);
-      osc.frequency.exponentialRampToValueAtTime(190, now + 0.065);
+      try {
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = powerLevel >= 3 ? 'sawtooth' : 'square';
+        const startFreq = powerLevel >= 3 ? 760 : 640;
+        osc.frequency.setValueAtTime(startFreq, now);
+        osc.frequency.exponentialRampToValueAtTime(190, now + 0.065);
 
-      gain.gain.setValueAtTime(0.055, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
+        gain.gain.setValueAtTime(0.055, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
 
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now);
-      osc.stop(now + 0.07);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.07);
+      } catch (_) {}
     }
 
     playRoll() {
       const ctx = this.ensureContext();
       if (!ctx) return;
-      const now = ctx.currentTime;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(220, now);
-      osc.frequency.exponentialRampToValueAtTime(880, now + 0.22);
-      osc.frequency.exponentialRampToValueAtTime(340, now + 0.45);
+      try {
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(220, now);
+        osc.frequency.exponentialRampToValueAtTime(880, now + 0.22);
+        osc.frequency.exponentialRampToValueAtTime(340, now + 0.45);
 
-      gain.gain.setValueAtTime(0.14, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.46);
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.46);
 
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now);
-      osc.stop(now + 0.47);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.47);
+      } catch (_) {}
     }
 
     playExplosion(large = false) {
       const ctx = this.ensureContext();
       if (!ctx) return;
-      const now = ctx.currentTime;
-      const duration = large ? 0.42 : 0.18;
-      const bufferSize = Math.floor(ctx.sampleRate * duration);
-      const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-      const data = buffer.getChannelData(0);
-      for (let i = 0; i < bufferSize; i++) {
-        data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferSize, 1.5);
-      }
+      try {
+        const now = ctx.currentTime;
+        const duration = large ? 0.35 : 0.16;
+        const sampleRate = ctx.sampleRate || 44100;
+        const bufferSize = Math.max(1, Math.floor(sampleRate * duration));
+        const buffer = ctx.createBuffer(1, bufferSize, sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferSize, 1.5);
+        }
 
-      const noise = ctx.createBufferSource();
-      noise.buffer = buffer;
+        const noise = ctx.createBufferSource();
+        noise.buffer = buffer;
 
-      const filter = ctx.createBiquadFilter();
-      filter.type = 'lowpass';
-      filter.frequency.setValueAtTime(large ? 520 : 950, now);
-      filter.frequency.exponentialRampToValueAtTime(90, now + duration);
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(large ? 520 : 950, now);
+        filter.frequency.exponentialRampToValueAtTime(90, now + duration);
 
-      const gain = ctx.createGain();
-      gain.gain.setValueAtTime(large ? 0.24 : 0.12, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(large ? 0.2 : 0.1, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
 
-      noise.connect(filter);
-      filter.connect(gain);
-      gain.connect(ctx.destination);
-      noise.start(now);
-      noise.stop(now + duration);
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+        noise.start(now);
+        noise.stop(now + duration);
+      } catch (_) {}
     }
 
     playPowerup() {
       const ctx = this.ensureContext();
       if (!ctx) return;
-      const now = ctx.currentTime;
-      const notes = [523.25, 659.25, 783.99, 1046.5];
-      notes.forEach((freq, idx) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'triangle';
-        const t = now + idx * 0.055;
-        osc.frequency.setValueAtTime(freq, t);
-        gain.gain.setValueAtTime(0.11, t);
-        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(t);
-        osc.stop(t + 0.13);
-      });
+      try {
+        const now = ctx.currentTime;
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          const t = now + idx * 0.055;
+          osc.frequency.setValueAtTime(freq, t);
+          gain.gain.setValueAtTime(0.11, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.13);
+        });
+      } catch (_) {}
     }
 
     playPlayerHit() {
       const ctx = this.ensureContext();
       if (!ctx) return;
       this.playExplosion(true);
-      const now = ctx.currentTime;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(280, now);
-      osc.frequency.exponentialRampToValueAtTime(65, now + 0.38);
-      gain.gain.setValueAtTime(0.16, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.39);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now);
-      osc.stop(now + 0.4);
+      try {
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(280, now);
+        osc.frequency.exponentialRampToValueAtTime(65, now + 0.35);
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.37);
+      } catch (_) {}
     }
 
     playStageClear() {
       const ctx = this.ensureContext();
       if (!ctx) return;
-      const now = ctx.currentTime;
-      const melody = [587.33, 783.99, 987.77, 1174.66];
-      melody.forEach((freq, i) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'square';
-        const t = now + i * 0.09;
-        osc.frequency.setValueAtTime(freq, t);
-        gain.gain.setValueAtTime(0.075, t);
-        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(t);
-        osc.stop(t + 0.19);
-      });
+      try {
+        const now = ctx.currentTime;
+        const melody = [587.33, 783.99, 987.77, 1174.66];
+        melody.forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'square';
+          const t = now + i * 0.09;
+          osc.frequency.setValueAtTime(freq, t);
+          gain.gain.setValueAtTime(0.075, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.19);
+        });
+      } catch (_) {}
     }
   }
 
   const sfx = new SoundEngine();
 
-  // ==============================
-  // 畫布與狀態變數
-  // ==============================
   const canvasWrap = document.getElementById('canvasWrap');
   const canvas = document.getElementById('gameCanvas');
   const ctx = canvas.getContext('2d');
@@ -517,16 +522,18 @@
   const btnMute = document.getElementById('btnMute');
   const btnPause = document.getElementById('btnPause');
   const overlay = document.getElementById('overlay');
+  const overlayTitle = document.getElementById('overlayTitle');
+  const overlayDesc = document.getElementById('overlayDesc');
+  const overlayLegend = document.getElementById('overlayLegend');
   const startBtn = document.getElementById('startBtn');
   const stageBanner = document.getElementById('stageBanner');
   const bannerTitle = document.getElementById('bannerTitle');
   const bannerSub = document.getElementById('bannerSub');
 
   const HIGH_SCORE_KEY = 'arcade_1942_high_score_v1';
-  let highScore = Number(localStorage.getItem(HIGH_SCORE_KEY) || 0);
+  let highScore = Number(localStorage.getItem(HIGH_SCORE_KEY) || 0) || 0;
   hudHigh.textContent = highScore.toLocaleString();
 
-  // 邏輯座標系（固定 480x720 比例，自適應拉伸填滿容器）
   const LOGICAL_W = 480;
   const LOGICAL_H = 720;
   let scaleX = 1;
@@ -534,9 +541,11 @@
 
   function resizeCanvas() {
     const rect = canvasWrap.getBoundingClientRect();
+    const w = Math.max(1, Math.floor(rect.width));
+    const h = Math.max(1, Math.floor(rect.height));
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = Math.max(1, Math.floor(rect.width * dpr));
-    canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+    canvas.width = Math.max(1, Math.floor(w * dpr));
+    canvas.height = Math.max(1, Math.floor(h * dpr));
     scaleX = canvas.width / LOGICAL_W;
     scaleY = canvas.height / LOGICAL_H;
   }
@@ -544,17 +553,15 @@
   window.addEventListener('resize', resizeCanvas);
   resizeCanvas();
 
-  // 遊戲狀態
   let state = 'menu'; // 'menu' | 'playing' | 'paused' | 'gameover'
   let score = 0;
   let stage = 1;
-  let stageProgress = 0; // 關卡推進距離
+  let stageProgress = 0;
   let stageGoal = 4200;
   let bossSpawned = false;
   let bannerTimer = 0;
   let screenShake = 0;
 
-  // 背景海浪與島嶼裝飾
   const waveLines = Array.from({ length: 18 }, (_, i) => ({
     x: (i * 57) % LOGICAL_W,
     y: (i * 44) % LOGICAL_H,
@@ -567,7 +574,6 @@
     { x: 375, y: 420, r: 56, speed: 34 }
   ];
 
-  // 玩家飛機狀態
   const player = {
     x: LOGICAL_W / 2,
     y: LOGICAL_H - 110,
@@ -580,7 +586,7 @@
     rollDuration: 0.52,
     invulnTimer: 0,
     fireCooldown: 0,
-    weaponLevel: 1, // 1: 雙管, 2: 強化雙管, 3: 四管散射
+    weaponLevel: 1,
     hasSideFighters: false,
     respawnTimer: 0
   };
@@ -594,7 +600,6 @@
   let waveSpawnTimer = 0.8;
   let waveCounter = 0;
 
-  // 輸入控制
   const keys = new Set();
   const touchFlags = {
     left: false,
@@ -616,7 +621,9 @@
     score += Math.round(pts);
     if (score > highScore) {
       highScore = score;
-      localStorage.setItem(HIGH_SCORE_KEY, String(highScore));
+      try {
+        localStorage.setItem(HIGH_SCORE_KEY, String(highScore));
+      } catch (_) {}
     }
     if (x !== null && y !== null) {
       floatingTexts.push({
@@ -648,6 +655,7 @@
     screenShake = 0;
     waveCounter = 0;
     waveSpawnTimer = 0.6;
+    pointerDragId = null;
 
     player.x = LOGICAL_W / 2;
     player.y = LOGICAL_H - 112;
@@ -682,9 +690,11 @@
   function togglePause() {
     if (state === 'playing') {
       state = 'paused';
+      pointerDragId = null;
       btnPause.textContent = '▶';
-      overlay.querySelector('h1').textContent = '遊戲暫停';
-      overlay.querySelector('p').textContent = '戰機已進入待命狀態，隨時可恢復出擊。';
+      overlayTitle.textContent = '遊戲暫停';
+      overlayDesc.textContent = '戰機已進入待命狀態，隨時可恢復出擊。';
+      overlayLegend.style.display = 'none';
       startBtn.textContent = '繼續作戰';
       overlay.classList.remove('hidden');
     } else if (state === 'paused') {
@@ -695,10 +705,14 @@
   }
 
   function triggerGameOver() {
+    if (state === 'gameover') return;
     state = 'gameover';
+    pointerDragId = null;
+    enemyBullets = [];
     btnPause.textContent = '❚❚';
-    overlay.querySelector('h1').textContent = '任務中止';
-    overlay.querySelector('p').textContent = `本局得分 ${score.toLocaleString()} 分（最高紀錄 ${highScore.toLocaleString()} 分），抵達第 ${stage} 關。`;
+    overlayTitle.textContent = '任務中止';
+    overlayDesc.textContent = `本局得分 ${score.toLocaleString()} 分（最高紀錄 ${highScore.toLocaleString()} 分），抵達第 ${stage} 關。`;
+    overlayLegend.style.display = 'none';
     startBtn.textContent = '重新出擊';
     overlay.classList.remove('hidden');
   }
@@ -735,17 +749,13 @@
     });
   }
 
-  // ==============================
-  // 敵機編隊與生成邏輯（含紅機全滅掉 POW）
-  // ==============================
   function spawnFormation() {
     waveCounter += 1;
     const diffScale = 1 + (stage - 1) * 0.22;
-    const isRedSquad = waveCounter % 2 === 0; // 每偶數波次為紅色編隊
+    const isRedSquad = waveCounter % 2 === 0;
     const squadId = `sq_${waveCounter}_${Date.now()}`;
 
     if (waveCounter % 5 === 0) {
-      // 大型轟炸機
       enemies.push({
         type: 'bomber',
         x: LOGICAL_W * (0.25 + Math.random() * 0.5),
@@ -795,7 +805,7 @@
 
   function spawnBoss() {
     bossSpawned = true;
-    const bossHp = Math.round((55 + stage * 28));
+    const bossHp = Math.round(55 + stage * 28);
     showStageBanner(`STAGE ${stage} BOSS`, '重型空中要塞來襲 — 善用翻滾閃避彈幕', 2.2);
     enemies.push({
       type: 'boss',
@@ -822,7 +832,6 @@
     sfx.playExplosion(isLarge);
     screenShake = isLarge ? 0.28 : 0.08;
 
-    // 爆炸粒子
     const colors = enemy.isRed
       ? ['#ff4d4d', '#ffd859', '#ff922b', '#ffffff']
       : ['#ffd859', '#ff922b', '#e67700', '#ffffff'];
@@ -844,7 +853,6 @@
 
     addScore(enemy.score, enemy.x, enemy.y, `+${enemy.score}`);
 
-    // 檢查是否為紅機編隊最後一架被擊落
     if (enemy.squadId) {
       const remainingRed = enemies.some(
         (other) => other !== enemy && other.hp > 0 && other.squadId === enemy.squadId
@@ -870,7 +878,6 @@
       }
     }
 
-    // 首領擊破：清除敵彈並推進下一關
     if (enemy.type === 'boss') {
       enemyBullets = [];
       sfx.playStageClear();
@@ -917,13 +924,15 @@
   }
 
   function damagePlayer() {
+    if (state !== 'playing') return;
     if (player.invulnTimer > 0 || player.rollTimer > 0 || player.respawnTimer > 0) return;
 
     sfx.playPlayerHit();
     screenShake = 0.35;
-    player.lives -= 1;
+    player.lives = Math.max(0, player.lives - 1);
     player.weaponLevel = Math.max(1, player.weaponLevel - 1);
     player.hasSideFighters = false;
+    player.rollTimer = 0;
     enemyBullets = [];
 
     for (let i = 0; i < 24; i++) {
@@ -947,14 +956,12 @@
       triggerGameOver();
     } else {
       player.respawnTimer = 1.1;
+      player.invulnTimer = 0;
       player.x = LOGICAL_W / 2;
       player.y = LOGICAL_H - 112;
     }
   }
 
-  // ==============================
-  // 更新迴圈
-  // ==============================
   function update(dt) {
     if (bannerTimer > 0) {
       bannerTimer -= dt;
@@ -967,7 +974,6 @@
       screenShake = Math.max(0, screenShake - dt);
     }
 
-    // 海洋背景捲動
     const scrollSpeed = state === 'playing' ? 115 + stage * 8 : 55;
     stageProgress += (state === 'playing' ? scrollSpeed : 0) * dt;
 
@@ -987,7 +993,6 @@
       }
     });
 
-    // 粒子與浮動文字
     for (let i = particles.length - 1; i >= 0; i--) {
       const p = particles[i];
       p.x += p.vx * dt;
@@ -1005,7 +1010,6 @@
 
     if (state !== 'playing') return;
 
-    // 玩家計時器
     if (player.invulnTimer > 0) player.invulnTimer = Math.max(0, player.invulnTimer - dt);
     if (player.respawnTimer > 0) {
       player.respawnTimer = Math.max(0, player.respawnTimer - dt);
@@ -1021,7 +1025,6 @@
       }
     }
 
-    // 玩家移動
     if (player.respawnTimer <= 0) {
       let dx = 0;
       let dy = 0;
@@ -1046,7 +1049,6 @@
       player.x = Math.max(padX, Math.min(LOGICAL_W - padX, player.x));
       player.y = Math.max(padTop, Math.min(LOGICAL_H - padBottom, player.y));
 
-      // 主射擊與僚機射擊
       player.fireCooldown -= dt;
       const wantsFire = keys.has('Space') || keys.has('KeyZ') || touchFlags.fire || pointerDragId !== null;
       if (wantsFire && player.fireCooldown <= 0) {
@@ -1074,7 +1076,6 @@
       }
     }
 
-    // 推進波次或首領
     if (!bossSpawned) {
       if (stageProgress >= stageGoal) {
         spawnBoss();
@@ -1087,7 +1088,6 @@
       }
     }
 
-    // 更新玩家子彈
     for (let i = bullets.length - 1; i >= 0; i--) {
       const b = bullets[i];
       b.x += b.vx * dt;
@@ -1097,7 +1097,6 @@
       }
     }
 
-    // 更新敵機與碰撞
     for (let i = enemies.length - 1; i >= 0; i--) {
       const e = enemies[i];
       if (e.hitFlash > 0) e.hitFlash = Math.max(0, e.hitFlash - dt);
@@ -1125,7 +1124,6 @@
         }
       }
 
-      // 敵機射擊
       e.shootTimer -= dt;
       if (e.shootTimer <= 0 && e.y > 24 && e.y < LOGICAL_H * 0.72) {
         if (e.type === 'boss') {
@@ -1172,7 +1170,6 @@
         }
       }
 
-      // 玩家子彈命中敵機
       let destroyed = false;
       for (let j = bullets.length - 1; j >= 0; j--) {
         const b = bullets[j];
@@ -1194,7 +1191,6 @@
       }
       if (destroyed) continue;
 
-      // 敵機與玩家碰撞（翻滾無敵時可穿越）
       if (
         player.respawnTimer <= 0 &&
         player.rollTimer <= 0 &&
@@ -1210,13 +1206,11 @@
         continue;
       }
 
-      // 移除出界敵機
       if (e.y > LOGICAL_H + 90) {
         enemies.splice(i, 1);
       }
     }
 
-    // 更新敵彈與命中玩家
     for (let i = enemyBullets.length - 1; i >= 0; i--) {
       const eb = enemyBullets[i];
       eb.x += eb.vx * dt;
@@ -1227,7 +1221,6 @@
         continue;
       }
 
-      // 翻滾期間無敵，可直接穿過敵彈
       if (player.respawnTimer <= 0 && player.rollTimer <= 0 && player.invulnTimer <= 0) {
         const distSq = (eb.x - player.x) ** 2 + (eb.y - player.y) ** 2;
         const hitR = eb.r + 11;
@@ -1239,7 +1232,6 @@
       }
     }
 
-    // 更新 POW 道具與拾取
     for (let i = powerups.length - 1; i >= 0; i--) {
       const pu = powerups[i];
       pu.y += pu.vy * dt;
@@ -1261,9 +1253,6 @@
     }
   }
 
-  // ==============================
-  // 繪製函式
-  // ==============================
   function drawBackground() {
     const grad = ctx.createLinearGradient(0, 0, 0, LOGICAL_H);
     grad.addColorStop(0, '#0c3559');
@@ -1272,7 +1261,6 @@
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
 
-    // 太平洋小島
     islands.forEach((isl) => {
       ctx.save();
       ctx.beginPath();
@@ -1292,7 +1280,6 @@
       ctx.restore();
     });
 
-    // 海浪線
     ctx.strokeStyle = 'rgba(180, 230, 255, 0.22)';
     ctx.lineWidth = 2;
     waveLines.forEach((w) => {
@@ -1309,7 +1296,6 @@
     ctx.scale(scale, scale);
     ctx.globalAlpha = alpha;
 
-    // 翻滾無敵光圈
     if (!isSideFighter && player.rollTimer > 0) {
       ctx.beginPath();
       ctx.arc(0, 0, 28, 0, Math.PI * 2);
@@ -1321,7 +1307,6 @@
     const bodyColor = isSideFighter ? '#e9ecef' : '#f8f9fa';
     const trimColor = isSideFighter ? '#339af0' : '#e03131';
 
-    // 主翼
     ctx.fillStyle = bodyColor;
     ctx.beginPath();
     ctx.moveTo(-24, 2);
@@ -1331,7 +1316,6 @@
     ctx.closePath();
     ctx.fill();
 
-    // 尾翼
     ctx.beginPath();
     ctx.moveTo(-13, 17);
     ctx.lineTo(13, 17);
@@ -1340,12 +1324,10 @@
     ctx.closePath();
     ctx.fill();
 
-    // 雙機身（P-38 特色）
     ctx.fillStyle = trimColor;
     ctx.fillRect(-11, -12, 5, 28);
     ctx.fillRect(6, -12, 5, 28);
 
-    // 中央座艙與機鼻
     ctx.fillStyle = bodyColor;
     ctx.beginPath();
     ctx.moveTo(0, -24);
@@ -1359,7 +1341,6 @@
     ctx.fillStyle = '#1c7ed6';
     ctx.fillRect(-2.5, -8, 5, 8);
 
-    // 螺旋槳閃爍
     const propW = 10 + Math.sin(performance.now() * 0.05) * 6;
     ctx.strokeStyle = '#ffd859';
     ctx.lineWidth = 2;
@@ -1376,7 +1357,6 @@
     ctx.translate(e.x, e.y);
 
     if (e.type === 'boss') {
-      // 重型空中要塞 / Boss
       ctx.fillStyle = e.hitFlash > 0 ? '#ffffff' : '#343a40';
       ctx.beginPath();
       ctx.moveTo(-54, -18);
@@ -1389,7 +1369,6 @@
       ctx.fillStyle = e.hitFlash > 0 ? '#ffe066' : '#c92a2a';
       ctx.fillRect(-28, -32, 56, 46);
 
-      // Boss 血條
       const bw = 96;
       const bh = 7;
       ctx.fillStyle = 'rgba(0,0,0,0.6)';
@@ -1409,7 +1388,6 @@
       ctx.fillStyle = e.hitFlash > 0 ? '#ffe066' : (e.isRed ? '#ff6b6b' : '#868e96');
       ctx.fillRect(-9, -24, 18, 44);
     } else {
-      // 一般敵機或紅機編隊
       const mainCol = e.hitFlash > 0 ? '#ffffff' : (e.isRed ? '#ff3b3b' : '#3b5bdb');
       const wingCol = e.hitFlash > 0 ? '#fff3bf' : (e.isRed ? '#ff8787' : '#748ffc');
 
@@ -1445,7 +1423,6 @@
 
     drawBackground();
 
-    // POW 道具
     powerups.forEach((pu) => {
       ctx.save();
       ctx.translate(pu.x, pu.y);
@@ -1465,11 +1442,9 @@
       ctx.restore();
     });
 
-    // 敵機
     enemies.forEach(drawEnemy);
 
-    // 玩家飛機與僚機
-    if (player.respawnTimer <= 0) {
+    if (player.respawnTimer <= 0 && player.lives > 0) {
       const blinkSkip =
         player.invulnTimer > 0 &&
         player.rollTimer <= 0 &&
@@ -1489,13 +1464,11 @@
       }
     }
 
-    // 玩家子彈
     ctx.fillStyle = '#fff3bf';
     bullets.forEach((b) => {
       ctx.fillRect(b.x - 2.2, b.y - 9, 4.4, 14);
     });
 
-    // 敵彈
     enemyBullets.forEach((eb) => {
       ctx.beginPath();
       ctx.arc(eb.x, eb.y, eb.r, 0, Math.PI * 2);
@@ -1506,7 +1479,6 @@
       ctx.stroke();
     });
 
-    // 爆炸粒子
     particles.forEach((p) => {
       ctx.save();
       ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
@@ -1517,7 +1489,6 @@
       ctx.restore();
     });
 
-    // 浮動分數／提示文字
     floatingTexts.forEach((ft) => {
       ctx.save();
       ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
@@ -1531,22 +1502,20 @@
     ctx.restore();
   }
 
-  // ==============================
-  // 主迴圈
-  // ==============================
   let lastTime = performance.now();
   function loop(now) {
-    const dt = Math.min(0.05, (now - lastTime) / 1000);
+    const dt = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
     lastTime = now;
-    update(dt);
-    render();
+    try {
+      update(dt);
+      render();
+    } catch (err) {
+      console.error('Game loop error:', err);
+    }
     requestAnimationFrame(loop);
   }
   requestAnimationFrame(loop);
 
-  // ==============================
-  // 事件綁定（鍵盤、滑鼠/觸控拖曳、按鈕）
-  // ==============================
   window.addEventListener('keydown', (e) => {
     if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(e.code)) {
       e.preventDefault();
@@ -1568,21 +1537,24 @@
     keys.delete(e.code);
   });
 
-  // 畫布觸控／拖曳移動戰機
   canvasWrap.addEventListener('pointerdown', (e) => {
     if (state !== 'playing') return;
     sfx.ensureContext();
     pointerDragId = e.pointerId;
     lastPointerX = e.clientX;
     lastPointerY = e.clientY;
-    canvasWrap.setPointerCapture(e.pointerId);
+    try {
+      canvasWrap.setPointerCapture(e.pointerId);
+    } catch (_) {}
   });
 
   canvasWrap.addEventListener('pointermove', (e) => {
     if (state !== 'playing' || pointerDragId !== e.pointerId) return;
     const rect = canvasWrap.getBoundingClientRect();
-    const dxLogical = ((e.clientX - lastPointerX) / rect.width) * LOGICAL_W;
-    const dyLogical = ((e.clientY - lastPointerY) / rect.height) * LOGICAL_H;
+    const w = Math.max(1, rect.width);
+    const h = Math.max(1, rect.height);
+    const dxLogical = ((e.clientX - lastPointerX) / w) * LOGICAL_W;
+    const dyLogical = ((e.clientY - lastPointerY) / h) * LOGICAL_H;
     lastPointerX = e.clientX;
     lastPointerY = e.clientY;
 
