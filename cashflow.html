@@ -17,7 +17,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#0b1120" />
-  <title>台灣版現金流 (1980-2026 歷史實戰與平行時空版)</title>
+  <title>台灣版現金流 (1980-2026 物價與健保演進版)</title>
   <style>
     :root {
       --bg-dark: #0b1120;
@@ -531,9 +531,9 @@
       </div>
     </div>
 
-    <!-- 1980-2026 時代背景跑馬燈 -->
+    <!-- 1980-2026 時代背景與健保/CPI跑馬燈 -->
     <div class="era-banner">
-      <span id="era-text">📜 1980年：新竹科學園區成立，台灣經濟起飛黃金年代</span>
+      <span id="era-text">📜 1980年：無健保時代｜CPI 0.50x｜竹科成立經濟起飛</span>
       <span id="taiex-badge" style="color:#fbbf24; font-weight:700; white-space:nowrap;">加權 550點</span>
     </div>
 
@@ -586,7 +586,7 @@
         <div class="action-panel">
           <div class="turn-meta">
             <span id="turn-indicator" style="color:#38bdf8;">輪到你行動</span>
-            <span id="market-idx" style="color:#94a3b8;">維持率: 無槓桿 | 房貸: 2.3%</span>
+            <span id="market-idx" style="color:#94a3b8;">無健保(自費75%) | CPI: 0.50x</span>
           </div>
           <div class="log-box" id="game-log"></div>
           <button class="primary-btn" id="btn-roll" onclick="playerRoll()">🎲 擲骰前進（推進 1 個月）</button>
@@ -597,7 +597,7 @@
       <div class="tab-pane" id="pane-assets">
         <div class="section-title">
           <span>📈 台股全商品交易（現股 / 融資 / 融券）</span>
-          <span id="margin-status" style="font-size:11px; color:#94a3b8;">信用維持率: 安全</span>
+          <span id="margin-status" style="font-size:11px; color:#94a3b8;">維持率: 安全</span>
         </div>
         <div id="stock-list"></div>
 
@@ -608,14 +608,14 @@
         <div id="house-list"></div>
       </div>
 
-      <!-- Tab 3: 保險與風險護盾 -->
+      <!-- Tab 3: 保險與健保時代風險護盾 -->
       <div class="tab-pane" id="pane-insurance">
         <div class="item-card">
           <div class="item-header">
-            <span>🛡️ 台灣雙十原則保費檢核</span>
+            <span id="nhi-status-title">🏥 醫療制度：無全民健保時代 (1995/3開辦)</span>
             <span id="ins-ratio-badge" class="badge badge-ok">0% / 10%</span>
           </div>
-          <div class="item-meta" id="ins-summary">年保費支出：$0（每年5月報稅最高列舉扣除 $24,000）。</div>
+          <div class="item-meta" id="ins-summary">年保費支出：$0（保費與醫療理賠金額隨時代 CPI 物價與健保制度動態調整）。</div>
         </div>
         <div id="insurance-list"></div>
       </div>
@@ -672,7 +672,7 @@
         <div class="radio-grid" id="scenario-choices">
           <div class="choice-card selected" data-val="history" onclick="selectChoice('scenario', this)">
             <div style="font-weight:700; color:#10b981;">📜 1980-2026 真實編年史</div>
-            <div style="color:#94a3b8;">依真實年份依序重現萬點崩盤、金融海嘯至 AI 狂潮。</div>
+            <div style="color:#94a3b8;">依真實年份重現無健保時代、1995健保開辦、萬點崩盤與 AI 狂潮。</div>
           </div>
           <div class="choice-card" data-val="random" onclick="selectChoice('scenario', this)">
             <div style="font-weight:700; color:#c084fc;">🎲 平行時空亂數劇本</div>
@@ -733,7 +733,7 @@
 
   <script>
     /**
-     * 台灣版《現金流》1980–2026 歷史實戰與平行時空亂數版
+     * 台灣版《現金流》1980–2026 物價通膨(CPI)與全民健保制度演進版
      * Copyright © 2026 earlho@gmail.com. All Rights Reserved.
      * 版權所有人：earlho@gmail.com | 嚴禁商業用途
      */
@@ -816,9 +816,62 @@
     document.addEventListener('visibilitychange', () => { if (!document.hidden) scheduleViewportSync(); });
     if (window.visualViewport) window.visualViewport.addEventListener('resize', scheduleViewportSync);
 
+    // ================= 1980-2026 物價指數 (CPI) 與全民健保制度模型 =================
+    function getEraMedicalMetrics(year, month) {
+      // 1980年 CPI 約 0.50，隨台灣經濟成長與通膨至 2026 年約 1.15
+      const yearsFrom1980 = Math.max(0, (year - 1980) + (month - 1) / 12);
+      const cpiIndex = +(0.50 + yearsFrom1980 * 0.0141).toFixed(2);
+
+      // 1995年3月1日全民健保正式開辦
+      const hasNHI = (year > 1995) || (year === 1995 && month >= 3);
+
+      let eraStageName = '';
+      let selfPayRatio = 0.75; // 民眾自費比例
+      let baseGrossBill = 420000; // 基準重大手術總醫療帳單
+
+      if (!hasNHI) {
+        // 1980 ~ 1995/02：無全民健保時代（僅公勞農保局部涵蓋，一般手術與住院自費比例高達75%）
+        eraStageName = '無全民健保時代';
+        selfPayRatio = 0.75;
+        baseGrossBill = Math.round(420000 * cpiIndex); // 約 21萬 ~ 30萬總帳單，自費75%約 16萬~23萬
+      } else if (year < 2010) {
+        // 1995/03 ~ 2009：健保開辦黃金紅利期（健保吸收 75% 費用，民眾自費大幅降低）
+        eraStageName = '健保開辦紅利期';
+        selfPayRatio = 0.25;
+        baseGrossBill = Math.round(450000 * cpiIndex); // 總帳單約 33萬~38萬，自費25%僅約 8萬~9.5萬
+      } else {
+        // 2010 ~ 2026：現代自費醫療時代（達文西手術、標靶免疫新藥、高階醫材自費比重回升至 52%）
+        eraStageName = '健保＋高階自費醫療期';
+        const modernFactor = 1 + (year - 2010) * 0.025; // 新藥與高階醫材技術通膨
+        selfPayRatio = 0.52;
+        baseGrossBill = Math.round(520000 * cpiIndex * modernFactor); // 總帳單約 55萬~85萬，自費52%約 28萬~44萬
+      }
+
+      const outOfPocketBill = Math.round(baseGrossBill * selfPayRatio);
+      const insuredBonus = Math.round(outOfPocketBill * 0.25); // 有保醫療險時的休養補貼金
+
+      return {
+        cpiIndex,
+        hasNHI,
+        eraStageName,
+        selfPayRatio,
+        baseGrossBill,
+        outOfPocketBill,
+        insuredBonus
+      };
+    }
+
+    // 動態計算當下年代的商業保險月保費（隨 CPI 物價調整，但已投保者享平準保費鎖定優惠！）
+    function getInsMonthlyCost(ins, year, month) {
+      if (ins.id === 'saving') return ins.baseCost; // 儲蓄險固定月存金額
+      const { cpiIndex, hasNHI } = getEraMedicalMetrics(year, month);
+      // 1995健保開辦後，基礎醫療險費率結構微調；整體隨 CPI 物價反應保額通膨
+      const nhiAdjust = (ins.id === 'medical' && hasNHI) ? 0.92 : 1.0;
+      return Math.round((ins.baseCost * cpiIndex * nhiAdjust) / 100) * 100;
+    }
+
     // ================= 1980-2026 台灣重大歷史事件資料庫 =================
     const HISTORICAL_EVENTS = [
-      // 1980s - 1990s 台灣經濟起飛與劇烈泡沫史
       { year: 1981, month: 6,  title: '1981 第二次石油危機與停滯性通膨', mktDelta: 0.78, houseDelta: 0.92, rateDelta: 0.0075,
         desc: '全球通膨飆升、央行大幅調高利率，台灣出口受阻，股市與房市雙雙陷入低迷盤整。' },
       { year: 1985, month: 2,  title: '1985 十信金融風暴與廣場協議台幣狂升', mktDelta: 0.82, houseDelta: 0.95, rateDelta: -0.005,
@@ -827,14 +880,14 @@
         desc: '熱錢無處宣洩引爆資產大狂歡！台北房價兩年暴漲三倍（無殼蝸牛夜宿忠孝東路），金融股與資產股天天漲停！' },
       { year: 1990, month: 2,  title: '1990 台股衝破 12,682 點史詩崩盤（跌至2,485點）', mktDelta: 0.28, houseDelta: 0.85, rateDelta: 0.005,
         desc: '開戶人數破五百萬全民瘋股，證交稅調高至千分之6引爆多殺多，8個月內大盤狂瀉逾 80%，無數融資戶傾家蕩產！' },
+      { year: 1995, month: 3,  title: '1995 全民健康保險正式開辦！', mktDelta: 1.03, houseDelta: 1.00, rateDelta: 0,
+        desc: '台灣社會安全網里程碑！全民納保正式上路，重大住院與手術自費比例由 75% 大幅降至 25%，大幅降低一病致貧風險！' },
       { year: 1996, month: 3,  title: '1996 首次總統直選：台海飛彈危機', mktDelta: 0.75, houseDelta: 0.94, rateDelta: 0,
         desc: '外海試射飛彈引發資金外逃與匯率波動，政府成立股市穩定基金進場護盤，危機過後電子代工業起飛！' },
       { year: 1997, month: 10, title: '1997 亞洲金融風暴襲擊', mktDelta: 0.72, houseDelta: 0.93, rateDelta: 0.0025,
         desc: '泰銖重貶引爆亞洲貨幣與債務危機，台灣雖體質較佳仍受波及，傳統產業與營建股爆發地雷潮。' },
       { year: 1999, month: 9,  title: '1999 集集 921 大地震衝擊', mktDelta: 0.86, houseDelta: 0.92, rateDelta: -0.0025,
         desc: '全台大停電重創竹科晶圓廠產能，股市休市數日，老舊建築耐震問題引發房市結構性修正。' },
-
-      // 2000s - 2026 現代金融轉折史
       { year: 2000, month: 4,  title: '2000 網際網路泡沫破裂', mktDelta: 0.62, houseDelta: 0.96, rateDelta: 0,
         desc: '全球科技股泡沫化，台灣電子股本益比全面修正，台股由萬點一路腰斬重挫！高融資戶面臨斷頭潮。' },
       { year: 2001, month: 9,  title: '2001 美國 911 恐攻與景氣衰退', mktDelta: 0.78, houseDelta: 0.95, rateDelta: -0.005,
@@ -908,13 +961,13 @@
     ];
 
     const INSURANCE_CATALOG = [
-      { id: 'medical',  name: '實支實付醫療 + 重大傷病險', monthlyCost: 2800,  deductible: true,
-        desc: '抵禦住院手術與癌症標靶治療（免除 $25萬~$70萬 醫療費並獲休養金）。確診重病後體況拒保。' },
-      { id: 'life',     name: '定期壽險 + 意外失能扶助險', monthlyCost: 1500,  deductible: true,
+      { id: 'medical',  name: '實支實付醫療 + 重大傷病險', baseCost: 2600,  deductible: true,
+        desc: '全額轉嫁健保不給付之手術與癌症標靶自費（自費額隨 CPI 與健保制度動態變化），理賠後額外發放休養金。早年投保享平準費率鎖定！' },
+      { id: 'life',     name: '定期壽險 + 意外失能扶助險', baseCost: 1400,  deductible: true,
         desc: '發生職災或重大車禍失能時，每月發放 $35,000 失能扶助金填補主動薪資缺口。' },
-      { id: 'saving',   name: '6年期利率變動型儲蓄險',   monthlyCost: 15000, deductible: true,
+      { id: 'saving',   name: '6年期利率變動型儲蓄險',   baseCost: 15000, deductible: true,
         desc: '月存 $15,000 鎖死 72 個月（6年）。未滿期解約本金打 75 折；滿期後轉保本資產並年領 2% 生存金。' },
-      { id: 'landlord', name: '住宅火險地震 + 房東租霸險', monthlyCost: 600,   deductible: false,
+      { id: 'landlord', name: '住宅火險地震 + 房東租霸險', baseCost: 600,   deductible: false,
         desc: '持有房產必備護盾。免疫地震裝修損失與惡質房客欠租破壞（免除 $12萬~$25萬 損失）。' }
     ];
 
@@ -959,7 +1012,12 @@
         personalLoan: 0, pledgeLoan: 0,
         holdings,
         houses: [],
-        insurances: { medical: false, life: false, saving: false, savingMonths: 0, savingValue: 0, landlord: false },
+        // lockedInsCost 記錄投保當下鎖定的平準月保費（越早投保越便宜）
+        insurances: {
+          medical: false, life: false, saving: false, landlord: false,
+          savingMonths: 0, savingValue: 0,
+          lockedCost: { medical: 0, life: 0, saving: 15000, landlord: 0 }
+        },
         escaped: false, bankrupt: false
       };
     }
@@ -976,8 +1034,8 @@
       }
 
       const initEraText = selectedScenario === 'history'
-        ? '📜 1980年：新竹科學園區成立，台灣經濟起飛黃金年代'
-        : '🎲 平行時空模式：1980–2026 重大事件將隨機降臨！';
+        ? '📜 1980年：無健保時代(自費75%)｜CPI 0.50x｜竹科成立起飛'
+        : '🎲 平行時空模式：1980–2026 重大事件與健保制度隨機降臨！';
 
       gameState = {
         mode: selectedMode,
@@ -996,8 +1054,8 @@
         players,
         logs: [
           selectedScenario === 'history'
-            ? '1980年1月開局！你將從台灣錢淹腳目、1990崩盤一路走過 2026 AI 狂潮，達成任一自由指標即勝出。'
-            : '1980年1月【平行時空亂數劇本】開局！每半年將隨機抽取 1980–2026 歷史大事件，請隨時做好避險與資金控管！'
+            ? '1980年1月開局！目前尚未開辦全民健保（重大手術自費高達75%），但早期物價 CPI 僅 0.50x，趁早投保可鎖定低廉平準保費！'
+            : '1980年1月【平行時空亂數劇本】開局！每半年隨機抽取 1980–2026 歷史大事件，醫療自費亦隨時代 CPI 與 1995 健保制度動態演進！'
         ]
       };
 
@@ -1089,7 +1147,8 @@
       INSURANCE_CATALOG.forEach(ins => {
         if (p.insurances[ins.id]) {
           if (ins.id === 'saving' && p.insurances.savingMonths >= 72) return;
-          insMonthly += ins.monthlyCost;
+          const locked = p.insurances.lockedCost[ins.id] || getInsMonthlyCost(ins, gameState.year, gameState.month);
+          insMonthly += locked;
         }
       });
 
@@ -1261,7 +1320,6 @@
           if (gameState.month === 5) handleAnnualTax(p, false);
           checkHistoricalMilestone(p);
         }
-        // 長期趨勢複利（從1980年550點一路成長至2026年高點，需較高的長期復利動能）
         gameState.marketMultiplier = +(gameState.marketMultiplier * (1 + 0.0082 * monthsToAdvance)).toFixed(3);
         p.holdings.active.activeAlpha = +(p.holdings.active.activeAlpha * (1 + 0.0022 * monthsToAdvance)).toFixed(4);
       }
@@ -1324,15 +1382,12 @@
       let hit = null;
 
       if (gameState.scenario === 'history') {
-        // 編年史模式：依真實年月依序觸發
         hit = HISTORICAL_EVENTS.find(e => e.year === gameState.year && e.month === gameState.month && !gameState.triggeredHistory[e.title]);
       } else {
-        // 平行時空亂數模式：每 6~10 個月隨機從 1980-2026 事件庫抽取
         if (gameState.monthsSinceRandomEvent >= 6 && Math.random() < 0.38) {
           gameState.monthsSinceRandomEvent = 0;
           let pool = HISTORICAL_EVENTS.filter(e => !gameState.triggeredHistory[e.title]);
           if (pool.length === 0) {
-            // 若全部抽過一輪則重置池子允許重複平行時空
             gameState.triggeredHistory = {};
             pool = HISTORICAL_EVENTS;
           }
@@ -1370,7 +1425,10 @@
       const annualActive = f.activeSalary * 12;
       let insDeduct = 0;
       INSURANCE_CATALOG.forEach(ins => {
-        if (p.insurances[ins.id] && ins.deductible) insDeduct += ins.monthlyCost * 12;
+        if (p.insurances[ins.id] && ins.deductible) {
+          const locked = p.insurances.lockedCost[ins.id] || getInsMonthlyCost(ins, gameState.year, gameState.month);
+          insDeduct += locked * 12;
+        }
       });
       insDeduct = Math.min(24000, insDeduct);
 
@@ -1470,7 +1528,7 @@
       return false;
     }
 
-    // ================= 玩家事件卡系統 =================
+    // ================= 玩家事件卡系統（含物價 CPI 與全民健保動態醫療費用） =================
     function triggerTileEvent(p, tile) {
       if (tile.type === 'payday') {
         const bonus = Math.round(p.job.salary * 0.25);
@@ -1569,19 +1627,21 @@
       }
 
       if (tile.type === 'life') {
+        const { cpiIndex } = getEraMedicalMetrics(gameState.year, gameState.month);
         const lRoll = Math.random();
         if (lRoll < 0.45) {
-          const cost = 40000;
+          const cost = Math.round((45000 * cpiIndex) / 1000) * 1000;
           p.cash -= cost;
           playSfx('warn');
-          showEventModal(`🛍️ 額外生活消費：旅遊與家電換機`, `<p>一次性非必要消費支出 <b>${fmtMoney(cost)}</b>。</p>`, [
-            { label: '確認扣款', cls: '', action: () => addLog(`額外消費 ${fmtMoney(cost)}。`) }
+          showEventModal(`🛍️ 額外生活消費：旅遊與家電換機`, `<p>依 ${gameState.year} 年物價水準 (CPI ${cpiIndex}x)，一次性消費支出 <b>${fmtMoney(cost)}</b>。</p>`, [
+            { label: '確認扣款', cls: '', action: () => addLog(`額外消費 ${fmtMoney(cost)}（CPI ${cpiIndex}x）。`) }
           ]);
         } else {
-          p.extraMonthlyExp += 5000;
+          const inc = Math.round((5000 * cpiIndex) / 500) * 500;
+          p.extraMonthlyExp += inc;
           playSfx('warn');
-          showEventModal(`👨‍👩‍👧 家庭固定開銷升級：教育與孝親費`, `<p>每月固定生活支出永久增加 <b>+$5,000</b>！</p>`, [
-            { label: '努力賺被動收入', cls: '', action: () => addLog('每月固定支出永久增加 $5,000。') }
+          showEventModal(`👨‍👩‍👧 家庭固定開銷升級：教育與孝親費`, `<p>依 ${gameState.year} 年物價水準，每月固定生活支出永久增加 <b>+${fmtMoney(inc)}</b>！</p>`, [
+            { label: '努力賺被動收入', cls: '', action: () => addLog(`每月固定支出永久增加 ${fmtMoney(inc)}。`) }
           ]);
         }
         return;
@@ -1589,18 +1649,33 @@
 
       if (tile.type === 'risk') {
         p.sickHistory = true;
+        const med = getEraMedicalMetrics(gameState.year, gameState.month);
+        const nhiBadgeText = med.hasNHI
+          ? `✅ 已實施全民健保（健保給付 ${Math.round((1 - med.selfPayRatio)*100)}%，自費 ${Math.round(med.selfPayRatio*100)}%）`
+          : `⚠️ 尚未開辦全民健保（無健保年代自費比例高達 75%）`;
+
         if (p.insurances.medical) {
-          p.cash += 80000;
+          p.cash += med.insuredBonus;
           playSfx('cash');
-          showEventModal(`🛡️ 實支實付＋重大傷病險理賠啟動！`, `<p>突發手術自費 $350,000 由保險全額理賠，並額外獲得 <b>$80,000 休養金</b>！</p>`, [
-            { label: '保險真重要', cls: 'buy', action: () => addLog('醫療險全額理賠並額外入帳 $80,000！') }
+          showEventModal(`🛡️ 實支實付＋重大傷病險理賠啟動！`, `
+            <div class="table-row"><span>時代醫療環境</span><b>${med.eraStageName} (CPI ${med.cpiIndex}x)</b></div>
+            <div class="table-row"><span>原始總醫療帳單</span><b>${fmtMoney(med.baseGrossBill)}</b></div>
+            <div class="table-row"><span>健保後需自費金額</span><b>${fmtMoney(med.outOfPocketBill)}（保單全額理賠）</b></div>
+            <p style="color:#10b981; font-weight:700; margin-top:6px;">${nhiBadgeText}<br>商業醫療險全額吸收自費並額外發放 <b>${fmtMoney(med.insuredBonus)} 休養金</b>！</p>
+          `, [
+            { label: '保險真重要', cls: 'buy', action: () => addLog(`【${med.eraStageName}】醫療險理賠 ${fmtMoney(med.outOfPocketBill)} 並額外入帳 ${fmtMoney(med.insuredBonus)}！`) }
           ]);
         } else {
-          p.cash -= 350000;
+          p.cash -= med.outOfPocketBill;
           playSfx('warn');
-          showEventModal(`🏥 突發住院自費手術（未投保醫療險）`, `<p>自掏腰包支付 <b>$350,000</b> 醫療費，且未來將因體況異常被拒保！</p>`, [
+          showEventModal(`🏥 突發住院手術（未投保商業醫療險）`, `
+            <div class="table-row"><span>時代醫療環境</span><b>${med.eraStageName} (CPI ${med.cpiIndex}x)</b></div>
+            <div class="table-row"><span>原始總醫療帳單</span><b>${fmtMoney(med.baseGrossBill)}</b></div>
+            <div class="table-row"><span>本次實付自費金額</span><b class="val-neg">${fmtMoney(med.outOfPocketBill)}</b></div>
+            <p style="color:#fca5a5; margin-top:6px;">${nhiBadgeText}<br>因未投保商業醫療險，需自掏腰包支付 <b>${fmtMoney(med.outOfPocketBill)}</b>，且未來將因體況異常被拒保！</p>
+          `, [
             { label: '痛心付款', cls: 'sell', action: () => {
-              addLog('未保醫療險，自費支出 $350,000！');
+              addLog(`【${med.eraStageName}】未保醫療險，自費支出 ${fmtMoney(med.outOfPocketBill)}！`);
               checkMarginAndSolvency(p, false);
             }}
           ]);
@@ -1660,7 +1735,10 @@
 
     // ================= AI 對手邏輯 =================
     function aiHandleTile(ai, tile) {
-      if (!ai.insurances.medical && ai.cash > 150000) ai.insurances.medical = true;
+      if (!ai.insurances.medical && ai.cash > 150000) {
+        ai.insurances.medical = true;
+        ai.insurances.lockedCost.medical = getInsMonthlyCost(INSURANCE_CATALOG[0], gameState.year, gameState.month);
+      }
       if (tile.type === 'invest') {
         if (ai.aiStyle === 'dividend') {
           const price = getStockPrice('highDiv', ai);
@@ -1808,13 +1886,16 @@
 
     function toggleInsurance(id) {
       const p = gameState.players[0];
+      const ins = INSURANCE_CATALOG.find(i => i.id === id);
       if (!p.insurances[id]) {
         if ((id === 'medical' || id === 'life') && p.sickHistory) {
           return alert('曾有重大傷病就醫紀錄，核保體況拒保！');
         }
+        const currentRate = getInsMonthlyCost(ins, gameState.year, gameState.month);
         p.insurances[id] = true;
+        p.insurances.lockedCost[id] = currentRate;
         playSfx('cash');
-        addLog(`投保【${INSURANCE_CATALOG.find(i => i.id === id).name}】。`);
+        addLog(`投保【${ins.name}】，依 ${gameState.year} 年費率鎖定平準月繳 ${fmtMoney(currentRate)}。`);
       } else {
         if (id === 'saving' && p.insurances.savingMonths < 72) {
           const refund = Math.round(p.insurances.savingValue * 0.75);
@@ -1824,9 +1905,10 @@
           playSfx('warn');
           addLog(`⚠️ 提前解約儲蓄險！本金打 75 折領回 ${fmtMoney(refund)}。`);
         } else {
-          addLog(`解除【${INSURANCE_CATALOG.find(i => i.id === id).name}】。`);
+          addLog(`解除【${ins.name}】（未來若重新投保將依屆時較高年齡與通膨費率計算）。`);
         }
         p.insurances[id] = false;
+        p.insurances.lockedCost[id] = 0;
       }
       updateAllUI();
     }
@@ -1872,10 +1954,10 @@
       if (!gameState) return;
       const p = gameState.players[0];
       const f = calcPlayerFinance(p);
+      const med = getEraMedicalMetrics(gameState.year, gameState.month);
 
       document.getElementById('time-badge').innerText = `${gameState.year}年 ${gameState.month}月`;
       document.getElementById('era-text').innerText = gameState.currentEraText;
-      // 1980年起點基準 550 點
       const estTaiex = Math.round(550 * gameState.marketMultiplier);
       document.getElementById('taiex-badge').innerText = `加權 ${estTaiex.toLocaleString()}點`;
 
@@ -1892,8 +1974,8 @@
       document.getElementById('bar-networth').style.width = f.nwPct + '%';
       document.getElementById('pct-networth').innerText = f.nwPct + '%';
 
-      const maintText = f.minMaintRatio < 900 ? `最低維持率: ${f.minMaintRatio}%` : '維持率: 無槓桿';
-      document.getElementById('market-idx').innerText = `${maintText} | 房貸: ${((p.job.loanRate + gameState.interestAdd)*100).toFixed(2)}%`;
+      const nhiShort = med.hasNHI ? `健保已開辦(自費${Math.round(med.selfPayRatio*100)}%)` : '無健保(自費75%)';
+      document.getElementById('market-idx').innerText = `${nhiShort} | CPI: ${med.cpiIndex}x`;
 
       const mStatus = document.getElementById('margin-status');
       mStatus.innerText = f.minMaintRatio < 900 ? `最低維持率 ${f.minMaintRatio}% (<130%斷頭)` : '維持率: 安全';
@@ -1972,14 +2054,23 @@
         }).join('');
       }
 
+      // 保險護盾頁籤：顯示時代健保狀態、預估未保自費額與鎖定平準費率
+      document.getElementById('nhi-status-title').innerText = `🏥 ${med.eraStageName} (CPI ${med.cpiIndex}x)`;
       const insRatio = Math.round((f.insMonthly * 12 / Math.max(1, p.job.salary * 12)) * 100);
       const ratioBadge = document.getElementById('ins-ratio-badge');
-      ratioBadge.innerText = `保費佔年薪 ${insRatio}% (建議 ≤10%)`;
+      ratioBadge.innerText = `保費佔年薪 ${insRatio}%`;
       ratioBadge.className = 'badge ' + (insRatio <= 10 ? 'badge-ok' : 'badge-tax');
-      document.getElementById('ins-summary').innerText = `每月總保費：${fmtMoney(f.insMonthly)}（每年5月報稅計入最高 $24,000 保險列舉扣除額）。`;
+      document.getElementById('ins-summary').innerText =
+        `當前若發生大病，健保後預估自費額約 ${fmtMoney(med.outOfPocketBill)}（自費比例 ${Math.round(med.selfPayRatio*100)}%）。早年投保可享平準低保費鎖定！`;
 
       document.getElementById('insurance-list').innerHTML = INSURANCE_CATALOG.map(ins => {
         const active = p.insurances[ins.id];
+        const currentCost = getInsMonthlyCost(ins, gameState.year, gameState.month);
+        const displayCost = active ? (p.insurances.lockedCost[ins.id] || currentCost) : currentCost;
+        const rateLabel = active
+          ? `<span class="val-pos">${fmtMoney(displayCost)}/月 (已鎖定費率)</span>`
+          : `<span class="val-gold">${fmtMoney(displayCost)}/月 (${gameState.year}年費率)</span>`;
+
         let extraInfo = '';
         if (ins.id === 'saving' && active) {
           extraInfo = `<div style="color:#f59e0b; margin-top:3px;">已繳 ${p.insurances.savingMonths}/72 月 | 累積保價金：${fmtMoney(p.insurances.savingValue)}</div>`;
@@ -1988,12 +2079,12 @@
           <div class="item-card">
             <div class="item-header">
               <span>${ins.name}</span>
-              <span class="val-gold">${fmtMoney(ins.monthlyCost)}/月</span>
+              ${rateLabel}
             </div>
             <div class="item-meta">${ins.desc}${extraInfo}</div>
             <div class="btn-row">
               <button class="sm-btn ${active ? 'sell' : 'buy'}" onclick="toggleInsurance('${ins.id}')">
-                ${active ? (ins.id === 'saving' && p.insurances.savingMonths < 72 ? '提前解約 (打75折)' : '解除保單') : '立即投保'}
+                ${active ? (ins.id === 'saving' && p.insurances.savingMonths < 72 ? '提前解約 (打75折)' : '解除保單') : '立即投保並鎖定費率'}
               </button>
             </div>
           </div>
@@ -2005,7 +2096,7 @@
         <div class="table-row"><span>被動收入（股息＋租金＋滿期金）</span><b class="val-pos">+${fmtMoney(f.passiveIncome)}</b></div>
         <div class="table-row"><span>基本生活與家庭開銷</span><span class="val-neg">-${fmtMoney(p.job.baseExp + p.extraMonthlyExp)}</span></div>
         <div class="table-row"><span>房貸本息與管理費/囤房稅攤提</span><span class="val-neg">-${fmtMoney(f.mortgageMonthly + f.houseMgmtMonthly)}</span></div>
-        <div class="table-row"><span>各類保險月繳支出</span><span class="val-neg">-${fmtMoney(f.insMonthly)}</span></div>
+        <div class="table-row"><span>各類保險月繳支出（平準鎖定）</span><span class="val-neg">-${fmtMoney(f.insMonthly)}</span></div>
         <div class="table-row"><span>信貸＋質押＋融資利息與經理費</span><span class="val-neg">-${fmtMoney(f.personalLoanPay + f.pledgeInterest + f.marginInterest)}</span></div>
         <div class="table-row" style="border-top:1px solid #64748b; padding-top:5px;">
           <b>每月淨現金流</b><b class="${f.netCashflow >= 0 ? 'val-pos' : 'val-neg'}">${f.netCashflow >= 0 ? '+' : ''}${fmtMoney(f.netCashflow)}</b>
