@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>三消遊戲 - 200關休閒爽快版</title>
+<title>三消遊戲 - 200關高辨識與長按說明版</title>
 <style>
   :root {
     --bg-color: #141420;
@@ -17,6 +17,7 @@
     box-sizing: border-box;
     user-select: none;
     -webkit-user-select: none;
+    -webkit-touch-callout: none;
   }
 
   body {
@@ -186,26 +187,47 @@
     overflow: visible;
   }
 
+  /* 高辨識度果凍底層 */
   .cell.jelly-1 {
-    background: rgba(244, 143, 177, 0.28);
-    box-shadow: inset 0 0 0 1.5px rgba(248, 187, 208, 0.55);
+    background: radial-gradient(circle at 30% 25%, rgba(255, 194, 226, 0.52), rgba(236, 64, 122, 0.34));
+    box-shadow: inset 0 0 0 2px #f48fb1, inset 0 2px 6px rgba(255, 255, 255, 0.45);
   }
   .cell.jelly-2 {
-    background: rgba(216, 27, 96, 0.45);
-    box-shadow: inset 0 0 0 2px rgba(255, 128, 171, 0.85);
+    background: radial-gradient(circle at 30% 25%, rgba(255, 128, 171, 0.72), rgba(173, 20, 87, 0.58));
+    box-shadow: inset 0 0 0 2.5px #ff4081, 0 0 8px rgba(255, 64, 129, 0.45);
+  }
+  .jelly-tag {
+    position: absolute;
+    bottom: 1px;
+    left: 2px;
+    font-size: 10px;
+    font-weight: 900;
+    line-height: 1;
+    padding: 1px 3px;
+    border-radius: 5px;
+    background: rgba(136, 14, 79, 0.88);
+    color: #ffd1e3;
+    border: 1px solid rgba(255, 180, 210, 0.7);
+    z-index: 6;
+    pointer-events: none;
   }
 
+  /* 高辨識度立體巧克力方塊 */
   .choco-block {
     width: 92%;
     height: 92%;
     border-radius: 10px;
-    background: linear-gradient(145deg, #5d3a22, #2b170b);
-    border: 2px solid #8d5b3c;
-    box-shadow: inset 0 2px 4px rgba(255, 210, 175, 0.25), 0 4px 8px rgba(0, 0, 0, 0.5);
+    background:
+      linear-gradient(135deg, rgba(255, 224, 194, 0.28) 0%, transparent 45%),
+      repeating-linear-gradient(90deg, transparent 0 46%, rgba(35, 15, 5, 0.65) 46% 54%, transparent 54% 100%),
+      repeating-linear-gradient(0deg, transparent 0 46%, rgba(35, 15, 5, 0.65) 46% 54%, transparent 54% 100%),
+      linear-gradient(145deg, #8d5533, #4a2611);
+    border: 2px solid #c68b59;
+    box-shadow: inset 0 2px 4px rgba(255, 232, 205, 0.45), inset 0 -3px 5px rgba(20, 8, 2, 0.7), 0 4px 8px rgba(0, 0, 0, 0.55);
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: calc(var(--cell-size) * 0.46);
+    font-size: calc(var(--cell-size) * 0.44);
     transition: transform 0.22s ease, opacity 0.2s ease;
     z-index: 4;
   }
@@ -241,19 +263,33 @@
     box-shadow: 0 0 10px rgba(114, 239, 221, 0.45), inset 0 0 8px rgba(255, 255, 255, 0.35);
   }
 
+  /* 高辨識度鎖頭狀態外觀（金黃鎖框 + 交叉鎖帶 + 鎖頭圖示） */
   .candy.locked {
-    box-shadow: 0 0 0 2.5px #fbbf24, inset 0 0 0 2px #78350f, 0 4px 10px rgba(0,0,0,0.5);
+    box-shadow: 0 0 0 3px #fbbf24, inset 0 0 0 2px #451a03, 0 4px 10px rgba(0,0,0,0.6);
+  }
+  .candy.locked::before {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    background:
+      linear-gradient(45deg, transparent 42%, rgba(251, 191, 36, 0.75) 45% 55%, transparent 58%),
+      linear-gradient(-45deg, transparent 42%, rgba(251, 191, 36, 0.75) 45% 55%, transparent 58%);
+    pointer-events: none;
+    z-index: 4;
   }
   .candy.locked::after {
     content: '🔒';
     position: absolute;
-    top: -6px;
-    left: -6px;
-    font-size: 13px;
-    background: rgba(15, 23, 42, 0.9);
+    top: -7px;
+    left: -7px;
+    font-size: 14px;
+    background: #1e1b2e;
+    border: 1.5px solid #fbbf24;
     border-radius: 50%;
     padding: 1px;
-    z-index: 5;
+    z-index: 6;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.6);
   }
 
   .type-0 { background: radial-gradient(circle at 30% 30%, #ff7b89, #e63946); }
@@ -444,7 +480,7 @@
     color: #f9e2af;
     padding: 10px 22px;
     border-radius: 999px;
-    font-size: 17px;
+    font-size: 16px;
     font-weight: 900;
     pointer-events: none;
     opacity: 0;
@@ -457,6 +493,68 @@
   .toast.show {
     opacity: 1;
     transform: translate(-50%, -50%) scale(1.05);
+  }
+
+  /* 長按規則說明浮動卡 */
+  .inspect-card {
+    position: fixed;
+    top: 16px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-14px);
+    width: min(92vw, 370px);
+    background: rgba(24, 24, 39, 0.97);
+    border: 2px solid #72efdd;
+    border-radius: 16px;
+    padding: 12px 15px;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.75);
+    z-index: 60;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.16s ease, transform 0.16s ease;
+  }
+
+  .inspect-card.visible {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  .inspect-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 5px;
+  }
+
+  .inspect-title {
+    font-size: 15px;
+    font-weight: 900;
+    color: #72efdd;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .inspect-badge {
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(249, 226, 175, 0.18);
+    color: #f9e2af;
+    font-weight: 800;
+  }
+
+  .inspect-body {
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: #e2e8f0;
+  }
+
+  .inspect-tip {
+    margin-top: 6px;
+    font-size: 11px;
+    color: #94a3b8;
   }
 
   .footer-info {
@@ -630,6 +728,16 @@
 </head>
 <body class="skin-fruit">
 
+  <!-- 長按規則說明浮動卡 -->
+  <div class="inspect-card" id="inspectCard">
+    <div class="inspect-head">
+      <div class="inspect-title" id="inspectTitle">🍮 單層果凍</div>
+      <span class="inspect-badge" id="inspectBadge">障礙底層</span>
+    </div>
+    <div class="inspect-body" id="inspectBody">在果凍格上方消除寶石，或用炸彈波及即可清除一層。</div>
+    <div class="inspect-tip">放開手指或點擊任意處關閉說明</div>
+  </div>
+
   <div class="top-bar">
     <span class="mode-badge" id="modeBadge">關卡模式 • 標準</span>
     <div class="controls">
@@ -670,7 +778,7 @@
   </div>
 
   <div class="footer-info" id="footerInfo">
-    4連↔/↕雷射 • L/T型💥3×3炸彈 • 5連🌈全場同色 • 自動存檔
+    長按任一格子可查看規則說明 • 自動存檔
   </div>
 
   <!-- 進入遊戲前的模式選擇畫面 -->
@@ -784,7 +892,6 @@
     neon:  { bodyClass: 'skin-neon',  icons: ['🌞', '🔥', '⚡', '🍀', '🪐', '👾', '🌸'] }
   };
 
-  // 大幅降低難度：充裕步數 + 溫和單關目標 + 高 DDA 輔助
   const DIFF_CONFIG = {
     easy:   { label: '輕鬆', baseTypes: 5, baseMoves: 38, baseTarget: 280, targetStep: 18, ddaBoost: 0.65 },
     normal: { label: '標準', baseTypes: 5, baseMoves: 34, baseTarget: 350, targetStep: 22, ddaBoost: 0.55 },
@@ -798,7 +905,7 @@
 
   let stage = 1;
   let freeTier = 1;
-  let score = 0;            // 關卡制為「本關得分」，自由遊玩為「累積得分」
+  let score = 0;
   let bestFreeScore = 0;
   let movesLeft = 34;
 
@@ -815,6 +922,7 @@
   let hintTimer = null;
   let currentHint = null;
   let pointerStart = null;
+  let longPressTimer = null;
   let draftSettings = null;
   let hasSavedGame = false;
 
@@ -836,6 +944,11 @@
   const toastEl = document.getElementById('toast');
   const restartBtn = document.getElementById('restartBtn');
 
+  const inspectCard = document.getElementById('inspectCard');
+  const inspectTitle = document.getElementById('inspectTitle');
+  const inspectBadge = document.getElementById('inspectBadge');
+  const inspectBody = document.getElementById('inspectBody');
+
   const startModal = document.getElementById('startModal');
   const openStartBtn = document.getElementById('openStartBtn');
   const resumeSaveBtn = document.getElementById('resumeSaveBtn');
@@ -856,7 +969,6 @@
     return 1;
   }
 
-  // 200 關平滑加色曲線：前 20 關維持起始色數，之後每 35 關才多 1 色，最高 7 色
   function getActiveTypesCount() {
     const base = DIFF_CONFIG[difficulty].baseTypes;
     const lv = getEffectiveLevel();
@@ -871,7 +983,6 @@
     return base;
   }
 
-  // 200 關溫和障礙物解鎖計畫（前 10 關零障礙物）
   function getObstaclePlan() {
     const lv = getEffectiveLevel();
 
@@ -899,7 +1010,6 @@
         choco: Math.min(2, 1 + Math.floor((lv - 46) / 75))
       };
     } else {
-      // 自由遊玩逐步增加難度
       if (lv <= 2) return { jelly: 0, jellyLayers: 1, locks: 0, choco: 0 };
       if (lv <= 4) return { jelly: 4, jellyLayers: 1, locks: 0, choco: 0 };
       if (lv <= 6) return { jelly: 6, jellyLayers: 1, locks: 2, choco: 0 };
@@ -907,7 +1017,6 @@
     }
   }
 
-  // 單關目標分數（每關從 0 分開始累積，曲線平緩）
   function getTargetScore(stg = stage, diff = difficulty) {
     const cfg = DIFF_CONFIG[diff];
     return cfg.baseTarget + (stg - 1) * cfg.targetStep;
@@ -1088,6 +1197,90 @@
 
   const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 
+  // --- 長按規則說明邏輯 ---
+  function getCellInspectInfo(r, c) {
+    const parts = [];
+    let title = '🍬 普通糖果';
+    let badge = '基礎方塊';
+
+    if (chocoGrid[r][c]) {
+      return {
+        title: '🍫 巧克力塊',
+        badge: '可擴散障礙',
+        body: '阻擋糖果移動與掉落。消除相鄰糖果或用炸彈波及可將其破壞；若本回合未消除任何巧克力，它會向相鄰空格擴散 1 格。'
+      };
+    }
+
+    const item = board[r][c];
+    const jLv = jellyGrid[r][c];
+    const locked = lockGrid[r][c];
+
+    if (item) {
+      if (item.special === 'H') {
+        title = '⚡ 水平雷射糖果';
+        badge = '特殊道具';
+        parts.push('消除或與其他特殊糖果交換時，發射水平光束清除整列 8 格。');
+      } else if (item.special === 'V') {
+        title = '⚡ 垂直雷射糖果';
+        badge = '特殊道具';
+        parts.push('消除或與其他特殊糖果交換時，發射垂直光束清除整行 8 格。');
+      } else if (item.special === 'W') {
+        title = '💥 3×3 範圍炸彈';
+        badge = '特殊道具';
+        parts.push('引爆周圍 3×3 九宮格範圍內的糖果與障礙物。');
+      } else if (item.special === 'B') {
+        title = '🌈 彩虹萬能球';
+        badge = '終極道具';
+        parts.push('與任意糖果交換，可清除全場所有同色糖果；兩顆彩虹球交換可全場大清場！');
+      }
+    }
+
+    if (locked) {
+      title = '🔒 鎖頭封印';
+      badge = '鎖定狀態';
+      parts.push('目前無法點擊移動或交換。只要消除它上下左右相鄰的糖果，或用炸彈波及即可解鎖。');
+    }
+
+    if (jLv > 0) {
+      if (!locked && (!item || !item.special)) {
+        title = jLv >= 2 ? '🍮 雙層果凍（剩 2 層）' : '💧 單層果凍（剩 1 層）';
+        badge = '過關必清';
+      } else {
+        parts.push(`格子底層附帶「${jLv} 層果凍」。`);
+      }
+      parts.push('在該格上方完成消除或以炸彈波及即可削去 1 層果凍，關卡模式需清完所有果凍才能過關。');
+    }
+
+    if (parts.length === 0) {
+      parts.push('滑動與相鄰糖果交換，湊齊 3 顆同色即可消除；4 連產生雷射、L/T 型產生炸彈、5 連產生彩虹球。');
+    }
+
+    return {
+      title,
+      badge,
+      body: parts.join(' ')
+    };
+  }
+
+  function showInspectCard(r, c) {
+    const info = getCellInspectInfo(r, c);
+    inspectTitle.textContent = info.title;
+    inspectBadge.textContent = info.badge;
+    inspectBody.textContent = info.body;
+    inspectCard.classList.add('visible');
+    playTone(620, 0.07, 'sine');
+    vibrate(25);
+  }
+
+  function hideInspectCard() {
+    inspectCard.classList.remove('visible');
+  }
+
+  inspectCard.addEventListener('pointerdown', (e) => {
+    e.stopPropagation();
+    hideInspectCard();
+  });
+
   // --- 自動存檔 ---
   function saveProgress() {
     if (gameMode === 'free' && score > bestFreeScore) {
@@ -1169,8 +1362,8 @@
       progressWrap.style.display = 'block';
       progressBar.style.width = `${Math.min(100, Math.round((score / target) * 100))}%`;
       footerInfo.textContent = jellyLeft > 0
-        ? `第 ${stage} 關 • ${getActiveTypesCount()} 種顏色 • 達成目標且清完果凍即過關`
-        : `第 ${stage} 關 • ${getActiveTypesCount()} 種顏色 • 達到目標分數即可過關`;
+        ? `第 ${stage} 關 • 長按格子可看說明 • 達標且清完果凍過關`
+        : `第 ${stage} 關 • 長按格子可看說明 • 達到目標分數即過關`;
     } else {
       const growthText = freeGrowth === 'progressive' ? `漸進 Lv.${freeTier}` : '單一難度';
       modeBadge.textContent = `自由遊玩 • ${diffLabel} • ${growthText}`;
@@ -1180,7 +1373,7 @@
       scoreEl.textContent = score;
       targetWrap.style.display = 'none';
       progressWrap.style.display = 'none';
-      footerInfo.textContent = `自由遊玩 • ${getActiveTypesCount()} 種顏色 • 最高紀錄 ${bestFreeScore}`;
+      footerInfo.textContent = `自由遊玩 • 長按格子可看說明 • 最高紀錄 ${bestFreeScore}`;
     }
 
     jellyLeftEl.textContent = jellyLeft;
@@ -1248,7 +1441,6 @@
     return fallbackMove;
   }
 
-  // 提高同色聚集機率（讓玩家更容易連消與產生特殊寶石）
   function pickCandyType(preferGrid = null, r = -1, c = -1) {
     const typesCount = getActiveTypesCount();
     const boostChance = DIFF_CONFIG[difficulty].ddaBoost;
@@ -1348,8 +1540,19 @@
         cell.dataset.c = c;
 
         const jLv = jellyGrid[r][c];
-        if (jLv === 1) cell.classList.add('jelly-1');
-        else if (jLv >= 2) cell.classList.add('jelly-2');
+        if (jLv === 1) {
+          cell.classList.add('jelly-1');
+          const tag = document.createElement('span');
+          tag.className = 'jelly-tag';
+          tag.textContent = '💧';
+          cell.appendChild(tag);
+        } else if (jLv >= 2) {
+          cell.classList.add('jelly-2');
+          const tag = document.createElement('span');
+          tag.className = 'jelly-tag';
+          tag.textContent = `💧x${jLv}`;
+          cell.appendChild(tag);
+        }
 
         if (selected && selected.r === r && selected.c === c) {
           cell.classList.add('selected');
@@ -1730,7 +1933,7 @@
         }
 
         stage++;
-        score = 0; // 下一關從 0 分重新計算本關目標
+        score = 0;
         noMatchStreak = 0;
         showToast(`🎉 過關！進入第 ${stage} / ${MAX_STAGE} 關`, 1300);
         initBoard(false);
@@ -1782,6 +1985,7 @@
     if (gameMode === 'free') freeTier = 1;
     noMatchStreak = 0;
     selected = null;
+    hideInspectCard();
     updateHypeGlow(0);
     initBoard(false);
     updateHUD();
@@ -1792,6 +1996,7 @@
 
   async function trySwap(r1, c1, r2, c2) {
     if (isBusy) return;
+    hideInspectCard();
     if (chocoGrid[r1][c1] || chocoGrid[r2][c2] || lockGrid[r1][c1] || lockGrid[r2][c2]) {
       playTone(180, 0.08, 'sawtooth');
       vibrate(15);
@@ -1989,6 +2194,7 @@
 
     if (chocoGrid[r][c]) {
       playTone(180, 0.08, 'sawtooth');
+      showToast('🍫 巧克力塊（長按可看消除規則）', 1000);
       return;
     }
 
@@ -2047,6 +2253,7 @@
   function openStartScreen() {
     if (isBusy) return;
     clearHint();
+    hideInspectCard();
     syncStartModalUI();
     startModal.classList.add('open');
   }
@@ -2122,6 +2329,7 @@
   function openModal() {
     if (isBusy) return;
     clearHint();
+    hideInspectCard();
     draftSettings = {
       gameMode,
       freeGrowth,
@@ -2214,25 +2422,54 @@
   applyNewBoardBtn.addEventListener('click', () => commitDraftSettings(true));
   saveOnlyBtn.addEventListener('click', () => commitDraftSettings(false));
 
+  // --- 棋盤觸控 / 滑動 / 長按 300ms 說明 ---
+  function clearLongPressTimer() {
+    if (longPressTimer) {
+      clearTimeout(longPressTimer);
+      longPressTimer = null;
+    }
+  }
+
   boardEl.addEventListener('pointerdown', (e) => {
     if (isBusy) return;
     const cell = e.target.closest('.cell');
     if (!cell) return;
+
+    hideInspectCard();
+    clearLongPressTimer();
+
+    const r = Number(cell.dataset.r);
+    const c = Number(cell.dataset.c);
+
     pointerStart = {
-      r: Number(cell.dataset.r),
-      c: Number(cell.dataset.c),
+      r,
+      c,
       x: e.clientX,
       y: e.clientY,
-      swiped: false
+      swiped: false,
+      longPressed: false
     };
+
+    longPressTimer = setTimeout(() => {
+      if (pointerStart && !pointerStart.swiped && !isBusy) {
+        pointerStart.longPressed = true;
+        showInspectCard(r, c);
+      }
+    }, 300);
   });
 
   boardEl.addEventListener('pointermove', (e) => {
     if (!pointerStart || pointerStart.swiped || isBusy) return;
     const dx = e.clientX - pointerStart.x;
     const dy = e.clientY - pointerStart.y;
-    const threshold = 22;
 
+    if (Math.hypot(dx, dy) > 14) {
+      clearLongPressTimer();
+    }
+
+    if (pointerStart.longPressed) return;
+
+    const threshold = 22;
     if (Math.abs(dx) > threshold || Math.abs(dy) > threshold) {
       pointerStart.swiped = true;
       let targetR = pointerStart.r;
@@ -2251,10 +2488,22 @@
   });
 
   boardEl.addEventListener('pointerup', () => {
+    clearLongPressTimer();
     if (!pointerStart) return;
+    if (pointerStart.longPressed) {
+      // 放開手指時自動收起說明卡並攔截點擊
+      setTimeout(hideInspectCard, 120);
+      pointerStart = null;
+      return;
+    }
     if (!pointerStart.swiped) {
       handleSelect(pointerStart.r, pointerStart.c);
     }
+    pointerStart = null;
+  });
+
+  boardEl.addEventListener('pointercancel', () => {
+    clearLongPressTimer();
     pointerStart = null;
   });
 
@@ -2263,7 +2512,6 @@
     resetCurrentBoard();
   });
 
-  // 啟動：預載存檔（若有）並在背景先繪製盤面，預設開啟開局模式選擇畫面
   if (!loadProgress()) {
     initBoard(false);
   }
