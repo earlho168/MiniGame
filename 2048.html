@@ -1,0 +1,983 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>2048 經典版</title>
+<style>
+  :root {
+    --bg-color: #faf8ef;
+    --text-dark: #776e65;
+    --text-light: #f9f6f2;
+    --board-bg: #bbada0;
+    --cell-empty: rgba(238, 228, 218, 0.35);
+    --btn-bg: #8f7a66;
+    --btn-hover: #9f8b77;
+    --gap: 12px;
+    --board-size: min(92vw, 440px);
+    --cell-size: calc((var(--board-size) - var(--gap) * 5) / 4);
+  }
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    background-color: var(--bg-color);
+    color: var(--text-dark);
+    font-family: "Clear Sans", "Helvetica Neue", Arial, "PingFang TC", "Microsoft JhengHei", sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    touch-action: none;
+  }
+
+  .container {
+    width: var(--board-size);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  /* 頂部標題與分數欄 */
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .title {
+    font-size: clamp(42px, 11vw, 60px);
+    font-weight: 800;
+    line-height: 1;
+    color: var(--text-dark);
+    letter-spacing: -1px;
+  }
+
+  .scores-container {
+    display: flex;
+    gap: 8px;
+  }
+
+  .score-box {
+    background: var(--board-bg);
+    padding: 6px 14px;
+    border-radius: 6px;
+    text-align: center;
+    min-width: 78px;
+    position: relative;
+  }
+
+  .score-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: #eee4da;
+    letter-spacing: 0.5px;
+  }
+
+  .score-value {
+    font-size: 20px;
+    font-weight: 800;
+    color: #ffffff;
+    line-height: 1.2;
+  }
+
+  .score-addition {
+    position: absolute;
+    right: 12px;
+    top: 10px;
+    font-size: 18px;
+    font-weight: 800;
+    color: rgba(119, 110, 101, 0.9);
+    pointer-events: none;
+    animation: floatUp 0.65s ease-out forwards;
+  }
+
+  @keyframes floatUp {
+    0% { opacity: 1; transform: translateY(0); }
+    100% { opacity: 0; transform: translateY(-38px); }
+  }
+
+  /* 功能按鈕列 */
+  .controls {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .subtitle {
+    font-size: 13px;
+    color: var(--text-dark);
+    line-height: 1.3;
+  }
+
+  .btn-group {
+    display: flex;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  button {
+    background: var(--btn-bg);
+    color: var(--text-light);
+    border: none;
+    border-radius: 5px;
+    padding: 8px 12px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.1s;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  button:hover {
+    background: var(--btn-hover);
+  }
+
+  button:active {
+    transform: scale(0.95);
+  }
+
+  button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  /* 棋盤主體 */
+  .game-board {
+    position: relative;
+    width: var(--board-size);
+    height: var(--board-size);
+    background-color: var(--board-bg);
+    border-radius: 8px;
+    padding: var(--gap);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+  }
+
+  .grid-bg {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    grid-template-rows: repeat(4, 1fr);
+    gap: var(--gap);
+    width: 100%;
+    height: 100%;
+  }
+
+  .grid-cell {
+    background-color: var(--cell-empty);
+    border-radius: 6px;
+  }
+
+  .tile-layer {
+    position: absolute;
+    top: var(--gap);
+    left: var(--gap);
+    right: var(--gap);
+    bottom: var(--gap);
+    pointer-events: none;
+  }
+
+  /* 動態方塊 */
+  .tile {
+    position: absolute;
+    width: var(--cell-size);
+    height: var(--cell-size);
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    transition: transform 0.12s ease-in-out;
+    will-change: transform;
+  }
+
+  .tile-inner {
+    width: 100%;
+    height: 100%;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+  }
+
+  .tile-new .tile-inner {
+    animation: popIn 0.18s ease-out backwards;
+  }
+
+  .tile-merged .tile-inner {
+    animation: mergePop 0.22s ease-out backwards;
+  }
+
+  @keyframes popIn {
+    0% { transform: scale(0); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  @keyframes mergePop {
+    0% { transform: scale(0.85); }
+    50% { transform: scale(1.16); }
+    100% { transform: scale(1); }
+  }
+
+  /* 方塊配色與字級 */
+  .tile-2 .tile-inner    { background: #eee4da; color: #776e65; font-size: calc(var(--cell-size) * 0.52); }
+  .tile-4 .tile-inner    { background: #ede0c8; color: #776e65; font-size: calc(var(--cell-size) * 0.52); }
+  .tile-8 .tile-inner    { background: #f2b179; color: #f9f6f2; font-size: calc(var(--cell-size) * 0.52); }
+  .tile-16 .tile-inner   { background: #f59563; color: #f9f6f2; font-size: calc(var(--cell-size) * 0.48); }
+  .tile-32 .tile-inner   { background: #f67c5f; color: #f9f6f2; font-size: calc(var(--cell-size) * 0.48); }
+  .tile-64 .tile-inner   { background: #f65e3b; color: #f9f6f2; font-size: calc(var(--cell-size) * 0.48); }
+  .tile-128 .tile-inner  { background: #edcf72; color: #f9f6f2; font-size: calc(var(--cell-size) * 0.40); box-shadow: 0 0 12px rgba(243, 215, 116, 0.35); }
+  .tile-256 .tile-inner  { background: #edcc61; color: #f9f6f2; font-size: calc(var(--cell-size) * 0.40); box-shadow: 0 0 15px rgba(243, 215, 116, 0.45); }
+  .tile-512 .tile-inner  { background: #edc850; color: #f9f6f2; font-size: calc(var(--cell-size) * 0.40); box-shadow: 0 0 18px rgba(243, 215, 116, 0.55); }
+  .tile-1024 .tile-inner { background: #edc53f; color: #f9f6f2; font-size: calc(var(--cell-size) * 0.33); box-shadow: 0 0 22px rgba(243, 215, 116, 0.65); }
+  .tile-2048 .tile-inner { background: #edc22e; color: #f9f6f2; font-size: calc(var(--cell-size) * 0.33); box-shadow: 0 0 28px rgba(243, 215, 116, 0.85); }
+  .tile-super .tile-inner{ background: #3c3a32; color: #f9f6f2; font-size: calc(var(--cell-size) * 0.28); }
+
+  /* 勝利 / 結束遮罩 */
+  .overlay {
+    position: absolute;
+    inset: 0;
+    border-radius: 8px;
+    background: rgba(238, 228, 218, 0.78);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    z-index: 20;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.28s ease;
+  }
+
+  .overlay.active {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .overlay.win {
+    background: rgba(237, 194, 46, 0.55);
+  }
+
+  .overlay-title {
+    font-size: clamp(32px, 8vw, 46px);
+    font-weight: 800;
+    color: var(--text-dark);
+  }
+
+  .overlay.win .overlay-title {
+    color: #ffffff;
+    text-shadow: 0 2px 8px rgba(0,0,0,0.2);
+  }
+
+  .overlay-btns {
+    display: flex;
+    gap: 10px;
+  }
+
+  .overlay-btns button {
+    padding: 10px 18px;
+    font-size: 15px;
+  }
+
+  .footer-hint {
+    text-align: center;
+    font-size: 12px;
+    color: #9e948a;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header">
+    <div class="title">2048</div>
+    <div class="scores-container">
+      <div class="score-box" id="scoreBox">
+        <div class="score-label">分數</div>
+        <div class="score-value" id="scoreVal">0</div>
+      </div>
+      <div class="score-box">
+        <div class="score-label">最高分</div>
+        <div class="score-value" id="bestVal">0</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="subtitle">合併相同數字，挑戰 <strong>2048</strong>！</div>
+    <div class="btn-group">
+      <button id="undoBtn" title="復原上一步 (Z)" disabled>悔棋</button>
+      <button id="soundBtn" title="切換音效 (M)">🔊</button>
+      <button id="fsBtn" title="切換全螢幕">⛶</button>
+      <button id="newBtn">新局</button>
+    </div>
+  </div>
+
+  <div class="game-board" id="gameBoard">
+    <div class="grid-bg">
+      <div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div>
+      <div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div>
+      <div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div>
+      <div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div>
+    </div>
+    <div class="tile-layer" id="tileLayer"></div>
+
+    <div class="overlay" id="overlay">
+      <div class="overlay-title" id="overlayTitle">遊戲結束！</div>
+      <div class="overlay-btns">
+        <button id="keepPlayingBtn" style="display:none;">繼續挑戰</button>
+        <button id="retryBtn">再來一局</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer-hint">電腦：方向鍵 / WASD 移動，Z 悔棋，M 靜音 ｜ 手機：滑動棋盤</div>
+</div>
+
+<script>
+(() => {
+  const SIZE = 4;
+  const STORAGE_STATE_KEY = '2048_game_state_v1';
+  const STORAGE_BEST_KEY  = '2048_best_score_v1';
+  const STORAGE_SOUND_KEY = '2048_sound_enabled_v1';
+
+  /* ==================== Web Audio 合成音效引擎 ==================== */
+  class SoundEngine {
+    constructor() {
+      this.ctx = null;
+      const saved = localStorage.getItem(STORAGE_SOUND_KEY);
+      this.enabled = saved === null ? true : saved === 'true';
+    }
+
+    init() {
+      if (!this.ctx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) this.ctx = new AudioCtx();
+      }
+      if (this.ctx && this.ctx.state === 'suspended') {
+        this.ctx.resume();
+      }
+    }
+
+    toggle() {
+      this.enabled = !this.enabled;
+      localStorage.setItem(STORAGE_SOUND_KEY, String(this.enabled));
+      if (this.enabled) {
+        this.init();
+        this.playTone(520, 0.08, 'sine', 0.12);
+      }
+      return this.enabled;
+    }
+
+    playTone(freq, duration, type = 'sine', volume = 0.15, slideFreq = null, delay = 0) {
+      if (!this.enabled) return;
+      this.init();
+      if (!this.ctx) return;
+
+      const now = this.ctx.currentTime + delay;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      if (slideFreq) {
+        osc.frequency.exponentialRampToValueAtTime(slideFreq, now + duration);
+      }
+
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(volume, now + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+
+      osc.start(now);
+      osc.stop(now + duration + 0.02);
+    }
+
+    playSlide() {
+      this.playTone(190, 0.075, 'triangle', 0.12, 270);
+    }
+
+    playMerge(maxMergedVal) {
+      // 隨合成數字越高，音調越清亮
+      const step = Math.min(Math.log2(maxMergedVal), 12);
+      const baseFreq = 260 + step * 48;
+      this.playTone(baseFreq, 0.13, 'sine', 0.18, baseFreq * 1.25);
+    }
+
+    playInvalid() {
+      this.playTone(120, 0.07, 'sawtooth', 0.06, 95);
+    }
+
+    playWin() {
+      const notes = [523.25, 659.25, 783.99, 1046.5];
+      notes.forEach((n, idx) => {
+        this.playTone(n, 0.22, 'triangle', 0.18, null, idx * 0.09);
+      });
+    }
+
+    playGameOver() {
+      const notes = [392.0, 349.23, 311.13, 261.63];
+      notes.forEach((n, idx) => {
+        this.playTone(n, 0.26, 'sawtooth', 0.10, null, idx * 0.13);
+      });
+    }
+  }
+
+  /* ==================== 遊戲核心狀態與動畫控制器 ==================== */
+  const sound = new SoundEngine();
+  let grid = [];
+  let score = 0;
+  let bestScore = parseInt(localStorage.getItem(STORAGE_BEST_KEY) || '0', 10);
+  let hasWon = false;
+  let keepPlaying = false;
+  let over = false;
+  let prevState = null;
+  let nextTileId = 1;
+  let isAnimating = false;
+
+  // DOM 元素參照
+  const tileLayer = document.getElementById('tileLayer');
+  const scoreValEl = document.getElementById('scoreVal');
+  const bestValEl = document.getElementById('bestVal');
+  const scoreBoxEl = document.getElementById('scoreBox');
+  const undoBtn = document.getElementById('undoBtn');
+  const soundBtn = document.getElementById('soundBtn');
+  const fsBtn = document.getElementById('fsBtn');
+  const newBtn = document.getElementById('newBtn');
+  const overlay = document.getElementById('overlay');
+  const overlayTitle = document.getElementById('overlayTitle');
+  const keepPlayingBtn = document.getElementById('keepPlayingBtn');
+  const retryBtn = document.getElementById('retryBtn');
+  const gameBoard = document.getElementById('gameBoard');
+
+  function updateSoundIcon() {
+    soundBtn.textContent = sound.enabled ? '🔊' : '🔇';
+  }
+
+  function createEmptyGrid() {
+    return Array.from({ length: SIZE }, () => Array(SIZE).fill(null));
+  }
+
+  function getEmptyCells(targetGrid = grid) {
+    const cells = [];
+    for (let r = 0; r < SIZE; r++) {
+      for (let c = 0; c < SIZE; c++) {
+        if (!targetGrid[r][c]) cells.push({ r, c });
+      }
+    }
+    return cells;
+  }
+
+  function addRandomTile() {
+    const empty = getEmptyCells();
+    if (empty.length === 0) return null;
+    const { r, c } = empty[Math.floor(Math.random() * empty.length)];
+    const val = Math.random() < 0.9 ? 2 : 4;
+    const tile = {
+      id: nextTileId++,
+      r,
+      c,
+      val,
+      isNew: true,
+      mergedFrom: null
+    };
+    grid[r][c] = tile;
+    return tile;
+  }
+
+  function cloneGridState(srcGrid) {
+    return srcGrid.map(row =>
+      row.map(cell => (cell ? { r: cell.r, c: cell.c, val: cell.val } : null))
+    );
+  }
+
+  function saveGame() {
+    const payload = {
+      grid: cloneGridState(grid),
+      score,
+      hasWon,
+      keepPlaying,
+      over
+    };
+    localStorage.setItem(STORAGE_STATE_KEY, JSON.stringify(payload));
+    if (score > bestScore) {
+      bestScore = score;
+      localStorage.setItem(STORAGE_BEST_KEY, String(bestScore));
+    }
+  }
+
+  function loadGame() {
+    bestValEl.textContent = bestScore;
+    updateSoundIcon();
+    const raw = localStorage.getItem(STORAGE_STATE_KEY);
+    if (raw) {
+      try {
+        const data = JSON.parse(raw);
+        if (data && Array.isArray(data.grid) && data.grid.length === SIZE) {
+          grid = createEmptyGrid();
+          for (let r = 0; r < SIZE; r++) {
+            for (let c = 0; c < SIZE; c++) {
+              const item = data.grid[r][c];
+              if (item && item.val) {
+                grid[r][c] = {
+                  id: nextTileId++,
+                  r,
+                  c,
+                  val: item.val,
+                  isNew: false,
+                  mergedFrom: null
+                };
+              }
+            }
+          }
+          score = data.score || 0;
+          hasWon = !!data.hasWon;
+          keepPlaying = !!data.keepPlaying;
+          over = !!data.over;
+          prevState = null;
+          updateUI(0);
+          renderTiles();
+          syncOverlay();
+          return;
+        }
+      } catch (e) {
+        // 解析失敗則開新局
+      }
+    }
+    startNewGame();
+  }
+
+  function startNewGame() {
+    grid = createEmptyGrid();
+    score = 0;
+    hasWon = false;
+    keepPlaying = false;
+    over = false;
+    prevState = null;
+    isAnimating = false;
+    addRandomTile();
+    addRandomTile();
+    saveGame();
+    updateUI(0);
+    renderTiles();
+    syncOverlay();
+  }
+
+  function showScoreAddition(points) {
+    if (points <= 0) return;
+    const el = document.createElement('div');
+    el.className = 'score-addition';
+    el.textContent = `+${points}`;
+    scoreBoxEl.appendChild(el);
+    el.addEventListener('animationend', () => el.remove());
+  }
+
+  function updateUI(addedPoints = 0) {
+    scoreValEl.textContent = score;
+    if (score > bestScore) {
+      bestScore = score;
+      localStorage.setItem(STORAGE_BEST_KEY, String(bestScore));
+    }
+    bestValEl.textContent = bestScore;
+    undoBtn.disabled = !prevState;
+    if (addedPoints > 0) showScoreAddition(addedPoints);
+  }
+
+  function syncOverlay() {
+    if (hasWon && !keepPlaying) {
+      overlayTitle.textContent = '達成 2048！';
+      overlay.classList.add('active', 'win');
+      keepPlayingBtn.style.display = 'inline-flex';
+    } else if (over) {
+      overlayTitle.textContent = '遊戲結束！';
+      overlay.classList.remove('win');
+      overlay.classList.add('active');
+      keepPlayingBtn.style.display = 'none';
+    } else {
+      overlay.classList.remove('active', 'win');
+      keepPlayingBtn.style.display = 'none';
+    }
+  }
+
+  /* ==================== 座標計算與 DOM 動畫渲染 ==================== */
+  function getCellOffset(index) {
+    // 依據 CSS 變數動態計算像素位移，確保任何螢幕尺寸與縮放皆精準對齊
+    const layerWidth = tileLayer.clientWidth;
+    const gap = 12;
+    const cellSize = (layerWidth - gap * 3) / 4;
+    return index * (cellSize + gap);
+  }
+
+  function createTileElement(tile, r, c, extraClass = '') {
+    const el = document.createElement('div');
+    const valClass = tile.val <= 2048 ? `tile-${tile.val}` : 'tile-super';
+    el.className = `tile ${valClass} ${extraClass}`.trim();
+    const x = getCellOffset(c);
+    const y = getCellOffset(r);
+    el.style.transform = `translate(${x}px, ${y}px)`;
+
+    const inner = document.createElement('div');
+    inner.className = 'tile-inner';
+    inner.textContent = tile.val;
+    el.appendChild(inner);
+    return el;
+  }
+
+  function renderTiles() {
+    tileLayer.innerHTML = '';
+
+    for (let r = 0; r < SIZE; r++) {
+      for (let c = 0; c < SIZE; c++) {
+        const tile = grid[r][c];
+        if (!tile) continue;
+
+        if (tile.mergedFrom) {
+          // 1. 先繪製兩個來源方塊從「舊位置」滑向「目標新位置」
+          tile.mergedFrom.forEach(src => {
+            const ghostEl = createTileElement(src, src.prevR, src.prevC);
+            ghostEl.style.zIndex = '2';
+            tileLayer.appendChild(ghostEl);
+
+            requestAnimationFrame(() => {
+              requestAnimationFrame(() => {
+                const tx = getCellOffset(c);
+                const ty = getCellOffset(r);
+                ghostEl.style.transform = `translate(${tx}px, ${ty}px)`;
+              });
+            });
+          });
+
+          // 2. 繪製合併後的新方塊（帶有縮放彈跳動畫）
+          const mergedEl = createTileElement(tile, r, c, 'tile-merged');
+          mergedEl.style.zIndex = '4';
+          tileLayer.appendChild(mergedEl);
+        } else {
+          // 一般移動或新生成的方塊
+          const startR = tile.prevR !== undefined ? tile.prevR : r;
+          const startC = tile.prevC !== undefined ? tile.prevC : c;
+          const extra = tile.isNew ? 'tile-new' : '';
+          const el = createTileElement(tile, startR, startC, extra);
+          el.style.zIndex = tile.isNew ? '1' : '3';
+          tileLayer.appendChild(el);
+
+          if (startR !== r || startC !== c) {
+            requestAnimationFrame(() => {
+              requestAnimationFrame(() => {
+                const tx = getCellOffset(c);
+                const ty = getCellOffset(r);
+                el.style.transform = `translate(${tx}px, ${ty}px)`;
+              });
+            });
+          }
+        }
+      }
+    }
+  }
+
+  /* ==================== 核心滑動與合併邏輯 ==================== */
+  // 方向向量：0: 上, 1: 右, 2: 下, 3: 左
+  const VECTORS = {
+    0: { r: -1, c: 0 },
+    1: { r: 0, c: 1 },
+    2: { r: 1, c: 0 },
+    3: { r: 0, c: -1 }
+  };
+
+  function buildTraversals(vector) {
+    const rows = [0, 1, 2, 3];
+    const cols = [0, 1, 2, 3];
+    if (vector.r === 1) rows.reverse();
+    if (vector.c === 1) cols.reverse();
+    return { rows, cols };
+  }
+
+  function withinBounds(r, c) {
+    return r >= 0 && r < SIZE && c >= 0 && c < SIZE;
+  }
+
+  function findFarthestPosition(startR, startC, vector) {
+    let prevR = startR;
+    let prevC = startC;
+    let r = prevR + vector.r;
+    let c = prevC + vector.c;
+
+    while (withinBounds(r, c) && !grid[r][c]) {
+      prevR = r;
+      prevC = c;
+      r += vector.r;
+      c += vector.c;
+    }
+
+    return {
+      farthest: { r: prevR, c: prevC },
+      next: { r, c }
+    };
+  }
+
+  function canAnyMove() {
+    if (getEmptyCells().length > 0) return true;
+    for (let r = 0; r < SIZE; r++) {
+      for (let c = 0; c < SIZE; c++) {
+        const val = grid[r][c].val;
+        if (r + 1 < SIZE && grid[r + 1][c].val === val) return true;
+        if (c + 1 < SIZE && grid[r][c + 1].val === val) return true;
+      }
+    }
+    return false;
+  }
+
+  function move(direction) {
+    if (over || (hasWon && !keepPlaying) || isAnimating) return;
+
+    const vector = VECTORS[direction];
+    const traversals = buildTraversals(vector);
+    let moved = false;
+    let addedScore = 0;
+    let maxMergedVal = 0;
+    let justWon = false;
+
+    // 備份移動前狀態供悔棋使用
+    const snapshot = {
+      grid: cloneGridState(grid),
+      score,
+      hasWon,
+      keepPlaying
+    };
+
+    // 重置本回合方塊標記
+    for (let r = 0; r < SIZE; r++) {
+      for (let c = 0; c < SIZE; c++) {
+        if (grid[r][c]) {
+          grid[r][c].prevR = r;
+          grid[r][c].prevC = c;
+          grid[r][c].isNew = false;
+          grid[r][c].mergedFrom = null;
+        }
+      }
+    }
+
+    traversals.rows.forEach(r => {
+      traversals.cols.forEach(c => {
+        const tile = grid[r][c];
+        if (!tile) return;
+
+        const { farthest, next } = findFarthestPosition(r, c, vector);
+        const targetNext = withinBounds(next.r, next.c) ? grid[next.r][next.c] : null;
+
+        // 檢查是否可與前方相同數字合併（且該目標本回合尚未合併過）
+        if (targetNext && targetNext.val === tile.val && !targetNext.mergedFrom) {
+          const mergedVal = tile.val * 2;
+          const mergedTile = {
+            id: nextTileId++,
+            r: next.r,
+            c: next.c,
+            val: mergedVal,
+            isNew: false,
+            mergedFrom: [tile, targetNext]
+          };
+
+          grid[r][c] = null;
+          grid[next.r][next.c] = mergedTile;
+          tile.r = next.r;
+          tile.c = next.c;
+
+          addedScore += mergedVal;
+          if (mergedVal > maxMergedVal) maxMergedVal = mergedVal;
+          if (mergedVal === 2048 && !hasWon) {
+            hasWon = true;
+            justWon = true;
+          }
+          moved = true;
+        } else {
+          // 僅滑動至最遠空格
+          if (farthest.r !== r || farthest.c !== c) {
+            grid[r][c] = null;
+            grid[farthest.r][farthest.c] = tile;
+            tile.r = farthest.r;
+            tile.c = farthest.c;
+            moved = true;
+          }
+        }
+      });
+    });
+
+    if (!moved) {
+      sound.playInvalid();
+      return;
+    }
+
+    // 確認有效移動，提交狀態並生成新方塊
+    prevState = snapshot;
+    score += addedScore;
+    addRandomTile();
+
+    if (!canAnyMove()) {
+      over = true;
+    }
+
+    // 播放對應音效
+    if (justWon) {
+      sound.playWin();
+    } else if (over) {
+      sound.playGameOver();
+    } else if (maxMergedVal > 0) {
+      sound.playMerge(maxMergedVal);
+    } else {
+      sound.playSlide();
+    }
+
+    saveGame();
+    updateUI(addedScore);
+    renderTiles();
+
+    isAnimating = true;
+    setTimeout(() => {
+      isAnimating = false;
+      syncOverlay();
+    }, 130);
+  }
+
+  function undoMove() {
+    if (!prevState || isAnimating) return;
+    grid = createEmptyGrid();
+    for (let r = 0; r < SIZE; r++) {
+      for (let c = 0; c < SIZE; c++) {
+        const item = prevState.grid[r][c];
+        if (item) {
+          grid[r][c] = {
+            id: nextTileId++,
+            r,
+            c,
+            val: item.val,
+            isNew: false,
+            mergedFrom: null
+          };
+        }
+      }
+    }
+    score = prevState.score;
+    hasWon = prevState.hasWon;
+    keepPlaying = prevState.keepPlaying;
+    over = false;
+    prevState = null;
+
+    sound.playTone(330, 0.08, 'sine', 0.12, 240);
+    saveGame();
+    updateUI(0);
+    renderTiles();
+    syncOverlay();
+  }
+
+  /* ==================== 輸入事件監聽（鍵盤 / 觸控 / 按鈕） ==================== */
+  window.addEventListener('keydown', e => {
+    if (e.ctrlKey || e.altKey || e.metaKey) return;
+
+    const keyMap = {
+      ArrowUp: 0, w: 0, W: 0,
+      ArrowRight: 1, d: 1, D: 1,
+      ArrowDown: 2, s: 2, S: 2,
+      ArrowLeft: 3, a: 3, A: 3
+    };
+
+    if (e.key in keyMap) {
+      e.preventDefault();
+      move(keyMap[e.key]);
+    } else if (e.key === 'z' || e.key === 'Z') {
+      e.preventDefault();
+      undoMove();
+    } else if (e.key === 'm' || e.key === 'M') {
+      e.preventDefault();
+      sound.toggle();
+      updateSoundIcon();
+    }
+  });
+
+  // 觸控滑動手勢
+  let touchStartX = 0;
+  let touchStartY = 0;
+
+  gameBoard.addEventListener('touchstart', e => {
+    if (e.touches.length > 1) return;
+    touchStartX = e.touches[0].clientX;
+    touchStartY = e.touches[0].clientY;
+  }, { passive: true });
+
+  gameBoard.addEventListener('touchend', e => {
+    if (!touchStartX && !touchStartY) return;
+    const dx = e.changedTouches[0].clientX - touchStartX;
+    const dy = e.changedTouches[0].clientY - touchStartY;
+    const absX = Math.abs(dx);
+    const absY = Math.abs(dy);
+
+    if (Math.max(absX, absY) > 24) {
+      if (absX > absY) {
+        move(dx > 0 ? 1 : 3);
+      } else {
+        move(dy > 0 ? 2 : 0);
+      }
+    }
+    touchStartX = 0;
+    touchStartY = 0;
+  }, { passive: true });
+
+  // 按鈕事件
+  newBtn.addEventListener('click', startNewGame);
+  retryBtn.addEventListener('click', startNewGame);
+  undoBtn.addEventListener('click', undoMove);
+
+  keepPlayingBtn.addEventListener('click', () => {
+    keepPlaying = true;
+    saveGame();
+    syncOverlay();
+  });
+
+  soundBtn.addEventListener('click', () => {
+    sound.toggle();
+    updateSoundIcon();
+  });
+
+  fsBtn.addEventListener('click', () => {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen().catch(() => {});
+    } else {
+      document.exitFullscreen().catch(() => {});
+    }
+  });
+
+  // 視窗尺寸變動或從全螢幕返回時重新對齊方塊座標
+  window.addEventListener('resize', () => {
+    for (let r = 0; r < SIZE; r++) {
+      for (let c = 0; c < SIZE; c++) {
+        if (grid[r][c]) {
+          delete grid[r][c].prevR;
+          delete grid[r][c].prevC;
+          grid[r][c].isNew = false;
+          grid[r][c].mergedFrom = null;
+        }
+      }
+    }
+    renderTiles();
+  });
+
+  // 啟動遊戲
+  loadGame();
+})();
+</script>
+</body>
+</html>
