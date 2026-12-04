@@ -310,26 +310,24 @@
     line-height: 1;
     pointer-events: none;
     display: flex;
-    flex-direction: column;
     align-items: center;
     justify-content: center;
   }
 
+  /* J / Q / K 專屬人頭插畫框 */
   .card.face-court .card-center {
-    width: 78%;
-    height: 54%;
-    top: 64%;
-    border: 1.5px solid rgba(217, 119, 6, 0.45);
+    width: 82%;
+    height: 58%;
+    top: 63%;
+    border: 1.5px solid rgba(217, 119, 6, 0.55);
     border-radius: 5px;
-    background: linear-gradient(180deg, rgba(254, 243, 199, 0.45) 0%, rgba(253, 230, 138, 0.2) 100%);
-    font-size: calc(var(--card-w) * 0.40);
+    background: linear-gradient(180deg, rgba(254, 243, 199, 0.55) 0%, rgba(253, 230, 138, 0.22) 100%);
   }
 
-  .court-crown {
-    font-size: calc(var(--card-w) * 0.22);
-    line-height: 1;
-    margin-bottom: 1px;
-    opacity: 0.85;
+  .court-svg {
+    width: 92%;
+    height: 92%;
+    display: block;
   }
 
   @media (min-width: 640px) {
@@ -350,8 +348,9 @@
       font-size: calc(var(--card-w) * 0.50);
     }
     .card.face-court .card-center {
-      top: 52%;
-      height: 62%;
+      top: 53%;
+      width: 68%;
+      height: 64%;
     }
   }
 
@@ -671,7 +670,71 @@
     { symbol: '♦', color: 'red',   name: 'diamonds' }
   ];
   const RANKS = ['', 'A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
-  const COURT_ICONS = { 11: '♘', 12: '♕', 13: '♔' };
+
+  // === J / Q / K 國王、皇后、騎士 SVG 插畫生成器 ===
+  function buildCourtSVG(rank, suitInfo) {
+    const suitFill = suitInfo.color === 'red' ? '#dc2626' : '#0f172a';
+    const gold = '#d97706';
+    const goldLight = '#fbbf24';
+    const skin = '#fde68a';
+    const robeFill = suitInfo.color === 'red' ? '#b91c1c' : '#1e3a8a';
+
+    // 13 = K 國王（三尖金冠 + 鬍鬚 + 權杖徽章）
+    if (rank === 13) {
+      return `
+        <svg class="court-svg" viewBox="0 0 100 110" xmlns="http://www.w3.org/2000/svg">
+          <!-- 王冠 -->
+          <path d="M22 34 L28 14 L42 26 L50 10 L58 26 L72 14 L78 34 Z" fill="${goldLight}" stroke="${gold}" stroke-width="3" stroke-linejoin="round"/>
+          <rect x="22" y="32" width="56" height="7" rx="2" fill="${gold}"/>
+          <!-- 國王臉部與鬍鬚 -->
+          <path d="M31 41 H69 V62 C69 75 50 84 50 84 C50 84 31 75 31 62 Z" fill="${skin}" stroke="${suitFill}" stroke-width="2.5"/>
+          <circle cx="42" cy="52" r="2.6" fill="${suitFill}"/>
+          <circle cx="58" cy="52" r="2.6" fill="${suitFill}"/>
+          <path d="M36 63 Q50 58 64 63 Q58 75 50 77 Q42 75 36 63 Z" fill="${suitFill}" opacity="0.85"/>
+          <!-- 皇袍與花色徽章 -->
+          <path d="M20 105 C22 86 35 82 50 82 C65 82 78 86 80 105 Z" fill="${robeFill}" stroke="${gold}" stroke-width="2.5"/>
+          <text x="50" y="100" text-anchor="middle" font-size="18" fill="${goldLight}" font-weight="bold">${suitInfo.symbol}</text>
+        </svg>
+      `;
+    }
+
+    // 12 = Q 皇后（華麗冠冕 + 髮髻 + 優雅領飾）
+    if (rank === 12) {
+      return `
+        <svg class="court-svg" viewBox="0 0 100 110" xmlns="http://www.w3.org/2000/svg">
+          <!-- 皇后冠冕 -->
+          <path d="M26 35 L33 17 L44 28 L50 13 L56 28 L67 17 L74 35 Z" fill="${goldLight}" stroke="${gold}" stroke-width="3" stroke-linejoin="round"/>
+          <circle cx="50" cy="28" r="3" fill="${suitFill}"/>
+          <!-- 髮髻與臉龐 -->
+          <circle cx="28" cy="54" r="9" fill="${robeFill}"/>
+          <circle cx="72" cy="54" r="9" fill="${robeFill}"/>
+          <ellipse cx="50" cy="55" rx="17" ry="19" fill="${skin}" stroke="${suitFill}" stroke-width="2.5"/>
+          <circle cx="43" cy="53" r="2.5" fill="${suitFill}"/>
+          <circle cx="57" cy="53" r="2.5" fill="${suitFill}"/>
+          <path d="M44 64 Q50 68 56 64" fill="none" stroke="${suitFill}" stroke-width="2.4" stroke-linecap="round"/>
+          <!-- 華麗禮服與花色 -->
+          <path d="M22 105 C25 85 37 80 50 80 C63 80 75 85 78 105 Z" fill="${robeFill}" stroke="${gold}" stroke-width="2.5"/>
+          <text x="50" y="99" text-anchor="middle" font-size="18" fill="${goldLight}" font-weight="bold">${suitInfo.symbol}</text>
+        </svg>
+      `;
+    }
+
+    // 11 = J 騎士/侍衛（羽飾頭盔/帽飾 + 盾牌徽章）
+    return `
+      <svg class="court-svg" viewBox="0 0 100 110" xmlns="http://www.w3.org/2000/svg">
+        <!-- 騎士帽羽飾 -->
+        <path d="M52 24 C62 8 82 10 84 24 C70 22 60 26 52 24 Z" fill="${goldLight}" stroke="${gold}" stroke-width="2.5"/>
+        <!-- 騎士頭盔 -->
+        <path d="M30 56 C30 34 70 34 70 56 V73 L50 81 L30 73 Z" fill="${robeFill}" stroke="${suitFill}" stroke-width="2.5"/>
+        <rect x="36" y="48" width="28" height="12" rx="3" fill="${skin}" stroke="${suitFill}" stroke-width="2"/>
+        <circle cx="43" cy="54" r="2.2" fill="${suitFill}"/>
+        <circle cx="57" cy="54" r="2.2" fill="${suitFill}"/>
+        <!-- 盾牌與花色 -->
+        <path d="M34 83 H66 L62 103 L50 108 L38 103 Z" fill="#ffffff" stroke="${gold}" stroke-width="2.5"/>
+        <text x="50" y="101" text-anchor="middle" font-size="16" fill="${suitFill}" font-weight="bold">${suitInfo.symbol}</text>
+      </svg>
+    `;
+  }
 
   let state = {
     stock: [],
@@ -775,7 +838,7 @@
     timerInterval = null;
   }
 
-  // === 求解器驗證引擎（Solver-Verified Deal） ===
+  // === 求解器驗證引擎 ===
   function cloneSim(sim) {
     return {
       stock: sim.stock.map(c => ({ ...c })),
@@ -807,9 +870,7 @@
 
   function scoreSimMove(nextSim) {
     let score = 0;
-    // 結算區張數權重最高
     score += nextSim.foundations.reduce((s, f) => s + f.length, 0) * 18;
-    // 翻開的牌越多分數越高
     nextSim.tableau.forEach(col => {
       col.forEach(c => { if (c.faceUp) score += 3; });
       if (col.length === 0) score += 8;
@@ -836,7 +897,6 @@
       visited.add(simSig(current));
       const candidates = [];
 
-      // 1. 棄牌堆頂牌 -> 結算區
       if (current.waste.length > 0) {
         const wc = current.waste[current.waste.length - 1];
         if (canSimFoundation(wc, current.foundations)) {
@@ -847,7 +907,6 @@
         }
       }
 
-      // 2. 牌疊頂牌 -> 結算區
       for (let c = 0; c < 7; c++) {
         const pile = current.tableau[c];
         if (pile.length === 0) continue;
@@ -861,7 +920,6 @@
         }
       }
 
-      // 3. 牌疊序列移動
       for (let c = 0; c < 7; c++) {
         const pile = current.tableau[c];
         const firstUp = pile.findIndex(x => x.faceUp);
@@ -883,7 +941,6 @@
         }
       }
 
-      // 4. 棄牌堆頂牌 -> 牌疊區
       if (current.waste.length > 0) {
         const wc = current.waste[current.waste.length - 1];
         for (let t = 0; t < 7; t++) {
@@ -896,7 +953,6 @@
         }
       }
 
-      // 5. 抽牌 / 重置發牌堆
       if (current.stock.length > 0 || current.waste.length > 0) {
         const ns = cloneSim(current);
         if (ns.stock.length === 0) {
@@ -916,7 +972,6 @@
         candidates.push({ sim: ns, bonus: -2 });
       }
 
-      // 篩選未拜訪狀態並挑最高分
       const unvisited = candidates
         .filter(item => !visited.has(simSig(item.sim)))
         .sort((a, b) => (scoreSimMove(b.sim) + b.bonus) - (scoreSimMove(a.sim) + a.bonus));
@@ -952,7 +1007,6 @@
   }
 
   function generateVerifiedSolvableDeal(drawCount) {
-    // 最多嘗試 80 副隨機牌組進行求解驗證；若極端情況皆未命中，退回隨機發牌避免卡死
     for (let attempt = 0; attempt < 80; attempt++) {
       const deal = generateRandomDeal();
       if (verifyDealSolvable(deal, drawCount)) {
@@ -998,7 +1052,6 @@
     render();
   }
 
-  // === 規則判定 ===
   function canMoveToFoundation(card, foundIdx) {
     const pile = state.foundations[foundIdx];
     if (card.suit !== foundIdx) return false;
@@ -1045,7 +1098,6 @@
     return false;
   }
 
-  // === 核心動作 ===
   function drawFromStock() {
     if (state.isAutoCompleting) return false;
     hideBanner();
@@ -1166,7 +1218,6 @@
     }
   }
 
-  // === 智能 AI 代打模式 ===
   function toggleAiMode() {
     if (state.isAiPlaying) {
       stopAiMode();
@@ -1229,7 +1280,6 @@
       return;
     }
 
-    // 1. 優先送牌進結算區
     if (state.waste.length > 0) {
       const wCard = state.waste[state.waste.length - 1];
       if (canMoveToFoundation(wCard, wCard.suit)) {
@@ -1257,7 +1307,6 @@
       }
     }
 
-    // 2. 牌疊區之間移動
     for (let c = 0; c < 7; c++) {
       const pile = state.tableau[c];
       const firstFaceUpIdx = pile.findIndex(card => card.faceUp);
@@ -1286,7 +1335,6 @@
       }
     }
 
-    // 3. 棄牌堆頂牌移入牌疊區
     if (state.waste.length > 0) {
       const wCard = state.waste[state.waste.length - 1];
       for (let t = 0; t < 7; t++) {
@@ -1301,7 +1349,6 @@
       }
     }
 
-    // 4. 點擊發牌堆抽牌
     if (state.stock.length > 0 || state.waste.length > 0) {
       aiHighlightAndMove(['stock'], () => {
         if (state.stock.length === 0) {
@@ -1616,7 +1663,7 @@
     if (card.faceUp) {
       const rankStr = RANKS[card.rank];
       const centerHTML = isCourt
-        ? `<div class="card-center"><span class="court-crown">${COURT_ICONS[card.rank]}</span><span>${suitInfo.symbol}</span></div>`
+        ? `<div class="card-center">${buildCourtSVG(card.rank, suitInfo)}</div>`
         : `<div class="card-center">${suitInfo.symbol}</div>`;
 
       div.innerHTML = `
