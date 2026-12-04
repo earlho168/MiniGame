@@ -14,8 +14,6 @@
     --text-secondary: #94a3b8;
     --gold: #fbbf24;
     --gold-glow: rgba(251, 191, 36, 0.35);
-    --primary-btn: #2563eb;
-    --success-btn: #16a34a;
   }
 
   * {
@@ -37,10 +35,10 @@
     flex-direction: column;
   }
 
-  /* 1. 頂部極簡工具列（嚴禁文字折行） */
+  /* 頂部極簡工具列（嚴禁文字折行） */
   header {
     height: 46px;
-    background: rgba(15, 23, 42, 0.9);
+    background: rgba(15, 23, 42, 0.92);
     backdrop-filter: blur(8px);
     border-bottom: 1px solid var(--border-subtle);
     display: flex;
@@ -125,7 +123,7 @@
     box-shadow: 0 0 12px rgba(34, 197, 94, 0.45);
   }
 
-  /* 2. 主容器佈局 */
+  /* 主容器佈局 */
   #main-container {
     flex: 1;
     display: flex;
@@ -141,15 +139,17 @@
     padding: 8px;
     min-width: 0;
     min-height: 0;
+    overflow: hidden;
   }
 
   canvas {
+    display: block;
     border-radius: 12px;
     box-shadow: 0 14px 40px rgba(0, 0, 0, 0.75), 0 0 0 2px rgba(255, 255, 255, 0.12);
     background: #cde6d0;
   }
 
-  /* 3. 控制與資訊側邊欄（桌面版） */
+  /* 控制與資訊側邊欄（桌面版） */
   #side-panel {
     width: 330px;
     background: rgba(21, 30, 50, 0.95);
@@ -161,7 +161,6 @@
     flex-shrink: 0;
   }
 
-  /* 玩家狀態卡片群 */
   .player-cards {
     display: flex;
     flex-direction: column;
@@ -239,7 +238,6 @@
     white-space: nowrap;
   }
 
-  /* 骰子與按鈕區 */
   .control-deck {
     background: rgba(15, 23, 42, 0.85);
     border: 1px solid var(--border-subtle);
@@ -318,7 +316,6 @@
     box-shadow: 0 4px 12px rgba(37, 99, 235, 0.4);
   }
 
-  /* 戰況日誌 */
   .log-box {
     flex: 1;
     background: rgba(9, 13, 22, 0.8);
@@ -344,7 +341,7 @@
     font-weight: 700;
   }
 
-  /* 4. 手機與直式平板專屬一屏自適應佈局 */
+  /* 手機與直式平板一屏自適應佈局 */
   @media (max-width: 860px) {
     #main-container {
       flex-direction: column;
@@ -365,7 +362,6 @@
       flex-shrink: 0;
     }
 
-    /* 玩家卡片改為橫向緊湊排列（2x2 或 1x4） */
     .player-cards {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
@@ -388,7 +384,7 @@
     }
 
     .p-role {
-      display: none; /* 手機版隱藏副標籤節省高度 */
+      display: none;
     }
 
     .p-money {
@@ -406,7 +402,6 @@
       font-size: 1.15rem;
     }
 
-    /* 手機版按鈕四顆並排或雙排不超出螢幕 */
     .btn-grid {
       grid-template-columns: 1.3fr 1fr 1fr 1fr;
       gap: 5px;
@@ -612,9 +607,6 @@
 </div>
 
 <script>
-/**
- * 1. Web Audio API 合成音效
- */
 class SoundFX {
   constructor() {
     this.enabled = true;
@@ -661,9 +653,6 @@ class SoundFX {
 }
 const sfx = new SoundFX();
 
-/**
- * 2. 地圖資料庫
- */
 const MAPS = {
   taipei: {
     name: '經典台北',
@@ -794,9 +783,6 @@ const CHEST_CARDS = [
 
 const PLAYER_COLORS = ['#ef4444', '#3b82f6', '#10b981', '#f59e0b'];
 
-/**
- * 3. 遊戲核心狀態與邏輯
- */
 const game = {
   mapKey: 'taipei',
   difficulty: 'normal',
@@ -809,7 +795,8 @@ const game = {
   aiProxyP1: false,
   selectedTileIndex: null,
   activeCardBanner: null,
-  aiTimer: null
+  aiTimer: null,
+  boardSize: 320
 };
 
 const canvas = document.getElementById('boardCanvas');
@@ -1280,17 +1267,25 @@ function runAIDecisions() {
 }
 
 /**
- * 4. 精緻桌遊風格 Canvas 渲染引擎
+ * 修正：防退出全螢幕縮小的 Canvas 自適應重繪引擎
  */
 function resizeCanvas() {
   const wrapper = document.getElementById('canvas-wrapper');
-  const size = Math.max(260, Math.min(wrapper.clientWidth - 12, wrapper.clientHeight - 12, 760));
-  const dpr = window.devicePixelRatio || 1;
+  const rect = wrapper.getBoundingClientRect();
+  if (rect.width <= 0 || rect.height <= 0) return;
+
+  const size = Math.floor(Math.max(260, Math.min(rect.width - 12, rect.height - 12, 760)));
+  const dpr = Math.min(window.devicePixelRatio || 1, 3);
+
+  game.boardSize = size;
   canvas.style.width = `${size}px`;
   canvas.style.height = `${size}px`;
-  canvas.width = size * dpr;
-  canvas.height = size * dpr;
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  canvas.width = Math.round(size * dpr);
+  canvas.height = Math.round(size * dpr);
+
+  // 先重置變換矩陣再套用 DPR，避免退出全螢幕時殘留舊比例
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.scale(dpr, dpr);
   drawBoard();
 }
 
@@ -1324,7 +1319,7 @@ function getTileRect(idx, boardSize) {
 
 function drawBoard() {
   if (!game.board.length) return;
-  const size = parseFloat(canvas.style.width);
+  const size = game.boardSize;
   ctx.clearRect(0, 0, size, size);
 
   const mapDef = MAPS[game.mapKey];
@@ -1333,14 +1328,12 @@ function drawBoard() {
   const innerW = size - innerX * 2;
   const innerH = size - innerY * 2;
 
-  // 經典桌遊薄荷綠中庭漸層
   const grad = ctx.createRadialGradient(size / 2, size / 2, 20, size / 2, size / 2, innerW * 0.75);
   grad.addColorStop(0, '#dcfce7');
   grad.addColorStop(1, '#bbf7d0');
   ctx.fillStyle = grad;
   ctx.fillRect(innerX, innerY, innerW, innerH);
 
-  // 中庭裝飾雙邊框
   ctx.strokeStyle = '#15803d';
   ctx.lineWidth = 2;
   ctx.strokeRect(innerX + 6, innerY + 6, innerW - 12, innerH - 12);
@@ -1348,7 +1341,7 @@ function drawBoard() {
   ctx.lineWidth = 1;
   ctx.strokeRect(innerX + 11, innerY + 11, innerW - 22, innerH - 22);
 
-  // 中央斜向典藏 Logo 徽章
+  // 中央斜向典藏 Logo
   ctx.save();
   ctx.translate(size / 2, size / 2);
   ctx.rotate(-Math.PI / 8);
@@ -1374,28 +1367,23 @@ function drawBoard() {
   ctx.fillText(`— ${mapDef.name} —`, 0, bannerH * 0.28);
   ctx.restore();
 
-  // 繪製所有格子
   game.board.forEach((tile, idx) => {
     const r = getTileRect(idx, size);
     const isCorner = (r.col === 0 || r.col === r.cols - 1) && (r.row === 0 || r.row === r.rows - 1);
 
-    // 格子底色
     ctx.fillStyle = isCorner ? '#f0fdf4' : '#ffffff';
     ctx.fillRect(r.x, r.y, r.w, r.h);
 
-    // 擁有者柔和底色疊加
     if (tile.owner !== null) {
       ctx.fillStyle = hexToRgba(game.players[tile.owner].color, 0.16);
       ctx.fillRect(r.x, r.y, r.w, r.h);
     }
 
-    // 格子外框
     ctx.strokeStyle = '#475569';
     ctx.lineWidth = 1;
     ctx.strokeRect(r.x, r.y, r.w, r.h);
 
     if (isCorner) {
-      // 四角落大格專屬視覺
       ctx.fillStyle = hexToRgba(tile.color, 0.18);
       ctx.fillRect(r.x + 1, r.y + 1, r.w - 2, r.h - 2);
 
@@ -1408,13 +1396,11 @@ function drawBoard() {
       ctx.font = `800 ${Math.max(9, Math.round(r.w * 0.15))}px sans-serif`;
       ctx.fillText(tile.name, r.x + r.w / 2, r.y + r.h * 0.78);
     } else {
-      // 一般地產 / 車站 / 事件格
       const barH = r.h * 0.22;
       const barColor = tile.group || tile.color || '#64748b';
       ctx.fillStyle = barColor;
       ctx.fillRect(r.x + 0.5, r.y + 0.5, r.w - 1, barH);
 
-      // 頂部色條微光邊
       ctx.strokeStyle = 'rgba(0,0,0,0.25)';
       ctx.lineWidth = 1;
       ctx.beginPath();
@@ -1422,7 +1408,6 @@ function drawBoard() {
       ctx.lineTo(r.x + r.w, r.y + barH);
       ctx.stroke();
 
-      // 智慧不重疊地名排版（嚴格限制在色條下方至價格上方區域）
       const contentTop = r.y + barH + 2;
       const contentBottom = r.y + r.h - Math.max(12, r.h * 0.22);
       const midY = (contentTop + contentBottom) / 2;
@@ -1432,7 +1417,6 @@ function drawBoard() {
       ctx.textBaseline = 'middle';
 
       const name = tile.name;
-      // 動態計算最合適字體大小，保證單行完整容納於格子寬度內
       let fontSize = Math.min(r.w * 0.19, (contentBottom - contentTop) * 0.65);
       if (name.length >= 4) fontSize = Math.min(fontSize, (r.w - 6) / name.length);
       fontSize = Math.max(8, Math.floor(fontSize));
@@ -1440,7 +1424,6 @@ function drawBoard() {
       ctx.font = `800 ${fontSize}px sans-serif`;
       ctx.fillText(name, r.x + r.w / 2, midY);
 
-      // 底部價格 / 過路費 / 圖示（獨立固定區，絕不重疊）
       const footerY = r.y + r.h - Math.max(7, r.h * 0.11);
       ctx.font = `700 ${Math.max(8, Math.round(r.w * 0.145))}px monospace`;
 
@@ -1449,7 +1432,6 @@ function drawBoard() {
           ctx.fillStyle = '#475569';
           ctx.fillText(`$${tile.price}`, r.x + r.w / 2, footerY);
         } else {
-          // 已購地產用擁有者顏色小膠囊標示租金
           const ownerColor = game.players[tile.owner].color;
           const pillW = r.w - 6;
           const pillH = Math.max(11, r.h * 0.18);
@@ -1469,13 +1451,11 @@ function drawBoard() {
         ctx.fillText(tile.icon, r.x + r.w / 2, footerY - 1);
       }
 
-      // 繪製精緻矢量房屋 / 旅館於頂部色條內
       if (tile.houses > 0) {
         drawHousesOnBar(r.x, r.y, r.w, barH, tile.houses);
       }
     }
 
-    // 點擊選中高亮框
     if (game.selectedTileIndex === idx) {
       ctx.strokeStyle = '#f59e0b';
       ctx.lineWidth = 3;
@@ -1483,7 +1463,7 @@ function drawBoard() {
     }
   });
 
-  // 繪製立體玩家棋子
+  // 立體玩家棋子
   game.players.forEach((p, pIdx) => {
     if (p.bankrupt) return;
     const r = getTileRect(p.pos, size);
@@ -1493,7 +1473,6 @@ function drawBoard() {
     const cy = r.y + r.h * (0.52 + oy);
     const radius = Math.max(7.5, r.w * 0.145);
 
-    // 行動中玩家金色脈衝外環
     if (pIdx === game.currentIndex && game.phase !== 'GAMEOVER') {
       ctx.beginPath();
       ctx.arc(cx, cy, radius + 3.5, 0, Math.PI * 2);
@@ -1501,13 +1480,11 @@ function drawBoard() {
       ctx.fill();
     }
 
-    // 棋子陰影
     ctx.beginPath();
     ctx.arc(cx, cy + 1.5, radius, 0, Math.PI * 2);
     ctx.fillStyle = 'rgba(0,0,0,0.45)';
     ctx.fill();
 
-    // 棋子本體
     ctx.beginPath();
     ctx.arc(cx, cy, radius, 0, Math.PI * 2);
     ctx.fillStyle = p.color;
@@ -1516,13 +1493,11 @@ function drawBoard() {
     ctx.strokeStyle = '#ffffff';
     ctx.stroke();
 
-    // 棋子高光
     ctx.beginPath();
     ctx.arc(cx - radius * 0.28, cy - radius * 0.28, radius * 0.28, 0, Math.PI * 2);
     ctx.fillStyle = 'rgba(255,255,255,0.45)';
     ctx.fill();
 
-    // 玩家編號
     ctx.fillStyle = '#ffffff';
     ctx.font = `900 ${Math.round(radius * 1.1)}px sans-serif`;
     ctx.textAlign = 'center';
@@ -1530,14 +1505,11 @@ function drawBoard() {
     ctx.fillText(pIdx + 1, cx, cy + 0.5);
   });
 
-  // 中央地契詳情卡 / 事件卡
   drawCenterOverlay(innerX, innerY, innerW, innerH);
 }
 
-// 矢量小房屋與旅館繪製
 function drawHousesOnBar(x, y, w, barH, houses) {
   if (houses === 5) {
-    // 紅色豪華旅館
     const hw = Math.min(w * 0.45, barH * 1.3);
     const hh = barH * 0.72;
     const hx = x + (w - hw) / 2;
@@ -1550,7 +1522,6 @@ function drawHousesOnBar(x, y, w, barH, houses) {
     return;
   }
 
-  // 1~4 棟小綠屋
   const size = Math.min(barH * 0.65, (w - 10) / 4.5);
   const gap = 2;
   const totalW = houses * size + (houses - 1) * gap;
@@ -1634,9 +1605,6 @@ function hexToRgba(hex, alpha) {
   return `rgba(${(num >> 16) & 255}, ${(num >> 8) & 255}, ${num & 255}, ${alpha})`;
 }
 
-/**
- * 5. UI 狀態同步與按鈕綁定
- */
 function renderUI() {
   const container = document.getElementById('player-cards');
   container.innerHTML = '';
@@ -1752,8 +1720,20 @@ canvas.addEventListener('click', e => {
   }
 });
 
+// 使用 ResizeObserver 持續追蹤容器大小（解決退出全螢幕、切換分頁或轉向時縮小問題）
+const wrapperObserver = new ResizeObserver(() => {
+  requestAnimationFrame(resizeCanvas);
+});
+wrapperObserver.observe(document.getElementById('canvas-wrapper'));
+
 window.addEventListener('resize', resizeCanvas);
-document.addEventListener('fullscreenchange', () => setTimeout(resizeCanvas, 120));
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) setTimeout(resizeCanvas, 150);
+});
+document.addEventListener('fullscreenchange', () => {
+  setTimeout(resizeCanvas, 100);
+  setTimeout(resizeCanvas, 350);
+});
 
 window.addEventListener('load', () => {
   const mapDef = MAPS.taipei;
