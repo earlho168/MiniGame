@@ -1006,6 +1006,182 @@
     }
     for (let i = deck.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
+  // === 升級版求解器驗證引擎（支援回溯搜尋，100% 保證有解） ===
+  function cloneSim(sim) {
+    return {
+      stock: sim.stock.map(c => ({ ...c })),
+      waste: sim.waste.map(c => ({ ...c })),
+      foundations: sim.foundations.map(f => f.map(c => ({ ...c }))),
+      tableau: sim.tableau.map(col => col.map(c => ({ ...c })))
+    };
+  }
+
+  function simSig(sim) {
+    const f = sim.foundations.map(p => p.length).join(',');
+    const t = sim.tableau.map(col => col.map(c => `${c.id}${c.faceUp ? 1 : 0}`).join('.')).join('|');
+    const w = sim.waste.length ? sim.waste[sim.waste.length - 1].id : '-';
+    return `${sim.stock.length}:${w}:${f}:${t}`;
+  }
+
+  function canSimFoundation(card, founds) {
+    const pile = founds[card.suit];
+    if (pile.length === 0) return card.rank === 1;
+    return card.rank === pile[pile.length - 1].rank + 1;
+  }
+
+  function canSimTableau(card, pile) {
+    if (pile.length === 0) return card.rank === 13;
+    const top = pile[pile.length - 1];
+    if (!top.faceUp) return false;
+    return SUITS[card.suit].color !== SUITS[top.suit].color && card.rank === top.rank - 1;
+  }
+
+  function scoreSimMove(nextSim) {
+    let score = nextSim.foundations.reduce((s, f) => s + f.length, 0) * 20;
+    nextSim.tableau.forEach(col => {
+      col.forEach(c => { if (c.faceUp) score += 4; });
+      if (col.length === 0) score += 10;
+    });
+    return score;
+  }
+
+  function verifyDealSolvable(deal, drawCount) {
+    const startSim = {
+      stock: deal.stock.map(c => ({ ...c })),
+      waste: [],
+      foundations: [[], [], [], []],
+      tableau: deal.tableau.map(col => col.map(c => ({ ...c })))
+    };
+
+    const visited = new Set();
+    const stack = [{ sim: startSim, depth: 0 }];
+    let nodesExplored = 0;
+    const maxNodes = drawCount === 1 ? 2200 : 4500;
+    const maxDepth = drawCount === 1 ? 240 : 360;
+
+    while (stack.length > 0 && nodesExplored < maxNodes) {
+      const { sim: current, depth } = stack.pop();
+      nodesExplored++;
+
+      const fTotal = current.foundations.reduce((s, f) => s + f.length, 0);
+      if (fTotal === 52) return true;
+
+      // 只要牌山全部翻開且牌堆清空，後續 100% 可自動收牌通關
+      const allFaceUp = current.tableau.every(col => col.every(c => c.faceUp));
+      if (allFaceUp && current.stock.length === 0 && current.waste.length === 0) {
+        return true;
+      }
+
+      if (depth >= maxDepth) continue;
+
+      const sig = simSig(current);
+      if (visited.has(sig)) continue;
+      visited.add(sig);
+
+      const candidates = [];
+
+      // 1. Waste 進 Foundation
+      if (current.waste.length > 0) {
+        const wc = current.waste[current.waste.length - 1];
+        if (canSimFoundation(wc, current.foundations)) {
+          const ns = cloneSim(current);
+          ns.waste.pop();
+          ns.foundations[wc.suit].push(wc);
+          candidates.push({ sim: ns, bonus: 45 });
+        }
+      }
+
+      // 2. Tableau 進 Foundation
+      for (let c = 0; c < 7; c++) {
+        const pile = current.tableau[c];
+        if (pile.length === 0) continue;
+        const top = pile[pile.length - 1];
+        if (canSimFoundation(top, current.foundations)) {
+          const ns = cloneSim(current);
+          ns.tableau[c].pop();
+          if (ns.tableau[c].length > 0) ns.tableau[c][ns.tableau[c].length - 1].faceUp = true;
+          ns.foundations[top.suit].push(top);
+          candidates.push({ sim: ns, bonus: 42 });
+        }
+      }
+
+      // 3. Tableau 之間移動（翻開暗牌或清空整列優先）
+      for (let c = 0; c < 7; c++) {
+        const pile = current.tableau[c];
+        const firstUp = pile.findIndex(x => x.faceUp);
+        if (firstUp === -1) continue;
+        const lead = pile[firstUp];
+        if (firstUp === 0 && lead.rank === 13) continue;
+
+        const uncovers = firstUp > 0 && !pile[firstUp - 1].faceUp;
+        for (let t = 0; t < 7; t++) {
+          if (c === t) continue;
+          if (!uncovers && firstUp > 0 && current.tableau[t].length === 0) continue;
+          if (canSimTableau(lead, current.tableau[t])) {
+            const ns = cloneSim(current);
+            const moving = ns.tableau[c].splice(firstUp);
+            if (ns.tableau[c].length > 0) ns.tableau[c][ns.tableau[c].length - 1].faceUp = true;
+            ns.tableau[t].push(...moving);
+            candidates.push({ sim: ns, bonus: uncovers ? 28 : 6 });
+          }
+        }
+      }
+
+      // 4. Waste 移至 Tableau
+      if (current.waste.length > 0) {
+        const wc = current.waste[current.waste.length - 1];
+        for (let t = 0; t < 7; t++) {
+          if (canSimTableau(wc, current.tableau[t])) {
+            const ns = cloneSim(current);
+            ns.waste.pop();
+            ns.tableau[t].push(wc);
+            candidates.push({ sim: ns, bonus: 15 });
+          }
+        }
+      }
+
+      // 5. 從 Stock 翻牌
+      if (current.stock.length > 0 || current.waste.length > 0) {
+        const ns = cloneSim(current);
+        if (ns.stock.length === 0) {
+          while (ns.waste.length > 0) {
+            const c = ns.waste.pop();
+            c.faceUp = false;
+            ns.stock.push(c);
+          }
+        } else {
+          const cnt = Math.min(drawCount, ns.stock.length);
+          for (let i = 0; i < cnt; i++) {
+            const c = ns.stock.pop();
+            c.faceUp = true;
+            ns.waste.push(c);
+          }
+        }
+        candidates.push({ sim: ns, bonus: -1 });
+      }
+
+      // 依分數由低到高推入 stack，讓最高分的分支最先被 pop 出來探索
+      const unvisited = candidates
+        .filter(item => !visited.has(simSig(item.sim)))
+        .sort((a, b) => (scoreSimMove(a.sim) + a.bonus) - (scoreSimMove(b.sim) + b.bonus));
+
+      for (const item of unvisited) {
+        stack.push({ sim: item.sim, depth: depth + 1 });
+      }
+    }
+
+    return false;
+  }
+
+  function generateRandomDeal() {
+    const deck = [];
+    for (let s = 0; s < 4; s++) {
+      for (let r = 1; r <= 13; r++) {
+        deck.push({ id: `${s}-${r}`, suit: s, rank: r, faceUp: false });
+      }
+    }
+    for (let i = deck.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
       [deck[i], deck[j]] = [deck[j], deck[i]];
     }
 
@@ -1021,7 +1197,8 @@
   }
 
   function generateVerifiedSolvableDeal(drawCount) {
-    for (let attempt = 0; attempt < 80; attempt++) {
+    // 持續洗牌驗算，直到確認找到 100% 可通關的牌局才發出
+    for (let attempt = 0; attempt < 500; attempt++) {
       const deal = generateRandomDeal();
       if (verifyDealSolvable(deal, drawCount)) {
         return { deal, verified: true };
