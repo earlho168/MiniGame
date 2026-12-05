@@ -5,15 +5,23 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="mobile-web-app-capable" content="yes" />
-<title>三消大冒險 - 3D 浮空棋盤與鏤空特效版</title>
+<title>三消大冒險 - 亂數大關產生器 & 24大主題盤面版</title>
 <style>
   :root {
+    --bg-top: #282b4a;
     --bg-color: #131526;
     --panel-color: #212338;
-    --board-bg: transparent;
+    --accent-color: #72efdd;
+    --cell-bg-1: rgba(56, 62, 102, 0.86);
+    --cell-bg-2: rgba(33, 37, 68, 0.94);
+    --cell-border: rgba(165, 180, 252, 0.32);
+    --cell-alt-1: rgba(84, 92, 145, 0.88);
+    --cell-alt-2: rgba(48, 54, 94, 0.94);
+    --cols: 8;
+    --rows: 8;
     --cell-size: 48px;
     --gap: 4px;
-    --board-outer-width: calc(var(--cell-size) * 8 + var(--gap) * 9 + 16px);
+    --board-outer-width: calc(var(--cell-size) * var(--cols) + var(--gap) * (var(--cols) + 1) + 16px);
   }
 
   * {
@@ -36,9 +44,9 @@
 
   body {
     background:
-      radial-gradient(circle at 20% 18%, rgba(114, 239, 221, 0.08), transparent 40%),
-      radial-gradient(circle at 82% 75%, rgba(244, 114, 182, 0.09), transparent 45%),
-      radial-gradient(circle at top, #282b4a, var(--bg-color) 75%);
+      radial-gradient(circle at 20% 18%, rgba(255, 255, 255, 0.06), transparent 42%),
+      radial-gradient(circle at 82% 75%, rgba(255, 255, 255, 0.05), transparent 45%),
+      radial-gradient(circle at top, var(--bg-top), var(--bg-color) 76%);
     color: #f4f4f8;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     display: flex;
@@ -47,7 +55,7 @@
     justify-content: center;
     padding: max(6px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
     touch-action: none;
-    transition: box-shadow 0.25s ease;
+    transition: background 0.45s ease, box-shadow 0.25s ease;
   }
 
   body.hype-glow {
@@ -56,7 +64,7 @@
 
   .top-bar {
     width: 100%;
-    max-width: var(--board-outer-width);
+    max-width: min(96vw, 520px);
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -66,10 +74,10 @@
   }
 
   .mode-badge {
-    background: rgba(114, 239, 221, 0.14);
-    border: 1px solid rgba(114, 239, 221, 0.45);
-    color: #72efdd;
-    padding: 4px 7px;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid var(--accent-color);
+    color: var(--accent-color);
+    padding: 4px 8px;
     border-radius: 999px;
     font-size: 11px;
     font-weight: 800;
@@ -101,10 +109,10 @@
   button:hover { background: #505372; }
   button:active { transform: scale(0.94); }
   button.primary {
-    background: #72efdd;
+    background: var(--accent-color);
     color: #0e0e18;
   }
-  button.primary:hover { background: #94f7e8; }
+  button.primary:hover { filter: brightness(1.1); }
   button.fs-active {
     background: #f9e2af;
     color: #141420;
@@ -117,9 +125,9 @@
 
   .header {
     width: 100%;
-    max-width: var(--board-outer-width);
+    max-width: min(96vw, 520px);
     background: var(--panel-color);
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.1);
     border-radius: 14px;
     padding: 8px 11px;
     margin-bottom: 8px;
@@ -145,7 +153,7 @@
   }
 
   .stat-value {
-    font-size: clamp(14px, 2.2vw, 18px);
+    font-size: clamp(13.5px, 2.2vw, 17.5px);
     font-weight: 800;
     color: #f9e2af;
   }
@@ -177,6 +185,12 @@
     color: #80ed99;
   }
 
+  .goal-pill.mechanic-pill {
+    background: rgba(250, 204, 21, 0.14);
+    border-color: rgba(250, 204, 21, 0.45);
+    color: #fde047;
+  }
+
   .progress-wrap {
     margin-top: 6px;
     background: rgba(0, 0, 0, 0.35);
@@ -193,7 +207,7 @@
   }
 
   /* =========================================================
-     立體浮空棋盤與真實鏤空設計（去除整塊黑底，凸顯地形輪廓）
+     立體浮空棋盤與 24 大主題特殊盤面樣式
      ========================================================= */
   .board-wrapper {
     position: relative;
@@ -230,22 +244,21 @@
 
   .board {
     display: grid;
-    grid-template-columns: repeat(8, var(--cell-size));
-    grid-template-rows: repeat(8, var(--cell-size));
+    grid-template-columns: repeat(var(--cols), var(--cell-size));
+    grid-template-rows: repeat(var(--rows), var(--cell-size));
     gap: var(--gap);
     position: relative;
   }
 
-  /* 可遊玩的實體棋盤格：立體浮島底座＋高光外框＋底部厚實立體邊 */
   .cell {
     width: var(--cell-size);
     height: var(--cell-size);
-    background: linear-gradient(155deg, rgba(56, 62, 102, 0.85), rgba(33, 37, 68, 0.92));
-    border: 1.5px solid rgba(165, 180, 252, 0.28);
+    background: linear-gradient(155deg, var(--cell-bg-1), var(--cell-bg-2));
+    border: 1.5px solid var(--cell-border);
     border-radius: 11px;
     box-shadow:
       inset 0 1.5px 2px rgba(255, 255, 255, 0.18),
-      0 4px 0 rgba(14, 16, 32, 0.9),
+      0 4px 0 rgba(10, 12, 24, 0.85),
       0 6px 12px rgba(0, 0, 0, 0.45);
     display: flex;
     align-items: center;
@@ -256,17 +269,74 @@
     transition: background 0.2s ease, border-color 0.2s ease;
   }
 
-  /* 棋盤鏤空處：透明見底＋極細虛線輪廓＋中央微光星點，明確區分「鏤空空間」 */
+  /* 奇偶交錯盤面（西洋棋、廚房磁磚、馬賽克地磚） */
+  .board.pattern-checker .cell.alt-cell {
+    background: linear-gradient(155deg, var(--cell-alt-1), var(--cell-alt-2));
+  }
+
+  /* 海綿多孔材質 */
+  .board.pattern-sponge .cell {
+    background-image:
+      radial-gradient(circle at 24% 28%, rgba(161, 98, 7, 0.42) 0 3px, transparent 4px),
+      radial-gradient(circle at 75% 65%, rgba(161, 98, 7, 0.38) 0 4px, transparent 5px),
+      radial-gradient(circle at 65% 24%, rgba(161, 98, 7, 0.32) 0 2.5px, transparent 3.5px),
+      linear-gradient(155deg, var(--cell-bg-1), var(--cell-bg-2));
+  }
+
+  /* 特殊機關格標記（瀑布直行、流水河道、漩渦旋轉區） */
+  .cell.waterfall-col::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 9px;
+    background: repeating-linear-gradient(
+      180deg,
+      rgba(56, 189, 248, 0.24) 0px,
+      rgba(186, 230, 253, 0.08) 8px,
+      rgba(56, 189, 248, 0.24) 16px
+    );
+    animation: waterfallFlow 0.9s linear infinite;
+    pointer-events: none;
+    z-index: 0;
+  }
+  @keyframes waterfallFlow {
+    0% { background-position: 0 0; }
+    100% { background-position: 0 32px; }
+  }
+
+  .cell.river-row::before {
+    content: '»';
+    position: absolute;
+    right: 3px;
+    bottom: 0px;
+    font-size: 13px;
+    font-weight: 900;
+    color: rgba(125, 211, 252, 0.65);
+    pointer-events: none;
+    z-index: 0;
+  }
+  .cell.river-row.rev::before {
+    content: '«';
+    left: 3px;
+    right: auto;
+  }
+
+  .cell.vortex-ring {
+    border-color: #c084fc !important;
+    box-shadow: inset 0 0 10px rgba(192, 132, 252, 0.45), 0 4px 0 rgba(10, 12, 24, 0.85);
+  }
+
+  /* 棋盤鏤空處 */
   .cell.hole {
-    background: radial-gradient(circle at center, rgba(114, 239, 221, 0.08) 0 1.5px, transparent 2px);
-    border: 1px dashed rgba(148, 163, 184, 0.14);
+    background: radial-gradient(circle at center, rgba(255, 255, 255, 0.09) 0 1.5px, transparent 2px);
+    border: 1px dashed rgba(255, 255, 255, 0.14);
     border-radius: 11px;
     box-shadow: inset 0 2px 6px rgba(6, 8, 18, 0.35);
     cursor: default;
     pointer-events: none;
   }
 
-  /* 1. 地板果凍（鋪在最底層） */
+  /* 1. 地板果凍 */
   .jelly-pad {
     position: absolute;
     inset: 1px;
@@ -305,7 +375,7 @@
     pointer-events: none;
   }
 
-  /* 2. 固定障礙物（花崗岩石塊 / 冰晶方塊） */
+  /* 2. 固定障礙物 */
   .svg-tile-wrap {
     width: 94%;
     height: 94%;
@@ -395,7 +465,6 @@
     box-shadow: 0 0 10px rgba(114, 239, 221, 0.45), inset 0 0 8px rgba(255, 255, 255, 0.35);
   }
 
-  /* 全新 3D 向量特殊方塊容器（完全不同外型，一眼秒辨） */
   .candy.is-special-svg {
     width: 94%;
     height: 94%;
@@ -437,15 +506,12 @@
     100% { transform: scale(1) rotate(0deg); filter: brightness(1); }
   }
 
-  /* 蜂蜜外殼（覆蓋在固定寶石外層） */
   .honey-overlay {
     position: absolute;
     inset: 2px;
     border-radius: 10px;
     background:
       radial-gradient(ellipse 72% 32% at 48% 18%, rgba(255, 255, 255, 0.88), rgba(255, 255, 255, 0.05) 75%),
-      radial-gradient(circle at 22% 72%, rgba(255, 255, 255, 0.45) 0 4%, transparent 6%),
-      radial-gradient(circle at 78% 68%, rgba(255, 255, 255, 0.4) 0 3%, transparent 5%),
       linear-gradient(155deg, rgba(251, 191, 36, 0.68) 0%, rgba(245, 158, 11, 0.56) 55%, rgba(217, 119, 6, 0.78) 100%);
     border: 2px solid rgba(254, 240, 138, 0.85);
     box-shadow:
@@ -479,7 +545,6 @@
     pointer-events: none;
   }
 
-  /* 甘草鎖（覆蓋在寶石表面） */
   .lock-overlay {
     position: absolute;
     inset: 1px;
@@ -524,7 +589,7 @@
 
   .cell.selected {
     border-color: #ffffff;
-    background: linear-gradient(155deg, rgba(99, 102, 241, 0.65), rgba(56, 189, 248, 0.45));
+    background: linear-gradient(155deg, rgba(99, 102, 241, 0.72), rgba(56, 189, 248, 0.52));
   }
 
   .cell.selected .candy {
@@ -538,9 +603,6 @@
     opacity: 0;
   }
 
-  /* =========================================================
-     強化加長版特效圖層（60Hz/120Hz 皆清晰可見的光束與小魚飛行）
-     ========================================================= */
   .fx-layer {
     position: absolute;
     inset: 8px;
@@ -592,13 +654,11 @@
     transform: translateY(-50%) scaleY(0.1);
     animation: beamHAnim 0.62s cubic-bezier(0.16, 1, 0.3, 1) forwards;
   }
-
   .beam-h.giant {
     height: calc(var(--cell-size) * 2.9);
     background: linear-gradient(90deg, transparent, rgba(255,209,102,0.95), #ffffff, #72efdd, rgba(255,209,102,0.95), transparent);
     box-shadow: 0 0 40px #ffd166, 0 0 65px #ffffff;
   }
-
   @keyframes beamHAnim {
     0% { opacity: 0.5; transform: translateY(-50%) scaleY(0.15); }
     25% { opacity: 1; transform: translateY(-50%) scaleY(1.25); }
@@ -616,13 +676,11 @@
     transform: translateX(-50%) scaleX(0.1);
     animation: beamVAnim 0.62s cubic-bezier(0.16, 1, 0.3, 1) forwards;
   }
-
   .beam-v.giant {
     width: calc(var(--cell-size) * 2.9);
     background: linear-gradient(180deg, transparent, rgba(114,239,221,0.95), #ffffff, #ffd166, rgba(114,239,221,0.95), transparent);
     box-shadow: 0 0 40px #72efdd, 0 0 65px #ffffff;
   }
-
   @keyframes beamVAnim {
     0% { opacity: 0.5; transform: translateX(-50%) scaleX(0.15); }
     25% { opacity: 1; transform: translateX(-50%) scaleX(1.25); }
@@ -640,14 +698,12 @@
     transform: translate(-50%, -50%) scale(0.2);
     animation: blastAnim 0.66s cubic-bezier(0.16, 1, 0.3, 1) forwards;
   }
-
   .blast-wave.mega {
     width: calc(var(--cell-size) * 5.8);
     height: calc(var(--cell-size) * 5.8);
     border: 5px solid #fef08a;
     background: radial-gradient(circle, rgba(255,255,255,1) 0%, rgba(255,215,0,0.92) 38%, rgba(255,89,94,0.7) 65%, rgba(230,57,70,0) 80%);
   }
-
   @keyframes blastAnim {
     0% { opacity: 1; transform: translate(-50%, -50%) scale(0.2); }
     50% { opacity: 0.95; transform: translate(-50%, -50%) scale(1.12); }
@@ -660,7 +716,6 @@
     background: radial-gradient(circle, rgba(255,255,255,0.95), rgba(255,202,58,0.52), rgba(25,130,196,0.28), transparent);
     animation: flashAnim 0.72s ease-out forwards;
   }
-
   @keyframes flashAnim {
     0% { opacity: 1; }
     50% { opacity: 0.75; }
@@ -675,7 +730,6 @@
     transform: translate(-50%, -50%);
     animation: particleFly 0.72s cubic-bezier(0.15, 0.85, 0.35, 1) forwards;
   }
-
   @keyframes particleFly {
     0% { opacity: 1; transform: translate(-50%, -50%) scale(1.3); }
     100% {
@@ -703,13 +757,11 @@
     white-space: nowrap;
     box-shadow: 0 8px 24px rgba(0,0,0,0.55);
   }
-
   .toast.show {
     opacity: 1;
     transform: translate(-50%, -50%) scale(1.05);
   }
 
-  /* 長按規則說明浮動卡 */
   .inspect-card {
     position: fixed;
     top: 16px;
@@ -726,13 +778,11 @@
     pointer-events: none;
     transition: opacity 0.16s ease, transform 0.16s ease;
   }
-
   .inspect-card.visible {
     opacity: 1;
     pointer-events: auto;
     transform: translateX(-50%) translateY(0);
   }
-
   .inspect-head {
     display: flex;
     align-items: center;
@@ -740,7 +790,6 @@
     gap: 8px;
     margin-bottom: 5px;
   }
-
   .inspect-title {
     font-size: 15px;
     font-weight: 900;
@@ -749,7 +798,6 @@
     align-items: center;
     gap: 6px;
   }
-
   .inspect-badge {
     font-size: 11px;
     padding: 2px 8px;
@@ -758,13 +806,11 @@
     color: #f9e2af;
     font-weight: 800;
   }
-
   .inspect-body {
     font-size: 12.5px;
     line-height: 1.5;
     color: #e2e8f0;
   }
-
   .inspect-tip {
     margin-top: 6px;
     font-size: 11px;
@@ -774,9 +820,9 @@
   .footer-info {
     margin-top: 6px;
     font-size: 11px;
-    color: #9399b2;
+    color: #cbd5e1;
     text-align: center;
-    max-width: var(--board-outer-width);
+    max-width: min(96vw, 520px);
     flex-shrink: 0;
   }
 
@@ -784,7 +830,6 @@
     display: none;
   }
 
-  /* Modal 共用樣式 */
   .modal-backdrop {
     position: fixed;
     inset: 0;
@@ -796,20 +841,19 @@
     padding: 14px;
     z-index: 50;
   }
-
   .modal-backdrop.open {
     display: flex;
   }
 
   .modal-card {
     width: 100%;
-    max-width: 440px;
+    max-width: 450px;
     background: #1e1e30;
     border: 1px solid rgba(255, 255, 255, 0.14);
     border-radius: 18px;
     padding: 18px;
     box-shadow: 0 20px 48px rgba(0, 0, 0, 0.7);
-    max-height: 90dvh;
+    max-height: 92dvh;
     overflow-y: auto;
   }
 
@@ -820,73 +864,193 @@
     margin: 0 0 6px;
     color: #f9e2af;
   }
-
   .start-sub {
     text-align: center;
     font-size: 12px;
     color: #a6adc8;
-    margin: 0 0 14px;
+    margin: 0 0 12px;
+  }
+
+  .gen-box {
+    background: rgba(114, 239, 221, 0.08);
+    border: 1.5px solid rgba(114, 239, 221, 0.42);
+    border-radius: 14px;
+    padding: 12px;
+    margin-bottom: 10px;
+  }
+  .gen-header {
+    font-size: 14.5px;
+    font-weight: 900;
+    color: #72efdd;
+    margin-bottom: 4px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .gen-desc {
+    font-size: 11.5px;
+    color: #cbd5e1;
+    margin-bottom: 10px;
+    line-height: 1.45;
+  }
+  .chap-presets {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 5px;
+    margin-bottom: 8px;
+  }
+  .chap-preset-btn {
+    background: #2b2d42;
+    border: 1px solid rgba(255,255,255,0.12);
+    color: #e2e8f0;
+    padding: 7px 4px;
+    font-size: 11.5px;
+    border-radius: 8px;
+  }
+  .chap-preset-btn.active {
+    background: rgba(114, 239, 221, 0.22);
+    border-color: #72efdd;
+    color: #72efdd;
+    font-weight: 900;
+  }
+  .gen-inputs {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    margin-bottom: 9px;
+  }
+  .gen-input-wrap {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .gen-input-wrap label {
+    font-size: 10.5px;
+    color: #94a3b8;
+    font-weight: 700;
+  }
+  .gen-input-wrap input {
+    width: 100%;
+    background: #141524;
+    border: 1px solid rgba(255,255,255,0.2);
+    color: #f9e2af;
+    border-radius: 8px;
+    padding: 6px 8px;
+    font-size: 13px;
+    font-weight: 800;
+    outline: none;
+  }
+  .gen-launch-btn {
+    width: 100%;
+    padding: 10px;
+    font-size: 13.5px;
+    font-weight: 900;
+    background: linear-gradient(135deg, #72efdd, #38bdf8);
+    color: #0f172a;
+    border-radius: 10px;
+  }
+
+  .mode-card-btn {
+    width: 100%;
+    text-align: left;
+    background: #292a40;
+    border: 1.5px solid rgba(255, 255, 255, 0.12);
+    border-radius: 12px;
+    padding: 10px 12px;
+    margin-bottom: 7px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    white-space: normal;
+  }
+  .mode-card-btn:hover {
+    border-color: #72efdd;
+    background: #31334d;
+  }
+  .mode-card-title {
+    font-size: 13.5px;
+    font-weight: 800;
+    color: #f9e2af;
+  }
+  .mode-card-desc {
+    font-size: 11px;
+    color: #bac2de;
+    font-weight: 400;
+  }
+
+  .resume-btn {
+    width: 100%;
+    padding: 10px;
+    font-size: 13px;
+    margin-top: 6px;
+    background: #f9e2af;
+    color: #141420;
   }
 
   .brief-card {
     text-align: center;
-    border: 2px solid rgba(114, 239, 221, 0.45);
+    border: 2px solid var(--accent-color);
   }
-
   .brief-stage-tag {
     display: inline-block;
-    background: rgba(114, 239, 221, 0.15);
-    color: #72efdd;
-    border: 1px solid rgba(114, 239, 221, 0.4);
+    background: rgba(255, 255, 255, 0.1);
+    color: var(--accent-color);
+    border: 1px solid var(--accent-color);
     border-radius: 999px;
     padding: 3px 12px;
     font-size: 12px;
     font-weight: 800;
     margin-bottom: 6px;
   }
-
   .brief-title {
-    font-size: 22px;
+    font-size: 21px;
     font-weight: 900;
     color: #f9e2af;
-    margin: 4px 0 12px;
+    margin: 4px 0 6px;
   }
-
+  .brief-mech-note {
+    font-size: 12px;
+    color: #fde047;
+    background: rgba(250, 204, 21, 0.12);
+    border: 1px solid rgba(250, 204, 21, 0.35);
+    border-radius: 10px;
+    padding: 6px 10px;
+    margin-bottom: 10px;
+  }
   .brief-goal-list {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 7px;
     background: rgba(0, 0, 0, 0.28);
     border-radius: 14px;
-    padding: 12px;
-    margin-bottom: 12px;
+    padding: 11px;
+    margin-bottom: 10px;
     text-align: left;
   }
-
   .brief-goal-item {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    font-size: 13.5px;
+    font-size: 13px;
     font-weight: 700;
     color: #f4f4f8;
-    padding-bottom: 6px;
+    padding-bottom: 5px;
     border-bottom: 1px solid rgba(255,255,255,0.08);
   }
   .brief-goal-item:last-child {
     border-bottom: none;
     padding-bottom: 0;
   }
-
   .brief-stars-bar {
     display: flex;
     justify-content: space-around;
     background: rgba(255, 255, 255, 0.05);
     border-radius: 10px;
-    padding: 8px 6px;
-    font-size: 11.5px;
+    padding: 7px 6px;
+    font-size: 11px;
     color: #cdd6f4;
-    margin-bottom: 14px;
+    margin-bottom: 12px;
   }
 
   .clear-stars-display {
@@ -895,7 +1059,6 @@
     margin: 8px 0 12px;
     filter: drop-shadow(0 4px 12px rgba(249, 226, 175, 0.55));
   }
-
   .clear-score-box {
     background: rgba(0, 0, 0, 0.3);
     border-radius: 12px;
@@ -907,12 +1070,10 @@
     flex-direction: column;
     gap: 6px;
   }
-
   .clear-score-row {
     display: flex;
     justify-content: space-between;
   }
-
   .clear-score-total {
     font-size: 17px;
     font-weight: 900;
@@ -922,144 +1083,131 @@
     margin-top: 2px;
   }
 
-  .mode-card-btn {
-    width: 100%;
-    text-align: left;
-    background: #292a40;
-    border: 1.5px solid rgba(255, 255, 255, 0.12);
-    border-radius: 14px;
-    padding: 13px;
-    margin-bottom: 9px;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    white-space: normal;
-  }
-
-  .mode-card-btn:hover {
-    border-color: #72efdd;
-    background: #31334d;
-  }
-
-  .mode-card-title {
-    font-size: 14.5px;
-    font-weight: 800;
-    color: #72efdd;
-  }
-
-  .mode-card-desc {
-    font-size: 11.5px;
-    color: #bac2de;
-    font-weight: 400;
-  }
-
-  .resume-btn {
-    width: 100%;
-    padding: 11px;
-    font-size: 13.5px;
-    margin-top: 4px;
-    background: #f9e2af;
-    color: #141420;
-  }
-  .resume-btn:hover {
-    background: #fdecc8;
-  }
-
   .modal-title {
-    font-size: 17px;
+    font-size: 16px;
     font-weight: 800;
-    margin: 0 0 12px;
+    margin: 0 0 10px;
     display: flex;
     justify-content: space-between;
     align-items: center;
   }
 
   .setting-group {
-    margin-bottom: 13px;
+    margin-bottom: 11px;
   }
-
   .setting-label {
-    font-size: 12px;
+    font-size: 11.5px;
     color: #a6adc8;
-    margin-bottom: 6px;
+    margin-bottom: 5px;
     display: block;
     font-weight: 700;
   }
-
   .seg-row {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
     gap: 6px;
   }
-
   .seg-row.cols-3 {
     grid-template-columns: repeat(3, 1fr);
   }
-
   .seg-btn {
     background: #2c2d44;
     color: #cdd6f4;
-    padding: 8px 6px;
-    font-size: 12px;
+    padding: 7px 6px;
+    font-size: 11.5px;
     border-radius: 8px;
     border: 1px solid transparent;
   }
-
   .seg-btn.active {
     background: rgba(114, 239, 221, 0.18);
     border-color: #72efdd;
     color: #72efdd;
     font-weight: 800;
   }
-
   .toggle-row {
     display: flex;
     gap: 8px;
   }
-
   .toggle-row button {
     flex: 1;
   }
-
   .modal-footer {
     display: flex;
     gap: 8px;
-    margin-top: 14px;
+    margin-top: 12px;
   }
-
   .modal-footer button {
     flex: 1;
-    padding: 11px;
-    font-size: 13.5px;
+    padding: 10px;
+    font-size: 13px;
   }
-
   .sub-note {
     font-size: 11px;
     color: #9399b2;
     margin-top: 4px;
   }
 
-  .stage-summary {
+  /* 雙層大關地圖 UI */
+  .chapter-tabs {
+    display: flex;
+    gap: 5px;
+    overflow-x: auto;
+    padding-bottom: 6px;
+    margin-bottom: 8px;
+    scrollbar-width: thin;
+  }
+  .chap-tab {
+    background: #2b2d42;
+    border: 1px solid rgba(255,255,255,0.12);
+    color: #cbd5e1;
+    padding: 6px 10px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    flex-shrink: 0;
+  }
+  .chap-tab.active {
+    background: rgba(114, 239, 221, 0.22);
+    border-color: #72efdd;
+    color: #72efdd;
+    font-weight: 900;
+  }
+  .chap-tab.locked {
+    opacity: 0.45;
+  }
+
+  .chapter-banner {
+    background: rgba(255,255,255,0.06);
+    border-radius: 12px;
+    padding: 9px 12px;
+    margin-bottom: 10px;
     display: flex;
     justify-content: space-between;
     align-items: center;
-    background: rgba(255,255,255,0.06);
-    padding: 8px 12px;
-    border-radius: 10px;
-    font-size: 12px;
-    color: #cdd6f4;
-    margin-bottom: 10px;
+    gap: 8px;
+  }
+  .chap-banner-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .chap-banner-title {
+    font-size: 14px;
+    font-weight: 900;
+    color: #f9e2af;
+  }
+  .chap-banner-sub {
+    font-size: 11px;
+    color: #a6adc8;
   }
 
   .stage-grid {
     display: grid;
     grid-template-columns: repeat(5, 1fr);
     gap: 6px;
-    max-height: 55dvh;
+    max-height: 50dvh;
     overflow-y: auto;
     padding-right: 2px;
   }
-
   .stage-tile {
     background: #2b2d42;
     border: 1px solid rgba(255,255,255,0.12);
@@ -1072,28 +1220,26 @@
     gap: 2px;
     color: #f4f4f8;
   }
-
   .stage-tile.current {
     border-color: #72efdd;
     background: rgba(114, 239, 221, 0.18);
   }
-
+  .stage-tile.boss-tile {
+    border-color: rgba(244, 114, 182, 0.55);
+  }
   .stage-tile.locked {
     opacity: 0.42;
     cursor: not-allowed;
   }
-
   .stage-num {
     font-size: 13px;
     font-weight: 900;
   }
-
   .stage-stars {
     font-size: 10px;
     color: #f9e2af;
     letter-spacing: -1px;
   }
-
   .stage-goal-tag {
     font-size: 10px;
     color: #a6adc8;
@@ -1113,13 +1259,13 @@
   </div>
 
   <div class="top-bar" id="topBar">
-    <span class="mode-badge" id="modeBadge">第 1 / 200 關</span>
+    <span class="mode-badge" id="modeBadge">大關 1 • 1-1</span>
     <div class="controls">
       <button id="aiToggleBtn">🤖 AI: 關</button>
       <button id="aiSpeedBtn" style="display:none;">⚡ 1x</button>
       <button id="openMapBtn">🗺️ 選關</button>
       <button id="fullscreenBtn">⛶ 全螢幕</button>
-      <button id="openStartBtn">🏠 模式</button>
+      <button id="openStartBtn">🏠 產生器</button>
       <button id="openSettingsBtn" class="primary">⚙️ 設定</button>
     </div>
   </div>
@@ -1127,12 +1273,12 @@
   <div class="header" id="headerPanel">
     <div class="stats">
       <div class="stat-box">
-        <span class="stat-label" id="levelLabel">關卡進度</span>
-        <span class="stat-value" id="levelVal">1 / 200</span>
+        <span class="stat-label" id="levelLabel">大關 / 小關</span>
+        <span class="stat-value" id="levelVal">1-1 / 30</span>
       </div>
       <div class="stat-box">
         <span class="stat-label" id="scoreLabel">得分 / 目標</span>
-        <span class="stat-value"><span id="score">0</span><small id="targetWrap" style="font-size:11.5px;color:#a6adc8;"> / <span id="target">400</span></small></span>
+        <span class="stat-value"><span id="score">0</span><small id="targetWrap" style="font-size:11px;color:#a6adc8;"> / <span id="target">400</span></small></span>
       </div>
       <div class="stat-box">
         <span class="stat-label">剩餘步數</span>
@@ -1155,32 +1301,58 @@
   </div>
 
   <div class="footer-info" id="footerInfo">
-    立體浮空棋盤與鏤空地形 • 長按任一格可查看詳細規則
+    24 大主題盤面 • 長按任一格可查看障礙與機關規則
   </div>
 
-  <!-- 進入遊戲前的模式選擇畫面 -->
+  <!-- 進入遊戲前的「亂數大關產生器 & 模式選擇」畫面 -->
   <div class="modal-backdrop open" id="startModal">
     <div class="modal-card">
-      <h2 class="start-title">🍬 寶石三消大冒險</h2>
-      <p class="start-sub">立體浮空鏤空棋盤、3D 特殊方塊、石塊障礙與 AI 觀測版</p>
+      <h2 class="start-title">🎲 寶石三消大關產生器</h2>
+      <p class="start-sub">自訂大關數（每大關 30 關）× 24 種主題盤面與環境機關</p>
 
-      <button class="mode-card-btn" id="chooseStageBtn">
-        <span class="mode-card-title">🏆 200 關固定關卡挑戰</span>
-        <span class="mode-card-desc">10 種浮空鏤空地形、石塊/冰晶/蛋糕/蜂蜜障礙、3D 特殊方塊與 AI 觀測</span>
-      </button>
+      <div class="gen-box">
+        <div class="gen-header">
+          <span>🌍 本地亂數關卡產生器</span>
+          <span style="font-size:11px;color:#f9e2af;" id="totalStagesPreview">共 150 小關</span>
+        </div>
+        <div class="gen-desc">
+          每 <b>30 小關</b>組成一大關（第 15 關小魔王、第 30 關縮盤/雙蛋糕終極魔王），每大關抽籤套用不同主題盤面與物理機關。
+        </div>
+
+        <div class="chap-presets" id="chapPresets">
+          <button class="chap-preset-btn" data-ch="3">3 大關<br><small>90關</small></button>
+          <button class="chap-preset-btn active" data-ch="5">5 大關<br><small>150關</small></button>
+          <button class="chap-preset-btn" data-ch="10">10 大關<br><small>300關</small></button>
+          <button class="chap-preset-btn" data-ch="20">20 大關<br><small>600關</small></button>
+        </div>
+
+        <div class="gen-inputs">
+          <div class="gen-input-wrap">
+            <label>自訂大關數量 (1~50)</label>
+            <input type="number" id="chapterCountInput" min="1" max="50" value="5" />
+          </div>
+          <div class="gen-input-wrap">
+            <label>世界種子碼 (Seed)</label>
+            <input type="number" id="worldSeedInput" min="1" max="9999999" value="202612" />
+          </div>
+          <button id="randomSeedBtn" style="align-self:flex-end;padding:7px 9px;" title="隨機換種子">🎲</button>
+        </div>
+
+        <button class="gen-launch-btn" id="generateWorldBtn">✨ 立即產生自有關卡並開始</button>
+      </div>
 
       <button class="mode-card-btn" id="chooseFreeFixedBtn">
-        <span class="mode-card-title">♾️ 自由遊玩（單一難度）</span>
-        <span class="mode-card-desc">標準 8×8 全盤無障礙，專注連消、2×2 小魚與特殊寶石合體技刷高分</span>
+        <span class="mode-card-title">♾️ 自由遊玩（單一難度刷分）</span>
+        <span class="mode-card-desc">標準 8×8 全盤無障礙，專注 2×2 小魚與特殊寶石合體技</span>
       </button>
 
       <button class="mode-card-btn" id="chooseFreeProgBtn">
         <span class="mode-card-title">📈 自由遊玩（難度逐步增加）</span>
-        <span class="mode-card-desc">隨累積分數溫和提升難度階梯，逐步加入新顏色與挑戰</span>
+        <span class="mode-card-desc">隨累積分數溫和提升難度階梯，逐步加入新顏色</span>
       </button>
 
-      <div class="setting-group" style="margin-top:10px;">
-        <span class="setting-label">難度倍率與寶石外觀</span>
+      <div class="setting-group" style="margin-top:8px;margin-bottom:0;">
+        <span class="setting-label">全局難度微調與寶石外觀</span>
         <div class="seg-row cols-3" id="startDiffGroup" style="margin-bottom:6px;">
           <button class="seg-btn" data-val="easy">輕鬆（+4步）</button>
           <button class="seg-btn active" data-val="normal">標準</button>
@@ -1200,8 +1372,9 @@
   <!-- 進入關卡前的過關目標簡報 Modal -->
   <div class="modal-backdrop" id="briefModal">
     <div class="modal-card brief-card">
-      <span class="brief-stage-tag" id="briefShapeTag">經典全盤 • 限時 32 步</span>
-      <h2 class="brief-title" id="briefTitle">第 1 關 過關目標</h2>
+      <span class="brief-stage-tag" id="briefShapeTag">第 1 大關 • 8×8 盤面 • 32 步</span>
+      <h2 class="brief-title" id="briefTitle">1-1 陽光海灘</h2>
+      <div class="brief-mech-note" id="briefMechNote">🌊 環境機關：每 4 步海浪自動沖刷最底排一層障礙</div>
       <div class="brief-goal-list" id="briefGoalList"></div>
       <div class="brief-stars-bar" id="briefStarsBar"></div>
       <div class="modal-footer">
@@ -1214,7 +1387,7 @@
   <!-- 過關星星評比結算 Modal -->
   <div class="modal-backdrop" id="clearModal">
     <div class="modal-card brief-card">
-      <span class="brief-stage-tag" id="clearStageTag">第 1 關 挑戰成功</span>
+      <span class="brief-stage-tag" id="clearStageTag">1-1 挑戰成功</span>
       <h2 class="brief-title">🎉 恭喜過關！</h2>
       <div class="clear-stars-display" id="clearStarsDisplay">⭐⭐⭐</div>
       <div class="clear-score-box">
@@ -1238,17 +1411,15 @@
     </div>
   </div>
 
-  <!-- 1~200 關選關地圖 Modal -->
+  <!-- 雙層大關選關地圖 Modal -->
   <div class="modal-backdrop" id="mapModal">
     <div class="modal-card">
       <div class="modal-title">
-        <span>🗺️ 關卡地圖（共 200 關）</span>
+        <span id="mapHeaderTitle">🗺️ 關卡地圖（共 5 大關 / 150 關）</span>
         <button id="closeMapX">✕</button>
       </div>
-      <div class="stage-summary">
-        <span id="mapUnlockedText">已解鎖：第 1 / 200 關</span>
-        <span id="mapStarsText">總星數：0 / 600 ⭐</span>
-      </div>
+      <div class="chapter-tabs" id="chapterTabs"></div>
+      <div class="chapter-banner" id="chapterBanner"></div>
       <div class="stage-grid" id="stageGrid"></div>
     </div>
   </div>
@@ -1264,7 +1435,7 @@
       <div class="setting-group">
         <span class="setting-label">1. 遊玩模式</span>
         <div class="seg-row" id="modeGroup">
-          <button class="seg-btn active" data-val="stage">200 固定關卡</button>
+          <button class="seg-btn active" data-val="stage">大關挑戰模式</button>
           <button class="seg-btn" data-val="free">自由遊玩（刷分）</button>
         </div>
       </div>
@@ -1313,11 +1484,9 @@
 
 <script>
 (() => {
-  const ROWS = 8;
-  const COLS = 8;
-  const MAX_STAGE = 200;
+  const STAGES_PER_CHAPTER = 30;
   const PARTICLE_COLORS = ['#ff595e', '#ffca3a', '#8ac926', '#1982c4', '#e0aaff', '#72efdd'];
-  const STORAGE_KEY = 'match3_200_3d_hollow_v7';
+  const STORAGE_KEY = 'match3_world_gen_24themes_v8';
 
   const SKINS = {
     fruit: { bodyClass: 'skin-fruit', icons: ['🍓', '🍊', '🍋', '🍏', '🫐', '🍇', '🍒'] },
@@ -1341,6 +1510,213 @@
     hard:   { label: '挑戰', moveBonus: -3, scoreScale: 1.2,  baseTypes: 6, ddaBoost: 0.42 }
   };
 
+  // =========================================================
+  // 24 大獨立世界主題盤面與環境物理機關定義
+  // =========================================================
+  const WORLD_THEMES = [
+    {
+      id: 'beach', icon: '🏖️', name: '陽光海灘',
+      bgTop: '#0e7490', bgBottom: '#083344', panel: '#164e63', accent: '#fde047',
+      cell1: 'rgba(217, 179, 114, 0.86)', cell2: 'rgba(180, 138, 78, 0.94)', border: 'rgba(254, 240, 138, 0.48)',
+      pattern: 'none', mechanic: 'tide',
+      mechText: '🌊 潮汐漲退：每 4 步海浪自動沖刷最底排一層沙灘障礙！',
+      prefGoal: 'jelly'
+    },
+    {
+      id: 'waterfall', icon: '💧', name: '翠綠瀑布',
+      bgTop: '#065f46', bgBottom: '#022c22', panel: '#064e3b', accent: '#38bdf8',
+      cell1: 'rgba(20, 118, 128, 0.85)', cell2: 'rgba(14, 78, 92, 0.94)', border: 'rgba(125, 211, 252, 0.45)',
+      pattern: 'none', mechanic: 'waterfall',
+      mechText: '💧 瀑布急流：中央水幕直行消除後，水壓自動敲擊該行最底端障礙 1 層！',
+      prefGoal: 'stone'
+    },
+    {
+      id: 'river', icon: '🌊', name: '急流運河',
+      bgTop: '#1d4ed8', bgBottom: '#0f172a', panel: '#1e3a8a', accent: '#7dd3fc',
+      cell1: 'rgba(30, 88, 158, 0.85)', cell2: 'rgba(20, 56, 112, 0.94)', border: 'rgba(147, 197, 253, 0.42)',
+      pattern: 'none', mechanic: 'river',
+      mechText: '🌊 河道漂流：每步結束後，中央河道上的寶石會順流橫移 1 格觸發連鎖！',
+      prefGoal: 'swirl'
+    },
+    {
+      id: 'vortex', icon: '🌀', name: '深海漩渦',
+      bgTop: '#312e81', bgBottom: '#090d24', panel: '#1e1b4b', accent: '#c084fc',
+      cell1: 'rgba(67, 56, 148, 0.85)', cell2: 'rgba(42, 34, 98, 0.94)', border: 'rgba(192, 132, 252, 0.45)',
+      pattern: 'none', mechanic: 'vortex',
+      mechText: '🌀 漩渦引力：每步結束後，中心 3×3 外環寶石會順時針旋轉 1 格！',
+      prefGoal: 'swirl'
+    },
+    {
+      id: 'ice', icon: '❄️', name: '極地冰原',
+      bgTop: '#0369a1', bgBottom: '#082f49', panel: '#0c4a6e', accent: '#bae6fd',
+      cell1: 'rgba(125, 211, 252, 0.36)', cell2: 'rgba(56, 189, 248, 0.44)', border: 'rgba(224, 242, 254, 0.65)',
+      pattern: 'none', mechanic: 'frost',
+      mechText: '❄️ 寒氣結霜：冰晶方塊極多；若連續 2 步沒敲碎冰晶，會有一格重新結霜！',
+      prefGoal: 'stone'
+    },
+    {
+      id: 'mountain', icon: '⛰️', name: '雲端登山',
+      bgTop: '#334155', bgBottom: '#0f172a', panel: '#1e293b', accent: '#cbd5e1',
+      cell1: 'rgba(100, 116, 139, 0.86)', cell2: 'rgba(71, 85, 105, 0.94)', border: 'rgba(226, 232, 240, 0.42)',
+      pattern: 'none', mechanic: 'rockfall',
+      mechText: '⛰️ 峭壁花崗岩：階梯山峰地形＋厚實雙層花崗岩石塊，善用小魚精準爆破！',
+      prefGoal: 'stone'
+    },
+    {
+      id: 'volcano', icon: '🌋', name: '熔岩火山',
+      bgTop: '#7f1d1d', bgBottom: '#1c0a0a', panel: '#450a0a', accent: '#fb923c',
+      cell1: 'rgba(68, 36, 36, 0.88)', cell2: 'rgba(38, 18, 18, 0.95)', border: 'rgba(249, 115, 22, 0.52)',
+      pattern: 'none', mechanic: 'lava',
+      mechText: '🌋 岩漿噴發：每 4 步地熱噴發會隨機固化 1 顆普通寶石成熔岩巧克力！',
+      prefGoal: 'choco'
+    },
+    {
+      id: 'forest', icon: '🌲', name: '螢火森林',
+      bgTop: '#14532d', bgBottom: '#052e16', panel: '#064e3b', accent: '#bef264',
+      cell1: 'rgba(34, 84, 52, 0.86)', cell2: 'rgba(20, 56, 34, 0.94)', border: 'rgba(190, 242, 100, 0.42)',
+      pattern: 'none', mechanic: 'firefly',
+      mechText: '✨ 螢火蟲祝福：每次達成 4 連以上消除，螢火蟲會自動飛出削弱 1 層障礙！',
+      prefGoal: 'lock'
+    },
+    {
+      id: 'bakery', icon: '🎂', name: '夢幻蛋糕坊',
+      bgTop: '#831843', bgBottom: '#2d0a1a', panel: '#500724', accent: '#f9a8d4',
+      cell1: 'rgba(157, 45, 92, 0.85)', cell2: 'rgba(112, 26, 63, 0.94)', border: 'rgba(251, 207, 232, 0.48)',
+      pattern: 'checker', cellAlt1: 'rgba(190, 75, 120, 0.85)', cellAlt2: 'rgba(136, 38, 78, 0.94)',
+      mechanic: 'sweet',
+      mechText: '🍰 甜點派對：蜂蜜糖霜與巧克力豐富，Boss 關必出巨型 2×2 蛋糕炸彈！',
+      prefGoal: 'honey'
+    },
+    {
+      id: 'restaurant', icon: '🍽️', name: '星級餐廳',
+      bgTop: '#374151', bgBottom: '#111827', panel: '#1f2937', accent: '#fbbf24',
+      cell1: 'rgba(226, 232, 240, 0.25)', cell2: 'rgba(148, 163, 184, 0.35)', border: 'rgba(253, 224, 71, 0.45)',
+      pattern: 'checker', cellAlt1: 'rgba(30, 41, 59, 0.88)', cellAlt2: 'rgba(15, 23, 42, 0.95)',
+      mechanic: 'chef',
+      mechText: '🔥 主廚大火：黑白廚房磁磚盤面，連消 Combo 得分額外加成 30%！',
+      prefGoal: 'hybrid'
+    },
+    {
+      id: 'farm', icon: '🚜', name: '豐收農園',
+      bgTop: '#713f12', bgBottom: '#271505', panel: '#422006', accent: '#facc15',
+      cell1: 'rgba(133, 77, 14, 0.86)', cell2: 'rgba(92, 52, 10, 0.94)', border: 'rgba(253, 224, 71, 0.45)',
+      pattern: 'none', mechanic: 'harvest',
+      mechText: '🍯 蜂巢豐收：成排蜂巢蜂蜜與耕地石塊，整排清空可獲額外豐收加分！',
+      prefGoal: 'honey'
+    },
+    {
+      id: 'school', icon: '🏫', name: '歡樂校園',
+      bgTop: '#064e3b', bgBottom: '#022c22', panel: '#14532d', accent: '#fef08a',
+      cell1: 'rgba(22, 101, 52, 0.88)', cell2: 'rgba(15, 76, 38, 0.95)', border: 'rgba(255, 255, 255, 0.55)',
+      pattern: 'none', mechanic: 'geometry',
+      mechText: '📐 黑板幾何陣：粉筆格線盤面，障礙物會排成對稱幾何圖形考驗解謎！',
+      prefGoal: 'lock'
+    },
+    {
+      id: 'traffic', icon: '🚦', name: '繁忙交通網',
+      bgTop: '#1e293b', bgBottom: '#090d16', panel: '#0f172a', accent: '#facc15',
+      cell1: 'rgba(51, 65, 85, 0.88)', cell2: 'rgba(30, 41, 59, 0.95)', border: 'rgba(250, 204, 21, 0.48)',
+      pattern: 'none', mechanic: 'traffic',
+      mechText: '🚗 雙向快車道：偶數列向右行駛、奇數列向左行駛，每回合自動錯位移動！',
+      prefGoal: 'swirl'
+    },
+    {
+      id: 'park', icon: '🎡', name: '奇幻遊樂園',
+      bgTop: '#581c87', bgBottom: '#1e0836', panel: '#3b0764', accent: '#f472b6',
+      cell1: 'rgba(107, 33, 168, 0.85)', cell2: 'rgba(76, 29, 149, 0.94)', border: 'rgba(244, 114, 182, 0.5)',
+      pattern: 'checker', cellAlt1: 'rgba(157, 23, 77, 0.82)', cellAlt2: 'rgba(112, 26, 63, 0.92)',
+      mechanic: 'vortex',
+      mechText: '🎡 摩天輪旋轉：中央摩天輪區域每回合順時針旋轉，輕鬆帶出連鎖！',
+      prefGoal: 'jelly'
+    },
+    {
+      id: 'post', icon: '📮', name: '復古郵局',
+      bgTop: '#78350f', bgBottom: '#291204', panel: '#451a03', accent: '#fca5a5',
+      cell1: 'rgba(180, 130, 75, 0.86)', cell2: 'rgba(140, 96, 50, 0.94)', border: 'rgba(248, 113, 113, 0.52)',
+      pattern: 'none', mechanic: 'parcel',
+      mechText: '📦 航空包裹：蜂蜜與甘草鎖雙重封印，解開封印時會額外放出追蹤小魚！',
+      prefGoal: 'lock'
+    },
+    {
+      id: 'alchemy', icon: '🧪', name: '鍊金藥局',
+      bgTop: '#115e59', bgBottom: '#042f2e', panel: '#134e4a', accent: '#5eead4',
+      cell1: 'rgba(20, 110, 102, 0.85)', cell2: 'rgba(13, 78, 72, 0.94)', border: 'rgba(94, 234, 212, 0.48)',
+      pattern: 'none', mechanic: 'potion',
+      mechText: '🧪 魔法藥水：甘草旋渦藥水瓶特別多，消除時會向周圍濺射藥水氣泡！',
+      prefGoal: 'swirl'
+    },
+    {
+      id: 'chess', icon: '♟️', name: '西洋棋聖殿',
+      bgTop: '#27272a', bgBottom: '#09090b', panel: '#18181b', accent: '#f4f4f5',
+      cell1: 'rgba(244, 244, 245, 0.28)', cell2: 'rgba(212, 212, 216, 0.36)', border: 'rgba(255, 255, 255, 0.55)',
+      pattern: 'checker', cellAlt1: 'rgba(24, 24, 27, 0.92)', cellAlt2: 'rgba(9, 9, 11, 0.98)',
+      mechanic: 'chess',
+      mechText: '♟️ 黑白棋陣：黑格與白格呈現奇偶交錯封印陣型，考驗精準路線規劃！',
+      prefGoal: 'jelly'
+    },
+    {
+      id: 'mosaic', icon: '🏛️', name: '古典馬賽克地磚',
+      bgTop: '#1e3a8a', bgBottom: '#172554', panel: '#1e40af', accent: '#fbbf24',
+      cell1: 'rgba(180, 83, 9, 0.78)', cell2: 'rgba(146, 64, 14, 0.88)', border: 'rgba(251, 191, 36, 0.58)',
+      pattern: 'checker', cellAlt1: 'rgba(29, 78, 216, 0.78)', cellAlt2: 'rgba(30, 64, 175, 0.88)',
+      mechanic: 'mosaic',
+      mechText: '🏛️ 修補金磚：全盤鋪設雙層馬賽克地磚果凍，將整座神殿地磚修補發光！',
+      prefGoal: 'jelly'
+    },
+    {
+      id: 'sponge', icon: '🧽', name: '奇幻海綿王國',
+      bgTop: '#a16207', bgBottom: '#422006', panel: '#713f12', accent: '#fef08a',
+      cell1: 'rgba(234, 179, 8, 0.62)', cell2: 'rgba(202, 138, 4, 0.75)', border: 'rgba(254, 240, 138, 0.68)',
+      pattern: 'sponge', mechanic: 'sponge',
+      mechText: '🧽 吸水海綿：每當消除地板果凍或蜂蜜，海綿會向十字 4 格噴發水泡削障！',
+      prefGoal: 'jelly'
+    },
+    {
+      id: 'steampunk', icon: '⚙️', name: '蒸氣鐘錶城',
+      bgTop: '#44403c', bgBottom: '#1c1917', panel: '#292524', accent: '#fb923c',
+      cell1: 'rgba(120, 82, 48, 0.86)', cell2: 'rgba(87, 58, 32, 0.94)', border: 'rgba(251, 146, 60, 0.52)',
+      pattern: 'none', mechanic: 'vortex',
+      mechText: '⚙️ 齒輪傳動：中央鐘錶齒輪每回合轉動一格，搭配厚實金屬石塊！',
+      prefGoal: 'stone'
+    },
+    {
+      id: 'cosmos', icon: '🌌', name: '浩瀚宇宙',
+      bgTop: '#311042', bgBottom: '#070412', panel: '#1b0a28', accent: '#e879f9',
+      cell1: 'rgba(76, 29, 149, 0.68)', cell2: 'rgba(46, 16, 101, 0.82)', border: 'rgba(232, 121, 249, 0.48)',
+      pattern: 'none', mechanic: 'cosmos',
+      mechText: '🌌 星雲無重力：黑洞鏤空地形＋高難度彩虹球連鎖，考驗星際大局觀！',
+      prefGoal: 'hybrid'
+    },
+    {
+      id: 'cyber', icon: '🤖', name: '賽博龐克矩陣',
+      bgTop: '#0f172a', bgBottom: '#020617', panel: '#090d16', accent: '#22d3ee',
+      cell1: 'rgba(15, 23, 42, 0.92)', cell2: 'rgba(2, 6, 23, 0.96)', border: 'rgba(34, 211, 238, 0.62)',
+      pattern: 'none', mechanic: 'cyber',
+      mechText: '⚡ 系統超頻：每引爆 1 顆特殊方塊，矩陣會自動在場上生成 1 顆雷射條紋糖！',
+      prefGoal: 'hybrid'
+    },
+    {
+      id: 'pharaoh', icon: '🏺', name: '法老金字塔',
+      bgTop: '#92400e', bgBottom: '#271204', panel: '#451a03', accent: '#fcd34d',
+      cell1: 'rgba(217, 155, 68, 0.86)', cell2: 'rgba(180, 120, 42, 0.94)', border: 'rgba(252, 211, 77, 0.55)',
+      pattern: 'none', mechanic: 'pyramid',
+      mechText: '🏺 金字塔聖陵：上方窄、下方寬的三角階梯盤面＋雙層花崗岩與巧克力防線！',
+      prefGoal: 'stone'
+    },
+    {
+      id: 'crystal', icon: '👑', name: '終極水晶王座',
+      bgTop: '#4c1d95', bgBottom: '#0f0722', panel: '#2e1065', accent: '#fde047',
+      cell1: 'rgba(139, 92, 246, 0.55)', cell2: 'rgba(91, 33, 182, 0.72)', border: 'rgba(253, 224, 71, 0.75)',
+      pattern: 'checker', cellAlt1: 'rgba(236, 72, 153, 0.45)', cellAlt2: 'rgba(157, 23, 77, 0.65)',
+      mechanic: 'citadel',
+      mechText: '👑 王座終極試煉：縮小緊湊棋盤＋全盤複合障礙＋終極雙蛋糕炸彈大決戰！',
+      prefGoal: 'hybrid'
+    }
+  ];
+
+  // =========================================================
+  // 3D 向量特殊方塊與障礙物 SVG
+  // =========================================================
   function getSpecialCandySVG(special, typeIdx) {
     const pal = TYPE_PALETTES[Math.max(0, typeIdx) % TYPE_PALETTES.length];
     const uid = `${special}_${typeIdx}`;
@@ -1364,7 +1740,6 @@
         </svg>
       `;
     }
-
     if (special === 'V') {
       return `
         <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
@@ -1384,7 +1759,6 @@
         </svg>
       `;
     }
-
     if (special === 'F') {
       return `
         <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
@@ -1409,7 +1783,6 @@
         </svg>
       `;
     }
-
     if (special === 'W') {
       return `
         <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
@@ -1429,7 +1802,6 @@
         </svg>
       `;
     }
-
     if (special === 'B') {
       return `
         <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
@@ -1452,7 +1824,6 @@
         </svg>
       `;
     }
-
     return '';
   }
 
@@ -1472,15 +1843,10 @@
         <polygon points="92,8 92,92 78,78 78,22" fill="#64748b"/>
         <polygon points="8,92 22,78 78,78 92,92" fill="#475569"/>
         <rect x="20" y="20" width="60" height="60" rx="8" fill="url(#stoneFace)" stroke="#e2e8f0" stroke-width="1.5"/>
-        <circle cx="34" cy="35" r="3" fill="#475569" opacity="0.45"/>
-        <circle cx="64" cy="38" r="2.5" fill="#f8fafc" opacity="0.65"/>
-        <circle cx="42" cy="64" r="3.5" fill="#475569" opacity="0.4"/>
-        <circle cx="62" cy="60" r="2.2" fill="#f8fafc" opacity="0.6"/>
         <path d="M28 50 L44 46 L56 54 L72 48" fill="none" stroke="${layers >= 2 ? '#f59e0b' : '#475569'}" stroke-width="${layers >= 2 ? '4' : '2.5'}" stroke-linecap="round"/>
         ${layers >= 2 ? `<path d="M50 26 L47 45 L53 56 L49 74" fill="none" stroke="#fef08a" stroke-width="3" stroke-linecap="round"/>` : ''}
       </svg>
     `,
-
     iceBlock: (layers) => `
       <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
         <defs>
@@ -1493,27 +1859,17 @@
         <rect x="4" y="4" width="92" height="92" rx="18" fill="url(#iceGrad)" stroke="${layers >= 2 ? '#f472b6' : '#bae6fd'}" stroke-width="${layers >= 2 ? '3.5' : '2.5'}"/>
         <polygon points="16,16 56,16 32,42 16,42" fill="rgba(255,255,255,0.68)"/>
         <path d="M25 68 L48 45 L74 62 M48 45 L54 24" fill="none" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round" opacity="0.85"/>
-        <circle cx="68" cy="30" r="4" fill="#ffffff" opacity="0.85"/>
       </svg>
     `,
-
     swirl: () => `
       <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
-        <defs>
-          <radialGradient id="pearlGrad" cx="35%" cy="30%" r="70%">
-            <stop offset="0%" stop-color="#ffffff"/>
-            <stop offset="55%" stop-color="#bae6fd"/>
-            <stop offset="100%" stop-color="#64748b"/>
-          </radialGradient>
-        </defs>
         <rect x="6" y="6" width="88" height="88" rx="28" fill="#312e47" stroke="#818cf8" stroke-width="4.5"/>
         <rect x="15" y="15" width="70" height="70" rx="22" fill="none" stroke="#4f46e5" stroke-width="4.5"/>
         <rect x="24" y="24" width="52" height="52" rx="17" fill="none" stroke="#6366f1" stroke-width="4"/>
         <rect x="33" y="33" width="34" height="34" rx="11" fill="none" stroke="#a5b4fc" stroke-width="3.5"/>
-        <circle cx="50" cy="50" r="11.5" fill="url(#pearlGrad)" stroke="#1e293b" stroke-width="1.5"/>
+        <circle cx="50" cy="50" r="11.5" fill="#e0f2fe" stroke="#1e293b" stroke-width="1.5"/>
       </svg>
     `,
-
     choco: () => `
       <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
         <defs>
@@ -1531,10 +1887,8 @@
         <rect x="20" y="20" width="60" height="60" rx="4" fill="url(#chocoFace)" stroke="#c68153" stroke-width="1.2"/>
         <path d="M50 64 C34 52, 30 38, 41 34 C46 32, 50 37, 50 40 C50 37, 54 32, 59 34 C70 38, 66 52, 50 64 Z"
               fill="none" stroke="#eab68d" stroke-width="3.5" opacity="0.82"/>
-        <path d="M32 71 Q50 67 68 71" fill="none" stroke="#eab68d" stroke-width="2.5" stroke-linecap="round" opacity="0.75"/>
       </svg>
     `,
-
     lock: () => `
       <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
         <g stroke-linecap="round" stroke-linejoin="round" fill="none">
@@ -1545,11 +1899,9 @@
           <rect x="8" y="8" width="84" height="84" rx="16" stroke="#1e1b2e" stroke-width="10"/>
           <rect x="8" y="8" width="84" height="84" rx="16" stroke="#7c3aed" stroke-width="5"/>
           <ellipse cx="50" cy="50" rx="13" ry="11" fill="#6d28d9" stroke="#1e1b2e" stroke-width="3.5"/>
-          <path d="M43 46 Q50 42 57 46" stroke="#ddd6fe" stroke-width="2.5"/>
         </g>
       </svg>
     `,
-
     cakeBomb: (slices) => {
       const cx = 100, cy = 100, r = 74;
       let slicePaths = '';
@@ -1568,8 +1920,6 @@
         slicePaths += `
           <path d="M${cx},${cy} L${x1.toFixed(1)},${y1.toFixed(1)} A${r},${r} 0 0,1 ${x2.toFixed(1)},${y2.toFixed(1)} Z"
                 fill="#f43f8e" stroke="#be185d" stroke-width="2.5"/>
-          <path d="M${(cx + (x1-cx)*0.45).toFixed(1)},${(cy + (y1-cy)*0.45).toFixed(1)} Q${mx.toFixed(1)},${my.toFixed(1)} ${(cx + (x2-cx)*0.82).toFixed(1)},${(cy + (y2-cy)*0.82).toFixed(1)}"
-                fill="none" stroke="#78350f" stroke-width="4" stroke-linecap="round"/>
           <circle cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" r="4.8" fill="${dotColor}" stroke="#fff" stroke-width="1"/>
         `;
       }
@@ -1587,79 +1937,6 @@
     }
   };
 
-  const BOARD_SHAPES = [
-    {
-      name: '經典全盤',
-      holes: [
-        [0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],
-        [0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0]
-      ]
-    },
-    {
-      name: '八角寶盒',
-      holes: [
-        [1,1,0,0,0,0,1,1],[1,0,0,0,0,0,0,1],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],
-        [0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[1,0,0,0,0,0,0,1],[1,1,0,0,0,0,1,1]
-      ]
-    },
-    {
-      name: '中央環島',
-      holes: [
-        [0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,0,0,1,1,0,0,0],
-        [0,0,0,1,1,0,0,0],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0]
-      ]
-    },
-    {
-      name: '時光沙漏',
-      holes: [
-        [0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[1,0,0,0,0,0,0,1],[1,1,0,0,0,0,1,1],
-        [1,1,0,0,0,0,1,1],[1,0,0,0,0,0,0,1],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0]
-      ]
-    },
-    {
-      name: '雙塔天橋',
-      holes: [
-        [0,0,0,1,1,0,0,0],[0,0,0,1,1,0,0,0],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],
-        [0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,0,0,1,1,0,0,0],[0,0,0,1,1,0,0,0]
-      ]
-    },
-    {
-      name: '璀璨菱鑽',
-      holes: [
-        [1,1,1,0,0,1,1,1],[1,1,0,0,0,0,1,1],[1,0,0,0,0,0,0,1],[0,0,0,0,0,0,0,0],
-        [0,0,0,0,0,0,0,0],[1,0,0,0,0,0,0,1],[1,1,0,0,0,0,1,1],[1,1,1,0,0,1,1,1]
-      ]
-    },
-    {
-      name: '十字星陣',
-      holes: [
-        [1,1,0,0,0,0,1,1],[1,1,0,0,0,0,1,1],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],
-        [0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[1,1,0,0,0,0,1,1],[1,1,0,0,0,0,1,1]
-      ]
-    },
-    {
-      name: '雙子浮島',
-      holes: [
-        [0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,1,1,0,0,1,1,0],[0,1,1,0,0,1,1,0],
-        [0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[1,0,0,0,0,0,0,1],[1,1,0,0,0,0,1,1]
-      ]
-    },
-    {
-      name: '蝴蝶雙翼',
-      holes: [
-        [0,0,0,1,1,0,0,0],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[1,0,0,0,0,0,0,1],
-        [1,0,0,0,0,0,0,1],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,0,0,1,1,0,0,0]
-      ]
-    },
-    {
-      name: '皇冠王座',
-      holes: [
-        [0,1,0,0,0,0,1,0],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,0,0,1,1,0,0,0],
-        [0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[1,0,0,0,0,0,0,1],[1,1,0,0,0,0,1,1]
-      ]
-    }
-  ];
-
   function createSeededRng(seed) {
     let a = seed >>> 0;
     return function() {
@@ -1671,169 +1948,31 @@
     };
   }
 
-  function getStageBlueprint(stg) {
-    const rng = createSeededRng(stg * 97531 + 20261205);
-    const diffCfg = DIFF_CONFIG[difficulty];
-
-    const isCakeBoss = (stg >= 15 && stg % 15 === 0);
-    const shapeIdx = isCakeBoss ? (stg % 2)
-      : (stg <= 5 ? 0 : ((stg * 3 + Math.floor(stg / 7)) % BOARD_SHAPES.length));
-    const shape = BOARD_SHAPES[shapeIdx];
-
-    const playableCells = [];
-    for (let r = 0; r < ROWS; r++) {
-      for (let c = 0; c < COLS; c++) {
-        if (shape.holes[r][c] === 0) playableCells.push({ r, c });
-      }
-    }
-
-    const shuffled = [...playableCells];
-    for (let i = shuffled.length - 1; i > 0; i--) {
-      const j = Math.floor(rng() * (i + 1));
-      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-    }
-
-    let goalType = 'score';
-    if (isCakeBoss) {
-      goalType = 'cake';
-    } else if (stg <= 5) {
-      goalType = stg % 2 === 1 ? 'stone' : 'jelly';
-    } else {
-      const themes = ['stone', 'jelly', 'swirl', 'honey', 'choco', 'lock', 'hybrid', 'score'];
-      goalType = themes[(stg + Math.floor(stg / 8)) % themes.length];
-      if (stg < 10 && (goalType === 'choco' || goalType === 'honey')) goalType = 'stone';
-    }
-
-    let cakeAnchor = null;
-    const occupiedSet = new Set();
-
-    if (isCakeBoss) {
-      const anchors = [
-        { r: 3, c: 3 }, { r: 2, c: 3 }, { r: 3, c: 2 }, { r: 2, c: 2 }, { r: 4, c: 3 }
-      ];
-      for (const anc of anchors) {
-        if (!shape.holes[anc.r][anc.c] && !shape.holes[anc.r][anc.c + 1] &&
-            !shape.holes[anc.r + 1][anc.c] && !shape.holes[anc.r + 1][anc.c + 1]) {
-          cakeAnchor = anc;
-          occupiedSet.add(`${anc.r},${anc.c}`);
-          occupiedSet.add(`${anc.r},${anc.c + 1}`);
-          occupiedSet.add(`${anc.r + 1},${anc.c}`);
-          occupiedSet.add(`${anc.r + 1},${anc.c + 1}`);
-          break;
-        }
-      }
-    }
-
-    const availablePool = shuffled.filter(pt => !occupiedSet.has(`${pt.r},${pt.c}`));
-    let cursor = 0;
-    const takeCells = (count) => {
-      const res = [];
-      while (res.length < count && cursor < availablePool.length) {
-        res.push(availablePool[cursor++]);
-      }
-      return res;
-    };
-
-    let frostingCells = [];
-    let chocoCells = [];
-    let swirlCells = [];
-    let lockCells = [];
-    let honeyCells = [];
-    let jellyCells = [];
-
-    const doubleRatio = stg >= 18 ? Math.min(0.55, (stg - 15) / 200) : 0;
-    const assignRockStyle = (pt, idx) => ({
-      ...pt,
-      layers: (doubleRatio > 0 && rng() < doubleRatio) ? 2 : 1,
-      style: (stg + idx) % 3 === 0 ? 'ice' : 'stone'
-    });
-
-    if (goalType === 'cake') {
-      frostingCells = takeCells(Math.min(8, 3 + Math.floor(stg / 40))).map((p, i) => ({
-        ...p, layers: 1, style: i % 2 === 0 ? 'stone' : 'ice'
-      }));
-    } else if (goalType === 'stone') {
-      const cnt = Math.min(16, 5 + Math.floor(stg / 14));
-      frostingCells = takeCells(cnt).map(assignRockStyle);
-    } else if (goalType === 'swirl') {
-      const cnt = Math.min(12, 4 + Math.floor(stg / 18));
-      swirlCells = takeCells(cnt);
-    } else if (goalType === 'honey') {
-      const cnt = Math.min(14, 5 + Math.floor(stg / 16));
-      honeyCells = takeCells(cnt).map(p => ({ ...p, layers: (doubleRatio > 0 && rng() < doubleRatio) ? 2 : 1 }));
-    } else if (goalType === 'choco') {
-      const cnt = Math.min(6, 2 + Math.floor(stg / 32));
-      chocoCells = takeCells(cnt);
-    } else if (goalType === 'lock') {
-      const cnt = Math.min(12, 4 + Math.floor(stg / 18));
-      lockCells = takeCells(cnt);
-    } else if (goalType === 'jelly') {
-      const cnt = Math.min(22, 6 + Math.floor(stg / 10));
-      jellyCells = takeCells(cnt).map(p => ({ ...p, layers: (doubleRatio > 0 && rng() < doubleRatio) ? 2 : 1 }));
-    } else if (goalType === 'hybrid') {
-      frostingCells = takeCells(Math.min(8, 3 + Math.floor(stg / 30))).map((p, i) => ({
-        ...p, layers: 1, style: i % 2 === 0 ? 'stone' : 'ice'
-      }));
-      if (stg % 2 === 0) {
-        swirlCells = takeCells(Math.min(6, 2 + Math.floor(stg / 35)));
-      } else {
-        honeyCells = takeCells(Math.min(8, 3 + Math.floor(stg / 28))).map(p => ({ ...p, layers: 1 }));
-      }
-      const jellyPool = availablePool.slice(frostingCells.length + chocoCells.length + swirlCells.length);
-      const jCnt = Math.min(10, 4 + Math.floor(stg / 22));
-      for (let i = 0; i < jCnt && i < jellyPool.length; i++) {
-        jellyCells.push({ r: jellyPool[i].r, c: jellyPool[i].c, layers: 1 });
-      }
-    } else {
-      if (stg >= 8) {
-        frostingCells = takeCells(Math.min(6, 2 + Math.floor(stg / 30))).map((p, i) => ({
-          ...p, layers: 1, style: i % 2 === 0 ? 'stone' : 'ice'
-        }));
-      }
-    }
-
-    const baseMoves = Math.max(22, 33 - Math.floor(stg / 26) + diffCfg.moveBonus);
-    const obstacleWeight = frostingCells.length * 25 + chocoCells.length * 35 + swirlCells.length * 22 +
-      honeyCells.length * 24 + lockCells.length * 24 + jellyCells.length * 26 + (cakeAnchor ? 220 : 0);
-    const rawTarget = (420 + stg * 22 + obstacleWeight) * diffCfg.scoreScale;
-    const targetScore = Math.round(rawTarget / 10) * 10;
-    const typesCount = Math.min(7, diffCfg.baseTypes + (stg >= 32 ? 1 : 0) + (stg >= 115 ? 1 : 0));
-
-    return {
-      stage: stg,
-      shapeName: shape.name,
-      holes: shape.holes,
-      goalType,
-      moves: baseMoves,
-      targetScore,
-      star2Score: Math.round((targetScore * 1.18) / 10) * 10,
-      star3Score: Math.round((targetScore * 1.45) / 10) * 10,
-      typesCount,
-      cakeAnchor,
-      frostingCells,
-      chocoCells,
-      swirlCells,
-      lockCells,
-      honeyCells,
-      jellyCells,
-      rng
-    };
-  }
+  // =========================================================
+  // 全域狀態（動態 ROWS / COLS + 大關世界產生器）
+  // =========================================================
+  let ROWS = 8;
+  let COLS = 8;
 
   let gameMode = 'stage';
   let freeGrowth = 'fixed';
   let difficulty = 'normal';
   let skin = 'fruit';
 
-  let stage = 1;
+  let totalChapters = 5;
+  let worldSeed = 202612;
+  let stage = 1; // 1 ~ totalChapters * 30
   let unlockedStage = 1;
   let stageStars = {};
   let currentBlueprint = null;
+  let mapViewingChapter = 1;
 
   let freeTier = 1;
   let score = 0;
   let bestFreeScore = 0;
   let movesLeft = 32;
+  let turnsTakenInStage = 0;
+  let noIceBreakStreak = 0;
 
   let board = [];
   let holeGrid = [];
@@ -1859,7 +1998,7 @@
   let hasSavedGame = false;
   let isPseudoFullscreen = false;
 
-  // --- AI 代理觀測模式狀態 ---
+  // AI 代理觀測模式
   let aiEnabled = false;
   let aiSpeedIndex = 0;
   const AI_SPEEDS = [
@@ -1869,6 +2008,308 @@
   ];
   let aiLoopTimer = null;
 
+  // =========================================================
+  // 亂數大關產生器（決定各大關主題、棋盤尺寸、波浪難度與機關）
+  // =========================================================
+  function getChapterTheme(chapterIdx) {
+    const basePool = WORLD_THEMES.slice(0, 23); // 23 套一般主題
+    const citadelTheme = WORLD_THEMES[23];      // 終極水晶王座
+
+    if (totalChapters >= 10 && chapterIdx === totalChapters) {
+      return citadelTheme;
+    }
+
+    const rng = createSeededRng(worldSeed * 1337 + 999);
+    const shuffled = [...basePool];
+    for (let i = shuffled.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
+    return shuffled[(chapterIdx - 1) % shuffled.length];
+  }
+
+  function generateHolesForShape(rows, cols, themeId, subStage, rng) {
+    const holes = Array.from({ length: rows }, () => Array(cols).fill(0));
+    if (subStage <= 4 || subStage === 29) return holes; // 暖身與第29關爽刷關保持滿盤
+
+    // 金字塔主題專屬三角階梯鏤空
+    if (themeId === 'pyramid' && rows >= 7 && cols >= 7) {
+      for (let r = 0; r < rows; r++) {
+        const margin = Math.max(0, Math.floor((rows - 1 - r) / 2));
+        for (let c = 0; c < margin; c++) {
+          holes[r][c] = 1;
+          holes[r][cols - 1 - c] = 1;
+        }
+      }
+      return holes;
+    }
+
+    // 雲端登山階梯鏤空
+    if (themeId === 'mountain' && subStage >= 10 && rows >= 7) {
+      for (let r = 0; r < 3; r++) {
+        for (let c = 0; c < 3 - r; c++) {
+          holes[r][c] = 1;
+          holes[r][cols - 1 - c] = 1;
+        }
+      }
+      return holes;
+    }
+
+    const patternIdx = (subStage + Math.floor(rng() * 6)) % 6;
+    if (patternIdx === 1) {
+      // 八角切角
+      holes[0][0] = 1; holes[0][cols - 1] = 1;
+      holes[rows - 1][0] = 1; holes[rows - 1][cols - 1] = 1;
+    } else if (patternIdx === 2 && rows >= 7 && cols >= 7) {
+      // 中央島嶼鏤空（非漩渦主題才挖空中心）
+      if (themeId !== 'vortex' && themeId !== 'park' && themeId !== 'steampunk') {
+        const mr = Math.floor(rows / 2);
+        const mc = Math.floor(cols / 2);
+        holes[mr][mc] = 1;
+        holes[mr - 1][mc - 1] = 1;
+      }
+    } else if (patternIdx === 3 && rows >= 7 && cols >= 7) {
+      // 沙漏側邊縮窄
+      const mr = Math.floor(rows / 2);
+      holes[mr][0] = 1; holes[mr][cols - 1] = 1;
+      holes[mr - 1][0] = 1; holes[mr - 1][cols - 1] = 1;
+    } else if (patternIdx === 4 && cols >= 7) {
+      // 雙塔天橋
+      const mc = Math.floor(cols / 2);
+      holes[0][mc] = 1; holes[0][mc - 1] = 1;
+      holes[rows - 1][mc] = 1; holes[rows - 1][mc - 1] = 1;
+    }
+    return holes;
+  }
+
+  function getStageBlueprint(globalStage) {
+    const chapter = Math.ceil(globalStage / STAGES_PER_CHAPTER);
+    const subStage = ((globalStage - 1) % STAGES_PER_CHAPTER) + 1;
+    const theme = getChapterTheme(chapter);
+    const rng = createSeededRng(worldSeed * 10007 + globalStage * 7919);
+    const diffCfg = DIFF_CONFIG[difficulty];
+
+    const isMiniBoss = (subStage === 15);
+    const isChapterBoss = (subStage === 30);
+    const isRelaxBonus = (subStage === 29);
+
+    // 動態棋盤尺寸（隨大關加成與小關進度縮小棋盤！）
+    let rows = 8;
+    let cols = 8;
+    if (!isRelaxBonus) {
+      if (isChapterBoss && chapter >= 2) {
+        rows = chapter >= 5 ? 6 : 7;
+        cols = chapter >= 5 ? 6 : 7;
+      } else if (subStage >= 22 && chapter >= 3 && rng() < 0.45) {
+        rows = 7;
+        cols = 7;
+      } else if (subStage >= 25 && chapter >= 6 && rng() < 0.35) {
+        rows = 6;
+        cols = 6;
+      } else if (theme.id === 'citadel') {
+        rows = 7;
+        cols = 7;
+      }
+    }
+
+    const holes = generateHolesForShape(rows, cols, theme.id, subStage, rng);
+
+    // 特殊機關格標記（瀑布直行、流水列、漩渦旋轉區）
+    const waterfallCols = [];
+    const riverRows = [];
+    let hasVortexZone = false;
+
+    if (theme.mechanic === 'waterfall') {
+      const mc = Math.floor(cols / 2);
+      waterfallCols.push(mc);
+      if (subStage >= 12 || chapter >= 2) waterfallCols.push(mc - 1);
+    } else if (theme.mechanic === 'river') {
+      const mr = Math.floor(rows / 2);
+      riverRows.push({ r: mr, dir: 1 });
+      if (subStage >= 14 || chapter >= 2) riverRows.push({ r: mr - 1, dir: 1 });
+    } else if (theme.mechanic === 'traffic') {
+      const mr = Math.floor(rows / 2);
+      riverRows.push({ r: mr, dir: 1 });
+      riverRows.push({ r: mr - 1, dir: -1 });
+    } else if (theme.mechanic === 'vortex' && rows >= 6 && cols >= 6) {
+      hasVortexZone = true;
+    }
+
+    const playableCells = [];
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        if (holes[r][c] === 0) playableCells.push({ r, c });
+      }
+    }
+
+    const shuffled = [...playableCells];
+    for (let i = shuffled.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
+
+    // 決定過關目標類型
+    let goalType = 'score';
+    if (isRelaxBonus) {
+      goalType = 'score';
+    } else if (isMiniBoss || isChapterBoss) {
+      goalType = 'cake';
+    } else if (subStage <= 3) {
+      goalType = subStage === 1 ? 'score' : theme.prefGoal;
+    } else {
+      const pool = [theme.prefGoal, theme.prefGoal, 'stone', 'jelly', 'swirl', 'honey', 'lock', 'choco', 'hybrid'];
+      goalType = pool[(subStage + chapter) % pool.length];
+      if (subStage < 8 && chapter === 1 && (goalType === 'choco' || goalType === 'hybrid')) {
+        goalType = theme.prefGoal;
+      }
+    }
+
+    let cakeAnchor = null;
+    const occupiedSet = new Set();
+
+    if (goalType === 'cake' && rows >= 6 && cols >= 6) {
+      const mr = Math.floor(rows / 2) - 1;
+      const mc = Math.floor(cols / 2) - 1;
+      if (!holes[mr][mc] && !holes[mr][mc + 1] && !holes[mr + 1][mc] && !holes[mr + 1][mc + 1]) {
+        cakeAnchor = { r: mr, c: mc };
+        occupiedSet.add(`${mr},${mc}`);
+        occupiedSet.add(`${mr},${mc + 1}`);
+        occupiedSet.add(`${mr + 1},${mc}`);
+        occupiedSet.add(`${mr + 1},${mc + 1}`);
+      }
+    }
+
+    const availablePool = shuffled.filter(pt => !occupiedSet.has(`${pt.r},${pt.c}`));
+    let cursor = 0;
+    const takeCells = (count) => {
+      const res = [];
+      while (res.length < count && cursor < availablePool.length) {
+        res.push(availablePool[cursor++]);
+      }
+      return res;
+    };
+
+    let frostingCells = [];
+    let chocoCells = [];
+    let swirlCells = [];
+    let lockCells = [];
+    let honeyCells = [];
+    let jellyCells = [];
+
+    // 大關加成倍率（隨 chapter 與 subStage 遞增）
+    const chapterBonusCount = Math.min(10, (chapter - 1) * 2);
+    const doubleLayerChance = Math.min(0.75, Math.max(0, (chapter - 1) * 0.14 + (subStage - 12) * 0.018));
+
+    const makeRock = (pt, idx) => ({
+      ...pt,
+      layers: (doubleLayerChance > 0 && rng() < doubleLayerChance) ? 2 : 1,
+      style: (theme.id === 'ice' || (theme.id !== 'mountain' && (subStage + idx) % 3 === 0)) ? 'ice' : 'stone'
+    });
+
+    if (!isRelaxBonus) {
+      // 西洋棋 & 馬賽克地磚主題：全盤奇偶交錯特殊陣型！
+      if ((theme.mechanic === 'chess' || theme.mechanic === 'mosaic') && subStage >= 6) {
+        for (const pt of availablePool) {
+          if ((pt.r + pt.c) % 2 === 1) {
+            jellyCells.push({ r: pt.r, c: pt.c, layers: (chapter >= 2 || subStage >= 18) ? 2 : 1 });
+          } else if (isChapterBoss && rng() < 0.45) {
+            lockCells.push(pt);
+          }
+        }
+        if (isChapterBoss) {
+          frostingCells = takeCells(Math.min(6, 2 + chapter)).map(makeRock);
+        }
+      } else if (goalType === 'cake') {
+        const extraRocks = Math.min(12, (isChapterBoss ? 5 : 2) + Math.floor(chapter * 1.2));
+        frostingCells = takeCells(extraRocks).map(makeRock);
+        if (isChapterBoss && chapter >= 2) {
+          chocoCells = takeCells(Math.min(4, 1 + Math.floor(chapter / 2)));
+        }
+      } else if (goalType === 'stone') {
+        const cnt = Math.min(availablePool.length - 6, 4 + Math.floor(subStage / 4) + chapterBonusCount);
+        frostingCells = takeCells(cnt).map(makeRock);
+      } else if (goalType === 'jelly') {
+        const cnt = Math.min(availablePool.length - 4, 6 + Math.floor(subStage / 3) + chapterBonusCount);
+        jellyCells = takeCells(cnt).map(p => ({ ...p, layers: (doubleLayerChance > 0 && rng() < doubleLayerChance) ? 2 : 1 }));
+      } else if (goalType === 'swirl') {
+        const cnt = Math.min(availablePool.length - 6, 4 + Math.floor(subStage / 4) + Math.floor(chapterBonusCount * 0.8));
+        swirlCells = takeCells(cnt);
+      } else if (goalType === 'honey') {
+        const cnt = Math.min(availablePool.length - 6, 5 + Math.floor(subStage / 4) + chapterBonusCount);
+        honeyCells = takeCells(cnt).map(p => ({ ...p, layers: (doubleLayerChance > 0 && rng() < doubleLayerChance) ? 2 : 1 }));
+      } else if (goalType === 'lock') {
+        const cnt = Math.min(availablePool.length - 6, 4 + Math.floor(subStage / 4) + chapterBonusCount);
+        lockCells = takeCells(cnt);
+      } else if (goalType === 'choco') {
+        const cnt = Math.min(8, 2 + Math.floor(subStage / 10) + Math.floor(chapter / 2));
+        chocoCells = takeCells(cnt);
+      } else if (goalType === 'hybrid') {
+        frostingCells = takeCells(Math.min(10, 3 + Math.floor(chapter * 1.2))).map(makeRock);
+        if (subStage % 2 === 0) {
+          swirlCells = takeCells(Math.min(8, 2 + chapter));
+        } else {
+          honeyCells = takeCells(Math.min(8, 3 + chapter)).map(p => ({ ...p, layers: 1 }));
+        }
+        const jCnt = Math.min(12, 4 + chapter);
+        for (let i = 0; i < jCnt && cursor < availablePool.length; i++) {
+          jellyCells.push({ ...availablePool[cursor++], layers: 1 });
+        }
+      }
+    }
+
+    const baseMoves = isRelaxBonus
+      ? 28 + diffCfg.moveBonus
+      : Math.max(20, 34 - Math.floor(subStage / 4) - Math.min(4, Math.floor((chapter - 1) / 2)) + diffCfg.moveBonus);
+
+    const obstacleWeight = frostingCells.length * 26 + chocoCells.length * 36 + swirlCells.length * 22 +
+      honeyCells.length * 24 + lockCells.length * 24 + jellyCells.length * 26 + (cakeAnchor ? 240 : 0);
+
+    const chapterScoreMult = 1 + (chapter - 1) * 0.16;
+    const rawTarget = ((400 + subStage * 24) * chapterScoreMult + obstacleWeight) * diffCfg.scoreScale;
+    const targetScore = Math.round(rawTarget / 10) * 10;
+
+    let typesCount = diffCfg.baseTypes;
+    if (isRelaxBonus) {
+      typesCount = 5;
+    } else {
+      if (chapter >= 2 || subStage >= 20) typesCount = Math.min(7, typesCount + 1);
+      if (chapter >= 5 && subStage >= 15) typesCount = 7;
+    }
+
+    return {
+      globalStage,
+      chapter,
+      subStage,
+      theme,
+      rows,
+      cols,
+      isMiniBoss,
+      isChapterBoss,
+      isRelaxBonus,
+      holes,
+      waterfallCols,
+      riverRows,
+      hasVortexZone,
+      goalType,
+      moves: baseMoves,
+      targetScore,
+      star2Score: Math.round((targetScore * 1.18) / 10) * 10,
+      star3Score: Math.round((targetScore * 1.45) / 10) * 10,
+      typesCount,
+      cakeAnchor,
+      frostingCells,
+      chocoCells,
+      swirlCells,
+      lockCells,
+      honeyCells,
+      jellyCells,
+      rng
+    };
+  }
+
+  // =========================================================
+  // DOM 參照與主題色票套用
+  // =========================================================
   const topBar = document.getElementById('topBar');
   const headerPanel = document.getElementById('headerPanel');
   const boardWrapper = document.getElementById('boardWrapper');
@@ -1902,10 +2343,14 @@
   const startModal = document.getElementById('startModal');
   const openStartBtn = document.getElementById('openStartBtn');
   const resumeSaveBtn = document.getElementById('resumeSaveBtn');
+  const chapterCountInput = document.getElementById('chapterCountInput');
+  const worldSeedInput = document.getElementById('worldSeedInput');
+  const totalStagesPreview = document.getElementById('totalStagesPreview');
 
   const briefModal = document.getElementById('briefModal');
   const briefShapeTag = document.getElementById('briefShapeTag');
   const briefTitle = document.getElementById('briefTitle');
+  const briefMechNote = document.getElementById('briefMechNote');
   const briefGoalList = document.getElementById('briefGoalList');
   const briefStarsBar = document.getElementById('briefStarsBar');
   const briefStartBtn = document.getElementById('briefStartBtn');
@@ -1923,9 +2368,10 @@
 
   const mapModal = document.getElementById('mapModal');
   const closeMapX = document.getElementById('closeMapX');
+  const mapHeaderTitle = document.getElementById('mapHeaderTitle');
+  const chapterTabs = document.getElementById('chapterTabs');
+  const chapterBanner = document.getElementById('chapterBanner');
   const stageGrid = document.getElementById('stageGrid');
-  const mapUnlockedText = document.getElementById('mapUnlockedText');
-  const mapStarsText = document.getElementById('mapStarsText');
 
   const settingsModal = document.getElementById('settingsModal');
   const openSettingsBtn = document.getElementById('openSettingsBtn');
@@ -1936,6 +2382,38 @@
   const modalVibBtn = document.getElementById('modalVibBtn');
   const applyNewBoardBtn = document.getElementById('applyNewBoardBtn');
   const saveOnlyBtn = document.getElementById('saveOnlyBtn');
+
+  function applyThemeVisuals(theme) {
+    const root = document.documentElement;
+    if (gameMode !== 'stage' || !theme) {
+      root.style.setProperty('--bg-top', '#282b4a');
+      root.style.setProperty('--bg-color', '#131526');
+      root.style.setProperty('--panel-color', '#212338');
+      root.style.setProperty('--accent-color', '#72efdd');
+      root.style.setProperty('--cell-bg-1', 'rgba(56, 62, 102, 0.86)');
+      root.style.setProperty('--cell-bg-2', 'rgba(33, 37, 68, 0.94)');
+      root.style.setProperty('--cell-border', 'rgba(165, 180, 252, 0.32)');
+      boardEl.classList.remove('pattern-checker', 'pattern-sponge');
+      return;
+    }
+
+    root.style.setProperty('--bg-top', theme.bgTop);
+    root.style.setProperty('--bg-color', theme.bgBottom);
+    root.style.setProperty('--panel-color', theme.panel);
+    root.style.setProperty('--accent-color', theme.accent);
+    root.style.setProperty('--cell-bg-1', theme.cell1);
+    root.style.setProperty('--cell-bg-2', theme.cell2);
+    root.style.setProperty('--cell-border', theme.border);
+    if (theme.cellAlt1) root.style.setProperty('--cell-alt-1', theme.cellAlt1);
+    if (theme.cellAlt2) root.style.setProperty('--cell-alt-2', theme.cellAlt2);
+
+    boardEl.classList.toggle('pattern-checker', theme.pattern === 'checker');
+    boardEl.classList.toggle('pattern-sponge', theme.pattern === 'sponge');
+  }
+
+  function getTotalMaxStages() {
+    return totalChapters * STAGES_PER_CHAPTER;
+  }
 
   function getCakeQuadIndex(r, c) {
     if (!cakeState || cakeState.slices <= 0) return -1;
@@ -1965,9 +2443,12 @@
     const availH = Math.max(240, vh - verticalReserve);
     const maxBoardBox = Math.min(availW, availH, 760);
 
+    const maxDim = Math.max(ROWS, COLS);
     const gap = maxBoardBox >= 520 ? 6 : 4;
-    const cellSize = Math.floor((maxBoardBox - gap * (COLS - 1)) / COLS);
+    const cellSize = Math.floor((maxBoardBox - gap * (maxDim - 1)) / maxDim);
 
+    document.documentElement.style.setProperty('--rows', ROWS);
+    document.documentElement.style.setProperty('--cols', COLS);
     document.documentElement.style.setProperty('--gap', `${gap}px`);
     document.documentElement.style.setProperty('--cell-size', `${cellSize}px`);
   }
@@ -2161,9 +2642,10 @@
   }
 
   function spawnParticles(r, c, count = 12) {
-    const step = 100 / COLS;
-    const cx = (c + 0.5) * step;
-    const cy = (r + 0.5) * step;
+    const stepX = 100 / COLS;
+    const stepY = 100 / ROWS;
+    const cx = (c + 0.5) * stepX;
+    const cy = (r + 0.5) * stepY;
 
     for (let i = 0; i < count; i++) {
       const p = document.createElement('div');
@@ -2181,13 +2663,14 @@
   }
 
   async function animateFishSwim(fromR, fromC, toR, toC, fishType = 4, carriedBadge = '') {
-    const step = 100 / COLS;
+    const stepX = 100 / COLS;
+    const stepY = 100 / ROWS;
     const fish = document.createElement('div');
     fish.className = 'flying-fish';
     fish.innerHTML = getSpecialCandySVG('F', fishType) +
       (carriedBadge ? `<span class="flying-fish-payload">${carriedBadge}</span>` : '');
-    fish.style.left = `${(fromC + 0.5) * step}%`;
-    fish.style.top = `${(fromR + 0.5) * step}%`;
+    fish.style.left = `${(fromC + 0.5) * stepX}%`;
+    fish.style.top = `${(fromR + 0.5) * stepY}%`;
     fxLayer.appendChild(fish);
 
     playFishSound();
@@ -2195,8 +2678,8 @@
 
     const deg = Math.atan2(toR - fromR, toC - fromC) * 180 / Math.PI + 180;
     requestAnimationFrame(() => {
-      fish.style.left = `${(toC + 0.5) * step}%`;
-      fish.style.top = `${(toR + 0.5) * step}%`;
+      fish.style.left = `${(toC + 0.5) * stepX}%`;
+      fish.style.top = `${(toR + 0.5) * stepY}%`;
       fish.style.transform = `translate(-50%, -50%) scale(1.38) rotate(${deg * 0.15}deg)`;
     });
 
@@ -2206,9 +2689,10 @@
   }
 
   function spawnFx(type, r, c) {
-    const step = 100 / COLS;
-    const x = (c + 0.5) * step;
-    const y = (r + 0.5) * step;
+    const stepX = 100 / COLS;
+    const stepY = 100 / ROWS;
+    const x = (c + 0.5) * stepX;
+    const y = (r + 0.5) * stepY;
 
     if (type === 'H' || type === 'GH') {
       const beam = document.createElement('div');
@@ -2284,7 +2768,249 @@
     return chosen;
   }
 
-  // --- AI 代理觀測模式 ---
+  // =========================================================
+  // 24 大主題專屬環境物理機關結算器
+  // =========================================================
+  function damageRandomSingleObstacle(count = 1) {
+    const targets = [];
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        if (holeGrid[r][c]) continue;
+        if (frostingGrid[r][c] > 0 || jellyGrid[r][c] > 0 || honeyGrid[r][c] > 0 ||
+            lockGrid[r][c] || chocoGrid[r][c] || swirlGrid[r][c]) {
+          targets.push({ r, c });
+        }
+      }
+    }
+    let hit = 0;
+    for (let i = 0; i < count && targets.length > 0; i++) {
+      const idx = Math.floor(Math.random() * targets.length);
+      const { r, c } = targets.splice(idx, 1)[0];
+      if (frostingGrid[r][c] > 0) frostingGrid[r][c]--;
+      else if (chocoGrid[r][c]) chocoGrid[r][c] = false;
+      else if (swirlGrid[r][c]) swirlGrid[r][c] = false;
+      else if (lockGrid[r][c]) lockGrid[r][c] = false;
+      else if (honeyGrid[r][c] > 0) honeyGrid[r][c]--;
+      else if (jellyGrid[r][c] > 0) jellyGrid[r][c]--;
+      spawnParticles(r, c, 12);
+      hit++;
+    }
+    return hit;
+  }
+
+  async function applyThemeEndOfTurnMechanic(turnSummary) {
+    if (gameMode !== 'stage' || !currentBlueprint) return false;
+    const mech = currentBlueprint.theme.mechanic;
+    let boardChanged = false;
+
+    // 1. 陽光海灘：每 4 步潮汐沖刷最底排一層障礙
+    if (mech === 'tide' && turnsTakenInStage > 0 && turnsTakenInStage % 4 === 0) {
+      let washed = 0;
+      const bottomR = ROWS - 1;
+      for (let c = 0; c < COLS; c++) {
+        if (holeGrid[bottomR][c]) continue;
+        if (jellyGrid[bottomR][c] > 0) { jellyGrid[bottomR][c]--; washed++; }
+        if (frostingGrid[bottomR][c] > 0) { frostingGrid[bottomR][c]--; washed++; }
+        if (honeyGrid[bottomR][c] > 0) { honeyGrid[bottomR][c]--; washed++; }
+        if (washed > 0) spawnParticles(bottomR, c, 8);
+      }
+      if (washed > 0) {
+        showToast('🌊 海浪漲潮沖刷底排障礙！', 1100);
+        playFishSound();
+        boardChanged = true;
+      }
+    }
+
+    // 2. 翠綠瀑布：瀑布直行水壓自動敲擊底端障礙
+    if (mech === 'waterfall' && currentBlueprint.waterfallCols.length > 0) {
+      let hit = 0;
+      for (const wc of currentBlueprint.waterfallCols) {
+        for (let r = ROWS - 1; r >= 0; r--) {
+          if (holeGrid[r][wc]) continue;
+          if (frostingGrid[r][wc] > 0) { frostingGrid[r][wc]--; spawnParticles(r, wc, 10); hit++; break; }
+          if (jellyGrid[r][wc] > 0) { jellyGrid[r][wc]--; spawnParticles(r, wc, 10); hit++; break; }
+        }
+      }
+      if (hit > 0) {
+        showToast('💧 瀑布水壓衝擊底端障礙！', 1000);
+        boardChanged = true;
+      }
+    }
+
+    // 3. 急流運河 & 繁忙交通網：流水/車道橫向平移一格
+    if ((mech === 'river' || mech === 'traffic') && currentBlueprint.riverRows.length > 0) {
+      let shifted = false;
+      for (const lane of currentBlueprint.riverRows) {
+        const r = lane.r;
+        if (r < 0 || r >= ROWS) continue;
+        const movableCols = [];
+        for (let c = 0; c < COLS; c++) {
+          if (!holeGrid[r][c] && frostingGrid[r][c] === 0 && !chocoGrid[r][c] && !isCakeCell(r, c) &&
+              !lockGrid[r][c] && honeyGrid[r][c] === 0 && (board[r][c] || swirlGrid[r][c])) {
+            movableCols.push(c);
+          }
+        }
+        if (movableCols.length >= 2) {
+          if (lane.dir > 0) {
+            const lastB = board[r][movableCols[movableCols.length - 1]];
+            const lastS = swirlGrid[r][movableCols[movableCols.length - 1]];
+            for (let i = movableCols.length - 1; i > 0; i--) {
+              board[r][movableCols[i]] = board[r][movableCols[i - 1]];
+              swirlGrid[r][movableCols[i]] = swirlGrid[r][movableCols[i - 1]];
+            }
+            board[r][movableCols[0]] = lastB;
+            swirlGrid[r][movableCols[0]] = lastS;
+          } else {
+            const firstB = board[r][movableCols[0]];
+            const firstS = swirlGrid[r][movableCols[0]];
+            for (let i = 0; i < movableCols.length - 1; i++) {
+              board[r][movableCols[i]] = board[r][movableCols[i + 1]];
+              swirlGrid[r][movableCols[i]] = swirlGrid[r][movableCols[i + 1]];
+            }
+            board[r][movableCols[movableCols.length - 1]] = firstB;
+            swirlGrid[r][movableCols[movableCols.length - 1]] = firstS;
+          }
+          shifted = true;
+        }
+      }
+      if (shifted) {
+        showToast(mech === 'traffic' ? '🚗 車道紅綠燈前進一格！' : '🌊 河道流水漂移一格！', 950);
+        boardChanged = true;
+      }
+    }
+
+    // 4. 深海漩渦 / 遊樂園摩天輪 / 蒸氣鐘錶城：中心 3x3 外環順時針旋轉
+    if (mech === 'vortex' && currentBlueprint.hasVortexZone) {
+      const mr = Math.floor(ROWS / 2);
+      const mc = Math.floor(COLS / 2);
+      const ring = [
+        { r: mr - 1, c: mc - 1 }, { r: mr - 1, c: mc }, { r: mr - 1, c: mc + 1 },
+        { r: mr, c: mc + 1 },
+        { r: mr + 1, c: mc + 1 }, { r: mr + 1, c: mc }, { r: mr + 1, c: mc - 1 },
+        { r: mr, c: mc - 1 }
+      ];
+      const validRing = ring.filter(pt =>
+        pt.r >= 0 && pt.r < ROWS && pt.c >= 0 && pt.c < COLS &&
+        !holeGrid[pt.r][pt.c] && frostingGrid[pt.r][pt.c] === 0 && !chocoGrid[pt.r][pt.c] &&
+        !isCakeCell(pt.r, pt.c) && !lockGrid[pt.r][pt.c] && honeyGrid[pt.r][pt.c] === 0 &&
+        (board[pt.r][pt.c] || swirlGrid[pt.r][pt.c])
+      );
+      if (validRing.length >= 3) {
+        const lastB = board[validRing[validRing.length - 1].r][validRing[validRing.length - 1].c];
+        const lastS = swirlGrid[validRing[validRing.length - 1].r][validRing[validRing.length - 1].c];
+        for (let i = validRing.length - 1; i > 0; i--) {
+          board[validRing[i].r][validRing[i].c] = board[validRing[i - 1].r][validRing[i - 1].c];
+          swirlGrid[validRing[i].r][validRing[i].c] = swirlGrid[validRing[i - 1].r][validRing[i - 1].c];
+        }
+        board[validRing[0].r][validRing[0].c] = lastB;
+        swirlGrid[validRing[0].r][validRing[0].c] = lastS;
+        showToast('🌀 漩渦齒輪順時針旋轉！', 950);
+        boardChanged = true;
+      }
+    }
+
+    // 5. 極地冰原：連續 2 步未敲碎障礙則結霜
+    if (mech === 'frost') {
+      if (turnSummary.brokeAnyRock) {
+        noIceBreakStreak = 0;
+      } else {
+        noIceBreakStreak++;
+        if (noIceBreakStreak >= 2) {
+          noIceBreakStreak = 0;
+          const openCells = [];
+          for (let r = 0; r < ROWS; r++) {
+            for (let c = 0; c < COLS; c++) {
+              if (!isUnmovableCell(r, c) && board[r][c] && !board[r][c].special) {
+                openCells.push({ r, c });
+              }
+            }
+          }
+          if (openCells.length > 0) {
+            const pick = openCells[Math.floor(Math.random() * openCells.length)];
+            frostingGrid[pick.r][pick.c] = 1;
+            frostingStyleGrid[pick.r][pick.c] = 'ice';
+            board[pick.r][pick.c] = null;
+            spawnParticles(pick.r, pick.c, 10);
+            showToast('❄️ 寒氣凝結出新冰晶！', 950);
+            boardChanged = true;
+          }
+        }
+      }
+    }
+
+    // 6. 熔岩火山：每 4 步固化一顆熔岩巧克力
+    if (mech === 'lava' && turnsTakenInStage > 0 && turnsTakenInStage % 4 === 0) {
+      const openCells = [];
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          if (!isUnmovableCell(r, c) && board[r][c] && !board[r][c].special) {
+            openCells.push({ r, c });
+          }
+        }
+      }
+      if (openCells.length > 0) {
+        const pick = openCells[Math.floor(Math.random() * openCells.length)];
+        chocoGrid[pick.r][pick.c] = true;
+        board[pick.r][pick.c] = null;
+        spawnParticles(pick.r, pick.c, 10);
+        showToast('🌋 火山岩漿凝結出巧克力！', 950);
+        boardChanged = true;
+      }
+    }
+
+    // 7. 螢火森林：達成 4 連以上消除時螢火蟲削障
+    if (mech === 'firefly' && turnSummary.spawnedAnySpecial) {
+      if (damageRandomSingleObstacle(1) > 0) {
+        showToast('✨ 螢火蟲飛出削弱 1 層障礙！', 1000);
+        boardChanged = true;
+      }
+    }
+
+    // 8. 奇幻海綿王國：清除果凍或蜂蜜時十字水泡波及相鄰障礙
+    if (mech === 'sponge' && turnSummary.clearedJellyOrHoneyCoords.length > 0) {
+      const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+      let splashed = 0;
+      for (const pt of turnSummary.clearedJellyOrHoneyCoords.slice(0, 2)) {
+        for (const [dr, dc] of dirs) {
+          const nr = pt.r + dr;
+          const nc = pt.c + dc;
+          if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS && !holeGrid[nr][nc]) {
+            if (frostingGrid[nr][nc] > 0) { frostingGrid[nr][nc]--; splashed++; spawnParticles(nr, nc, 6); }
+            else if (lockGrid[nr][nc]) { lockGrid[nr][nc] = false; splashed++; spawnParticles(nr, nc, 6); }
+          }
+        }
+      }
+      if (splashed > 0) {
+        showToast('🧽 海綿水泡濺射削弱相鄰障礙！', 1000);
+        boardChanged = true;
+      }
+    }
+
+    // 9. 賽博龐克矩陣：引爆特殊方塊時超頻生成雷射糖
+    if (mech === 'cyber' && turnSummary.triggeredSpecialCount > 0) {
+      const openCells = [];
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          if (!isUnmovableCell(r, c) && board[r][c] && !board[r][c].special) {
+            openCells.push({ r, c });
+          }
+        }
+      }
+      if (openCells.length > 0) {
+        const pick = openCells[Math.floor(Math.random() * openCells.length)];
+        board[pick.r][pick.c].special = Math.random() < 0.5 ? 'H' : 'V';
+        spawnParticles(pick.r, pick.c, 12);
+        showToast('⚡ 矩陣超頻生成雷射條紋糖！', 1000);
+        boardChanged = true;
+      }
+    }
+
+    return boardChanged;
+  }
+
+  // =========================================================
+  // AI 代理觀測模式
+  // =========================================================
   function stopAiLoop() {
     if (aiLoopTimer) {
       clearTimeout(aiLoopTimer);
@@ -2446,14 +3172,21 @@
     if (aiEnabled) scheduleAiTurn();
   });
 
+  // =========================================================
+  // 過關簡報與長按說明
+  // =========================================================
   function showLevelBriefing() {
     if (gameMode !== 'stage') return;
     clearHint();
     hideInspectCard();
 
     const bp = currentBlueprint || getStageBlueprint(stage);
-    briefShapeTag.textContent = `${bp.shapeName} • 限定 ${bp.moves} 步`;
-    briefTitle.textContent = `第 ${stage} 關 過關目標`;
+    const bossLabel = bp.isChapterBoss ? ' • 👑 大關終極魔王'
+      : bp.isMiniBoss ? ' • 👹 中繼小魔王'
+      : bp.isRelaxBonus ? ' • 🎉 爽快刷分關' : '';
+    briefShapeTag.textContent = `第 ${bp.chapter} 大關 • ${bp.rows}×${bp.cols} 盤面 • ${bp.moves} 步${bossLabel}`;
+    briefTitle.textContent = `${bp.chapter}-${bp.subStage} ${bp.theme.icon} ${bp.theme.name}`;
+    briefMechNote.textContent = bp.theme.mechText;
 
     const goals = [
       { icon: '🎯', name: '達成目標分數', val: `${bp.targetScore} 分` }
@@ -2462,7 +3195,7 @@
     if (bp.cakeAnchor) goals.push({ icon: '🍰', name: '吃光蛋糕炸彈', val: '8 切片' });
     if (bp.jellyCells.length > 0) {
       const totalJ = bp.jellyCells.reduce((s, x) => s + x.layers, 0);
-      goals.push({ icon: '💧', name: '清除地板果凍', val: `${totalJ} 層` });
+      goals.push({ icon: '💧', name: '清除地板果凍/地磚', val: `${totalJ} 層` });
     }
     if (bp.frostingCells.length > 0) {
       const totalF = bp.frostingCells.reduce((s, x) => s + x.layers, 0);
@@ -2485,7 +3218,7 @@
     briefGoalList.innerHTML = goals.map(g => `
       <div class="brief-goal-item">
         <span>${g.icon} ${g.name}</span>
-        <span style="color:#72efdd;">${g.val}</span>
+        <span style="color:var(--accent-color);">${g.val}</span>
       </div>
     `).join('');
 
@@ -2517,7 +3250,7 @@
       return {
         title: `🍰 蛋糕炸彈（剩 ${cakeState.slices} / 8 片）`,
         badge: '2×2 巨型Boss',
-        body: '佔據 4 格的巨型八切片蛋糕！在它旁邊進行消除或用炸彈波及可削去切片；當全部 8 片清空時會觸發全場大爆炸，清光全盤一層障礙物！'
+        body: '佔據 4 格的巨型八切片蛋糕！在旁邊消除或用炸彈波及可削去切片；清空 8 片時引爆全場大爆炸，清光全盤一層障礙物！'
       };
     }
 
@@ -2528,8 +3261,8 @@
         title: isIce ? `🧊 冰晶方塊（剩 ${lv} 層）` : `🪨 花崗岩石塊（剩 ${lv} 層）`,
         badge: '佔格固定障礙',
         body: isIce
-          ? '晶瑩剔透的冰晶立方塊，阻擋上方寶石掉落。在相鄰格子完成消除、用炸彈波及，或派小魚追蹤都能敲碎一層！'
-          : '堅硬的花崗岩固定石塊（2層時內部帶有金琥珀晶脈），佔據格子並阻擋掉落。消除旁邊寶石、炸彈波及或小魚攻擊可敲碎石塊！'
+          ? '晶瑩剔透的冰晶方塊，阻擋上方寶石掉落。在相鄰格子完成消除、用炸彈波及，或派小魚追蹤都能敲碎一層！'
+          : '堅硬的花崗岩固定石塊（2層時內部帶有金琥珀晶脈），佔據格子並阻擋掉落。消除旁邊寶石、炸彈波及或小魚攻擊可敲碎！'
       };
     }
 
@@ -2537,7 +3270,7 @@
       return {
         title: '🍫 巧克力方塊',
         badge: '會增生擴散',
-        body: '阻擋糖果移動與掉落。消除相鄰糖果或用炸彈波及可將其破壞；若本回合未消除任何巧克力，它會吞掉相鄰一格繼續擴散！'
+        body: '阻擋糖果移動與掉落。消除相鄰糖果或用炸彈波及可破壞；若本回合未消除任何巧克力，它會吞掉相鄰一格繼續擴散！'
       };
     }
 
@@ -2566,19 +3299,19 @@
       } else if (item.special === 'H') {
         title = '↔ 水平雷射條紋糖果';
         badge = '左右箭頭特殊方塊';
-        parts.push('帶有左右金色箭頭與三道能量條紋！單獨消除橫掃整列（遇甘草旋渦會停止穿透）；與小魚或炸彈交換可觸發更強合體技。');
+        parts.push('單獨消除橫掃整列（遇甘草旋渦會停止穿透）；與小魚或炸彈交換可觸發更強合體技。');
       } else if (item.special === 'V') {
         title = '↕ 垂直雷射條紋糖果';
         badge = '上下箭頭特殊方塊';
-        parts.push('帶有上下金色箭頭與三道能量條紋！單獨消除貫穿整行（遇甘草旋渦會停止穿透）；與小魚或炸彈交換可觸發更強合體技。');
+        parts.push('單獨消除貫穿整行（遇甘草旋渦會停止穿透）；與小魚或炸彈交換可觸發更強合體技。');
       } else if (item.special === 'W') {
         title = '💥 玻璃紙包裝炸彈';
         badge = '3×3 範圍爆破';
-        parts.push('透明玻璃糖果包裝紙造型！單獨引爆周圍 3×3 範圍；兩顆炸彈交換升級為 5×5 超級大爆炸，與小魚交換則由小魚空投引爆！');
+        parts.push('單獨引爆周圍 3×3 範圍；兩顆炸彈交換升級為 5×5 超級大爆炸，與小魚交換則由小魚空投引爆！');
       } else if (item.special === 'B') {
         title = '🌈 六色彩虹萬能球';
         badge = '終極全場道具';
-        parts.push('黑曜石球體鑲嵌六色糖粒！與普通糖果交換清除全場同色；與小魚交換會把全場該色糖果全部變成小魚齊飛狂咬！');
+        parts.push('與普通糖果交換清除全場同色；與小魚交換會把全場該色糖果全部變成小魚齊飛狂咬！');
       }
     }
 
@@ -2596,12 +3329,12 @@
 
     if (jLv > 0) {
       if (!locked && hLv === 0 && (!item || !item.special)) {
-        title = jLv >= 2 ? '🍮 雙層地板果凍（剩 2 層）' : '💧 單層地板果凍（剩 1 層）';
+        title = jLv >= 2 ? '🍮 雙層地板果凍/地磚（剩 2 層）' : '💧 單層地板果凍/地磚（剩 1 層）';
         badge = '地板底層（糖果可移動）';
       } else {
         parts.push(`格子地板附帶「${jLv} 層果凍」。`);
       }
-      parts.push('果凍鋪在格子地板上，上方的寶石可以自由滑動交換；只要在該格上方完成消除或炸彈波及即可震碎一層果凍。');
+      parts.push('果凍鋪在格子地板上，上方的寶石可以自由滑動交換；只要在該格上方完成消除或炸彈波及即可震碎一層。');
     }
 
     if (parts.length === 0) {
@@ -2631,15 +3364,20 @@
     hideInspectCard();
   });
 
+  // =========================================================
+  // 存檔與讀檔
+  // =========================================================
   function saveProgress() {
     if (gameMode === 'free' && score > bestFreeScore) {
       bestFreeScore = score;
     }
     const data = {
       gameMode, freeGrowth, difficulty, skin,
+      totalChapters, worldSeed,
       stage, unlockedStage, stageStars,
-      freeTier, score, bestFreeScore, movesLeft, noMatchStreak,
+      freeTier, score, bestFreeScore, movesLeft, turnsTakenInStage, noIceBreakStreak, noMatchStreak,
       soundEnabled, vibEnabled,
+      ROWS, COLS,
       board, holeGrid, jellyGrid, frostingGrid, frostingStyleGrid, chocoGrid, swirlGrid, honeyGrid, lockGrid, cakeState
     };
     try {
@@ -2653,24 +3391,31 @@
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return false;
       const data = JSON.parse(raw);
-      if (!data || !Array.isArray(data.board) || data.board.length !== ROWS) return false;
+      if (!data || !Array.isArray(data.board)) return false;
 
       gameMode = data.gameMode === 'free' ? 'free' : 'stage';
       freeGrowth = data.freeGrowth === 'progressive' ? 'progressive' : 'fixed';
       difficulty = DIFF_CONFIG[data.difficulty] ? data.difficulty : 'normal';
       skin = SKINS[data.skin] ? data.skin : 'fruit';
-      stage = Math.min(MAX_STAGE, Math.max(1, data.stage || 1));
-      unlockedStage = Math.min(MAX_STAGE, Math.max(stage, data.unlockedStage || 1));
+      totalChapters = Math.min(50, Math.max(1, data.totalChapters || 5));
+      worldSeed = data.worldSeed || 202612;
+      const maxStg = getTotalMaxStages();
+      stage = Math.min(maxStg, Math.max(1, data.stage || 1));
+      unlockedStage = Math.min(maxStg, Math.max(stage, data.unlockedStage || 1));
       stageStars = data.stageStars && typeof data.stageStars === 'object' ? data.stageStars : {};
       freeTier = data.freeTier || 1;
       score = data.score || 0;
       bestFreeScore = data.bestFreeScore || 0;
       movesLeft = typeof data.movesLeft === 'number' ? data.movesLeft : 30;
+      turnsTakenInStage = data.turnsTakenInStage || 0;
+      noIceBreakStreak = data.noIceBreakStreak || 0;
       noMatchStreak = data.noMatchStreak || 0;
       soundEnabled = data.soundEnabled !== false;
       vibEnabled = data.vibEnabled !== false;
 
       currentBlueprint = getStageBlueprint(stage);
+      ROWS = data.ROWS || currentBlueprint.rows || 8;
+      COLS = data.COLS || currentBlueprint.cols || 8;
       board = data.board;
       holeGrid = Array.isArray(data.holeGrid) ? data.holeGrid : currentBlueprint.holes.map(r => [...r]);
       jellyGrid = Array.isArray(data.jellyGrid) ? data.jellyGrid : Array.from({ length: ROWS }, () => Array(COLS).fill(0));
@@ -2708,19 +3453,21 @@
 
     if (gameMode === 'stage') {
       const bp = currentBlueprint || getStageBlueprint(stage);
+      applyThemeVisuals(bp.theme);
+
       const target = bp.targetScore;
-      modeBadge.textContent = `第 ${stage} 關 • ${bp.shapeName}`;
-      levelLabel.textContent = `關卡進度`;
-      levelVal.textContent = `${stage} / ${MAX_STAGE}`;
+      modeBadge.textContent = `${bp.theme.icon} 大關${bp.chapter} • ${bp.chapter}-${bp.subStage}`;
+      levelLabel.textContent = `大關 / 小關 (${bp.rows}×${bp.cols})`;
+      levelVal.textContent = `${bp.chapter}-${bp.subStage} / 30`;
       scoreLabel.textContent = '目前得分 / 目標';
       scoreEl.textContent = score;
       targetWrap.style.display = 'inline';
       targetEl.textContent = target;
       openMapBtn.style.display = 'inline-block';
 
-      const addPill = (done, text) => {
+      const addPill = (done, text, isMech = false) => {
         const span = document.createElement('span');
-        span.className = `goal-pill ${done ? 'done' : ''}`;
+        span.className = `goal-pill ${done ? 'done' : ''} ${isMech ? 'mechanic-pill' : ''}`;
         span.textContent = `${done ? '✅' : ''} ${text}`.trim();
         goalPills.appendChild(span);
       };
@@ -2736,12 +3483,15 @@
       if (bp.lockCells.length > 0) addPill(locksLeft === 0, `${locksLeft === 0 ? '' : '🔒'} 鎖頭剩 ${locksLeft}`);
       if (bp.chocoCells.length > 0) addPill(chocoLeft === 0, `${chocoLeft === 0 ? '' : '🍫'} 巧克力剩 ${chocoLeft}`);
 
+      addPill(false, `${bp.theme.icon} ${bp.theme.name}`, true);
+
       progressWrap.style.display = 'block';
       progressBar.style.width = `${Math.min(100, Math.round((score / target) * 100))}%`;
       footerInfo.textContent = aiEnabled
-        ? `🤖 AI 代理觀測中（自動湊 2×2 小魚與打擊石塊目標）• 點擊「AI: 開」可手動接管`
-        : `立體浮空棋盤與鏤空地形 • 長按任一格可查看詳細規則`;
+        ? `🤖 AI 代理觀測中（${bp.theme.name} • 自動湊 2×2 小魚與打擊目標）`
+        : `${bp.theme.mechText}`;
     } else {
+      applyThemeVisuals(null);
       const growthText = freeGrowth === 'progressive' ? `Lv.${freeTier}` : '單一難度';
       modeBadge.textContent = `自由 • ${diffLabel} • ${growthText}`;
       levelLabel.textContent = freeGrowth === 'progressive' ? '難度階梯' : '最高紀錄';
@@ -2837,9 +3587,14 @@
   }
 
   function initBoard(keepMoves = false) {
+    turnsTakenInStage = 0;
+    noIceBreakStreak = 0;
+
     if (gameMode === 'stage') {
       const bp = getStageBlueprint(stage);
       currentBlueprint = bp;
+      ROWS = bp.rows;
+      COLS = bp.cols;
       const rng = bp.rng;
       const typesCount = bp.typesCount;
 
@@ -2892,6 +3647,8 @@
       }
     } else {
       currentBlueprint = null;
+      ROWS = 8;
+      COLS = 8;
       const typesCount = getActiveTypesCount();
       do {
         board = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
@@ -2934,10 +3691,15 @@
     const icons = SKINS[skin].icons;
     boardEl.innerHTML = '';
 
+    const bp = gameMode === 'stage' ? currentBlueprint : null;
+    const mr = Math.floor(ROWS / 2);
+    const mc = Math.floor(COLS / 2);
+
     for (let r = 0; r < ROWS; r++) {
       for (let c = 0; c < COLS; c++) {
         const cell = document.createElement('div');
         cell.className = 'cell';
+        if ((r + c) % 2 === 1) cell.classList.add('alt-cell');
         cell.dataset.r = r;
         cell.dataset.c = c;
 
@@ -2945,6 +3707,19 @@
           cell.classList.add('hole');
           boardEl.appendChild(cell);
           continue;
+        }
+
+        // 標記特殊主題環境格
+        if (bp) {
+          if (bp.waterfallCols.includes(c)) cell.classList.add('waterfall-col');
+          const rLane = bp.riverRows.find(x => x.r === r);
+          if (rLane) {
+            cell.classList.add('river-row');
+            if (rLane.dir < 0) cell.classList.add('rev');
+          }
+          if (bp.hasVortexZone && Math.abs(r - mr) <= 1 && Math.abs(c - mc) <= 1 && !(r === mr && c === mc)) {
+            cell.classList.add('vortex-ring');
+          }
         }
 
         // 1. 地板果凍底層
@@ -2979,7 +3754,7 @@
           continue;
         }
 
-        // 2. 固定障礙物（花崗岩石塊 / 亮藍冰晶）
+        // 2. 固定障礙物
         const fLv = frostingGrid[r][c];
         if (fLv > 0) {
           const rock = document.createElement('div');
@@ -3024,7 +3799,7 @@
           continue;
         }
 
-        // 寶石本體（特殊方塊使用高精度 3D 向量圖示）
+        // 寶石本體
         const item = board[r][c];
         if (item) {
           const candy = document.createElement('div');
@@ -3560,7 +4335,8 @@
       damagedHoney,
       cakeHitCount: Math.min(3, cakeHitCount),
       fxEvents,
-      fishFlights
+      fishFlights,
+      triggeredSpecialCount: triggeredSpecials.size
     };
   }
 
@@ -3758,14 +4534,16 @@
     clearHint();
     hideInspectCard();
 
-    clearStageTag.textContent = `第 ${stage} 關 挑戰成功`;
+    const bp = currentBlueprint || getStageBlueprint(stage);
+    clearStageTag.textContent = `第 ${bp.chapter} 大關 • ${bp.chapter}-${bp.subStage} 挑戰成功`;
     clearStarsDisplay.textContent = '⭐'.repeat(stars) + '☆'.repeat(3 - stars);
     clearBaseScore.textContent = `${baseScore} 分`;
     clearBonusLabel.textContent = `剩餘步數獎勵（${remainingMoves} 步 × 60）`;
     clearBonusScore.textContent = `+${bonusScore} 分`;
     clearTotalScore.textContent = `${totalScore} 分`;
 
-    clearNextBtn.textContent = stage >= MAX_STAGE ? '🏆 重新挑戰第 1 關' : `➡️ 進入第 ${stage + 1} 關`;
+    const maxStg = getTotalMaxStages();
+    clearNextBtn.textContent = stage >= maxStg ? '🏆 重新挑戰 1-1' : `➡️ 進入下一關`;
     clearModal.classList.add('open');
 
     if (aiEnabled) {
@@ -3780,7 +4558,8 @@
 
   clearNextBtn.addEventListener('click', () => {
     clearModal.classList.remove('open');
-    if (stage >= MAX_STAGE) {
+    const maxStg = getTotalMaxStages();
+    if (stage >= maxStg) {
       stage = 1;
     } else {
       stage++;
@@ -3798,6 +4577,7 @@
   async function checkProgressionAfterTurn() {
     if (gameMode === 'stage') {
       const bp = currentBlueprint || getStageBlueprint(stage);
+      const maxStg = getTotalMaxStages();
 
       if (isStageCleared()) {
         const baseScore = score;
@@ -3812,7 +4592,7 @@
         const prevStars = stageStars[stage] || 0;
         if (stars > prevStars) stageStars[stage] = stars;
 
-        if (stage < MAX_STAGE && stage + 1 > unlockedStage) {
+        if (stage < maxStg && stage + 1 > unlockedStage) {
           unlockedStage = stage + 1;
         }
         saveProgress();
@@ -3871,6 +4651,9 @@
     }
   }
 
+  // =========================================================
+  // 雙層大關選關地圖（大關分頁 + 1~30 小關）
+  // =========================================================
   function selectStageFromMap(targetStg) {
     if (targetStg > unlockedStage) return;
     gameMode = 'stage';
@@ -3886,17 +4669,29 @@
     showLevelBriefing();
   }
 
-  function openMapModal() {
-    if (isBusy) return;
-    clearHint();
-    hideInspectCard();
+  function renderMapForChapter(ch) {
+    mapViewingChapter = ch;
+    const theme = getChapterTheme(ch);
+    const startStg = (ch - 1) * STAGES_PER_CHAPTER + 1;
+    const endStg = ch * STAGES_PER_CHAPTER;
 
-    let totalStars = 0;
-    for (let i = 1; i <= MAX_STAGE; i++) {
-      totalStars += (stageStars[i] || 0);
+    // 更新大關頁籤高亮
+    chapterTabs.querySelectorAll('.chap-tab').forEach((btn, idx) => {
+      btn.classList.toggle('active', idx + 1 === ch);
+    });
+
+    let chapStars = 0;
+    for (let s = startStg; s <= endStg; s++) {
+      chapStars += (stageStars[s] || 0);
     }
-    mapUnlockedText.textContent = `已解鎖：第 ${unlockedStage} / ${MAX_STAGE} 關`;
-    mapStarsText.textContent = `總星數：${totalStars} / ${MAX_STAGE * 3} ⭐`;
+
+    chapterBanner.innerHTML = `
+      <div class="chap-banner-info">
+        <span class="chap-banner-title">第 ${ch} 大關 • ${theme.icon} ${theme.name}</span>
+        <span class="chap-banner-sub">${theme.mechText}</span>
+      </div>
+      <span style="font-size:12px;font-weight:900;color:#f9e2af;white-space:nowrap;">${chapStars} / 90 ⭐</span>
+    `;
 
     stageGrid.innerHTML = '';
     const goalIcons = {
@@ -3904,34 +4699,59 @@
       honey: '🍯', lock: '🔒', choco: '🍫', cake: '🍰', hybrid: '🏆'
     };
 
-    for (let i = 1; i <= MAX_STAGE; i++) {
+    for (let sub = 1; sub <= STAGES_PER_CHAPTER; sub++) {
+      const globalStg = startStg + sub - 1;
       const btn = document.createElement('button');
-      const locked = i > unlockedStage;
+      const locked = globalStg > unlockedStage;
       btn.className = 'stage-tile';
-      if (i === stage) btn.classList.add('current');
+      if (globalStg === stage) btn.classList.add('current');
+      if (sub === 15 || sub === 30) btn.classList.add('boss-tile');
       if (locked) btn.classList.add('locked');
 
-      const bp = getStageBlueprint(i);
-      const st = stageStars[i] || 0;
+      const bp = getStageBlueprint(globalStg);
+      const st = stageStars[globalStg] || 0;
       const starStr = locked ? '🔒' : (st > 0 ? '⭐'.repeat(st) : '☆☆☆');
+      const iconTag = sub === 30 ? '👑' : sub === 15 ? '👹' : (goalIcons[bp.goalType] || '🎯');
 
       btn.innerHTML = `
-        <span class="stage-num">${i}</span>
+        <span class="stage-num">${ch}-${sub}</span>
         <span class="stage-stars">${starStr}</span>
-        <span class="stage-goal-tag">${goalIcons[bp.goalType] || '🎯'}</span>
+        <span class="stage-goal-tag">${iconTag}</span>
       `;
       if (!locked) {
-        btn.addEventListener('click', () => selectStageFromMap(i));
+        btn.addEventListener('click', () => selectStageFromMap(globalStg));
       }
       stageGrid.appendChild(btn);
     }
+  }
 
+  function openMapModal() {
+    if (isBusy) return;
+    clearHint();
+    hideInspectCard();
+
+    const maxStg = getTotalMaxStages();
+    let totalStars = 0;
+    for (let i = 1; i <= maxStg; i++) {
+      totalStars += (stageStars[i] || 0);
+    }
+    mapHeaderTitle.textContent = `🗺️ 共 ${totalChapters} 大關（總星數 ${totalStars}/${maxStg * 3} ⭐）`;
+
+    chapterTabs.innerHTML = '';
+    const unlockedChap = Math.ceil(unlockedStage / STAGES_PER_CHAPTER);
+    for (let c = 1; c <= totalChapters; c++) {
+      const th = getChapterTheme(c);
+      const tab = document.createElement('button');
+      tab.className = 'chap-tab';
+      if (c > unlockedChap) tab.classList.add('locked');
+      tab.textContent = `${th.icon} 第${c}大關`;
+      tab.addEventListener('click', () => renderMapForChapter(c));
+      chapterTabs.appendChild(tab);
+    }
+
+    const curChap = Math.ceil(stage / STAGES_PER_CHAPTER);
+    renderMapForChapter(curChap);
     mapModal.classList.add('open');
-
-    requestAnimationFrame(() => {
-      const curTile = stageGrid.children[stage - 1];
-      if (curTile) curTile.scrollIntoView({ block: 'center', behavior: 'instant' });
-    });
   }
 
   openMapBtn.addEventListener('click', openMapModal);
@@ -3946,6 +4766,9 @@
     }
   });
 
+  // =========================================================
+  // 消除、連鎖與環境物理機關執行管線
+  // =========================================================
   async function triggerCakeBombExplosion(cr, cc) {
     showToast('🍰💥 蛋糕炸彈引爆！全場一層障礙清除！', 1450);
     triggerShake(true);
@@ -3987,305 +4810,424 @@
 
     const cell1 = boardEl.children[r1 * COLS + c1].querySelector('.candy');
     const cell2 = boardEl.children[r2 * COLS + c2].querySelector('.candy');
-    if (!cell1 || !cell2) { isBusy = false; return; }
+    if (!cell1 || !cell2) {
+      isBusy = false;
+      return;
+    }
 
     const dx = c2 - c1;
     const dy = r2 - r1;
-    const swapDir = Math.abs(dx) > 0 ? 'H' : 'V';
-
     cell1.style.transform = `translate(calc(${dx} * (var(--cell-size) + var(--gap))), calc(${dy} * (var(--cell-size) + var(--gap))))`;
     cell2.style.transform = `translate(calc(${-dx} * (var(--cell-size) + var(--gap))), calc(${-dy} * (var(--cell-size) + var(--gap))))`;
-    playTone(420, 0.08);
-    await sleep(220);
+
+    playTone(420, 0.08, 'sine');
+    await sleep(230);
 
     [board[r1][c1], board[r2][c2]] = [board[r2][c2], board[r1][c1]];
 
     const comboResult = await resolveSpecialCombo(r1, c1, r2, c2);
-    let analysis = analyzeMatches(board, [{ r: r1, c: c1 }, { r: r2, c: c2 }], swapDir);
+    const swapDir = dx !== 0 ? 'H' : 'V';
+    const matchInfo = comboResult ? null : analyzeMatches(board, [{ r: r1, c: c1 }, { r: r2, c: c2 }], swapDir);
 
-    if (analysis.matchedCells.length === 0 && !comboResult) {
+    if (!comboResult && matchInfo.matchedCells.length === 0) {
       [board[r1][c1], board[r2][c2]] = [board[r2][c2], board[r1][c1]];
-      cell1.style.transform = 'translate(0, 0)';
-      cell2.style.transform = 'translate(0, 0)';
-      playTone(220, 0.12, 'sawtooth');
+      cell1.style.transform = '';
+      cell2.style.transform = '';
+      playTone(190, 0.14, 'sawtooth');
       vibrate(25);
-      noMatchStreak++;
-      saveProgress();
-      await sleep(210);
+      await sleep(220);
       renderBoard();
       isBusy = false;
       scheduleHint();
       return;
     }
 
-    noMatchStreak = 0;
     movesLeft = Math.max(0, movesLeft - 1);
-    updateHUD();
-    renderBoard();
+    turnsTakenInStage++;
+    noMatchStreak = 0;
 
     let combo = 0;
-    let firstPass = true;
+    let currentAnalysis = matchInfo;
+    let pendingCombo = comboResult;
     let clearedAnyChocoThisTurn = false;
 
-    while (analysis.matchedCells.length > 0 || (firstPass && comboResult)) {
+    const turnSummary = {
+      brokeAnyRock: false,
+      spawnedAnySpecial: false,
+      clearedJellyOrHoneyCoords: [],
+      triggeredSpecialCount: 0
+    };
+
+    while (pendingCombo || (currentAnalysis && currentAnalysis.matchedCells.length > 0)) {
       combo++;
       updateHypeGlow(combo);
-      if (combo > 1) showToast(`🔥 Combo x${combo}!`, 850);
 
-      const baseCoords = firstPass && comboResult
-        ? [...analysis.matchedCells, ...comboResult.coords]
-        : analysis.matchedCells;
-      const presetFx = firstPass && comboResult ? comboResult.customFx : [];
-      const forceMega = firstPass && comboResult ? comboResult.isMega : false;
-      firstPass = false;
+      const baseCoords = pendingCombo ? pendingCombo.coords : currentAnalysis.matchedCells;
+      const presetFx = pendingCombo ? pendingCombo.customFx : [];
+      const spawns = pendingCombo ? [] : currentAnalysis.spawns;
+      const forceMega = pendingCombo ? pendingCombo.isMega : false;
+      pendingCombo = null;
+
+      if (spawns.length > 0) turnSummary.spawnedAnySpecial = true;
 
       const {
         finalCells, damagedFrosting, destroyedChoco, destroyedSwirl,
-        unlockedCoords, damagedHoney, cakeHitCount, fxEvents, fishFlights
+        unlockedCoords, damagedHoney, cakeHitCount, fxEvents, fishFlights,
+        triggeredSpecialCount
       } = expandSpecialTriggers(baseCoords, presetFx);
 
+      turnSummary.triggeredSpecialCount += triggeredSpecialCount;
+
       if (fishFlights.length > 0) {
-        showToast('🐟 小魚出動咬擊目標！', 1000);
         for (const fl of fishFlights) {
           animateFishSwim(fl.fromR, fl.fromC, fl.toR, fl.toC, fl.fishType);
         }
-        await sleep(560);
+        await sleep(580);
       }
 
-      if (unlockedCoords.size > 0 || damagedHoney.size > 0) {
-        playUnlockSound();
-        [...unlockedCoords, ...damagedHoney].forEach(k => {
-          const [ur, uc] = k.split(',').map(Number);
-          spawnParticles(ur, uc, 10);
-        });
-      }
+      const spawnMap = new Map(spawns.map(s => [`${s.r},${s.c}`, s]));
 
-      if (destroyedChoco.size > 0 || damagedFrosting.size > 0 || destroyedSwirl.size > 0 || cakeHitCount > 0) {
-        if (destroyedChoco.size > 0) clearedAnyChocoThisTurn = true;
-        playObstacleBreakSound();
-      }
-
-      const hasSpecialFx = fxEvents.length > 0 || forceMega;
-      if (hasSpecialFx || combo >= 3) {
-        const isMega = forceMega || fxEvents.some(e => e.special === 'B' || e.special === 'W' || e.special === 'MW' || e.special === 'GH') || combo >= 3;
-        triggerShake(isMega);
-        if (fxEvents.some(e => e.special === 'B')) playRainbowSound();
-        if (fxEvents.some(e => e.special === 'W' || e.special === 'MW')) playBombSound();
-        if (fxEvents.some(e => e.special === 'H' || e.special === 'V' || e.special === 'GH' || e.special === 'GV')) playLaserSound();
-        fxEvents.forEach(ev => spawnFx(ev.special, ev.r, ev.c));
-      } else {
-        playTone(480 + combo * 95, 0.14, 'sine');
-        vibrate(18);
-      }
-
-      if (destroyedChoco.size > 0) {
-        renderBoard(null, new Set(), destroyedChoco);
-      }
-
-      finalCells.forEach(({ r, c }) => {
-        const candyEl = boardEl.children[r * COLS + c]?.querySelector('.candy');
-        if (candyEl) candyEl.classList.add('matched');
-        if (Math.random() < 0.65) spawnParticles(r, c, 8);
-      });
-
-      score += finalCells.length * 18 * combo +
-        destroyedChoco.size * 45 +
-        damagedFrosting.size * 35 +
-        destroyedSwirl.size * 35 +
-        (unlockedCoords.size + damagedHoney.size) * 25;
+      const isChefTheme = (gameMode === 'stage' && currentBlueprint?.theme.mechanic === 'chef');
+      const comboFactor = combo * (isChefTheme ? 1.3 : 1.0);
+      const pts = Math.round((finalCells.length * 10 + damagedFrosting.size * 20 +
+        destroyedChoco.size * 25 + destroyedSwirl.size * 18 + unlockedCoords.size * 18 +
+        damagedHoney.size * 20 + cakeHitCount * 40 + (forceMega ? 150 : 0)) * comboFactor);
+      score += pts;
       updateHUD();
 
-      await sleep(hasSpecialFx ? 460 : 250);
+      if (forceMega || fxEvents.length >= 2 || combo >= 3) {
+        triggerShake(forceMega || combo >= 4);
+      } else if (fxEvents.length === 1 || damagedFrosting.size > 0 || destroyedChoco.size > 0 || cakeHitCount > 0) {
+        triggerShake(false);
+      } else {
+        vibrate(15);
+      }
 
-      unlockedCoords.forEach(k => {
-        const [ur, uc] = k.split(',').map(Number);
-        lockGrid[ur][uc] = false;
-      });
+      if (fxEvents.some(e => e.special === 'B')) playRainbowSound();
+      if (fxEvents.some(e => e.special === 'W' || e.special === 'MW')) playBombSound();
+      if (fxEvents.some(e => e.special === 'H' || e.special === 'V' || e.special === 'GH' || e.special === 'GV')) playLaserSound();
+      if (spawns.length > 0) playSpawnSound();
+      else if (unlockedCoords.size > 0) playUnlockSound();
+      else if (damagedFrosting.size > 0 || destroyedChoco.size > 0 || destroyedSwirl.size > 0 || damagedHoney.size > 0 || cakeHitCount > 0) playObstacleBreakSound();
+      else {
+        playTone(460 + combo * 95, 0.14, 'triangle');
+      }
 
-      damagedHoney.forEach(k => {
-        const [hr, hc] = k.split(',').map(Number);
-        honeyGrid[hr][hc] = Math.max(0, honeyGrid[hr][hc] - 1);
-      });
+      fxEvents.forEach(ev => spawnFx(ev.special, ev.r, ev.c));
 
-      damagedFrosting.forEach(k => {
-        const [fr, fc] = k.split(',').map(Number);
-        frostingGrid[fr][fc] = Math.max(0, frostingGrid[fr][fc] - 1);
-        spawnParticles(fr, fc, 8);
-      });
-
-      destroyedChoco.forEach(k => {
-        const [cr, cc] = k.split(',').map(Number);
-        chocoGrid[cr][cc] = false;
-        board[cr][cc] = null;
-      });
-
-      destroyedSwirl.forEach(k => {
-        const [sr, sc] = k.split(',').map(Number);
-        swirlGrid[sr][sc] = false;
-        board[sr][sc] = null;
-        spawnParticles(sr, sc, 8);
-      });
-
-      finalCells.forEach(({ r, c }) => {
-        if (frostingGrid[r][c] === 0 && !chocoGrid[r][c] && !swirlGrid[r][c] && !isCakeCell(r, c)) {
-          board[r][c] = null;
-          lockGrid[r][c] = false;
-          if (jellyGrid[r][c] > 0) {
-            jellyGrid[r][c] = Math.max(0, jellyGrid[r][c] - 1);
-            score += 30;
-          }
+      if (!forceMega) {
+        if (combo >= 2) {
+          showToast(`🔥 Combo x${combo}! +${pts}`);
+        } else if (spawns.some(s => s.special === 'B')) {
+          showToast('🌈 5連誕生彩虹球！');
+        } else if (spawns.some(s => s.special === 'W')) {
+          showToast('💥 L/T型誕生包裝炸彈！');
+        } else if (spawns.some(s => s.special === 'F')) {
+          showToast('🐟 2×2 誕生追蹤小魚！');
+        } else if (spawns.length > 0) {
+          showToast('⚡ 4連誕生雷射條紋糖！');
         }
-      });
+      }
 
-      let triggerCakeBlast = false;
-      let cakeBlastPos = null;
-      if (cakeHitCount > 0 && cakeState && cakeState.slices > 0) {
+      for (const { r, c } of finalCells) {
+        if (!spawnMap.has(`${r},${c}`) && !holeGrid[r][c]) {
+          const domCell = boardEl.children[r * COLS + c];
+          const cEl = domCell?.querySelector('.candy, .svg-tile-wrap');
+          if (cEl) cEl.classList.add('matched');
+        }
+      }
+
+      await sleep(230);
+
+      for (const key of unlockedCoords) {
+        const [ur, uc] = key.split(',').map(Number);
+        lockGrid[ur][uc] = false;
+        spawnParticles(ur, uc, 10);
+      }
+
+      for (const key of damagedHoney) {
+        const [hr, hc] = key.split(',').map(Number);
+        if (honeyGrid[hr][hc] > 0) {
+          honeyGrid[hr][hc]--;
+          turnSummary.clearedJellyOrHoneyCoords.push({ r: hr, c: hc });
+          spawnParticles(hr, hc, 10);
+        }
+      }
+
+      for (const { r, c } of finalCells) {
+        if (holeGrid[r][c]) continue;
+        if (jellyGrid[r][c] > 0) {
+          jellyGrid[r][c]--;
+          turnSummary.clearedJellyOrHoneyCoords.push({ r, c });
+          spawnParticles(r, c, 8);
+        }
+
+        if (unlockedCoords.has(`${r},${c}`) || damagedHoney.has(`${r},${c}`)) {
+          continue;
+        }
+
+        const key = `${r},${c}`;
+        if (spawnMap.has(key)) {
+          const sp = spawnMap.get(key);
+          board[r][c] = { type: sp.type, special: sp.special };
+        } else {
+          board[r][c] = null;
+        }
+      }
+
+      for (const key of damagedFrosting) {
+        const [fr, fc] = key.split(',').map(Number);
+        if (frostingGrid[fr][fc] > 0) {
+          frostingGrid[fr][fc]--;
+          turnSummary.brokeAnyRock = true;
+          spawnParticles(fr, fc, 14);
+        }
+      }
+
+      for (const key of destroyedChoco) {
+        const [cr, cc] = key.split(',').map(Number);
+        if (chocoGrid[cr][cc]) {
+          chocoGrid[cr][cc] = false;
+          clearedAnyChocoThisTurn = true;
+          spawnParticles(cr, cc, 14);
+        }
+      }
+
+      for (const key of destroyedSwirl) {
+        const [sr, sc] = key.split(',').map(Number);
+        if (swirlGrid[sr][sc]) {
+          swirlGrid[sr][sc] = false;
+          spawnParticles(sr, sc, 12);
+        }
+      }
+
+      let cakeExplodedNow = false;
+      if (cakeState && cakeState.slices > 0 && cakeHitCount > 0) {
         cakeState.slices = Math.max(0, cakeState.slices - cakeHitCount);
         spawnParticles(cakeState.r + 0.5, cakeState.c + 0.5, 16);
         if (cakeState.slices === 0) {
-          triggerCakeBlast = true;
-          cakeBlastPos = { r: cakeState.r + 0.5, c: cakeState.c + 0.5 };
-          cakeState = null;
+          cakeExplodedNow = true;
         }
       }
 
-      updateHUD();
-
-      if (triggerCakeBlast && cakeBlastPos) {
-        await triggerCakeBombExplosion(cakeBlastPos.r, cakeBlastPos.c);
+      if (cakeExplodedNow) {
+        await triggerCakeBombExplosion(cakeState.r + 0.5, cakeState.c + 0.5);
       }
 
-      const spawnedCoords = new Set();
-      if (analysis.spawns.length > 0 && !triggerCakeBlast) {
-        playSpawnSound();
-        vibrate([25, 15, 45]);
-        analysis.spawns.forEach(sp => {
-          if (!holeGrid[sp.r][sp.c] && frostingGrid[sp.r][sp.c] === 0 && !chocoGrid[sp.r][sp.c] && !swirlGrid[sp.r][sp.c] && !isCakeCell(sp.r, sp.c)) {
-            board[sp.r][sp.c] = { type: sp.type, special: sp.special };
-            lockGrid[sp.r][sp.c] = false;
-            honeyGrid[sp.r][sp.c] = 0;
-            spawnedCoords.add(`${sp.r},${sp.c}`);
-            if (sp.special === 'F') {
-              showToast('🐟 2×2 方形誕生小魚！', 950);
-            }
-          }
-        });
-      }
-
-      if (spawnedCoords.size > 0) {
-        renderBoard(null, spawnedCoords);
-        await sleep(280);
-      }
-
+      const spawnedSet = new Set(spawns.map(s => `${s.r},${s.c}`));
       const dropOffsets = applyGravityAndRefill();
-      renderBoard(dropOffsets);
-      await sleep(300);
+      renderBoard(dropOffsets, spawnedSet, destroyedChoco);
+      await sleep(310);
 
-      analysis = analyzeMatches(board);
+      currentAnalysis = analyzeMatches(board);
+    }
+
+    // 執行 24 大主題專屬環境物理機關（潮汐、瀑布、流水、漩渦、結霜、火山、螢火蟲、海綿、超頻）
+    const envChanged = await applyThemeEndOfTurnMechanic(turnSummary);
+    if (envChanged) {
+      const envOffsets = applyGravityAndRefill();
+      renderBoard(envOffsets);
+      await sleep(300);
+      let extraAnalysis = analyzeMatches(board);
+      while (extraAnalysis.matchedCells.length > 0) {
+        const { finalCells, damagedFrosting, destroyedChoco, destroyedSwirl, unlockedCoords, damagedHoney } =
+          expandSpecialTriggers(extraAnalysis.matchedCells);
+        score += finalCells.length * 12;
+        updateHUD();
+        for (const { r, c } of finalCells) {
+          if (jellyGrid[r][c] > 0) jellyGrid[r][c]--;
+          board[r][c] = null;
+        }
+        for (const k of damagedFrosting) { const [r, c] = k.split(',').map(Number); if (frostingGrid[r][c] > 0) frostingGrid[r][c]--; }
+        for (const k of destroyedChoco) { const [r, c] = k.split(',').map(Number); chocoGrid[r][c] = false; }
+        for (const k of destroyedSwirl) { const [r, c] = k.split(',').map(Number); swirlGrid[r][c] = false; }
+        for (const k of unlockedCoords) { const [r, c] = k.split(',').map(Number); lockGrid[r][c] = false; }
+        for (const k of damagedHoney) { const [r, c] = k.split(',').map(Number); if (honeyGrid[r][c] > 0) honeyGrid[r][c]--; }
+        const off2 = applyGravityAndRefill();
+        renderBoard(off2);
+        await sleep(280);
+        extraAnalysis = analyzeMatches(board);
+      }
     }
 
     if (spreadChocolateIfNeeded(clearedAnyChocoThisTurn)) {
-      showToast('🍫 巧克力擴散了！', 850);
+      showToast('🍫 巧克力蔓延了一格！', 950);
+      playTone(150, 0.16, 'sawtooth');
       renderBoard();
-      await sleep(200);
+      await sleep(260);
     }
 
     updateHypeGlow(0);
-    saveProgress();
+    if (combo === 1) noMatchStreak++;
 
-    await checkProgressionAfterTurn();
-
-    if (!clearModal.classList.contains('open') && !briefModal.classList.contains('open') && !hasValidMove(board)) {
+    if (!hasValidMove(board)) {
       await shuffleBoard();
     }
 
+    updateHUD();
+    saveProgress();
+    await checkProgressionAfterTurn();
+
     isBusy = false;
-    scheduleHint();
+    if (aiEnabled) {
+      scheduleAiTurn();
+    } else {
+      scheduleHint();
+    }
   }
 
-  function handleSelect(r, c) {
-    if (isBusy || holeGrid[r]?.[c]) return;
-    if (aiEnabled) {
-      showToast('🤖 AI 觀測中，請先點擊「AI: 開」關閉後再手動操作', 1000);
+  function handleCellSelect(r, c) {
+    if (isBusy || aiEnabled) return;
+    if (isUnmovableCell(r, c)) {
+      showInspectCard(r, c);
       return;
     }
-    scheduleHint();
-
-    if (frostingGrid[r][c] > 0 || chocoGrid[r][c] || swirlGrid[r][c] || isCakeCell(r, c)) {
-      playTone(180, 0.08, 'sawtooth');
-      showToast('💡 長按此障礙物 0.3 秒可看消除規則', 1000);
-      return;
-    }
-
     if (!selected) {
-      if (lockGrid[r][c] || honeyGrid[r][c] > 0) {
-        showToast(honeyGrid[r][c] > 0 ? '🍯 蜂蜜覆蓋寶石不可移動，可直接同色配對消除' : '🔒 甘草鎖鎖定寶石不可移動，消旁邊或炸彈即可解鎖', 1100);
-        return;
-      }
       selected = { r, c };
-      playTone(520, 0.05);
       renderBoard();
       return;
     }
-
-    if (selected.r === r && selected.c === c) {
+    const dr = Math.abs(selected.r - r);
+    const dc = Math.abs(selected.c - c);
+    if (dr + dc === 1) {
+      trySwap(selected.r, selected.c, r, c);
+    } else if (dr === 0 && dc === 0) {
       selected = null;
       renderBoard();
-      return;
-    }
-
-    const dist = Math.abs(selected.r - r) + Math.abs(selected.c - c);
-    if (dist === 1) {
-      trySwap(selected.r, selected.c, r, c);
     } else {
-      if (lockGrid[r][c] || honeyGrid[r][c] > 0) {
-        selected = null;
-        showToast(honeyGrid[r][c] > 0 ? '🍯 蜂蜜覆蓋寶石不可移動，可直接同色配對消除' : '🔒 甘草鎖鎖定寶石不可移動，消旁邊或炸彈即可解鎖', 1100);
-        renderBoard();
-        return;
-      }
       selected = { r, c };
-      playTone(520, 0.05);
       renderBoard();
     }
   }
 
-  function syncStartModalUI() {
-    document.querySelectorAll('#startDiffGroup .seg-btn').forEach(b =>
-      b.classList.toggle('active', b.dataset.val === difficulty)
-    );
-    document.querySelectorAll('#startSkinGroup .seg-btn').forEach(b =>
-      b.classList.toggle('active', b.dataset.val === skin)
-    );
-    if (hasSavedGame) {
-      resumeSaveBtn.style.display = 'block';
-      const label = gameMode === 'stage'
-        ? `▶️ 繼續上次進度（目前第 ${stage} 關 / 已解鎖至第 ${unlockedStage} 關）`
-        : `▶️ 繼續上次進度（自由遊玩 ${score} 分）`;
-      resumeSaveBtn.textContent = label;
-    } else {
-      resumeSaveBtn.style.display = 'none';
+  function clearLongPressTimer() {
+    if (longPressTimer) {
+      clearTimeout(longPressTimer);
+      longPressTimer = null;
     }
   }
 
-  function openStartScreen() {
-    if (isBusy) return;
-    stopAiLoop();
-    clearHint();
+  boardEl.addEventListener('pointerdown', (e) => {
     hideInspectCard();
-    syncStartModalUI();
-    startModal.classList.add('open');
+    if (isBusy || aiEnabled) return;
+    const cell = e.target.closest('.cell');
+    if (!cell) return;
+    const r = Number(cell.dataset.r);
+    const c = Number(cell.dataset.c);
+    if (holeGrid[r]?.[c]) return;
+
+    pointerStart = { r, c, x: e.clientX, y: e.clientY, inspected: false };
+    clearLongPressTimer();
+    longPressTimer = setTimeout(() => {
+      if (pointerStart && pointerStart.r === r && pointerStart.c === c) {
+        pointerStart.inspected = true;
+        showInspectCard(r, c);
+      }
+    }, 360);
+  });
+
+  boardEl.addEventListener('pointermove', (e) => {
+    if (!pointerStart || isBusy || aiEnabled) return;
+    const dx = e.clientX - pointerStart.x;
+    const dy = e.clientY - pointerStart.y;
+    const threshold = 22;
+    if (Math.abs(dx) < threshold && Math.abs(dy) < threshold) return;
+
+    clearLongPressTimer();
+    if (pointerStart.inspected) {
+      pointerStart = null;
+      return;
+    }
+
+    const { r, c } = pointerStart;
+    pointerStart = null;
+    if (isUnmovableCell(r, c)) return;
+
+    let nr = r;
+    let nc = c;
+    if (Math.abs(dx) > Math.abs(dy)) nc += dx > 0 ? 1 : -1;
+    else nr += dy > 0 ? 1 : -1;
+
+    if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS && !isUnmovableCell(nr, nc)) {
+      selected = null;
+      trySwap(r, c, nr, nc);
+    }
+  });
+
+  boardEl.addEventListener('pointerup', () => {
+    clearLongPressTimer();
+    if (!pointerStart || isBusy || aiEnabled) return;
+    const { r, c, inspected } = pointerStart;
+    pointerStart = null;
+    if (!inspected) {
+      handleCellSelect(r, c);
+    }
+  });
+
+  boardEl.addEventListener('pointercancel', () => {
+    clearLongPressTimer();
+    pointerStart = null;
+  });
+
+  // =========================================================
+  // 開始畫面（亂數大關產生器）與設定面板事件綁定
+  // =========================================================
+  function bindSegGroup(groupId, onSelect) {
+    const group = document.getElementById(groupId);
+    group.addEventListener('click', (e) => {
+      const btn = e.target.closest('.seg-btn');
+      if (!btn) return;
+      group.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      onSelect(btn.dataset.val);
+    });
   }
 
-  function startSelectedMode(mode, growth = 'fixed') {
+  function syncSegGroupUI(groupId, activeVal) {
+    const group = document.getElementById(groupId);
+    group.querySelectorAll('.seg-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.val === activeVal);
+    });
+  }
+
+  function updateTotalStagesPreview() {
+    const val = Math.min(50, Math.max(1, parseInt(chapterCountInput.value, 10) || 5));
+    totalStagesPreview.textContent = `共 ${val * STAGES_PER_CHAPTER} 小關`;
+    document.querySelectorAll('#chapPresets .chap-preset-btn').forEach(b => {
+      b.classList.toggle('active', Number(b.dataset.ch) === val);
+    });
+  }
+
+  document.getElementById('chapPresets').addEventListener('click', (e) => {
+    const btn = e.target.closest('.chap-preset-btn');
+    if (!btn) return;
+    chapterCountInput.value = btn.dataset.ch;
+    updateTotalStagesPreview();
+  });
+
+  chapterCountInput.addEventListener('input', updateTotalStagesPreview);
+
+  document.getElementById('randomSeedBtn').addEventListener('click', () => {
+    worldSeedInput.value = Math.floor(100000 + Math.random() * 899999);
+    playTone(540, 0.08, 'triangle');
+  });
+
+  bindSegGroup('startDiffGroup', (val) => { difficulty = val; });
+  bindSegGroup('startSkinGroup', (val) => { skin = val; applySkinClass(); });
+
+  function launchGameFromStart(mode, growth = 'fixed') {
     gameMode = mode;
     freeGrowth = growth;
+    score = 0;
     if (mode === 'stage') {
-      stage = Math.min(MAX_STAGE, Math.max(1, stage));
+      totalChapters = Math.min(50, Math.max(1, parseInt(chapterCountInput.value, 10) || 5));
+      worldSeed = Math.max(1, parseInt(worldSeedInput.value, 10) || 202612);
+      stage = 1;
+      unlockedStage = 1;
+      stageStars = {};
     } else {
       freeTier = 1;
     }
-    score = 0;
     noMatchStreak = 0;
     selected = null;
     initBoard(false);
@@ -4300,246 +5242,119 @@
     }
   }
 
-  document.getElementById('chooseStageBtn').addEventListener('click', () => startSelectedMode('stage', 'fixed'));
-  document.getElementById('chooseFreeFixedBtn').addEventListener('click', () => startSelectedMode('free', 'fixed'));
-  document.getElementById('chooseFreeProgBtn').addEventListener('click', () => startSelectedMode('free', 'progressive'));
-
-  document.getElementById('startDiffGroup').addEventListener('click', (e) => {
-    const btn = e.target.closest('.seg-btn');
-    if (!btn) return;
-    difficulty = btn.dataset.val;
-    syncStartModalUI();
+  document.getElementById('generateWorldBtn').addEventListener('click', () => {
+    launchGameFromStart('stage');
   });
-
-  document.getElementById('startSkinGroup').addEventListener('click', (e) => {
-    const btn = e.target.closest('.seg-btn');
-    if (!btn) return;
-    skin = btn.dataset.val;
-    applySkinClass();
-    syncStartModalUI();
-  });
+  document.getElementById('chooseFreeFixedBtn').addEventListener('click', () => launchGameFromStart('free', 'fixed'));
+  document.getElementById('chooseFreeProgBtn').addEventListener('click', () => launchGameFromStart('free', 'progressive'));
 
   resumeSaveBtn.addEventListener('click', () => {
+    startModal.classList.remove('open');
     updateHUD();
     renderBoard();
-    startModal.classList.remove('open');
     scheduleHint();
   });
 
-  openStartBtn.addEventListener('click', openStartScreen);
+  openStartBtn.addEventListener('click', () => {
+    if (isBusy) return;
+    clearHint();
+    hideInspectCard();
+    chapterCountInput.value = totalChapters;
+    worldSeedInput.value = worldSeed;
+    updateTotalStagesPreview();
+    syncSegGroupUI('startDiffGroup', difficulty);
+    syncSegGroupUI('startSkinGroup', skin);
+    resumeSaveBtn.style.display = hasSavedGame ? 'block' : 'none';
+    startModal.classList.add('open');
+  });
 
-  function syncModalUI() {
-    document.querySelectorAll('#modeGroup .seg-btn').forEach(b =>
-      b.classList.toggle('active', b.dataset.val === draftSettings.gameMode)
-    );
-    document.querySelectorAll('#growthGroup .seg-btn').forEach(b =>
-      b.classList.toggle('active', b.dataset.val === draftSettings.freeGrowth)
-    );
-    document.querySelectorAll('#diffGroup .seg-btn').forEach(b =>
-      b.classList.toggle('active', b.dataset.val === draftSettings.difficulty)
-    );
-    document.querySelectorAll('#skinGroup .seg-btn').forEach(b =>
-      b.classList.toggle('active', b.dataset.val === draftSettings.skin)
-    );
-
+  function updateSettingsModalVisibility() {
     freeGrowthGroup.style.display = draftSettings.gameMode === 'free' ? 'block' : 'none';
     growthNote.textContent = draftSettings.freeGrowth === 'progressive'
-      ? '逐步增加難度：每 2,500 分提升一階，逐步增加顏色。'
+      ? '逐步增加難度：每累積 2,500 分自動提升難度階梯並逐步加入新顏色。'
       : '單一難度：維持選定難度，手感穩定。';
-
     modalSoundBtn.textContent = `音效: ${draftSettings.soundEnabled ? '開' : '關'}`;
     modalVibBtn.textContent = `震動: ${draftSettings.vibEnabled ? '開' : '關'}`;
   }
 
-  function openModal() {
+  openSettingsBtn.addEventListener('click', () => {
     if (isBusy) return;
-    stopAiLoop();
     clearHint();
     hideInspectCard();
-    draftSettings = {
-      gameMode, freeGrowth, difficulty, skin, soundEnabled, vibEnabled
-    };
-    syncModalUI();
+    draftSettings = { gameMode, freeGrowth, difficulty, skin, soundEnabled, vibEnabled };
+    syncSegGroupUI('modeGroup', draftSettings.gameMode);
+    syncSegGroupUI('growthGroup', draftSettings.freeGrowth);
+    syncSegGroupUI('diffGroup', draftSettings.difficulty);
+    syncSegGroupUI('skinGroup', draftSettings.skin);
+    updateSettingsModalVisibility();
     settingsModal.classList.add('open');
-  }
+  });
 
-  function closeModal() {
-    settingsModal.classList.remove('open');
-    scheduleHint();
-  }
+  bindSegGroup('modeGroup', (val) => { draftSettings.gameMode = val; updateSettingsModalVisibility(); });
+  bindSegGroup('growthGroup', (val) => { draftSettings.freeGrowth = val; updateSettingsModalVisibility(); });
+  bindSegGroup('diffGroup', (val) => { draftSettings.difficulty = val; });
+  bindSegGroup('skinGroup', (val) => { draftSettings.skin = val; });
 
-  function commitDraftSettings(restartBoard) {
-    const modeChanged = draftSettings.gameMode !== gameMode;
-    const growthChanged = draftSettings.freeGrowth !== freeGrowth;
-    const diffChanged = draftSettings.difficulty !== difficulty;
+  modalSoundBtn.addEventListener('click', () => {
+    draftSettings.soundEnabled = !draftSettings.soundEnabled;
+    updateSettingsModalVisibility();
+  });
 
+  modalVibBtn.addEventListener('click', () => {
+    draftSettings.vibEnabled = !draftSettings.vibEnabled;
+    updateSettingsModalVisibility();
+  });
+
+  function commitSettings(restartBoard) {
     gameMode = draftSettings.gameMode;
     freeGrowth = draftSettings.freeGrowth;
     difficulty = draftSettings.difficulty;
     skin = draftSettings.skin;
     soundEnabled = draftSettings.soundEnabled;
     vibEnabled = draftSettings.vibEnabled;
+    settingsModal.classList.remove('open');
 
-    const shouldRestart = restartBoard || modeChanged || growthChanged || diffChanged;
-    if (shouldRestart) {
-      freeTier = 1;
-      score = 0;
-      noMatchStreak = 0;
-      selected = null;
-      initBoard(false);
-    }
-
-    updateHUD();
-    renderBoard();
-    saveProgress();
-    closeModal();
-    if (shouldRestart && gameMode === 'stage') {
-      showLevelBriefing();
+    if (restartBoard) {
+      resetCurrentBoard(gameMode === 'stage');
+    } else {
+      updateHUD();
+      renderBoard();
+      saveProgress();
+      scheduleHint();
     }
   }
 
-  openSettingsBtn.addEventListener('click', openModal);
-  closeModalX.addEventListener('click', closeModal);
+  applyNewBoardBtn.addEventListener('click', () => commitSettings(true));
+  saveOnlyBtn.addEventListener('click', () => commitSettings(false));
+  closeModalX.addEventListener('click', () => {
+    settingsModal.classList.remove('open');
+    scheduleHint();
+  });
   settingsModal.addEventListener('click', (e) => {
-    if (e.target === settingsModal) closeModal();
-  });
-
-  document.getElementById('modeGroup').addEventListener('click', (e) => {
-    const btn = e.target.closest('.seg-btn');
-    if (!btn) return;
-    draftSettings.gameMode = btn.dataset.val;
-    syncModalUI();
-  });
-
-  document.getElementById('growthGroup').addEventListener('click', (e) => {
-    const btn = e.target.closest('.seg-btn');
-    if (!btn) return;
-    draftSettings.freeGrowth = btn.dataset.val;
-    syncModalUI();
-  });
-
-  document.getElementById('diffGroup').addEventListener('click', (e) => {
-    const btn = e.target.closest('.seg-btn');
-    if (!btn) return;
-    draftSettings.difficulty = btn.dataset.val;
-    syncModalUI();
-  });
-
-  document.getElementById('skinGroup').addEventListener('click', (e) => {
-    const btn = e.target.closest('.seg-btn');
-    if (!btn) return;
-    draftSettings.skin = btn.dataset.val;
-    syncModalUI();
-  });
-
-  modalSoundBtn.addEventListener('click', () => {
-    draftSettings.soundEnabled = !draftSettings.soundEnabled;
-    syncModalUI();
-  });
-
-  modalVibBtn.addEventListener('click', () => {
-    draftSettings.vibEnabled = !draftSettings.vibEnabled;
-    if (draftSettings.vibEnabled) vibrate(35);
-    syncModalUI();
-  });
-
-  applyNewBoardBtn.addEventListener('click', () => commitDraftSettings(true));
-  saveOnlyBtn.addEventListener('click', () => commitDraftSettings(false));
-
-  function clearLongPressTimer() {
-    if (longPressTimer) {
-      clearTimeout(longPressTimer);
-      longPressTimer = null;
+    if (e.target === settingsModal) {
+      settingsModal.classList.remove('open');
+      scheduleHint();
     }
-  }
-
-  boardEl.addEventListener('pointerdown', (e) => {
-    if (isBusy) return;
-    const cell = e.target.closest('.cell');
-    if (!cell || cell.classList.contains('hole')) return;
-
-    hideInspectCard();
-    clearLongPressTimer();
-
-    const r = Number(cell.dataset.r);
-    const c = Number(cell.dataset.c);
-
-    pointerStart = {
-      r, c,
-      x: e.clientX,
-      y: e.clientY,
-      swiped: false,
-      longPressed: false
-    };
-
-    longPressTimer = setTimeout(() => {
-      if (pointerStart && !pointerStart.swiped && !isBusy) {
-        pointerStart.longPressed = true;
-        showInspectCard(r, c);
-      }
-    }, 300);
-  });
-
-  boardEl.addEventListener('pointermove', (e) => {
-    if (!pointerStart || pointerStart.swiped || isBusy) return;
-    const dx = e.clientX - pointerStart.x;
-    const dy = e.clientY - pointerStart.y;
-
-    if (Math.hypot(dx, dy) > 14) {
-      clearLongPressTimer();
-    }
-
-    if (pointerStart.longPressed || aiEnabled) return;
-
-    const threshold = 22;
-    if (Math.abs(dx) > threshold || Math.abs(dy) > threshold) {
-      pointerStart.swiped = true;
-      let targetR = pointerStart.r;
-      let targetC = pointerStart.c;
-
-      if (Math.abs(dx) > Math.abs(dy)) {
-        targetC += dx > 0 ? 1 : -1;
-      } else {
-        targetR += dy > 0 ? 1 : -1;
-      }
-
-      if (targetR >= 0 && targetR < ROWS && targetC >= 0 && targetC < COLS && !holeGrid[targetR][targetC]) {
-        trySwap(pointerStart.r, pointerStart.c, targetR, targetC);
-      }
-    }
-  });
-
-  boardEl.addEventListener('pointerup', () => {
-    clearLongPressTimer();
-    if (!pointerStart) return;
-    if (pointerStart.longPressed) {
-      setTimeout(hideInspectCard, 120);
-      pointerStart = null;
-      return;
-    }
-    if (!pointerStart.swiped) {
-      handleSelect(pointerStart.r, pointerStart.c);
-    }
-    pointerStart = null;
-  });
-
-  boardEl.addEventListener('pointercancel', () => {
-    clearLongPressTimer();
-    pointerStart = null;
   });
 
   restartBtn.addEventListener('click', () => {
     if (isBusy) return;
-    resetCurrentBoard(true);
+    resetCurrentBoard(gameMode === 'stage');
   });
 
-  if (!loadProgress()) {
+  // 初始化載入
+  const loaded = loadProgress();
+  if (!loaded) {
     initBoard(false);
   }
-  updateAiUI();
+  chapterCountInput.value = totalChapters;
+  worldSeedInput.value = worldSeed;
+  updateTotalStagesPreview();
+  syncSegGroupUI('startDiffGroup', difficulty);
+  syncSegGroupUI('startSkinGroup', skin);
+  resumeSaveBtn.style.display = loaded ? 'block' : 'none';
   updateHUD();
   renderBoard();
-  syncStartModalUI();
   scheduleMultiResize();
 })();
 </script>
