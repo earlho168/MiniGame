@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="mobile-web-app-capable" content="yes" />
-<title>三消大冒險 - 3D 特殊方塊與清晰特效完全版</title>
+<title>三消大冒險 - 3D 浮空棋盤與鏤空特效版</title>
 <style>
   :root {
-    --bg-color: #141420;
-    --panel-color: #212134;
-    --board-bg: #0e0e18;
+    --bg-color: #131526;
+    --panel-color: #212338;
+    --board-bg: transparent;
     --cell-size: 48px;
     --gap: 4px;
     --board-outer-width: calc(var(--cell-size) * 8 + var(--gap) * 9 + 16px);
@@ -35,7 +35,10 @@
   }
 
   body {
-    background: radial-gradient(circle at top, #23233d, var(--bg-color) 70%);
+    background:
+      radial-gradient(circle at 20% 18%, rgba(114, 239, 221, 0.08), transparent 40%),
+      radial-gradient(circle at 82% 75%, rgba(244, 114, 182, 0.09), transparent 45%),
+      radial-gradient(circle at top, #282b4a, var(--bg-color) 75%);
     color: #f4f4f8;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     display: flex;
@@ -116,10 +119,11 @@
     width: 100%;
     max-width: var(--board-outer-width);
     background: var(--panel-color);
+    border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: 14px;
     padding: 8px 11px;
     margin-bottom: 8px;
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
     flex-shrink: 0;
   }
 
@@ -188,12 +192,14 @@
     transition: width 0.3s ease;
   }
 
+  /* =========================================================
+     立體浮空棋盤與真實鏤空設計（去除整塊黑底，凸顯地形輪廓）
+     ========================================================= */
   .board-wrapper {
     position: relative;
-    background: var(--board-bg);
+    background: transparent;
     padding: 8px;
-    border-radius: 16px;
-    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.6);
+    border-radius: 18px;
     flex-shrink: 0;
   }
 
@@ -230,22 +236,32 @@
     position: relative;
   }
 
+  /* 可遊玩的實體棋盤格：立體浮島底座＋高光外框＋底部厚實立體邊 */
   .cell {
     width: var(--cell-size);
     height: var(--cell-size);
-    background: rgba(255, 255, 255, 0.055);
-    border-radius: 10px;
+    background: linear-gradient(155deg, rgba(56, 62, 102, 0.85), rgba(33, 37, 68, 0.92));
+    border: 1.5px solid rgba(165, 180, 252, 0.28);
+    border-radius: 11px;
+    box-shadow:
+      inset 0 1.5px 2px rgba(255, 255, 255, 0.18),
+      0 4px 0 rgba(14, 16, 32, 0.9),
+      0 6px 12px rgba(0, 0, 0, 0.45);
     display: flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
     position: relative;
     overflow: visible;
+    transition: background 0.2s ease, border-color 0.2s ease;
   }
 
+  /* 棋盤鏤空處：透明見底＋極細虛線輪廓＋中央微光星點，明確區分「鏤空空間」 */
   .cell.hole {
-    background: transparent;
-    box-shadow: none;
+    background: radial-gradient(circle at center, rgba(114, 239, 221, 0.08) 0 1.5px, transparent 2px);
+    border: 1px dashed rgba(148, 163, 184, 0.14);
+    border-radius: 11px;
+    box-shadow: inset 0 2px 6px rgba(6, 8, 18, 0.35);
     cursor: default;
     pointer-events: none;
   }
@@ -254,15 +270,15 @@
   .jelly-pad {
     position: absolute;
     inset: 1px;
-    border-radius: 10px;
+    border-radius: 9px;
     background:
-      radial-gradient(ellipse 68% 36% at 45% 22%, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.05) 75%),
+      radial-gradient(ellipse 68% 36% at 45% 22%, rgba(255, 255, 255, 0.88), rgba(255, 255, 255, 0.05) 75%),
       linear-gradient(165deg, #f472b6 0%, #a5f3fc 42%, #38bdf8 82%, #2563eb 100%);
     box-shadow:
       inset 0 2px 4px rgba(255, 255, 255, 0.9),
       inset 0 -3px 5px rgba(30, 64, 175, 0.55),
       0 2px 6px rgba(56, 189, 248, 0.45);
-    border: 1.5px solid rgba(255, 255, 255, 0.75);
+    border: 1.5px solid rgba(255, 255, 255, 0.8);
     z-index: 1;
     pointer-events: none;
   }
@@ -425,7 +441,7 @@
   .honey-overlay {
     position: absolute;
     inset: 2px;
-    border-radius: 12px;
+    border-radius: 10px;
     background:
       radial-gradient(ellipse 72% 32% at 48% 18%, rgba(255, 255, 255, 0.88), rgba(255, 255, 255, 0.05) 75%),
       radial-gradient(circle at 22% 72%, rgba(255, 255, 255, 0.45) 0 4%, transparent 6%),
@@ -504,6 +520,11 @@
   @keyframes hintPulse {
     0%, 100% { transform: scale(1); filter: brightness(1); }
     50% { transform: scale(1.16); filter: brightness(1.3); }
+  }
+
+  .cell.selected {
+    border-color: #ffffff;
+    background: linear-gradient(155deg, rgba(99, 102, 241, 0.65), rgba(56, 189, 248, 0.45));
   }
 
   .cell.selected .candy {
@@ -1134,18 +1155,18 @@
   </div>
 
   <div class="footer-info" id="footerInfo">
-    3D 特殊方塊（條紋箭頭/小魚/包裝炸彈/彩虹球）• 長按任一格可查看詳細規則
+    立體浮空棋盤與鏤空地形 • 長按任一格可查看詳細規則
   </div>
 
   <!-- 進入遊戲前的模式選擇畫面 -->
   <div class="modal-backdrop open" id="startModal">
     <div class="modal-card">
       <h2 class="start-title">🍬 寶石三消大冒險</h2>
-      <p class="start-sub">3D 立體特殊方塊、清晰特效節奏、石塊障礙與 AI 觀測版</p>
+      <p class="start-sub">立體浮空鏤空棋盤、3D 特殊方塊、石塊障礙與 AI 觀測版</p>
 
       <button class="mode-card-btn" id="chooseStageBtn">
         <span class="mode-card-title">🏆 200 關固定關卡挑戰</span>
-        <span class="mode-card-desc">開局目標簡報、石塊/冰晶/蛋糕/蜂蜜障礙、3D 特殊方塊與 AI 觀測</span>
+        <span class="mode-card-desc">10 種浮空鏤空地形、石塊/冰晶/蛋糕/蜂蜜障礙、3D 特殊方塊與 AI 觀測</span>
       </button>
 
       <button class="mode-card-btn" id="chooseFreeFixedBtn">
@@ -1296,7 +1317,7 @@
   const COLS = 8;
   const MAX_STAGE = 200;
   const PARTICLE_COLORS = ['#ff595e', '#ffca3a', '#8ac926', '#1982c4', '#e0aaff', '#72efdd'];
-  const STORAGE_KEY = 'match3_200_3d_specials_v6';
+  const STORAGE_KEY = 'match3_200_3d_hollow_v7';
 
   const SKINS = {
     fruit: { bodyClass: 'skin-fruit', icons: ['🍓', '🍊', '🍋', '🍏', '🫐', '🍇', '🍒'] },
@@ -1304,15 +1325,14 @@
     neon:  { bodyClass: 'skin-neon',  icons: ['🌞', '🔥', '⚡', '🍀', '🪐', '👾', '🌸'] }
   };
 
-  // 每種寶石顏色對應的高對比 3D 漸層色票（供特殊方塊 SVG 使用）
   const TYPE_PALETTES = [
-    { light: '#ff9aa2', mid: '#f43f5e', dark: '#9f1239', glow: '#fda4af' }, // 0 紅
-    { light: '#fde047', mid: '#f97316', dark: '#9a3412', glow: '#fdba74' }, // 1 橙
-    { light: '#fef9c3', mid: '#eab308', dark: '#854d0e', glow: '#fef08a' }, // 2 黃
-    { light: '#86efac', mid: '#10b981', dark: '#065f46', glow: '#6ee7b7' }, // 3 綠
-    { light: '#7dd3fc', mid: '#0284c7', dark: '#075985', glow: '#bae6fd' }, // 4 藍
-    { light: '#e9d5ff', mid: '#9333ea', dark: '#581c87', glow: '#d8b4fe' }, // 5 紫
-    { light: '#fbcfe8', mid: '#ec4899', dark: '#9d174d', glow: '#f9a8d4' }  // 6 粉
+    { light: '#ff9aa2', mid: '#f43f5e', dark: '#9f1239', glow: '#fda4af' },
+    { light: '#fde047', mid: '#f97316', dark: '#9a3412', glow: '#fdba74' },
+    { light: '#fef9c3', mid: '#eab308', dark: '#854d0e', glow: '#fef08a' },
+    { light: '#86efac', mid: '#10b981', dark: '#065f46', glow: '#6ee7b7' },
+    { light: '#7dd3fc', mid: '#0284c7', dark: '#075985', glow: '#bae6fd' },
+    { light: '#e9d5ff', mid: '#9333ea', dark: '#581c87', glow: '#d8b4fe' },
+    { light: '#fbcfe8', mid: '#ec4899', dark: '#9d174d', glow: '#f9a8d4' }
   ];
 
   const DIFF_CONFIG = {
@@ -1321,15 +1341,11 @@
     hard:   { label: '挑戰', moveBonus: -3, scoreScale: 1.2,  baseTypes: 6, ddaBoost: 0.42 }
   };
 
-  // =========================================================
-  // 全新高精度 3D 向量特殊方塊（H / V / F / W / B）與障礙物產生器
-  // =========================================================
   function getSpecialCandySVG(special, typeIdx) {
     const pal = TYPE_PALETTES[Math.max(0, typeIdx) % TYPE_PALETTES.length];
     const uid = `${special}_${typeIdx}`;
 
     if (special === 'H') {
-      // 水平條紋糖果：立體糖球＋三道亮白光條紋＋左右金色雷射箭頭
       return `
         <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
           <defs>
@@ -1340,11 +1356,9 @@
             </radialGradient>
           </defs>
           <circle cx="50" cy="50" r="40" fill="url(#gH_${uid})" stroke="#ffffff" stroke-width="3"/>
-          <!-- 三道發光水平條紋 -->
           <rect x="13" y="31" width="74" height="7" rx="3.5" fill="#ffffff" opacity="0.92"/>
           <rect x="10" y="46.5" width="80" height="7" rx="3.5" fill="#fef08a"/>
           <rect x="13" y="62" width="74" height="7" rx="3.5" fill="#ffffff" opacity="0.92"/>
-          <!-- 左右雙向金色雷射箭頭 -->
           <polygon points="3,50 18,38 18,62" fill="#facc15" stroke="#1e1b2e" stroke-width="2.5" stroke-linejoin="round"/>
           <polygon points="97,50 82,38 82,62" fill="#facc15" stroke="#1e1b2e" stroke-width="2.5" stroke-linejoin="round"/>
         </svg>
@@ -1352,7 +1366,6 @@
     }
 
     if (special === 'V') {
-      // 垂直條紋糖果：立體糖球＋三道亮白光直紋＋上下金色雷射箭頭
       return `
         <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
           <defs>
@@ -1363,11 +1376,9 @@
             </radialGradient>
           </defs>
           <circle cx="50" cy="50" r="40" fill="url(#gV_${uid})" stroke="#ffffff" stroke-width="3"/>
-          <!-- 三道發光垂直條紋 -->
           <rect x="31" y="13" width="7" height="74" rx="3.5" fill="#ffffff" opacity="0.92"/>
           <rect x="46.5" y="10" width="7" height="80" rx="3.5" fill="#fef08a"/>
           <rect x="62" y="13" width="7" height="74" rx="3.5" fill="#ffffff" opacity="0.92"/>
-          <!-- 上下雙向金色雷射箭頭 -->
           <polygon points="50,3 38,18 62,18" fill="#facc15" stroke="#1e1b2e" stroke-width="2.5" stroke-linejoin="round"/>
           <polygon points="50,97 38,82 62,82" fill="#facc15" stroke="#1e1b2e" stroke-width="2.5" stroke-linejoin="round"/>
         </svg>
@@ -1375,7 +1386,6 @@
     }
 
     if (special === 'F') {
-      // 追蹤小魚（果凍魚）：立體魚身＋愛心尾鰭＋背鰭＋大眼睛＋高光氣泡
       return `
         <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
           <defs>
@@ -1385,22 +1395,15 @@
               <stop offset="100%" stop-color="${pal.dark}"/>
             </linearGradient>
           </defs>
-          <!-- 背鰭與腹鰭 -->
           <path d="M44 22 Q56 10 66 25 Z" fill="${pal.light}" stroke="#ffffff" stroke-width="2"/>
           <path d="M46 78 Q58 88 66 75 Z" fill="${pal.mid}" stroke="#ffffff" stroke-width="2"/>
-          <!-- 魚尾 -->
           <path d="M70 50 L93 26 Q86 50 93 74 Z" fill="url(#gF_${uid})" stroke="#ffffff" stroke-width="2.8" stroke-linejoin="round"/>
-          <!-- 圓潤立體魚身 -->
           <ellipse cx="44" cy="50" rx="34" ry="27" fill="url(#gF_${uid})" stroke="#ffffff" stroke-width="3"/>
-          <!-- 魚身鱗片光澤 -->
           <ellipse cx="38" cy="36" rx="16" ry="7" fill="rgba(255,255,255,0.62)" transform="rotate(-12 38 36)"/>
-          <!-- 魚鰓紋 -->
           <path d="M46 36 Q52 50 46 64" fill="none" stroke="rgba(255,255,255,0.75)" stroke-width="3" stroke-linecap="round"/>
-          <!-- 大眼睛 -->
           <circle cx="26" cy="45" r="7.5" fill="#ffffff" stroke="#0f172a" stroke-width="1.8"/>
           <circle cx="24.5" cy="44.5" r="4" fill="#0f172a"/>
           <circle cx="23" cy="43" r="1.6" fill="#ffffff"/>
-          <!-- 水泡 -->
           <circle cx="10" cy="30" r="3.5" fill="#bae6fd" stroke="#ffffff" stroke-width="1.2"/>
           <circle cx="15" cy="19" r="2.5" fill="#bae6fd" stroke="#ffffff" stroke-width="1"/>
         </svg>
@@ -1408,7 +1411,6 @@
     }
 
     if (special === 'W') {
-      // 包裝炸彈（Wrapped Candy）：透明玻璃包裝紙＋兩端扭結＋發光糖果核心
       return `
         <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
           <defs>
@@ -1419,21 +1421,16 @@
               <stop offset="100%" stop-color="${pal.dark}"/>
             </radialGradient>
           </defs>
-          <!-- 半透明糖果玻璃紙外框 -->
           <rect x="13" y="13" width="74" height="74" rx="18" fill="rgba(255,255,255,0.22)" stroke="#ffffff" stroke-width="3"/>
-          <!-- 左上與右下包裝紙扭結皺褶 -->
           <polygon points="6,18 22,12 18,28" fill="rgba(255,255,255,0.82)" stroke="${pal.mid}" stroke-width="1.8" stroke-linejoin="round"/>
           <polygon points="94,82 78,88 82,72" fill="rgba(255,255,255,0.82)" stroke="${pal.mid}" stroke-width="1.8" stroke-linejoin="round"/>
-          <!-- 內部高能糖果核心 -->
           <circle cx="50" cy="50" r="27" fill="url(#gW_${uid})" stroke="#fef08a" stroke-width="3"/>
-          <!-- 十字爆炸星芒光點 -->
           <path d="M50 30 L53 47 L70 50 L53 53 L50 70 L47 53 L30 50 L47 47 Z" fill="#ffffff" opacity="0.9"/>
         </svg>
       `;
     }
 
     if (special === 'B') {
-      // 彩虹萬能球（Color Bomb）：立體黑曜石球體＋六色霓虹糖粒＋金色星芒
       return `
         <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
           <defs>
@@ -1444,14 +1441,12 @@
             </radialGradient>
           </defs>
           <circle cx="50" cy="50" r="43" fill="url(#gB_core)" stroke="#fde047" stroke-width="3.5"/>
-          <!-- 六色立體彩色糖粒 -->
           <circle cx="50" cy="23" r="8" fill="#f43f5e" stroke="#fff" stroke-width="1.5"/>
           <circle cx="74" cy="37" r="8" fill="#f97316" stroke="#fff" stroke-width="1.5"/>
           <circle cx="74" cy="63" r="8" fill="#eab308" stroke="#fff" stroke-width="1.5"/>
           <circle cx="50" cy="77" r="8" fill="#10b981" stroke="#fff" stroke-width="1.5"/>
           <circle cx="26" cy="63" r="8" fill="#38bdf8" stroke="#fff" stroke-width="1.5"/>
           <circle cx="26" cy="37" r="8" fill="#c084fc" stroke="#fff" stroke-width="1.5"/>
-          <!-- 中央彩虹核心 -->
           <circle cx="50" cy="50" r="11" fill="#ffffff" stroke="#fde047" stroke-width="2.5"/>
           <path d="M50 35 L53 47 L65 50 L53 53 L50 65 L47 53 L35 50 L47 47 Z" fill="#fef08a"/>
         </svg>
@@ -1462,7 +1457,6 @@
   }
 
   const SVG_ICONS = {
-    // 固定障礙物 A：明亮花崗岩石塊
     stone: (layers) => `
       <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
         <defs>
@@ -1487,7 +1481,6 @@
       </svg>
     `,
 
-    // 固定障礙物 B：亮藍冰晶立方塊
     iceBlock: (layers) => `
       <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
         <defs>
@@ -1504,7 +1497,6 @@
       </svg>
     `,
 
-    // 甘草旋渦
     swirl: () => `
       <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
         <defs>
@@ -1522,7 +1514,6 @@
       </svg>
     `,
 
-    // 巧克力方塊
     choco: () => `
       <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
         <defs>
@@ -1544,7 +1535,6 @@
       </svg>
     `,
 
-    // 甘草鎖
     lock: () => `
       <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
         <g stroke-linecap="round" stroke-linejoin="round" fill="none">
@@ -1560,7 +1550,6 @@
       </svg>
     `,
 
-    // 2x2 蛋糕炸彈
     cakeBomb: (slices) => {
       const cx = 100, cy = 100, r = 74;
       let slicePaths = '';
@@ -2069,7 +2058,6 @@
     return sum;
   }
 
-  // --- 震動與音效 ---
   function vibrate(pattern) {
     if (!vibEnabled || aiEnabled) return;
     if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
@@ -2192,7 +2180,6 @@
     }
   }
 
-  // 小魚飛往目標位置的加長清晰動畫特效（560ms＋水波光圈）
   async function animateFishSwim(fromR, fromC, toR, toC, fishType = 4, carriedBadge = '') {
     const step = 100 / COLS;
     const fish = document.createElement('div');
@@ -2459,7 +2446,6 @@
     if (aiEnabled) scheduleAiTurn();
   });
 
-  // --- 進入關卡前：目標簡報彈窗 ---
   function showLevelBriefing() {
     if (gameMode !== 'stage') return;
     clearHint();
@@ -2524,7 +2510,6 @@
     openMapModal();
   });
 
-  // --- 長按 300ms 規則說明浮動卡 ---
   function getCellInspectInfo(r, c) {
     if (holeGrid[r]?.[c]) return null;
 
@@ -2646,7 +2631,6 @@
     hideInspectCard();
   });
 
-  // --- 自動存檔 ---
   function saveProgress() {
     if (gameMode === 'free' && score > bestFreeScore) {
       bestFreeScore = score;
@@ -2756,7 +2740,7 @@
       progressBar.style.width = `${Math.min(100, Math.round((score / target) * 100))}%`;
       footerInfo.textContent = aiEnabled
         ? `🤖 AI 代理觀測中（自動湊 2×2 小魚與打擊石塊目標）• 點擊「AI: 開」可手動接管`
-        : `3D 特殊方塊（條紋箭頭/小魚/包裝炸彈/彩虹球）• 長按任一格可查看詳細規則`;
+        : `立體浮空棋盤與鏤空地形 • 長按任一格可查看詳細規則`;
     } else {
       const growthText = freeGrowth === 'progressive' ? `Lv.${freeTier}` : '單一難度';
       modeBadge.textContent = `自由 • ${diffLabel} • ${growthText}`;
@@ -3040,7 +3024,7 @@
           continue;
         }
 
-        // 寶石本體（特殊方塊改用高精度 3D 向量圖示，一眼秒辨）
+        // 寶石本體（特殊方塊使用高精度 3D 向量圖示）
         const item = board[r][c];
         if (item) {
           const candy = document.createElement('div');
@@ -3252,9 +3236,6 @@
     }
   }
 
-  // =========================================================
-  // 特殊方塊合體技（拉長蓄力與飛行停留幀，視覺節奏清晰）
-  // =========================================================
   async function resolveSpecialCombo(r1, c1, r2, c2) {
     const a = board[r1][c1];
     const b = board[r2][c2];
@@ -3269,7 +3250,6 @@
     const customFx = [];
     let isMega = true;
 
-    // 1. 雙彩虹
     if (sA === 'B' && sB === 'B') {
       showToast('🌌 雙彩虹宇宙大清場！', 1300);
       customFx.push({ special: 'B', r: r2, c: c2 });
@@ -3281,7 +3261,6 @@
       return { coords, customFx, isMega };
     }
 
-    // 2. 彩虹＋小魚
     if ((sA === 'B' && sB === 'F') || (sA === 'F' && sB === 'B')) {
       const rainbowPos = sA === 'B' ? { r: r1, c: c1 } : { r: r2, c: c2 };
       const fishItem = sA === 'F' ? a : b;
@@ -3321,7 +3300,6 @@
       return { coords, customFx, isMega };
     }
 
-    // 3. 彩虹＋一般/雷射/炸彈
     if (sA === 'B' || sB === 'B') {
       const rainbowPos = sA === 'B' ? { r: r1, c: c1 } : { r: r2, c: c2 };
       const otherItem = sA === 'B' ? b : a;
@@ -3366,7 +3344,6 @@
       return { coords, customFx, isMega };
     }
 
-    // 4. 雙小魚合體
     if (sA === 'F' && sB === 'F') {
       const fishColor = b.type >= 0 ? b.type : a.type;
       showToast('🐟🐟 三魚齊飛精準打擊！', 1250);
@@ -3382,7 +3359,6 @@
       return { coords, customFx, isMega: true };
     }
 
-    // 5. 小魚＋雷射
     if ((sA === 'F' && (sB === 'H' || sB === 'V')) || ((sA === 'H' || sA === 'V') && sB === 'F')) {
       const laserDir = (sA === 'H' || sB === 'H') ? 'H' : 'V';
       const fishColor = sA === 'F' ? a.type : b.type;
@@ -3408,7 +3384,6 @@
       return { coords, customFx, isMega: true };
     }
 
-    // 6. 小魚＋包裝炸彈
     if ((sA === 'F' && sB === 'W') || (sA === 'W' && sB === 'F')) {
       const fishColor = sA === 'F' ? a.type : b.type;
       showToast('🐟💥 小魚空投 3×3 炸彈！', 1300);
@@ -4120,7 +4095,6 @@
         (unlockedCoords.size + damagedHoney.size) * 25;
       updateHUD();
 
-      // 有特殊光束或爆炸時多留 240ms 讓玩家看清雷射與衝擊波，不被掉落糖果立刻蓋掉
       await sleep(hasSpecialFx ? 460 : 250);
 
       unlockedCoords.forEach(k => {
@@ -4276,7 +4250,6 @@
     }
   }
 
-  // --- 開局模式選擇畫面 ---
   function syncStartModalUI() {
     document.querySelectorAll('#startDiffGroup .seg-btn').forEach(b =>
       b.classList.toggle('active', b.dataset.val === difficulty)
@@ -4355,7 +4328,6 @@
 
   openStartBtn.addEventListener('click', openStartScreen);
 
-  // --- 設定面板 ---
   function syncModalUI() {
     document.querySelectorAll('#modeGroup .seg-btn').forEach(b =>
       b.classList.toggle('active', b.dataset.val === draftSettings.gameMode)
@@ -4474,7 +4446,6 @@
   applyNewBoardBtn.addEventListener('click', () => commitDraftSettings(true));
   saveOnlyBtn.addEventListener('click', () => commitDraftSettings(false));
 
-  // --- 棋盤觸控 / 滑動 / 長按 300ms 說明 ---
   function clearLongPressTimer() {
     if (longPressTimer) {
       clearTimeout(longPressTimer);
