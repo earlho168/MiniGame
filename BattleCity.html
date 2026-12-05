@@ -1,0 +1,2027 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>經典坦克大戰 Battle City 1985</title>
+<style>
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+    margin: 0;
+    padding: 0;
+  }
+  html, body {
+    width: 100%;
+    height: 100%;
+    background-color: #111;
+    color: #eee;
+    font-family: 'Courier New', Courier, monospace, sans-serif;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  #app {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    position: relative;
+  }
+  /* 頂部功能列 */
+  #topbar {
+    width: 100%;
+    max-width: 720px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    padding: 6px 8px;
+    background: #222;
+    border-bottom: 1px solid #444;
+    z-index: 10;
+    gap: 4px;
+  }
+  .btn-group {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  button {
+    background: #333;
+    color: #fff;
+    border: 1px solid #666;
+    border-radius: 4px;
+    padding: 5px 8px;
+    font-size: 12px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  button:active {
+    background: #555;
+  }
+  button.active {
+    background: #d9534f;
+    border-color: #ff8884;
+    color: #fff;
+  }
+  button.primary {
+    background: #e67e22;
+    border-color: #f39c12;
+    color: #fff;
+  }
+  /* 遊戲主畫布容器 */
+  #canvas-container {
+    flex: 1;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+    background: #000;
+  }
+  canvas {
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    box-shadow: 0 0 20px rgba(0,0,0,0.9);
+    background: #636363;
+  }
+  /* 手機觸控區 */
+  #touch-controls {
+    width: 100%;
+    max-width: 720px;
+    height: 155px;
+    background: #1a1a1a;
+    border-top: 1px solid #333;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 18px;
+    z-index: 10;
+  }
+  /* 虛擬十字鍵 */
+  .dpad {
+    position: relative;
+    width: 132px;
+    height: 132px;
+  }
+  .dpad-btn {
+    position: absolute;
+    width: 44px;
+    height: 44px;
+    background: rgba(255,255,255,0.14);
+    border: 2px solid rgba(255,255,255,0.35);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    color: #fff;
+  }
+  .dpad-btn.pressed {
+    background: rgba(230, 126, 34, 0.75);
+    border-color: #fff;
+  }
+  #btn-up { top: 0; left: 44px; }
+  #btn-down { bottom: 0; left: 44px; }
+  #btn-left { top: 44px; left: 0; }
+  #btn-right { top: 44px; right: 0; }
+  /* 右側動作鈕 */
+  .action-area {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .fire-btn {
+    width: 84px;
+    height: 84px;
+    border-radius: 50%;
+    background: rgba(217, 83, 79, 0.75);
+    border: 3px solid rgba(255, 255, 255, 0.5);
+    color: #fff;
+    font-size: 18px;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+  }
+  .fire-btn.pressed {
+    background: #ff3b30;
+    transform: scale(0.94);
+  }
+  .sub-btn {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: rgba(52, 152, 219, 0.65);
+    border: 2px solid rgba(255,255,255,0.4);
+    font-size: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+  }
+  /* 彈窗覆蓋層 (主選單 / 地圖編輯器 / 結算) */
+  .overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.88);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 20;
+    padding: 16px;
+    text-align: center;
+  }
+  .hidden { display: none !important; }
+  .title-logo {
+    font-size: 36px;
+    font-weight: 900;
+    letter-spacing: 3px;
+    color: #e67e22;
+    text-shadow: 3px 3px 0 #8e2800, -1px -1px 0 #f1c40f;
+    margin-bottom: 6px;
+  }
+  .subtitle {
+    font-size: 13px;
+    color: #aaa;
+    margin-bottom: 18px;
+  }
+  .menu-box {
+    background: #1e1e1e;
+    border: 2px solid #555;
+    border-radius: 8px;
+    padding: 16px;
+    width: 100%;
+    max-width: 380px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .menu-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 14px;
+  }
+  select, input[type="number"] {
+    background: #333;
+    color: #fff;
+    border: 1px solid #777;
+    padding: 5px 8px;
+    border-radius: 4px;
+    font-size: 14px;
+  }
+  .big-btn {
+    padding: 12px;
+    font-size: 16px;
+    border-radius: 6px;
+    letter-spacing: 1px;
+  }
+  /* 地圖編輯器工具列 */
+  #editor-bar {
+    position: absolute;
+    bottom: 8px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(20, 20, 20, 0.95);
+    border: 1px solid #777;
+    padding: 6px 10px;
+    border-radius: 8px;
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    z-index: 25;
+    flex-wrap: wrap;
+    justify-content: center;
+    width: 95%;
+    max-width: 520px;
+  }
+  .tile-opt {
+    padding: 5px 8px;
+    font-size: 12px;
+    border: 2px solid #444;
+  }
+  .tile-opt.selected {
+    border-color: #f1c40f;
+    background: #444;
+  }
+  @media (min-width: 769px) {
+    /* 桌機寬螢幕可縮小觸控區或保持可用 */
+    #touch-controls {
+      height: 110px;
+      padding: 6px 30px;
+    }
+    .dpad { width: 96px; height: 96px; }
+    .dpad-btn { width: 32px; height: 32px; font-size: 14px; }
+    #btn-up { left: 32px; }
+    #btn-down { left: 32px; }
+    #btn-left { top: 32px; }
+    #btn-right { top: 32px; }
+    .fire-btn { width: 68px; height: 68px; font-size: 15px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- 頂部控制列 -->
+  <div id="topbar">
+    <div class="btn-group">
+      <button id="btn-menu">🏠 主選單</button>
+      <button id="btn-pause">⏸ 暫停</button>
+      <button id="btn-sound" class="active">🔊 音效</button>
+    </div>
+    <div class="btn-group">
+      <button id="btn-ai-ally">🤖 2P隊友:關</button>
+      <button id="btn-ai-p1">🎮 1P代打:關</button>
+      <button id="btn-god">🛡️ 無敵:關</button>
+      <button id="btn-star">⭐ +1星</button>
+      <button id="btn-fullscreen">⛶ 全螢幕</button>
+    </div>
+  </div>
+
+  <!-- 遊戲畫布區 -->
+  <div id="canvas-container">
+    <canvas id="gameCanvas" width="512" height="448"></canvas>
+
+    <!-- 地圖編輯器浮動工具列 -->
+    <div id="editor-bar" class="hidden">
+      <button class="tile-opt selected" data-tile="1">🧱 紅磚</button>
+      <button class="tile-opt" data-tile="2">⬜ 鋼鐵</button>
+      <button class="tile-opt" data-tile="3">🌊 水域</button>
+      <button class="tile-opt" data-tile="4">🌿 叢林</button>
+      <button class="tile-opt" data-tile="5">❄️ 冰地</button>
+      <button class="tile-opt" data-tile="0">⬛ 清除</button>
+      <button id="btn-editor-clear">清空</button>
+      <button id="btn-editor-play" class="primary">▶ 開戰</button>
+    </div>
+
+    <!-- 主選單覆蓋層 -->
+    <div id="menu-overlay" class="overlay">
+      <div class="title-logo">BATTLE CITY</div>
+      <div class="subtitle">經典坦克大戰 HTML5 復刻版 (全35關 + AI隊友 + 自訂地圖)</div>
+      <div class="menu-box">
+        <div class="menu-row">
+          <span>🎯 選擇起始關卡：</span>
+          <select id="stage-select"></select>
+        </div>
+        <div class="menu-row">
+          <span>🤖 AI 2P 智慧隊友：</span>
+          <select id="opt-ally">
+            <option value="0">關閉 (單人經典)</option>
+            <option value="1" selected>開啟 (雙人協防進攻)</option>
+          </select>
+        </div>
+        <div class="menu-row">
+          <span>🛡️ 無敵測試模式：</span>
+          <select id="opt-god">
+            <option value="0" selected>關閉 (正常挑戰)</option>
+            <option value="1">開啟 (坦克+基地無敵)</option>
+          </select>
+        </div>
+        <div class="menu-row">
+          <span>⚡ 初始火力星數：</span>
+          <select id="opt-stars">
+            <option value="0" selected>0 星 (標準開局)</option>
+            <option value="1">1 星 (高速砲彈)</option>
+            <option value="2">2 星 (雙發連射)</option>
+            <option value="3">3 星 (滿級破鋼鐵)</option>
+          </select>
+        </div>
+        <button id="btn-start-game" class="primary big-btn">🚀 開始戰鬥 (START)</button>
+        <button id="btn-open-editor" class="big-btn">🛠️ 自訂地圖編輯器 (CONSTRUCTION)</button>
+      </div>
+      <div style="margin-top:12px; font-size:12px; color:#888;">
+        電腦：方向鍵 / WASD 移動，空白鍵 / J 射擊｜手機：下方虛擬按鍵或滑動畫面
+      </div>
+    </div>
+
+    <!-- 過關 / 結束 覆蓋層 -->
+    <div id="result-overlay" class="overlay hidden">
+      <div id="result-title" class="title-logo" style="font-size:32px;">STAGE CLEAR!</div>
+      <div id="result-stats" style="font-size:16px; line-height:1.8; margin: 14px 0; color:#fff;"></div>
+      <div class="btn-group" style="gap:12px;">
+        <button id="btn-next-stage" class="primary big-btn">下一關 ▶</button>
+        <button id="btn-retry-stage" class="big-btn">重玩本關</button>
+        <button id="btn-back-menu" class="big-btn">回主選單</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 手機虛擬搖桿與按鈕 -->
+  <div id="touch-controls">
+    <div class="dpad" id="dpad">
+      <div class="dpad-btn" id="btn-up" data-dir="0">▲</div>
+      <div class="dpad-btn" id="btn-right" data-dir="1">▶</div>
+      <div class="dpad-btn" id="btn-down" data-dir="2">▼</div>
+      <div class="dpad-btn" id="btn-left" data-dir="3">◀</div>
+    </div>
+    <div style="font-size:11px; color:#777; text-align:center;">
+      方向鍵 / 滑動轉向<br>按住 FIRE 連發
+    </div>
+    <div class="action-area">
+      <div class="sub-btn" id="btn-touch-ai">AI<br>代打</div>
+      <div class="fire-btn" id="btn-fire">FIRE</div>
+    </div>
+  </div>
+</div>
+
+<script>
+/**
+ * ============================================================================
+ * 1. 8-Bit Web Audio API 復古音效合成器
+ * ============================================================================
+ */
+class SoundEngine {
+  constructor() {
+    this.ctx = null;
+    this.enabled = true;
+  }
+  init() {
+    if (!this.ctx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx) this.ctx = new AudioCtx();
+    }
+    if (this.ctx && this.ctx.state === 'suspended') {
+      this.ctx.resume();
+    }
+  }
+  playTone(freq, type, duration, vol = 0.12, slideTo = null) {
+    if (!this.enabled) return;
+    this.init();
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    if (slideTo) {
+      osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), now + duration);
+    }
+    gain.gain.setValueAtTime(vol, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start(now);
+    osc.stop(now + duration);
+  }
+  playNoise(duration, vol = 0.18, filterFreq = 800) {
+    if (!this.enabled) return;
+    this.init();
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    const bufferSize = this.ctx.sampleRate * duration;
+    const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+
+    const noise = this.ctx.createBufferSource();
+    noise.buffer = buffer;
+
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(filterFreq, now);
+
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(vol, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+    noise.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.ctx.destination);
+    noise.start(now);
+  }
+  shoot() { this.playTone(580, 'square', 0.09, 0.08, 160); }
+  hitBrick() { this.playNoise(0.07, 0.12, 1200); }
+  hitSteel() { this.playTone(1350, 'triangle', 0.08, 0.14, 980); }
+  hitArmor() { this.playTone(420, 'sawtooth', 0.07, 0.12, 650); }
+  explode() { this.playNoise(0.32, 0.25, 450); }
+  powerupAppear() {
+    [440, 554, 659, 880].forEach((f, i) => {
+      setTimeout(() => this.playTone(f, 'square', 0.07, 0.08), i * 50);
+    });
+  }
+  powerupGet() {
+    [523, 659, 784, 1046].forEach((f, i) => {
+      setTimeout(() => this.playTone(f, 'square', 0.09, 0.1), i * 55);
+    });
+  }
+  lifeUp() {
+    [659, 784, 1318, 1046, 1174, 1567].forEach((f, i) => {
+      setTimeout(() => this.playTone(f, 'square', 0.09, 0.11), i * 70);
+    });
+  }
+  stageStart() {
+    const notes = [262, 294, 330, 262, 330, 392, 523];
+    notes.forEach((f, i) => {
+      setTimeout(() => this.playTone(f, 'square', 0.11, 0.09), i * 110);
+    });
+  }
+  gameOver() {
+    const notes = [392, 370, 349, 330, 262];
+    notes.forEach((f, i) => {
+      setTimeout(() => this.playTone(f, 'sawtooth', 0.18, 0.12), i * 160);
+    });
+  }
+}
+const sfx = new SoundEngine();
+
+/**
+ * ============================================================================
+ * 2. 經典 35 關完整地圖資料庫 (13x13 大網格)
+ *    0:空地, 1:紅磚, 2:鋼鐵, 3:水域, 4:叢林, 5:冰地
+ * ============================================================================
+ */
+const RAW_STAGES = [
+  // Stage 1: 經典第一關
+  [
+    "0000000000000",
+    "0101010101010",
+    "0101010101010",
+    "0101012101010",
+    "0101000001010",
+    "0000010100000",
+    "1011000001101",
+    "2000010100002",
+    "0011011101100",
+    "0101010101010",
+    "0101000001010",
+    "0100011100010",
+    "0000019100000"
+  ],
+  // Stage 2
+  [
+    "0002000002000",
+    "0102011102010",
+    "0100011100010",
+    "0101044401010",
+    "0001042401000",
+    "2100000000012",
+    "0001102011000",
+    "0101100011010",
+    "0100010100010",
+    "0101011101010",
+    "0101000001010",
+    "0000011100000",
+    "0000019100000"
+  ],
+  // Stage 3
+  [
+    "0000000000000",
+    "0440010100440",
+    "0440010100440",
+    "0000012100000",
+    "0111000001110",
+    "0000210120000",
+    "3330010100333",
+    "0000210120000",
+    "0111000001110",
+    "0101010101010",
+    "0101000001010",
+    "0000011100000",
+    "0000019100000"
+  ],
+  // Stage 4
+  [
+    "0000000000000",
+    "0111100011110",
+    "0100002000010",
+    "0102200022010",
+    "0100011100010",
+    "0001014101000",
+    "2011044401102",
+    "0001014101000",
+    "0100011100010",
+    "0102200022010",
+    "0100000000010",
+    "0000011100000",
+    "0000019100000"
+  ],
+  // Stage 5: 湖泊與冰原
+  [
+    "0000000000000",
+    "0102000002010",
+    "0102011102010",
+    "0000033300000",
+    "0110335330110",
+    "0110355530110",
+    "0000335330000",
+    "2010033300102",
+    "0011000001100",
+    "0101010101010",
+    "0100000000010",
+    "0000011100000",
+    "0000019100000"
+  ],
+  // Stage 6
+  [
+    "0001000001000",
+    "0201012101020",
+    "0200010100020",
+    "0001110111000",
+    "4400000000044",
+    "4411200021144",
+    "0011202021100",
+    "0000000000000",
+    "0110110110110",
+    "0110110110110",
+    "0000000000000",
+    "0000011100000",
+    "0000019100000"
+  ],
+  // Stage 7
+  [
+    "0000000000000",
+    "0101044401010",
+    "0101042401010",
+    "0000044400000",
+    "1121000001211",
+    "0000011100000",
+    "0111010101110",
+    "0000011100000",
+    "1121000001211",
+    "0101010101010",
+    "0100000000010",
+    "0000011100000",
+    "0000019100000"
+  ],
+  // Stage 8: 運河防線
+  [
+    "0000000000000",
+    "0110200020110",
+    "0110201020110",
+    "0000001000000",
+    "3330111110333",
+    "0000002000000",
+    "0111010101110",
+    "0100010100010",
+    "0102200022010",
+    "0000011100000",
+    "0110000000110",
+    "0000011100000",
+    "0000019100000"
+  ],
+  // Stage 9
+  [
+    "0000020200000",
+    "0111020201110",
+    "0100000000010",
+    "0101112111010",
+    "0001000001000",
+    "2201044401022",
+    "0000042400000",
+    "0111044401110",
+    "0100000000010",
+    "0101100011010",
+    "0001100011000",
+    "0000011100000",
+    "0000019100000"
+  ],
+  // Stage 10: 鋼鐵迷陣
+  [
+    "0000000000000",
+    "0202010102020",
+    "0202010102020",
+    "0000000000000",
+    "0111202021110",
+    "0100000000010",
+    "0102211122010",
+    "0000010100000",
+    "2011011101102",
+    "0011000001100",
+    "0100010100010",
+    "0000011100000",
+    "0000019100000"
+  ]
+];
+
+// 透過對稱變換與地形混搭生成完整 35 關 (保留前10關經典結構 + 11~35關漸進式高難度經典風格關卡)
+function buildAll35Stages() {
+  const stages = [];
+  for (let i = 0; i < 35; i++) {
+    if (i < RAW_STAGES.length) {
+      stages.push(RAW_STAGES[i].map(row => row.split('').map(Number)));
+    } else {
+      // 基於經典關卡種子產生對稱且具戰術變化的第 11~35 關
+      const base = RAW_STAGES[i % RAW_STAGES.length].map(r => r.split('').map(Number));
+      const variant = i % 4;
+      const grid = Array.from({ length: 13 }, (_, r) =>
+        Array.from({ length: 13 }, (_, c) => {
+          // 保留出生點與基地結構
+          if (r === 0 && (c === 0 || c === 6 || c === 12)) return 0;
+          if (r >= 11 && c >= 4 && c <= 8) return base[r][c];
+          let val = base[r][c];
+          if (variant === 1 && val === 1 && (r + c + i) % 5 === 0) val = 2; // 增加鋼鐵牆
+          if (variant === 2 && val === 0 && r >= 3 && r <= 8 && (c === 3 || c === 9)) val = 3; // 縱向護城河
+          if (variant === 3 && val === 1 && (r * 3 + c) % 4 === 0) val = 4; // 叢林伏擊區
+          if (i >= 20 && val === 0 && r >= 4 && r <= 7 && c >= 4 && c <= 8 && (r + c) % 2 === 0) val = 5; // 後期冰地滑行區
+          return val;
+        })
+      );
+      stages.push(grid);
+    }
+  }
+  return stages;
+}
+const ALL_STAGES = buildAll35Stages();
+
+/**
+ * ============================================================================
+ * 3. 像素貼圖生成器 (Offscreen Canvas 離線渲染 8-Bit 質感)
+ * ============================================================================
+ */
+class SpriteBank {
+  constructor() {
+    this.cache = {};
+  }
+  createCanvas(w, h) {
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    return c;
+  }
+  // 繪製坦克貼圖 (32x32, 支援 4 方向與 2 幀履帶動畫)
+  getTankSprite(colorMain, colorDark, colorLight, dir, frame, tier = 0) {
+    const key = `${colorMain}_${dir}_${frame}_${tier}`;
+    if (this.cache[key]) return this.cache[key];
+
+    const c = this.createCanvas(32, 32);
+    const ctx = c.getContext('2d');
+    ctx.save();
+    ctx.translate(16, 16);
+    ctx.rotate((dir * Math.PI) / 2);
+    ctx.translate(-16, -16);
+
+    // 履帶 (左右兩側)
+    ctx.fillStyle = colorDark;
+    ctx.fillRect(3, 3, 6, 26);
+    ctx.fillRect(23, 3, 6, 26);
+
+    // 履帶齒紋動畫
+    ctx.fillStyle = colorLight;
+    for (let y = 4 + (frame * 2); y < 28; y += 4) {
+      ctx.fillRect(3, y, 6, 2);
+      ctx.fillRect(23, y, 6, 2);
+    }
+
+    // 車身主體
+    ctx.fillStyle = colorMain;
+    ctx.fillRect(8, 6, 16, 20);
+    ctx.fillStyle = colorLight;
+    ctx.fillRect(9, 7, 14, 3);
+    if (tier >= 2) {
+      // 高階裝甲側裙邊
+      ctx.fillStyle = colorLight;
+      ctx.fillRect(7, 8, 2, 16);
+      ctx.fillRect(23, 8, 2, 16);
+    }
+
+    // 砲塔
+    ctx.fillStyle = colorDark;
+    ctx.fillRect(10, 10, 12, 12);
+    ctx.fillStyle = colorLight;
+    ctx.fillRect(11, 11, 10, 10);
+    ctx.fillStyle = colorMain;
+    ctx.fillRect(13, 13, 6, 6);
+
+    // 砲管 (長度與粗細隨階級變化)
+    ctx.fillStyle = colorLight;
+    const barrelW = tier >= 3 ? 4 : 3;
+    const barrelX = 16 - Math.floor(barrelW / 2);
+    ctx.fillRect(barrelX, 1, barrelW, 11);
+    if (tier >= 1) {
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(barrelX, 1, barrelW, 2); // 砲口制退器高光
+    }
+
+    ctx.restore();
+    this.cache[key] = c;
+    return c;
+  }
+
+  // 老鷹基地圖示 (32x32)
+  getEagleSprite(destroyed = false) {
+    const key = `eagle_${destroyed}`;
+    if (this.cache[key]) return this.cache[key];
+    const c = this.createCanvas(32, 32);
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, 32, 32);
+
+    if (!destroyed) {
+      // 經典灰白藍老鷹徽章
+      ctx.fillStyle = '#7f8c8d';
+      ctx.beginPath();
+      ctx.moveTo(16, 4);
+      ctx.lineTo(29, 12);
+      ctx.lineTo(25, 26);
+      ctx.lineTo(16, 30);
+      ctx.lineTo(7, 26);
+      ctx.lineTo(3, 12);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#ecf0f1';
+      ctx.fillRect(13, 7, 6, 16);
+      ctx.fillRect(6, 12, 20, 5);
+      ctx.fillStyle = '#3498db';
+      ctx.fillRect(14, 13, 4, 6);
+    } else {
+      // 被摧毀的白旗/廢墟
+      ctx.fillStyle = '#555';
+      ctx.fillRect(6, 20, 20, 8);
+      ctx.fillStyle = '#999';
+      ctx.fillRect(10, 14, 4, 14);
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(14, 14, 10, 6);
+    }
+    this.cache[key] = c;
+    return c;
+  }
+}
+const sprites = new SpriteBank();
+
+/**
+ * ============================================================================
+ * 4. 遊戲核心常數與狀態管理
+ * ============================================================================
+ */
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+// 遊戲區 13x13 大格，每大格 32x32 px => 416x416 px；右側資訊欄 96 px => 總寬 512, 高 448 (上下各留 16px 邊框)
+const TILE_SIZE = 32;
+const SUB_SIZE = 16; // 26x26 子網格，實現半格紅磚削薄與精準窄巷轉彎
+const GRID_N = 13;
+const SUB_N = 26;
+const BOARD_PX = 416;
+const OFFSET_X = 16;
+const OFFSET_Y = 16;
+
+// 方向: 0:上, 1:右, 2:下, 3:左
+const DIR_VEC = [
+  { x: 0, y: -1 },
+  { x: 1, y: 0 },
+  { x: 0, y: 1 },
+  { x: -1, y: 0 }
+];
+
+// 道具類型
+const POWERUP_TYPES = [
+  { id: 'star', label: '★', color: '#f1c40f', name: '火力升級' },
+  { id: 'shovel', label: '鏟', color: '#e67e22', name: '鋼鐵基地' },
+  { id: 'timer', label: '時', color: '#3498db', name: '全場凍結' },
+  { id: 'grenade', label: '雷', color: '#e74c3c', name: '全屏清敵' },
+  { id: 'helmet', label: '盾', color: '#1abc9c', name: '無敵護盾' },
+  { id: 'tank', label: '+1', color: '#2ecc71', name: '生命+1' }
+];
+
+const state = {
+  mode: 'menu', // 'menu' | 'playing' | 'paused' | 'editor' | 'gameover' | 'stageclear'
+  stageIndex: 0,
+  score: 0,
+  subGrid: [], // 26x26: 0空, 1紅磚, 2鋼鐵, 3水, 4叢林, 5冰地
+  eagleDestroyed: false,
+  shovelTimer: 0,
+  freezeTimer: 0,
+  enemiesRemaining: 20,
+  enemiesSpawned: 0,
+  spawnCooldown: 0,
+  spawnSlot: 0,
+  killsByType: [0, 0, 0, 0],
+  players: [],
+  enemies: [],
+  bullets: [],
+  powerups: [],
+  explosions: [],
+  floatingTexts: [],
+  // 選項開關
+  enableAllyAI: true,
+  enableP1AI: false,
+  godMode: false,
+  startStars: 0,
+  frameCount: 0,
+  editorTile: 1,
+  editorGrid: null
+};
+
+// 輸入狀態
+const keys = { up: false, down: false, left: false, right: false, fire: false };
+let lastDirPressed = null;
+
+/**
+ * ============================================================================
+ * 5. 地圖轉換與基地防禦管理
+ * ============================================================================
+ */
+function loadStageGrid(grid13) {
+  state.subGrid = Array.from({ length: SUB_N }, () => Array(SUB_N).fill(0));
+  for (let r = 0; r < GRID_N; r++) {
+    for (let c = 0; c < GRID_N; c++) {
+      const val = grid13[r][c];
+      if (val === 9) continue; // 老鷹位置單獨渲染與判定
+      for (let sr = 0; sr < 2; sr++) {
+        for (let sc = 0; sc < 2; sc++) {
+          state.subGrid[r * 2 + sr][c * 2 + sc] = val;
+        }
+      }
+    }
+  }
+  setBaseWall(1); // 預設紅磚包圍老鷹
+}
+
+// 設定基地周圍 8 塊子網格 (1:紅磚, 2:鋼鐵, 0:清除)
+function setBaseWall(tileType) {
+  const coords = [
+    [23, 11], [23, 12], [23, 13], [23, 14],
+    [24, 11], [24, 14],
+    [25, 11], [25, 14]
+  ];
+  coords.forEach(([r, c]) => {
+    state.subGrid[r][c] = tileType;
+  });
+}
+
+/**
+ * ============================================================================
+ * 6. 坦克、子彈與碰撞物理系統
+ * ============================================================================
+ */
+function createPlayer(id, isAI = false) {
+  const startX = id === 1 ? 4 * TILE_SIZE : 8 * TILE_SIZE;
+  const startY = 12 * TILE_SIZE;
+  return {
+    id,
+    isPlayer: true,
+    isAI,
+    x: startX,
+    y: startY,
+    dir: 0,
+    speed: 2.0,
+    tier: state.startStars,
+    lives: 3,
+    shieldTimer: 180, // 開局 3 秒無敵
+    stunTimer: 0,
+    fireCooldown: 0,
+    animFrame: 0,
+    aiDirTimer: 0
+  };
+}
+
+function spawnEnemy() {
+  if (state.enemiesRemaining <= 0) return;
+  const maxOnField = state.enableAllyAI ? 6 : 4;
+  if (state.enemies.length >= maxOnField) return;
+
+  const spawnXs = [0, 6 * TILE_SIZE, 12 * TILE_SIZE];
+  const sx = spawnXs[state.spawnSlot % 3];
+  const sy = 0;
+
+  // 檢查出生點是否被坦克佔用
+  const blocked = [...state.players, ...state.enemies].some(
+    t => t.lives > 0 && Math.abs(t.x - sx) < 30 && Math.abs(t.y - sy) < 30
+  );
+  if (blocked) {
+    state.spawnSlot++;
+    return;
+  }
+
+  const idx = state.enemiesSpawned;
+  // 兵種分配：0普通, 1高速裝甲車, 2速射車, 3重型4血坦克
+  let type = 0;
+  const stageMod = state.stageIndex;
+  const r = (idx * 7 + stageMod * 3) % 10;
+  if (r === 1 || r === 5) type = 1;
+  else if (r === 2 || r === 7) type = 2;
+  else if (r === 3 || (stageMod >= 2 && r === 8)) type = 3;
+
+  // 第 4, 11, 18 輛固定為閃光道具車
+  const isDropper = (idx === 3 || idx === 10 || idx === 17);
+
+  const specs = [
+    { hp: 1, speed: 1.35, bulletSpd: 4.2, reload: 55 }, // 普通
+    { hp: 1, speed: 2.25, bulletSpd: 4.5, reload: 45 }, // 裝甲車(快)
+    { hp: 1, speed: 1.50, bulletSpd: 6.5, reload: 35 }, // 速射車(快彈)
+    { hp: 4, speed: 1.15, bulletSpd: 4.8, reload: 50 }  // 重型坦克(4血)
+  ][type];
+
+  state.enemies.push({
+    isPlayer: false,
+    type,
+    hp: specs.hp,
+    maxHp: specs.hp,
+    speed: specs.speed,
+    bulletSpd: specs.bulletSpd,
+    reload: specs.reload,
+    isDropper,
+    x: sx,
+    y: sy,
+    dir: 2,
+    fireCooldown: 30,
+    aiTimer: 40 + Math.floor(Math.random() * 60),
+    animFrame: 0
+  });
+
+  state.enemiesSpawned++;
+  state.enemiesRemaining--;
+  state.spawnSlot++;
+}
+
+// 檢測坦克在 (nx, ny) 是否可通行 (包含半格轉彎對齊輔助)
+function canTankMove(tank, nx, ny) {
+  if (nx < 0 || ny < 0 || nx > BOARD_PX - TILE_SIZE || ny > BOARD_PX - TILE_SIZE) {
+    return false;
+  }
+  // 縮小 2px 容錯邊界避免擦邊卡死
+  const pad = 2;
+  const left = nx + pad;
+  const right = nx + TILE_SIZE - pad;
+  const top = ny + pad;
+  const bottom = ny + TILE_SIZE - pad;
+
+  const c1 = Math.floor(left / SUB_SIZE);
+  const c2 = Math.floor((right - 0.01) / SUB_SIZE);
+  const r1 = Math.floor(top / SUB_SIZE);
+  const r2 = Math.floor((bottom - 0.01) / SUB_SIZE);
+
+  for (let r = r1; r <= r2; r++) {
+    for (let c = c1; c <= c2; c++) {
+      if (r < 0 || r >= SUB_N || c < 0 || c >= SUB_N) return false;
+      const cell = state.subGrid[r][c];
+      // 1紅磚, 2鋼鐵, 3水域 不可通行
+      if (cell === 1 || cell === 2 || cell === 3) return false;
+      // 老鷹基地區域 (r:24..25, c:12..13) 不可踩踏
+      if (r >= 24 && (c === 12 || c === 13)) return false;
+    }
+  }
+
+  // 坦克間互相碰撞檢測
+  const allTanks = [...state.players.filter(p => p.lives > 0), ...state.enemies];
+  for (const other of allTanks) {
+    if (other === tank) continue;
+    // 若目前已重疊則允許脫離，僅阻止更靠近
+    const curDist = Math.hypot(tank.x - other.x, tank.y - other.y);
+    const nextDist = Math.hypot(nx - other.x, ny - other.y);
+    if (nextDist < 28 && nextDist < curDist) {
+      return false;
+    }
+  }
+  return true;
+}
+
+// 轉彎時自動對齊 16px 子網格（還原 FC 坦克絲滑進巷手感）
+function moveTank(tank, dir) {
+  if (tank.dir !== dir) {
+    if ((tank.dir % 2) !== (dir % 2)) {
+      const snap = SUB_SIZE;
+      if (dir === 0 || dir === 2) {
+        const snappedX = Math.round(tank.x / snap) * snap;
+        if (Math.abs(snappedX - tank.x) <= 8) tank.x = snappedX;
+      } else {
+        const snappedY = Math.round(tank.y / snap) * snap;
+        if (Math.abs(snappedY - tank.y) <= 8) tank.y = snappedY;
+      }
+    }
+    tank.dir = dir;
+  }
+
+  const vec = DIR_VEC[dir];
+  const nx = tank.x + vec.x * tank.speed;
+  const ny = tank.y + vec.y * tank.speed;
+
+  if (canTankMove(tank, nx, ny)) {
+    tank.x = nx;
+    tank.y = ny;
+    tank.animFrame = (tank.animFrame + 0.25) % 2;
+    return true;
+  }
+  return false;
+}
+
+function isOnIce(tank) {
+  const cx = Math.floor((tank.x + 16) / SUB_SIZE);
+  const cy = Math.floor((tank.y + 16) / SUB_SIZE);
+  if (cy >= 0 && cy < SUB_N && cx >= 0 && cx < SUB_N) {
+    return state.subGrid[cy][cx] === 5;
+  }
+  return false;
+}
+
+function fireBullet(tank) {
+  if (tank.fireCooldown > 0) return;
+  const activeBullets = state.bullets.filter(b => b.owner === tank);
+  const maxBullets = tank.isPlayer ? (tank.tier >= 2 ? 2 : 1) : 1;
+  if (activeBullets.length >= maxBullets) return;
+
+  const vec = DIR_VEC[tank.dir];
+  const spd = tank.isPlayer ? (tank.tier >= 1 ? 6.8 : 4.5) : tank.bulletSpd;
+  state.bullets.push({
+    owner: tank,
+    isPlayer: tank.isPlayer,
+    power: tank.isPlayer && tank.tier >= 3 ? 2 : 1, // 2 代表可擊碎鋼鐵牆
+    x: tank.x + 16 + vec.x * 14,
+    y: tank.y + 16 + vec.y * 14,
+    dir: tank.dir,
+    speed: spd
+  });
+
+  tank.fireCooldown = tank.isPlayer ? (tank.tier >= 2 ? 12 : 18) : tank.reload;
+  if (tank.isPlayer && tank.id === 1) sfx.shoot();
+}
+
+/**
+ * ============================================================================
+ * 7. AI 智慧決策 (敵軍 AI + 1P代打 / 2P隊友 AI)
+ * ============================================================================
+ */
+function updatePlayerAI(p) {
+  if (p.aiDirTimer > 0) p.aiDirTimer--;
+
+  // 優先尋找場上道具或威脅基地的敵軍
+  let targetX = 6 * TILE_SIZE;
+  let targetY = 10 * TILE_SIZE;
+
+  if (state.powerups.length > 0) {
+    targetX = state.powerups[0].x;
+    targetY = state.powerups[0].y;
+  } else if (state.enemies.length > 0) {
+    // 優先鎖定離基地最近的敵人
+    let best = state.enemies[0];
+    let bestScore = -9999;
+    for (const e of state.enemies) {
+      const s = e.y - Math.abs(e.x - 6 * TILE_SIZE) * 0.5;
+      if (s > bestScore) { bestScore = s; best = e; }
+    }
+    targetX = best.x;
+    targetY = best.y;
+  }
+
+  // 若與敵人在同一直線，立刻轉向並開火
+  for (const e of state.enemies) {
+    if (Math.abs(p.x - e.x) < 14) {
+      p.dir = e.y < p.y ? 0 : 2;
+      fireBullet(p);
+      break;
+    }
+    if (Math.abs(p.y - e.y) < 14) {
+      p.dir = e.x < p.x ? 3 : 1;
+      fireBullet(p);
+      break;
+    }
+  }
+
+  if (p.aiDirTimer <= 0) {
+    const dx = targetX - p.x;
+    const dy = targetY - p.y;
+    const dirs = Math.abs(dx) > Math.abs(dy)
+      ? [dx > 0 ? 1 : 3, dy > 0 ? 2 : 0]
+      : [dy > 0 ? 2 : 0, dx > 0 ? 1 : 3];
+    p.dir = Math.random() < 0.8 ? dirs[0] : dirs[1];
+    p.aiDirTimer = 18 + Math.floor(Math.random() * 20);
+  }
+
+  const moved = moveTank(p, p.dir);
+  if (!moved) {
+    fireBullet(p); // 遇紅磚直接轟開
+    p.dir = Math.floor(Math.random() * 4);
+    p.aiDirTimer = 15;
+  } else if (Math.random() < 0.08) {
+    fireBullet(p);
+  }
+}
+
+function updateEnemyAI(e) {
+  if (state.freezeTimer > 0) return;
+  if (e.fireCooldown > 0) e.fireCooldown--;
+  e.aiTimer--;
+
+  const moved = moveTank(e, e.dir);
+  if (!moved || e.aiTimer <= 0) {
+    // 隨進度提高朝下方基地進攻權重
+    const r = Math.random();
+    if (r < 0.42) {
+      e.dir = 2; // 向下逼近老鷹
+    } else if (r < 0.68) {
+      e.dir = e.x < 6 * TILE_SIZE ? 1 : 3; // 向中央靠攏
+    } else {
+      e.dir = Math.floor(Math.random() * 4);
+    }
+    e.aiTimer = 35 + Math.floor(Math.random() * 55);
+  }
+
+  if (e.fireCooldown <= 0 && Math.random() < 0.06) {
+    fireBullet(e);
+  }
+}
+
+/**
+ * ============================================================================
+ * 8. 道具與特效系統
+ * ============================================================================
+ */
+function spawnPowerup() {
+  const type = POWERUP_TYPES[Math.floor(Math.random() * POWERUP_TYPES.length)];
+  // 避開基地正上方，隨機在戰場空位生成
+  const px = (1 + Math.floor(Math.random() * 11)) * TILE_SIZE;
+  const py = (1 + Math.floor(Math.random() * 10)) * TILE_SIZE;
+  state.powerups = [{
+    ...type,
+    x: px,
+    y: py,
+    timer: 600 // 存在 10 秒
+  }];
+  sfx.powerupAppear();
+}
+
+function applyPowerup(player, pu) {
+  addFloatingText(pu.x, pu.y, pu.name, pu.color);
+  state.score += 500;
+  if (pu.id === 'star') {
+    player.tier = Math.min(3, player.tier + 1);
+    sfx.powerupGet();
+  } else if (pu.id === 'shovel') {
+    setBaseWall(2);
+    state.shovelTimer = 720; // 12 秒鋼鐵基地
+    sfx.powerupGet();
+  } else if (pu.id === 'timer') {
+    state.freezeTimer = 480; // 8 秒凍結敵軍
+    sfx.powerupGet();
+  } else if (pu.id === 'grenade') {
+    sfx.explode();
+    state.enemies.forEach(e => {
+      addExplosion(e.x + 16, e.y + 16, true);
+      state.killsByType[e.type]++;
+    });
+    state.enemies = [];
+  } else if (pu.id === 'helmet') {
+    player.shieldTimer = 480; // 8 秒無敵
+    sfx.powerupGet();
+  } else if (pu.id === 'tank') {
+    player.lives++;
+    sfx.lifeUp();
+  }
+}
+
+function addExplosion(x, y, big = false) {
+  state.explosions.push({ x, y, frame: 0, maxFrame: big ? 16 : 8, big });
+}
+
+function addFloatingText(x, y, text, color = '#fff') {
+  state.floatingTexts.push({ x, y, text, color, life: 55 });
+}
+
+/**
+ * ============================================================================
+ * 9. 主邏輯迴圈 (Update)
+ * ============================================================================
+ */
+function update() {
+  if (state.mode !== 'playing') return;
+  state.frameCount++;
+
+  // 計時器遞減
+  if (state.freezeTimer > 0) state.freezeTimer--;
+  if (state.shovelTimer > 0) {
+    state.shovelTimer--;
+    if (state.shovelTimer === 0) setBaseWall(1);
+    else if (state.shovelTimer < 150) {
+      // 最後 2.5 秒紅磚/鋼鐵閃爍警告
+      setBaseWall(Math.floor(state.shovelTimer / 15) % 2 === 0 ? 2 : 1);
+    }
+  }
+
+  // 敵軍生成
+  if (state.spawnCooldown > 0) state.spawnCooldown--;
+  else {
+    spawnEnemy();
+    state.spawnCooldown = 95;
+  }
+
+  // 更新玩家 (1P & 2P AI隊友)
+  for (const p of state.players) {
+    if (p.lives <= 0) continue;
+    if (p.shieldTimer > 0) p.shieldTimer--;
+    if (p.fireCooldown > 0) p.fireCooldown--;
+    if (p.stunTimer > 0) {
+      p.stunTimer--;
+      continue;
+    }
+
+    if (p.id === 1 && !state.enableP1AI) {
+      // 手動操控 1P
+      let desiredDir = null;
+      if (lastDirPressed !== null && keys[lastDirPressed]) {
+        desiredDir = { up: 0, right: 1, down: 2, left: 3 }[lastDirPressed];
+      } else if (keys.up) desiredDir = 0;
+      else if (keys.right) desiredDir = 1;
+      else if (keys.down) desiredDir = 2;
+      else if (keys.left) desiredDir = 3;
+
+      if (desiredDir !== null) {
+        moveTank(p, desiredDir);
+        p.slideInertia = isOnIce(p) ? 10 : 0;
+      } else if (p.slideInertia > 0) {
+        moveTank(p, p.dir);
+        p.slideInertia--;
+      }
+
+      if (keys.fire) fireBullet(p);
+    } else {
+      updatePlayerAI(p);
+    }
+
+    // 拾取道具判定
+    for (let i = state.powerups.length - 1; i >= 0; i--) {
+      const pu = state.powerups[i];
+      if (Math.abs(p.x - pu.x) < 26 && Math.abs(p.y - pu.y) < 26) {
+        applyPowerup(p, pu);
+        state.powerups.splice(i, 1);
+      }
+    }
+  }
+
+  // 更新道具壽命
+  for (let i = state.powerups.length - 1; i >= 0; i--) {
+    state.powerups[i].timer--;
+    if (state.powerups[i].timer <= 0) state.powerups.splice(i, 1);
+  }
+
+  // 更新敵軍
+  for (const e of state.enemies) {
+    updateEnemyAI(e);
+  }
+
+  // 更新子彈與碰撞
+  for (let i = state.bullets.length - 1; i >= 0; i--) {
+    const b = state.bullets[i];
+    const vec = DIR_VEC[b.dir];
+    b.x += vec.x * b.speed;
+    b.y += vec.y * b.speed;
+
+    // 1. 邊界碰撞
+    if (b.x < 0 || b.y < 0 || b.x > BOARD_PX || b.y > BOARD_PX) {
+      addExplosion(b.x, b.y, false);
+      if (b.isPlayer && b.owner.id === 1) sfx.hitSteel();
+      state.bullets.splice(i, 1);
+      continue;
+    }
+
+    // 2. 子彈空中對銷
+    let bulletDestroyed = false;
+    for (let j = i - 1; j >= 0; j--) {
+      const b2 = state.bullets[j];
+      if (b.isPlayer !== b2.isPlayer && Math.hypot(b.x - b2.x, b.y - b2.y) < 8) {
+        addExplosion((b.x + b2.x) / 2, (b.y + b2.y) / 2, false);
+        state.bullets.splice(i, 1);
+        state.bullets.splice(j, 1);
+        i--;
+        bulletDestroyed = true;
+        break;
+      }
+    }
+    if (bulletDestroyed) continue;
+
+    // 3. 地形與基地老鷹碰撞 (寬幅彈頭判定，橫向子彈同時擊中上下兩塊子磚)
+    const isVert = b.dir === 0 || b.dir === 2;
+    const checkPts = isVert
+      ? [{ x: b.x - 5, y: b.y }, { x: b.x + 5, y: b.y }]
+      : [{ x: b.x, y: b.y - 5 }, { x: b.x, y: b.y + 5 }];
+
+    let hitWall = false;
+    let hitMetal = false;
+    for (const pt of checkPts) {
+      const sc = Math.floor(pt.x / SUB_SIZE);
+      const sr = Math.floor(pt.y / SUB_SIZE);
+      if (sr >= 0 && sr < SUB_N && sc >= 0 && sc < SUB_N) {
+        // 擊中老鷹基地
+        if (sr >= 24 && (sc === 12 || sc === 13)) {
+          hitWall = true;
+          if (!state.godMode && !state.eagleDestroyed) {
+            state.eagleDestroyed = true;
+            addExplosion(6.5 * TILE_SIZE, 12.5 * TILE_SIZE, true);
+            sfx.explode();
+            setTimeout(() => triggerGameOver(), 900);
+          }
+        }
+        const cell = state.subGrid[sr][sc];
+        if (cell === 1) {
+          state.subGrid[sr][sc] = 0;
+          hitWall = true;
+        } else if (cell === 2) {
+          if (b.power >= 2) {
+            state.subGrid[sr][sc] = 0;
+            hitWall = true;
+          } else {
+            hitWall = true;
+            hitMetal = true;
+          }
+        }
+      }
+    }
+    if (hitWall) {
+      addExplosion(b.x, b.y, false);
+      if (b.isPlayer && b.owner.id === 1) {
+        hitMetal ? sfx.hitSteel() : sfx.hitBrick();
+      }
+      state.bullets.splice(i, 1);
+      continue;
+    }
+
+    // 4. 擊中坦克判定
+    if (b.isPlayer) {
+      for (let ei = state.enemies.length - 1; ei >= 0; ei--) {
+        const e = state.enemies[ei];
+        if (b.x >= e.x && b.x <= e.x + TILE_SIZE && b.y >= e.y && b.y <= e.y + TILE_SIZE) {
+          if (e.isDropper) {
+            e.isDropper = false;
+            spawnPowerup();
+          }
+          e.hp--;
+          if (e.hp <= 0) {
+            addExplosion(e.x + 16, e.y + 16, true);
+            sfx.explode();
+            const pts = (e.type + 1) * 100;
+            state.score += pts;
+            state.killsByType[e.type]++;
+            addFloatingText(e.x, e.y, `+${pts}`, '#f1c40f');
+            state.enemies.splice(ei, 1);
+          } else {
+            sfx.hitArmor();
+            addExplosion(b.x, b.y, false);
+          }
+          state.bullets.splice(i, 1);
+          bulletDestroyed = true;
+          break;
+        }
+      }
+      if (bulletDestroyed) continue;
+
+      // 雙人友軍誤傷麻痺定身
+      for (const p of state.players) {
+        if (p !== b.owner && p.lives > 0 && b.x >= p.x && b.x <= p.x + TILE_SIZE && b.y >= p.y && b.y <= p.y + TILE_SIZE) {
+          p.stunTimer = 90;
+          addFloatingText(p.x, p.y, '友軍麻痺!', '#3498db');
+          state.bullets.splice(i, 1);
+          bulletDestroyed = true;
+          break;
+        }
+      }
+    } else {
+      // 敵彈擊中玩家
+      for (const p of state.players) {
+        if (p.lives > 0 && b.x >= p.x && b.x <= p.x + TILE_SIZE && b.y >= p.y && b.y <= p.y + TILE_SIZE) {
+          state.bullets.splice(i, 1);
+          if (p.shieldTimer <= 0 && !state.godMode) {
+            addExplosion(p.x + 16, p.y + 16, true);
+            sfx.explode();
+            p.lives--;
+            p.tier = 0; // 陣亡火力歸零
+            if (p.lives > 0) {
+              p.x = p.id === 1 ? 4 * TILE_SIZE : 8 * TILE_SIZE;
+              p.y = 12 * TILE_SIZE;
+              p.dir = 0;
+              p.shieldTimer = 180;
+            }
+          } else {
+            sfx.hitSteel();
+          }
+          break;
+        }
+      }
+    }
+  }
+
+  // 更新爆炸與浮動文字
+  for (let i = state.explosions.length - 1; i >= 0; i--) {
+    state.explosions[i].frame++;
+    if (state.explosions[i].frame >= state.explosions[i].maxFrame) {
+      state.explosions.splice(i, 1);
+    }
+  }
+  for (let i = state.floatingTexts.length - 1; i >= 0; i--) {
+    state.floatingTexts[i].y -= 0.5;
+    state.floatingTexts[i].life--;
+    if (state.floatingTexts[i].life <= 0) state.floatingTexts.splice(i, 1);
+  }
+
+  // 勝負條件判定
+  const alivePlayers = state.players.some(p => p.lives > 0);
+  if (!alivePlayers && !state.eagleDestroyed) {
+    triggerGameOver();
+  } else if (state.enemiesRemaining === 0 && state.enemies.length === 0 && !state.eagleDestroyed) {
+    triggerStageClear();
+  }
+}
+
+/**
+ * ============================================================================
+ * 10. 畫面渲染引擎 (Render)
+ * ============================================================================
+ */
+function drawTileSub(r, c, type) {
+  const x = OFFSET_X + c * SUB_SIZE;
+  const y = OFFSET_Y + r * SUB_SIZE;
+
+  if (type === 1) {
+    // 紅磚材質 + 灰縫
+    ctx.fillStyle = '#a83800';
+    ctx.fillRect(x, y, SUB_SIZE, SUB_SIZE);
+    ctx.fillStyle = '#d35400';
+    ctx.fillRect(x + 1, y + 1, SUB_SIZE - 2, 6);
+    ctx.fillRect(x + 1, y + 9, 6, 6);
+    ctx.fillRect(x + 9, y + 9, 6, 6);
+    ctx.fillStyle = '#7f8c8d';
+    ctx.fillRect(x, y + 7, SUB_SIZE, 2);
+    ctx.fillRect(x + 7, y + 8, 2, 8);
+  } else if (type === 2) {
+    // 鋼鐵立體高光
+    ctx.fillStyle = '#bdc3c7';
+    ctx.fillRect(x, y, SUB_SIZE, SUB_SIZE);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(x, y, SUB_SIZE - 2, 2);
+    ctx.fillRect(x, y, 2, SUB_SIZE - 2);
+    ctx.fillStyle = '#7f8c8d';
+    ctx.fillRect(x + 2, y + SUB_SIZE - 2, SUB_SIZE - 2, 2);
+    ctx.fillRect(x + SUB_SIZE - 2, y + 2, 2, SUB_SIZE - 2);
+    ctx.fillStyle = '#ecf0f1';
+    ctx.fillRect(x + 4, y + 4, 8, 8);
+  } else if (type === 3) {
+    // 水域動態波紋
+    ctx.fillStyle = '#1e56a0';
+    ctx.fillRect(x, y, SUB_SIZE, SUB_SIZE);
+    ctx.fillStyle = '#4ea8de';
+    const shift = Math.floor(state.frameCount / 20) % 2 === 0 ? 0 : 4;
+    ctx.fillRect(x + 2 + shift, y + 4, 6, 2);
+    ctx.fillRect(x + 6 - shift, y + 11, 6, 2);
+  } else if (type === 5) {
+    // 冰地斜紋
+    ctx.fillStyle = '#cfd8dc';
+    ctx.fillRect(x, y, SUB_SIZE, SUB_SIZE);
+    ctx.strokeStyle = '#eceff1';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(x + 2, y + SUB_SIZE - 2);
+    ctx.lineTo(x + SUB_SIZE - 2, y + 2);
+    ctx.stroke();
+  }
+}
+
+function drawJungleSub(r, c) {
+  const x = OFFSET_X + c * SUB_SIZE;
+  const y = OFFSET_Y + r * SUB_SIZE;
+  ctx.fillStyle = '#27ae60';
+  ctx.fillRect(x + 1, y + 1, SUB_SIZE - 2, SUB_SIZE - 2);
+  ctx.fillStyle = '#2ecc71';
+  ctx.fillRect(x + 3, y + 2, 4, 4);
+  ctx.fillRect(x + 9, y + 7, 5, 4);
+  ctx.fillStyle = '#145a32';
+  ctx.fillRect(x + 2, y + 10, 5, 4);
+}
+
+function render() {
+  // 外框灰底
+  ctx.fillStyle = '#636363';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // 戰場黑底
+  ctx.fillStyle = '#000000';
+  ctx.fillRect(OFFSET_X, OFFSET_Y, BOARD_PX, BOARD_PX);
+
+  // 1. 底層地形 (紅磚/鋼鐵/水域/冰地)
+  for (let r = 0; r < SUB_N; r++) {
+    for (let c = 0; c < SUB_N; c++) {
+      const val = state.subGrid[r][c];
+      if (val === 1 || val === 2 || val === 3 || val === 5) {
+        drawTileSub(r, c, val);
+      }
+    }
+  }
+
+  // 2. 基地老鷹
+  ctx.drawImage(
+    sprites.getEagleSprite(state.eagleDestroyed),
+    OFFSET_X + 6 * TILE_SIZE,
+    OFFSET_Y + 12 * TILE_SIZE
+  );
+
+  // 3. 玩家坦克
+  for (const p of state.players) {
+    if (p.lives <= 0) continue;
+    // 麻痺閃爍
+    if (p.stunTimer > 0 && Math.floor(state.frameCount / 4) % 2 === 0) continue;
+
+    const sprite = p.id === 1
+      ? sprites.getTankSprite('#f1c40f', '#b7950b', '#fcf3cf', p.dir, Math.floor(p.animFrame), p.tier)
+      : sprites.getTankSprite('#2ecc71', '#1e8449', '#abebc6', p.dir, Math.floor(p.animFrame), p.tier);
+
+    ctx.drawImage(sprite, OFFSET_X + p.x, OFFSET_Y + p.y);
+
+    // 無敵護盾圈
+    if (p.shieldTimer > 0 || state.godMode) {
+      ctx.strokeStyle = Math.floor(state.frameCount / 4) % 2 === 0 ? '#fff' : '#00ffff';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(OFFSET_X + p.x + 1, OFFSET_Y + p.y + 1, TILE_SIZE - 2, TILE_SIZE - 2);
+    }
+  }
+
+  // 4. 敵方坦克
+  for (const e of state.enemies) {
+    let main = '#bdc3c7', dark = '#7f8c8d', light = '#ffffff';
+    if (e.type === 1) { main = '#95a5a6'; dark = '#566573'; light = '#eaeded'; }
+    else if (e.type === 2) { main = '#5dade2'; dark = '#2874a6'; light = '#d6eaf8'; }
+    else if (e.type === 3) {
+      // 4血重坦隨剩餘血量變色 (綠->黃->白)
+      if (e.hp >= 4) { main = '#27ae60'; dark = '#196f3d'; light = '#a9dfbf'; }
+      else if (e.hp === 3) { main = '#f39c12'; dark = '#9c640c'; light = '#fdebd0'; }
+      else if (e.hp === 2) { main = '#e67e22'; dark = '#873600'; light = '#fad7a0'; }
+    }
+    // 閃光道具車紅白閃爍
+    if (e.isDropper && Math.floor(state.frameCount / 6) % 2 === 0) {
+      main = '#e74c3c'; dark = '#922b21'; light = '#fadbd8';
+    }
+    const sprite = sprites.getTankSprite(main, dark, light, e.dir, Math.floor(e.animFrame), e.type === 3 ? 2 : 0);
+    ctx.drawImage(sprite, OFFSET_X + e.x, OFFSET_Y + e.y);
+  }
+
+  // 5. 子彈
+  ctx.fillStyle = '#ffffff';
+  for (const b of state.bullets) {
+    ctx.fillRect(OFFSET_X + b.x - 3, OFFSET_Y + b.y - 3, 6, 6);
+  }
+
+  // 6. 上層叢林遮蔽 (Z-index 蓋住坦克與子彈)
+  for (let r = 0; r < SUB_N; r++) {
+    for (let c = 0; c < SUB_N; c++) {
+      if (state.subGrid[r][c] === 4) {
+        drawJungleSub(r, c);
+      }
+    }
+  }
+
+  // 7. 道具閃爍
+  for (const pu of state.powerups) {
+    if (pu.timer < 150 && Math.floor(state.frameCount / 6) % 2 === 0) continue;
+    const px = OFFSET_X + pu.x;
+    const py = OFFSET_Y + pu.y;
+    ctx.fillStyle = '#222';
+    ctx.fillRect(px + 2, py + 2, 28, 28);
+    ctx.strokeStyle = pu.color;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(px + 2, py + 2, 28, 28);
+    ctx.fillStyle = pu.color;
+    ctx.font = 'bold 16px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(pu.label, px + 16, py + 17);
+  }
+
+  // 8. 爆炸與浮動文字
+  for (const ex of state.explosions) {
+    const rad = ex.big ? 22 - Math.abs(ex.frame - 8) * 1.5 : 10 - ex.frame;
+    ctx.fillStyle = ex.frame % 2 === 0 ? '#f39c12' : '#e74c3c';
+    ctx.beginPath();
+    ctx.arc(OFFSET_X + ex.x, OFFSET_Y + ex.y, Math.max(2, rad), 0, Math.PI * 2);
+    ctx.fill();
+  }
+  for (const ft of state.floatingTexts) {
+    ctx.fillStyle = ft.color;
+    ctx.font = 'bold 12px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(ft.text, OFFSET_X + ft.x + 16, OFFSET_Y + ft.y);
+  }
+
+  // 9. 右側經典 HUD 資訊欄
+  const hudX = OFFSET_X + BOARD_PX + 12;
+  // 剩餘敵軍小圖示 (2列x10排)
+  for (let i = 0; i < state.enemiesRemaining; i++) {
+    const col = i % 2;
+    const row = Math.floor(i / 2);
+    const ix = hudX + col * 24;
+    const iy = OFFSET_Y + 8 + row * 18;
+    ctx.fillStyle = '#000';
+    ctx.fillRect(ix + 2, iy + 2, 14, 12);
+    ctx.fillStyle = '#d35400';
+    ctx.fillRect(ix + 4, iy + 1, 10, 3);
+    ctx.fillRect(ix + 4, iy + 12, 10, 3);
+  }
+
+  // 1P 資訊
+  const p1 = state.players[0];
+  ctx.fillStyle = '#000';
+  ctx.font = 'bold 16px monospace';
+  ctx.textAlign = 'left';
+  ctx.fillText('1P', hudX, 240);
+  ctx.fillText(`♥ ${p1 ? Math.max(0, p1.lives) : 0}`, hudX, 260);
+  ctx.fillText(`★ ${p1 ? p1.tier : 0}`, hudX, 280);
+
+  // 2P AI 隊友資訊
+  if (state.enableAllyAI && state.players[1]) {
+    const p2 = state.players[1];
+    ctx.fillText('2P AI', hudX, 312);
+    ctx.fillText(`♥ ${Math.max(0, p2.lives)}`, hudX, 332);
+  }
+
+  // 關卡旗幟與分數
+  ctx.fillStyle = '#e67e22';
+  ctx.beginPath();
+  ctx.moveTo(hudX + 4, 365);
+  ctx.lineTo(hudX + 26, 373);
+  ctx.lineTo(hudX + 4, 381);
+  ctx.fill();
+  ctx.fillStyle = '#000';
+  ctx.fillRect(hudX + 2, 365, 3, 28);
+  ctx.font = 'bold 18px monospace';
+  ctx.fillText(`${state.stageIndex + 1}`, hudX + 32, 385);
+
+  ctx.font = 'bold 12px monospace';
+  ctx.fillText('SCORE', hudX, 412);
+  ctx.fillText(`${state.score}`, hudX, 428);
+
+  if (state.mode === 'paused') {
+    ctx.fillStyle = 'rgba(0,0,0,0.55)';
+    ctx.fillRect(OFFSET_X, OFFSET_Y, BOARD_PX, BOARD_PX);
+    ctx.fillStyle = '#f1c40f';
+    ctx.font = 'bold 28px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('PAUSED', OFFSET_X + BOARD_PX / 2, OFFSET_Y + BOARD_PX / 2);
+  }
+}
+
+function gameLoop() {
+  update();
+  render();
+  requestAnimationFrame(gameLoop);
+}
+
+/**
+ * ============================================================================
+ * 11. 關卡切換、地圖編輯器與 UI 控制
+ * ============================================================================
+ */
+function startStage(index, customGrid = null) {
+  state.stageIndex = index;
+  state.eagleDestroyed = false;
+  state.shovelTimer = 0;
+  state.freezeTimer = 0;
+  state.enemiesRemaining = 20;
+  state.enemiesSpawned = 0;
+  state.spawnCooldown = 20;
+  state.spawnSlot = 0;
+  state.killsByType = [0, 0, 0, 0];
+  state.enemies = [];
+  state.bullets = [];
+  state.powerups = [];
+  state.explosions = [];
+  state.floatingTexts = [];
+
+  const gridToLoad = customGrid || ALL_STAGES[index % ALL_STAGES.length];
+  loadStageGrid(gridToLoad);
+
+  // 保留現有玩家等級或初始化
+  const prevP1 = state.players[0];
+  const p1 = createPlayer(1, false);
+  if (prevP1 && prevP1.lives > 0 && index > 0 && !customGrid) {
+    p1.lives = prevP1.lives;
+    p1.tier = Math.max(prevP1.tier, state.startStars);
+  }
+  state.players = [p1];
+
+  if (state.enableAllyAI) {
+    const prevP2 = state.players[1];
+    const p2 = createPlayer(2, true);
+    if (prevP2 && prevP2.lives > 0 && index > 0 && !customGrid) {
+      p2.lives = prevP2.lives;
+      p2.tier = Math.max(prevP2.tier, state.startStars);
+    }
+    state.players.push(p2);
+  }
+
+  state.mode = 'playing';
+  document.getElementById('menu-overlay').classList.add('hidden');
+  document.getElementById('result-overlay').classList.add('hidden');
+  document.getElementById('editor-bar').classList.add('hidden');
+  sfx.stageStart();
+}
+
+function triggerStageClear() {
+  state.mode = 'stageclear';
+  const overlay = document.getElementById('result-overlay');
+  document.getElementById('result-title').textContent = `STAGE ${state.stageIndex + 1} CLEAR!`;
+  document.getElementById('result-title').style.color = '#2ecc71';
+  document.getElementById('result-stats').innerHTML = `
+    普通坦克：${state.killsByType[0]} 輛<br>
+    裝甲快車：${state.killsByType[1]} 輛<br>
+    速射坦克：${state.killsByType[2]} 輛<br>
+    重型坦克：${state.killsByType[3]} 輛<br>
+    <strong>目前總分：${state.score}</strong>
+  `;
+  document.getElementById('btn-next-stage').classList.remove('hidden');
+  overlay.classList.remove('hidden');
+}
+
+function triggerGameOver() {
+  if (state.mode === 'gameover') return;
+  state.mode = 'gameover';
+  sfx.gameOver();
+  const overlay = document.getElementById('result-overlay');
+  document.getElementById('result-title').textContent = 'GAME OVER';
+  document.getElementById('result-title').style.color = '#e74c3c';
+  document.getElementById('result-stats').innerHTML = `
+    基地被毀或全軍覆沒！<br>
+    抵達關卡：第 ${state.stageIndex + 1} 關<br>
+    <strong>最終總分：${state.score}</strong>
+  `;
+  document.getElementById('btn-next-stage').classList.add('hidden');
+  overlay.classList.remove('hidden');
+}
+
+// 初始化關卡下拉選單
+const stageSelect = document.getElementById('stage-select');
+for (let i = 1; i <= 35; i++) {
+  const opt = document.createElement('option');
+  opt.value = i - 1;
+  opt.textContent = `第 ${i} 關`;
+  stageSelect.appendChild(opt);
+}
+
+// 響應式 Canvas 等比例縮放
+function resizeCanvas() {
+  const container = document.getElementById('canvas-container');
+  const cw = container.clientWidth;
+  const ch = container.clientHeight;
+  const scale = Math.min(cw / 512, ch / 448);
+  canvas.style.width = `${Math.floor(512 * scale)}px`;
+  canvas.style.height = `${Math.floor(448 * scale)}px`;
+}
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+
+// 頂部與選單按鈕綁定
+function syncTopButtons() {
+  const btnAlly = document.getElementById('btn-ai-ally');
+  btnAlly.textContent = `🤖 2P隊友:${state.enableAllyAI ? '開' : '關'}`;
+  btnAlly.classList.toggle('active', state.enableAllyAI);
+
+  const btnP1 = document.getElementById('btn-ai-p1');
+  btnP1.textContent = `🎮 1P代打:${state.enableP1AI ? '開' : '關'}`;
+  btnP1.classList.toggle('active', state.enableP1AI);
+
+  const btnGod = document.getElementById('btn-god');
+  btnGod.textContent = `🛡️ 無敵:${state.godMode ? '開' : '關'}`;
+  btnGod.classList.toggle('active', state.godMode);
+}
+
+document.getElementById('btn-start-game').addEventListener('click', () => {
+  state.enableAllyAI = document.getElementById('opt-ally').value === '1';
+  state.godMode = document.getElementById('opt-god').value === '1';
+  state.startStars = parseInt(document.getElementById('opt-stars').value, 10);
+  state.score = 0;
+  state.players = [];
+  syncTopButtons();
+  startStage(parseInt(stageSelect.value, 10));
+});
+
+document.getElementById('btn-menu').addEventListener('click', () => {
+  state.mode = 'menu';
+  document.getElementById('menu-overlay').classList.remove('hidden');
+  document.getElementById('result-overlay').classList.add('hidden');
+  document.getElementById('editor-bar').classList.add('hidden');
+});
+
+document.getElementById('btn-pause').addEventListener('click', (e) => {
+  if (state.mode === 'playing') {
+    state.mode = 'paused';
+    e.target.textContent = '▶ 繼續';
+  } else if (state.mode === 'paused') {
+    state.mode = 'playing';
+    e.target.textContent = '⏸ 暫停';
+  }
+});
+
+document.getElementById('btn-sound').addEventListener('click', (e) => {
+  sfx.enabled = !sfx.enabled;
+  e.target.textContent = sfx.enabled ? '🔊 音效' : '🔇 靜音';
+  e.target.classList.toggle('active', sfx.enabled);
+});
+
+document.getElementById('btn-ai-ally').addEventListener('click', () => {
+  state.enableAllyAI = !state.enableAllyAI;
+  if (state.enableAllyAI && state.players.length < 2 && state.mode === 'playing') {
+    state.players.push(createPlayer(2, true));
+  } else if (!state.enableAllyAI && state.players[1]) {
+    state.players[1].lives = 0;
+  }
+  syncTopButtons();
+});
+
+document.getElementById('btn-ai-p1').addEventListener('click', () => {
+  state.enableP1AI = !state.enableP1AI;
+  syncTopButtons();
+});
+
+document.getElementById('btn-touch-ai').addEventListener('click', () => {
+  state.enableP1AI = !state.enableP1AI;
+  syncTopButtons();
+});
+
+document.getElementById('btn-god').addEventListener('click', () => {
+  state.godMode = !state.godMode;
+  syncTopButtons();
+});
+
+document.getElementById('btn-star').addEventListener('click', () => {
+  if (state.players[0]) {
+    state.players[0].tier = Math.min(3, state.players[0].tier + 1);
+    sfx.powerupGet();
+  }
+});
+
+document.getElementById('btn-fullscreen').addEventListener('click', () => {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen().catch(() => {});
+  } else {
+    document.exitFullscreen().catch(() => {});
+  }
+});
+
+document.getElementById('btn-next-stage').addEventListener('click', () => {
+  startStage((state.stageIndex + 1) % 35);
+});
+document.getElementById('btn-retry-stage').addEventListener('click', () => {
+  startStage(state.stageIndex);
+});
+document.getElementById('btn-back-menu').addEventListener('click', () => {
+  document.getElementById('btn-menu').click();
+});
+
+// 地圖編輯器邏輯
+document.getElementById('btn-open-editor').addEventListener('click', () => {
+  state.mode = 'editor';
+  state.editorGrid = Array.from({ length: 13 }, () => Array(13).fill(0));
+  state.editorGrid[12][6] = 9;
+  loadStageGrid(state.editorGrid);
+  state.players = [];
+  state.enemies = [];
+  state.bullets = [];
+  document.getElementById('menu-overlay').classList.add('hidden');
+  document.getElementById('editor-bar').classList.remove('hidden');
+});
+
+document.querySelectorAll('.tile-opt').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tile-opt').forEach(b => b.classList.remove('selected'));
+    btn.classList.add('selected');
+    state.editorTile = parseInt(btn.dataset.tile, 10);
+  });
+});
+
+document.getElementById('btn-editor-clear').addEventListener('click', () => {
+  state.editorGrid = Array.from({ length: 13 }, () => Array(13).fill(0));
+  state.editorGrid[12][6] = 9;
+  loadStageGrid(state.editorGrid);
+});
+
+document.getElementById('btn-editor-play').addEventListener('click', () => {
+  state.enableAllyAI = document.getElementById('opt-ally').value === '1';
+  state.godMode = document.getElementById('opt-god').value === '1';
+  state.startStars = parseInt(document.getElementById('opt-stars').value, 10);
+  syncTopButtons();
+  startStage(0, state.editorGrid);
+});
+
+function paintEditorCell(clientX, clientY) {
+  if (state.mode !== 'editor') return;
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = canvas.width / rect.width;
+  const scaleY = canvas.height / rect.height;
+  const gx = Math.floor(((clientX - rect.left) * scaleX - OFFSET_X) / TILE_SIZE);
+  const gy = Math.floor(((clientY - rect.top) * scaleY - OFFSET_Y) / TILE_SIZE);
+  if (gx >= 0 && gx < 13 && gy >= 0 && gy < 13) {
+    if (gy === 12 && gx === 6) return; // 保護老鷹位置
+    state.editorGrid[gy][gx] = state.editorTile;
+    loadStageGrid(state.editorGrid);
+  }
+}
+
+let isPainting = false;
+canvas.addEventListener('pointerdown', (e) => {
+  if (state.mode === 'editor') {
+    isPainting = true;
+    paintEditorCell(e.clientX, e.clientY);
+  }
+});
+canvas.addEventListener('pointermove', (e) => {
+  if (isPainting && state.mode === 'editor') {
+    paintEditorCell(e.clientX, e.clientY);
+  }
+});
+window.addEventListener('pointerup', () => { isPainting = false; });
+
+// 鍵盤操控
+window.addEventListener('keydown', (e) => {
+  if (['ArrowUp', 'KeyW'].includes(e.code)) { keys.up = true; lastDirPressed = 'up'; e.preventDefault(); }
+  if (['ArrowRight', 'KeyD'].includes(e.code)) { keys.right = true; lastDirPressed = 'right'; e.preventDefault(); }
+  if (['ArrowDown', 'KeyS'].includes(e.code)) { keys.down = true; lastDirPressed = 'down'; e.preventDefault(); }
+  if (['ArrowLeft', 'KeyA'].includes(e.code)) { keys.left = true; lastDirPressed = 'left'; e.preventDefault(); }
+  if (['Space', 'KeyJ', 'Enter'].includes(e.code)) { keys.fire = true; e.preventDefault(); }
+});
+window.addEventListener('keyup', (e) => {
+  if (['ArrowUp', 'KeyW'].includes(e.code)) keys.up = false;
+  if (['ArrowRight', 'KeyD'].includes(e.code)) keys.right = false;
+  if (['ArrowDown', 'KeyS'].includes(e.code)) keys.down = false;
+  if (['ArrowLeft', 'KeyA'].includes(e.code)) keys.left = false;
+  if (['Space', 'KeyJ', 'Enter'].includes(e.code)) keys.fire = false;
+});
+
+// 手機虛擬十字鍵與滑動支援
+const dpad = document.getElementById('dpad');
+function updateDpadFromTouch(touch) {
+  const rect = dpad.getBoundingClientRect();
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top + rect.height / 2;
+  const dx = touch.clientX - cx;
+  const dy = touch.clientY - cy;
+
+  keys.up = keys.down = keys.left = keys.right = false;
+  document.querySelectorAll('.dpad-btn').forEach(b => b.classList.remove('pressed'));
+
+  if (Math.hypot(dx, dy) < 12) return;
+  if (Math.abs(dx) > Math.abs(dy)) {
+    if (dx > 0) { keys.right = true; lastDirPressed = 'right'; document.getElementById('btn-right').classList.add('pressed'); }
+    else { keys.left = true; lastDirPressed = 'left'; document.getElementById('btn-left').classList.add('pressed'); }
+  } else {
+    if (dy > 0) { keys.down = true; lastDirPressed = 'down'; document.getElementById('btn-down').classList.add('pressed'); }
+    else { keys.up = true; lastDirPressed = 'up'; document.getElementById('btn-up').classList.add('pressed'); }
+  }
+}
+
+dpad.addEventListener('touchstart', (e) => { e.preventDefault(); updateDpadFromTouch(e.touches[0]); }, { passive: false });
+dpad.addEventListener('touchmove', (e) => { e.preventDefault(); updateDpadFromTouch(e.touches[0]); }, { passive: false });
+dpad.addEventListener('touchend', (e) => {
+  e.preventDefault();
+  keys.up = keys.down = keys.left = keys.right = false;
+  document.querySelectorAll('.dpad-btn').forEach(b => b.classList.remove('pressed'));
+});
+
+const fireBtn = document.getElementById('btn-fire');
+fireBtn.addEventListener('touchstart', (e) => { e.preventDefault(); keys.fire = true; fireBtn.classList.add('pressed'); }, { passive: false });
+fireBtn.addEventListener('touchend', (e) => { e.preventDefault(); keys.fire = false; fireBtn.classList.remove('pressed'); });
+fireBtn.addEventListener('mousedown', () => { keys.fire = true; fireBtn.classList.add('pressed'); });
+fireBtn.addEventListener('mouseup', () => { keys.fire = false; fireBtn.classList.remove('pressed'); });
+
+// 啟動主迴圈
+loadStageGrid(ALL_STAGES[0]);
+requestAnimationFrame(gameLoop);
+</script>
+</body>
+</html>
