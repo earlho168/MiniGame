@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>經典坦克大戰 Battle City 1985 像素重製版</title>
+<title>經典坦克大戰 Battle City 1985 原版精修版</title>
 <style>
   * {
     box-sizing: border-box;
@@ -30,7 +30,6 @@
     justify-content: space-between;
     background: #0a0a0a;
   }
-  /* 頂部精簡工具列 */
   #topbar {
     width: 100%;
     max-width: 760px;
@@ -70,7 +69,6 @@
     border-color: #f39c12;
     color: #fff;
   }
-  /* 遊戲主畫布區 (自適應最大化) */
   #canvas-container {
     flex: 1;
     width: 100%;
@@ -86,7 +84,6 @@
     image-rendering: crisp-edges;
     background: #636363;
   }
-  /* 底部傳統虛擬按鍵區 (僅在切換為按鍵模式時顯示) */
   #touch-controls {
     width: 100%;
     max-width: 760px;
@@ -143,11 +140,10 @@
     background: #e74c3c;
     transform: scale(0.94);
   }
-  /* 彈窗覆蓋層 */
   .overlay {
     position: absolute;
     inset: 0;
-    background: rgba(0, 0, 0, 0.9);
+    background: rgba(0, 0, 0, 0.92);
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -220,6 +216,26 @@
   }
   .tile-opt { padding: 5px 8px; font-size: 12px; border: 2px solid #444; }
   .tile-opt.selected { border-color: #f1c40f; background: #444; }
+  /* 原版計分結算表樣式 */
+  .score-table {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 14px 0;
+    font-family: 'Courier New', monospace;
+    font-size: 18px;
+    font-weight: bold;
+    color: #fff;
+  }
+  .score-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+  }
+  .score-row canvas {
+    background: transparent;
+  }
 </style>
 </head>
 <body>
@@ -260,7 +276,7 @@
     <!-- 主選單覆蓋層 -->
     <div id="menu-overlay" class="overlay">
       <div class="title-logo">BATTLE CITY</div>
-      <div class="subtitle">紅白機 1985 像素精修版 (全35關 + AI隊友 + 自訂地圖)</div>
+      <div class="subtitle">紅白機 1985 原版像素與 26×26 子網格地圖還原版</div>
       <div class="menu-box">
         <div class="menu-row">
           <span>🎯 選擇起始關卡：</span>
@@ -305,11 +321,12 @@
       </div>
     </div>
 
-    <!-- 過關 / 結束 覆蓋層 -->
+    <!-- 原版風格過關 / 結束 結算覆蓋層 -->
     <div id="result-overlay" class="overlay hidden">
-      <div id="result-title" class="title-logo" style="font-size:30px;">STAGE CLEAR!</div>
-      <div id="result-stats" style="font-size:15px; line-height:1.8; margin: 12px 0; color:#fff;"></div>
-      <div class="btn-group" style="gap:10px;">
+      <div id="result-title" class="title-logo" style="font-size:28px; letter-spacing:2px;">STAGE 1</div>
+      <div id="result-subtitle" style="font-size:16px; color:#e67e22; font-weight:bold;">PLAYER 1 SCORE: 0</div>
+      <div id="result-stats" class="score-table"></div>
+      <div class="btn-group" style="gap:10px; margin-top:8px;">
         <button id="btn-next-stage" class="primary big-btn">下一關 ▶</button>
         <button id="btn-retry-stage" class="big-btn">重玩本關</button>
         <button id="btn-back-menu" class="big-btn">回主選單</button>
@@ -317,7 +334,7 @@
     </div>
   </div>
 
-  <!-- 傳統虛擬按鍵區 (預設隱藏，切換至 dpad 模式顯示) -->
+  <!-- 傳統虛擬按鍵區 -->
   <div id="touch-controls" class="hidden">
     <div class="dpad" id="dpad">
       <div class="dpad-btn" id="btn-up">▲</div>
@@ -404,79 +421,293 @@ const sfx = new SoundEngine();
 
 /**
  * ============================================================================
- * 2. 經典 35 關完整地圖資料庫 (13x13 大網格)
+ * 2. 原版 26x26 子網格級別關卡資料庫 (精準對照紅白機原版截圖！)
+ *    0:空地, 1:紅磚, 2:鋼鐵, 3:水域, 4:叢林, 5:冰地
  * ============================================================================
  */
-const RAW_STAGES = [
-  [
-    "0000000000000","0101010101010","0101010101010","0101012101010","0101000001010",
-    "0000010100000","1011000001101","2000010100002","0011011101100","0101010101010",
-    "0101000001010","0100011100010","0000019100000"
+const EXACT_SUB_STAGES = {
+  // Stage 1: 原版第一關 (26x26)
+  0: [
+    "00000000000000000000000000",
+    "00000000000000000000000000",
+    "00110011001100110011001100",
+    "00110011001100110011001100",
+    "00110011001100110011001100",
+    "00110011001100110011001100",
+    "00110011001122110011001100",
+    "00110011001122110011001100",
+    "00110011001100110011001100",
+    "00110011000000000011001100",
+    "00110011000000000011001100",
+    "00000000001100110000000000",
+    "00000000001100110000000000",
+    "11001111000000000011110011",
+    "22001111000000000011110022",
+    "00000000001100110000000000",
+    "00000000001111110000000000",
+    "00110011001111110011001100",
+    "00110011001100110011001100",
+    "00110011001100110011001100",
+    "00110011001100110011001100",
+    "00110011000000000011001100",
+    "00110011000000000011001100",
+    "00110011000111100011001100",
+    "00000000000100100000000000",
+    "00000000000100100000000000"
   ],
-  [
-    "0002000002000","0102011102010","0100011100010","0101044401010","0001042401000",
-    "2100000000012","0001102011000","0101100011010","0100010100010","0101011101010",
-    "0101000001010","0000011100000","0000019100000"
+  // Stage 2: 原版第二關
+  1: [
+    "00000022000000000022000000",
+    "00000022000000000022000000",
+    "00110022001111110022001100",
+    "00110022001111110022001100",
+    "00110000001111110000001100",
+    "00110000001111110000001100",
+    "00110011004444440011001100",
+    "00110011004444440011001100",
+    "00000011004422440011000000",
+    "00000011004422440011000000",
+    "22110000000000000000001122",
+    "22110000000000000000001122",
+    "00000011110022001111000000",
+    "00000011110022001111000000",
+    "00110011110000001111001100",
+    "00110011110000001111001100",
+    "00110000001100110000001100",
+    "00110000001100110000001100",
+    "00110011001111110011001100",
+    "00110011001111110011001100",
+    "00110011000000000011001100",
+    "00110011000000000011001100",
+    "00000000000000000000000000",
+    "00000000000111100000000000",
+    "00000000000100100000000000",
+    "00000000000100100000000000"
   ],
-  [
-    "0000000000000","0440010100440","0440010100440","0000012100000","0111000001110",
-    "0000210120000","3330010100333","0000210120000","0111000001110","0101010101010",
-    "0101000001010","0000011100000","0000019100000"
+  // Stage 3: 完全對照截圖 1 (Stage 3)
+  2: [
+    "00000000110000001100000000",
+    "00000000110000001100000000",
+    "00444444110000001100000000",
+    "00444444110000001100222222",
+    "11444444110000000000000000",
+    "11444444000000000000000000",
+    "44444444000000110011111111",
+    "44444444000000110011111111",
+    "44444444111111110011000011",
+    "44444444111111110011000011",
+    "44444444000011000011000011",
+    "44444444000011000011000011",
+    "00440044000022222200004400",
+    "00440044000022222200004400",
+    "00000000000000000044444444",
+    "00000000000000000044444444",
+    "11110011110000000044444444",
+    "11110011111100111144444444",
+    "11000000000000110044444444",
+    "11000000000011110044444444",
+    "00000020000011001144444444",
+    "11000020000000001144444444",
+    "11100020000000000044444444",
+    "11110020000111100044444444",
+    "22111100000100100011004444",
+    "22111100000100100011004444"
   ],
-  [
-    "0000000000000","0111100011110","0100002000010","0102200022010","0100011100010",
-    "0001014101000","2011044401102","0001014101000","0100011100010","0102200022010",
-    "0100000000010","0000011100000","0000019100000"
+  // Stage 4: 完全對照截圖 2 (Stage 4 經典紅磚大幽靈造型)
+  3: [
+    "00444444000000000000004400",
+    "00444444000000000000004400",
+    "00444444001111111100004444",
+    "00444444111111111111004444",
+    "00444400111111111111112200",
+    "00444400111111111111112200",
+    "22000011111111111111111100",
+    "22000011110000000000111111",
+    "00000011000000000000001111",
+    "00000011002200220000001111",
+    "33000011002200220000001111",
+    "33000011000000000000001111",
+    "00000011111111000000001100",
+    "00000011111111111111111100",
+    "00001111111111111111111100",
+    "00001111111111111111111100",
+    "00111111111111111111111111",
+    "00111111111111111111111111",
+    "00001111110000111100001100",
+    "00001111111111111111111100",
+    "00000000001111111100000000",
+    "00000000000000000000004444",
+    "00440000000000000000004444",
+    "00440000000111100000004444",
+    "22440000000100100000004422",
+    "22440000000100100000004422"
   ],
-  [
-    "0000000000000","0102000002010","0102011102010","0000033300000","0110335330110",
-    "0110355530110","0000335330000","2010033300102","0011000001100","0101010101010",
-    "0100000000010","0000011100000","0000019100000"
+  // Stage 5: 完全對照截圖 3 (Stage 5)
+  4: [
+    "00000000111100000000000000",
+    "00000000111100000000000000",
+    "00000000110000002222222200",
+    "22001100110000002222222200",
+    "22001100000000000000002200",
+    "22001100000011000000000000",
+    "11001111110011111100333300",
+    "11001111110011111100333300",
+    "11000000110000000000333333",
+    "11000000110000000000333333",
+    "00000000333300003333330000",
+    "00001100333300003333330011",
+    "11111100333311003333330011",
+    "11110000333311001111000000",
+    "00000000333300001111002200",
+    "00000000333300000000002200",
+    "33333300333300220011002200",
+    "33333300333300220011002200",
+    "00000000000000000000002211",
+    "00000011111111111100002211",
+    "00000000000000001111110000",
+    "00000000000000000000111100",
+    "11111111000000000000001111",
+    "11111100000111100000000011",
+    "11000000000100100000000000",
+    "11000000000100100000000000"
   ],
-  [
-    "0001000001000","0201012101020","0200010100020","0001110111000","4400000000044",
-    "4411200021144","0011202021100","0000000000000","0110110110110","0110110110110",
-    "0000000000000","0000011100000","0000019100000"
+  // Stage 6: 完全對照截圖 4 (Stage 6)
+  5: [
+    "00000000000100104444440000",
+    "00000000000100104444440000",
+    "00100200100100104444440010",
+    "00100200100000004444440010",
+    "00100200100011004444440010",
+    "00100200100011001044440010",
+    "00110000110022001044440010",
+    "00110000110022001044440011",
+    "00000001220011001120000011",
+    "00000001000011001120004444",
+    "11110000004411440000004444",
+    "11110000004411440000111144",
+    "00000000104444441000111144",
+    "00000000104444441000000000",
+    "21111100104444441000111112",
+    "22222200004444440000222222",
+    "00000000110044001100000000",
+    "00110000110044001100000000",
+    "00110000110000001100000044",
+    "00111100111000011100004444",
+    "00001100000000000000444444",
+    "00001100000000000000444444",
+    "00000000000000000000444444",
+    "00001100000111100000114444",
+    "00001100000100100000114444",
+    "00000000000100100000000000"
   ],
-  [
-    "0000000000000","0101044401010","0101042401010","0000044400000","1121000001211",
-    "0000011100000","0111010101110","0000011100000","1121000001211","0101010101010",
-    "0100000000010","0000011100000","0000019100000"
+  // Stage 7: 完全對照截圖 5 (Stage 7 鋼鐵迷宮與叢林)
+  6: [
+    "00000000000000222200000000",
+    "00000000000000000000000000",
+    "00002222222200000000220000",
+    "00002200000000440000220000",
+    "00002200000000440022222200",
+    "00222200000044440000222200",
+    "00220000004444220000220000",
+    "00000000444422220000220000",
+    "00000000442222220000222200",
+    "00220000222222000000002200",
+    "00220000222222000000000000",
+    "00020000222222000000000000",
+    "00000000000022002200000000",
+    "20000000000000222222000000",
+    "20000000000000222222000020",
+    "00000000000000222200000020",
+    "00002200000000222244000020",
+    "00002222000000222244002220",
+    "00000000000000224444002200",
+    "00000000000000224400002200",
+    "00002222000000440000002200",
+    "00000022000000440000222200",
+    "00000000000000000000220000",
+    "00000000000111100000000000",
+    "22220000000100100000000000",
+    "00000000000100100000000000"
   ],
-  [
-    "0000000000000","0110200020110","0110201020110","0000001000000","3330111110333",
-    "0000002000000","0111010101110","0100010100010","0102200022010","0000011100000",
-    "0110000000110","0000011100000","0000019100000"
+  // Stage 8: 完全對照截圖 6 (Stage 8 雙運河防線)
+  7: [
+    "00001100001100000011000000",
+    "00001100001100110011000000",
+    "44001111001100000011110000",
+    "44111111001100220011110000",
+    "44111100001100110011000011",
+    "44444400000000110000000011",
+    "44443333333333333333330033",
+    "00003333333333333333330033",
+    "00110000000000000000000000",
+    "00110000000011110000000000",
+    "00001100000011111111112222",
+    "00001100000011111100110000",
+    "11110011000011114400110011",
+    "11110011000011114444442211",
+    "00000022000000004444440000",
+    "00000022002200000000000000",
+    "33333300333333330033333333",
+    "33333300333333330033333333",
+    "44440000100000000000000000",
+    "44440000100011110000000011",
+    "44441100100000010011110011",
+    "44441100100000010022111111",
+    "44441100100000000011000011",
+    "00221100100111100000000011",
+    "00000000000100100011000000",
+    "00000000000100100000000000"
   ],
-  [
-    "0000020200000","0111020201110","0100000000010","0101112111010","0001000001000",
-    "2201044401022","0000042400000","0111044401110","0100000000010","0101100011010",
-    "0001100011000","0000011100000","0000019100000"
-  ],
-  [
-    "0000000000000","0202010102020","0202010102020","0000000000000","0111202021110",
-    "0100000000010","0102211122010","0000010100000","2011011101102","0011000001100",
-    "0100010100010","0000011100000","0000019100000"
+  // Stage 9: 完全對照截圖 7 (Stage 9 菱形鋼鐵堡壘群)
+  8: [
+    "00000011000000000000000000",
+    "00000011000000000044000000",
+    "11000000000000002244000011",
+    "11000000000000222222440011",
+    "00000000000022222222440000",
+    "00000000440000222222000000",
+    "00000022440000002200000000",
+    "00002222220000000000000000",
+    "00002222224400000000000000",
+    "00000022004400000000000000",
+    "00000044440044004444004400",
+    "00000044442244004444224400",
+    "22110000222222000022222211",
+    "22110000222222000022222211",
+    "00000044442244004444224400",
+    "00000044440044004444004400",
+    "00000000000000000000000000",
+    "00000000002200000000220000",
+    "11000000222222000022222211",
+    "11000022222222222222222211",
+    "11000044440044444444004411",
+    "11000044440044444444004411",
+    "00001100000000000000001100",
+    "00001111000111100011111100",
+    "00001111000100100011111100",
+    "00000000000100100000000000"
   ]
-];
+};
 
-function buildAll35Stages() {
+function buildAll35SubStages() {
   const stages = [];
   for (let i = 0; i < 35; i++) {
-    if (i < RAW_STAGES.length) {
-      stages.push(RAW_STAGES[i].map(row => row.split('').map(Number)));
+    if (EXACT_SUB_STAGES[i]) {
+      stages.push(EXACT_SUB_STAGES[i].map(r => r.split('').map(Number)));
     } else {
-      const base = RAW_STAGES[i % RAW_STAGES.length].map(r => r.split('').map(Number));
+      const seedIdx = i % 9;
+      const base = EXACT_SUB_STAGES[seedIdx].map(r => r.split('').map(Number));
       const variant = i % 4;
-      const grid = Array.from({ length: 13 }, (_, r) =>
-        Array.from({ length: 13 }, (_, c) => {
-          if (r === 0 && (c === 0 || c === 6 || c === 12)) return 0;
-          if (r >= 11 && c >= 4 && c <= 8) return base[r][c];
+      const grid = Array.from({ length: 26 }, (_, r) =>
+        Array.from({ length: 26 }, (_, c) => {
+          // 保留頂部三個出生點與底部老鷹基地
+          if (r < 2 && (c < 2 || (c >= 12 && c <= 13) || c >= 24)) return 0;
+          if (r >= 23 && c >= 10 && c <= 15) return base[r][c];
           let val = base[r][c];
-          if (variant === 1 && val === 1 && (r + c + i) % 5 === 0) val = 2;
-          if (variant === 2 && val === 0 && r >= 3 && r <= 8 && (c === 3 || c === 9)) val = 3;
-          if (variant === 3 && val === 1 && (r * 3 + c) % 4 === 0) val = 4;
-          if (i >= 20 && val === 0 && r >= 4 && r <= 7 && c >= 4 && c <= 8 && (r + c) % 2 === 0) val = 5;
+          if (variant === 1 && val === 1 && (Math.floor(r / 2) + Math.floor(c / 2) + i) % 5 === 0) val = 2;
+          if (variant === 2 && val === 0 && r >= 6 && r <= 17 && (c === 6 || c === 7 || c === 18 || c === 19)) val = 3;
+          if (variant === 3 && val === 1 && (r + c + i) % 6 === 0) val = 4;
+          if (i >= 18 && val === 0 && r >= 8 && r <= 15 && c >= 8 && c <= 17 && (r + c) % 2 === 0) val = 5;
           return val;
         })
       );
@@ -485,147 +716,150 @@ function buildAll35Stages() {
   }
   return stages;
 }
-const ALL_STAGES = buildAll35Stages();
+const ALL_STAGES = buildAll35SubStages();
 
 /**
  * ============================================================================
- * 3. 原生 16x16 紅白機像素點陣美術引擎 (Pixel Bitmap Renderer)
- *    0:透明, 1:暗影色, 2:主體色, 3:高光色, 4:純白點綴
+ * 3. 100% 紅白機原版 16x16 像素點陣美術引擎 (Pixel Bitmap Renderer)
+ *    對照原版實戰與過關結算圖重繪[span_31](start_span)[span_31](end_span)[span_32](start_span)[span_32](end_span)[span_33](start_span)[span_33](end_span)[span_34](start_span)[span_34](end_span)[span_35](start_span)[span_35](end_span)[span_36](start_span)[span_36](end_span)[span_37](start_span)[span_37](end_span)[span_38](start_span)[span_38](end_span)
+ *    0:透明, 1:暗影色, 2:主體色, 3:亮高光, 4:純白點綴
  * ============================================================================
  */
 const TANK_BITMAPS = {
-  // 玩家坦克 (0星~3星)
+  // 玩家 0星 (經典 U 型外擴雙履帶 + 中央圓形砲塔)
   player_0: [
     "0000000330000000",
     "0000000330000000",
-    "0122000330002210",
-    "1332000220002331",
-    "1222012332102221",
-    "1332123333212331",
-    "1222232112322221",
-    "1332231441322331",
-    "1222231441322221",
-    "1332232112322331",
-    "1222123333212221",
-    "1332012222102331",
-    "1222001111002221",
+    "0000000330000000",
+    "0132000330002310",
+    "1322001331002231",
+    "1232123333212321",
+    "1322232112322231",
+    "1232231441322321",
+    "1322231441322231",
+    "1232232112322321",
+    "1322123333212231",
+    "1232123223212321",
+    "1322012222102231",
     "0122000000002210",
     "0000000000000000",
     "0000000000000000"
   ],
+  // 玩家 1星 (加長砲管)
   player_1: [
     "0000000440000000",
     "0000000330000000",
-    "0122000330002210",
-    "1332001331002331",
-    "1222012332102221",
-    "1332123333212331",
-    "1222232112322221",
-    "1332231441322331",
-    "1222231441322221",
-    "1332232112322331",
-    "1222123333212221",
-    "1332123223212331",
-    "1222012222102221",
+    "0000000330000000",
+    "0132001331002310",
+    "1322012332102231",
+    "1232123333212321",
+    "1322232112322231",
+    "1232231441322321",
+    "1322231441322231",
+    "1232232112322321",
+    "1322123333212231",
+    "1232123223212321",
+    "1322012222102231",
     "0122001111002210",
     "0000000000000000",
     "0000000000000000"
   ],
+  // 玩家 2~3星 (寬體裝甲護裙 + 加粗砲管)
   player_2: [
     "0000000440000000",
     "0000003443000000",
-    "0122000330002210",
-    "1332012332102331",
-    "1222123333212221",
-    "1332233443322331",
-    "1222232112322221",
-    "1332231441322331",
-    "1222231441322221",
-    "1332232112322331",
-    "1222233333322221",
-    "1332123223212331",
-    "1222122222212221",
+    "0000000330000000",
+    "0132012332102310",
+    "1322123333212231",
+    "1232233443322321",
+    "1322232112322231",
+    "1232231441322321",
+    "1322231441322231",
+    "1232232112322321",
+    "1322233333322231",
+    "1232123223212321",
+    "1322122222212231",
     "0122011111102210",
     "0000000000000000",
     "0000000000000000"
   ],
-  // 敵軍 0: 基礎輕型坦克
+  // 敵軍 0 (100 PTS): 原版基礎輕型坦克 (雙側短履帶 + 小圓塔 + 短細砲管)[span_39](start_span)[span_39](end_span)
   enemy_0: [
-    "0000000220000000",
-    "0000000220000000",
-    "0122000220002210",
-    "1332001331002331",
-    "1222012332102221",
-    "1332123223212331",
-    "1222132112312221",
-    "1332131331312331",
-    "1222132112312221",
-    "1332123223212331",
-    "1222012332102221",
-    "1332001221002331",
-    "0122000000002210",
-    "0000000000000000",
-    "0000000000000000",
-    "0000000000000000"
-  ],
-  // 敵軍 1: 高速裝甲車 (尖銳車頭+大輪胎質感)
-  enemy_1: [
+    "0000000330000000",
     "0000000330000000",
     "0000000220000000",
-    "0000001331000000",
-    "0111012332101110",
-    "1332123333212331",
-    "1222132112312221",
-    "0110131441310110",
-    "0000132112310000",
-    "0110123333210110",
-    "1332123223212331",
-    "1222012222102221",
-    "0111001111001110",
+    "0011001331001100",
+    "0132012332102310",
+    "0123123223213210",
+    "0132132112312310",
+    "0123131441313210",
+    "0132132112312310",
+    "0123123223213210",
+    "0132012332102310",
+    "0011001221001100",
     "0000000000000000",
     "0000000000000000",
     "0000000000000000",
     "0000000000000000"
   ],
-  // 敵軍 2: 速射坦克 (長砲管+流線砲塔)
+  // 敵軍 1 (200 PTS): 原版高速裝甲車 (方正寬車身 + 四輪凸齒 + 極短砲口)[span_40](start_span)[span_40](end_span)
+  enemy_1: [
+    "0000000330000000",
+    "0000001331000000",
+    "0011012332101100",
+    "0132123333212310",
+    "1322132112312231",
+    "0122131441312210",
+    "0132132112312310",
+    "1322123333212231",
+    "0122123223212210",
+    "0132122222212310",
+    "1322011111102231",
+    "0011000000001100",
+    "0000000000000000",
+    "0000000000000000",
+    "0000000000000000",
+    "0000000000000000"
+  ],
+  // 敵軍 2 (300 PTS): 原版速射坦克 (流線長身 + 加長砲管)[span_41](start_span)[span_41](end_span)
   enemy_2: [
     "0000000440000000",
     "0000000330000000",
     "0000000330000000",
-    "0122001331002210",
-    "1332012332102331",
-    "1222123333212221",
-    "1332132112312331",
-    "1222131441312221",
-    "1332132112312331",
-    "1222123333212221",
-    "1332012332102331",
-    "1222001221002221",
-    "0122000110002210",
+    "0000001331000000",
+    "0132012332102310",
+    "0123123333213210",
+    "0132132112312310",
+    "0123131441313210",
+    "0132132112312310",
+    "0123123333213210",
+    "0132123223212310",
+    "0123012222103210",
+    "0011001111001100",
     "0000000000000000",
     "0000000000000000",
     "0000000000000000"
   ],
-  // 敵軍 3: 重型 4 血巨坦 (寬體重甲+雙層砲塔)
+  // 敵軍 3 (400 PTS): 原版重型 4 血巨坦 (雙側厚履帶 + 前凹雙護角 + 寬大砲塔)[span_42](start_span)[span_42](end_span)
   enemy_3: [
-    "0000003443000000",
-    "0000002332000000",
-    "0122012332102210",
-    "1332123333212331",
-    "1222233443322221",
-    "1332232112322331",
-    "1222231441322221",
-    "1332231441322331",
-    "1222232112322221",
-    "1332233443322331",
-    "1222123333212221",
-    "1332122222212331",
-    "1222011111102221",
-    "0122000000002210",
+    "0000000330000000",
+    "0000000330000000",
+    "0132000330002310",
+    "1322101331012231",
+    "1232212332122321",
+    "1322223333222231",
+    "1232232112322321",
+    "1322231441322231",
+    "1232231441322321",
+    "1322232112322231",
+    "1232223333222321",
+    "1322123223212231",
+    "1232012222102321",
+    "0122001111002210",
     "0000000000000000",
     "0000000000000000"
   ],
-  // 經典紅白機老鷹基地 16x16 點陣
+  // 經典紅白機老鷹基地 16x16 點陣[span_43](start_span)[span_43](end_span)[span_44](start_span)[span_44](end_span)[span_45](start_span)[span_45](end_span)[span_46](start_span)[span_46](end_span)[span_47](start_span)[span_47](end_span)[span_48](start_span)[span_48](end_span)[span_49](start_span)[span_49](end_span)
   eagle: [
     "0000000330000000",
     "0000003443000000",
@@ -674,8 +908,10 @@ class SpriteBank {
     c.height = h;
     return c;
   }
-  // 繪製 16x16 像素矩陣並放大為 32x32 (銳利像素邊緣)
   renderMatrix(matrix, palette, dir = 0, trackFrame = 0) {
+    const key = `${matrix[0]}_${matrix[4]}_${palette[1]}_${palette[2]}_${dir}_${trackFrame}`;
+    if (this.cache[key]) return this.cache[key];
+
     const c = this.createCanvas(32, 32);
     const ctx = c.getContext('2d');
     ctx.save();
@@ -687,7 +923,7 @@ class SpriteBank {
       for (let col = 0; col < 16; col++) {
         let code = Number(matrix[r][col]);
         if (code === 0) continue;
-        // 履帶動態齒輪交錯
+        // 履帶齒輪動態交錯
         if ((col <= 3 || col >= 12) && r >= 2 && r <= 13) {
           if ((r + trackFrame) % 2 === 0) {
             code = code === 3 ? 1 : (code === 1 ? 3 : code);
@@ -698,16 +934,8 @@ class SpriteBank {
       }
     }
     ctx.restore();
+    this.cache[key] = c;
     return c;
-  }
-
-  getTankSprite(typeKey, palette, dir, frame) {
-    const key = `${typeKey}_${palette.join('_')}_${dir}_${frame}`;
-    if (this.cache[key]) return this.cache[key];
-    const matrix = TANK_BITMAPS[typeKey] || TANK_BITMAPS.enemy_0;
-    const spr = this.renderMatrix(matrix, palette, dir, frame);
-    this.cache[key] = spr;
-    return spr;
   }
 
   getEagleSprite(destroyed = false) {
@@ -721,22 +949,22 @@ class SpriteBank {
     return spr;
   }
 
-  // 右側 HUD 剩餘敵軍迷你小坦克圖示 (16x16)
+  // 右側 HUD 剩餘敵軍迷你小坦克圖示 (完全還原截圖中的 H 型雙履帶小圖示)[span_50](start_span)[span_50](end_span)[span_51](start_span)[span_51](end_span)[span_52](start_span)[span_52](end_span)[span_53](start_span)[span_53](end_span)[span_54](start_span)[span_54](end_span)[span_55](start_span)[span_55](end_span)[span_56](start_span)[span_56](end_span)
   getMiniEnemyIcon() {
     if (this.cache.miniEnemy) return this.cache.miniEnemy;
     const c = this.createCanvas(16, 16);
     const ctx = c.getContext('2d');
     const bmp = [
-      "00011000",
-      "01122110",
-      "12233221",
-      "12333321",
-      "12233221",
-      "01122110",
       "01000010",
+      "01122110",
+      "01233210",
+      "00133100",
+      "01233210",
+      "01122110",
+      "01011010",
       "00000000"
     ];
-    const pal = { 1: '#000000', 2: '#a83800', 3: '#e67e22' };
+    const pal = { 1: '#000000', 2: '#8e2800', 3: '#d35400' };
     for (let r = 0; r < 8; r++) {
       for (let col = 0; col < 8; col++) {
         const v = Number(bmp[r][col]);
@@ -762,7 +990,6 @@ const ctx = canvas.getContext('2d');
 
 const TILE_SIZE = 32;
 const SUB_SIZE = 16;
-const GRID_N = 13;
 const SUB_N = 26;
 const BOARD_PX = 416;
 const OFFSET_X = 16;
@@ -786,7 +1013,7 @@ const POWERUP_TYPES = [
 
 const state = {
   mode: 'menu',
-  ctrlMode: 'swipe', // 'swipe' (滑動+單擊) | 'dpad' (傳統十字鍵)
+  ctrlMode: 'swipe',
   stageIndex: 0,
   score: 0,
   subGrid: [],
@@ -818,22 +1045,11 @@ let lastDirPressed = null;
 
 /**
  * ============================================================================
- * 5. 地圖轉換與基地防禦管理
+ * 5. 26x26 地圖載入與基地防禦管理
  * ============================================================================
  */
-function loadStageGrid(grid13) {
-  state.subGrid = Array.from({ length: SUB_N }, () => Array(SUB_N).fill(0));
-  for (let r = 0; r < GRID_N; r++) {
-    for (let c = 0; c < GRID_N; c++) {
-      const val = grid13[r][c];
-      if (val === 9) continue;
-      for (let sr = 0; sr < 2; sr++) {
-        for (let sc = 0; sc < 2; sc++) {
-          state.subGrid[r * 2 + sr][c * 2 + sc] = val;
-        }
-      }
-    }
-  }
+function loadSubGrid(grid26) {
+  state.subGrid = grid26.map(row => [...row]);
   setBaseWall(1);
 }
 
@@ -1316,7 +1532,7 @@ function update() {
 
 /**
  * ============================================================================
- * 10. 紅白機高還原像素質感渲染引擎 (Render)
+ * 10. 紅白機高還原像素質感渲染引擎 (Render)[span_57](start_span)[span_57](end_span)[span_58](start_span)[span_58](end_span)[span_59](start_span)[span_59](end_span)[span_60](start_span)[span_60](end_span)[span_61](start_span)[span_61](end_span)[span_62](start_span)[span_62](end_span)[span_63](start_span)[span_63](end_span)
  * ============================================================================
  */
 function drawTileSub(r, c, type) {
@@ -1324,31 +1540,30 @@ function drawTileSub(r, c, type) {
   const y = OFFSET_Y + r * SUB_SIZE;
 
   if (type === 1) {
-    // 紅白機經典立體紅磚 (頂部亮橘線 + 深紅磚面 + 灰白水泥縫)
-    ctx.fillStyle = '#7f8c8d';
+    // 紅白機立體交錯紅磚 (精確對照截圖比例)
+    ctx.fillStyle = '#6e7b8b';
     ctx.fillRect(x, y, SUB_SIZE, SUB_SIZE);
-    // 上半排完整磚
     ctx.fillStyle = '#e67e22';
     ctx.fillRect(x, y, SUB_SIZE, 2);
-    ctx.fillStyle = '#b03a00';
+    ctx.fillStyle = '#a83800';
     ctx.fillRect(x, y + 2, SUB_SIZE, 5);
-    // 下半排交錯兩半磚
+
     ctx.fillStyle = '#e67e22';
     ctx.fillRect(x, y + 8, 7, 2);
     ctx.fillRect(x + 9, y + 8, 7, 2);
-    ctx.fillStyle = '#b03a00';
+    ctx.fillStyle = '#a83800';
     ctx.fillRect(x, y + 10, 7, 5);
     ctx.fillRect(x + 9, y + 10, 7, 5);
   } else if (type === 2) {
     // 鋼鐵斜切立體金屬塊
-    ctx.fillStyle = '#7f8c8d';
+    ctx.fillStyle = '#6c7a89';
     ctx.fillRect(x, y, SUB_SIZE, SUB_SIZE);
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(x, y, SUB_SIZE - 2, 2);
     ctx.fillRect(x, y, 2, SUB_SIZE - 2);
     ctx.fillStyle = '#bdc3c7';
     ctx.fillRect(x + 2, y + 2, SUB_SIZE - 4, SUB_SIZE - 4);
-    ctx.fillStyle = '#ecf0f1';
+    ctx.fillStyle = '#ffffff';
     ctx.fillRect(x + 4, y + 4, 8, 8);
   } else if (type === 3) {
     // 水域亮藍網格波紋
@@ -1356,31 +1571,28 @@ function drawTileSub(r, c, type) {
     ctx.fillRect(x, y, SUB_SIZE, SUB_SIZE);
     ctx.fillStyle = '#5dade2';
     const shift = Math.floor(state.frameCount / 18) % 2 === 0 ? 0 : 4;
-    ctx.fillRect(x + 1 + shift, y + 3, 5, 2);
-    ctx.fillRect(x + 8 - shift, y + 7, 6, 2);
-    ctx.fillRect(x + 2 + shift, y + 12, 5, 2);
+    ctx.fillRect(x + 1 + shift, y + 3, 4, 2);
+    ctx.fillRect(x + 8 - shift, y + 7, 5, 2);
+    ctx.fillRect(x + 2 + shift, y + 12, 4, 2);
   } else if (type === 5) {
     // 冰地斜紋
     ctx.fillStyle = '#cfd8dc';
     ctx.fillRect(x, y, SUB_SIZE, SUB_SIZE);
     ctx.fillStyle = '#ffffff';
-    for (let i = 0; i < 12; i += 4) {
-      ctx.fillRect(x + i + 2, y + 12 - i, 2, 2);
-    }
+    for (let i = 0; i < 12; i += 4) ctx.fillRect(x + i + 2, y + 12 - i, 2, 2);
   }
 }
 
 function drawJungleSub(r, c) {
   const x = OFFSET_X + c * SUB_SIZE;
   const y = OFFSET_Y + r * SUB_SIZE;
-  // 雙色點陣樹葉叢林 (透明鏤空感，隱約可見內部坦克輪廓)
   ctx.fillStyle = '#145a32';
   ctx.fillRect(x + 1, y + 2, 14, 12);
   ctx.fillStyle = '#27ae60';
   ctx.fillRect(x + 2, y + 1, 6, 6);
   ctx.fillRect(x + 8, y + 4, 6, 6);
   ctx.fillRect(x + 3, y + 8, 6, 6);
-  ctx.fillStyle = '#58d68d';
+  ctx.fillStyle = '#82e0aa';
   ctx.fillRect(x + 3, y + 2, 3, 3);
   ctx.fillRect(x + 9, y + 5, 3, 3);
   ctx.fillRect(x + 4, y + 9, 3, 3);
@@ -1393,7 +1605,6 @@ function render() {
   ctx.fillStyle = '#000000';
   ctx.fillRect(OFFSET_X, OFFSET_Y, BOARD_PX, BOARD_PX);
 
-  // 1. 底層地形
   for (let r = 0; r < SUB_N; r++) {
     for (let c = 0; c < SUB_N; c++) {
       const val = state.subGrid[r][c];
@@ -1401,26 +1612,18 @@ function render() {
     }
   }
 
-  // 2. 老鷹基地
   ctx.drawImage(sprites.getEagleSprite(state.eagleDestroyed), OFFSET_X + 6 * TILE_SIZE, OFFSET_Y + 12 * TILE_SIZE);
 
-  // 3. 玩家坦克 (16x16 像素矩陣精細版)
+  // 玩家坦克
   for (const p of state.players) {
     if (p.lives <= 0) continue;
     if (p.stunTimer > 0 && Math.floor(state.frameCount / 4) % 2 === 0) continue;
 
     const typeKey = p.tier === 0 ? 'player_0' : (p.tier === 1 ? 'player_1' : 'player_2');
-    const palette = p.id === 1
-      ? { 1: '#8e6b00', 2: '#d4ac0d', 3: '#f7dc6f', 4: '#ffffff' }
-      : { 1: '#145a32', 2: '#239b56', 3: '#82e0aa', 4: '#ffffff' };
-
-    const sprite = sprites.getTankSprite(typeKey, Object.values(palette), p.dir, Math.floor(p.animFrame));
-    // 修正 Object.values 索引對應 (1..4)
     const palMap = p.id === 1
       ? { 1: '#8e6b00', 2: '#d4ac0d', 3: '#f7dc6f', 4: '#ffffff' }
       : { 1: '#145a32', 2: '#239b56', 3: '#82e0aa', 4: '#ffffff' };
     const exactSprite = sprites.renderMatrix(TANK_BITMAPS[typeKey], palMap, p.dir, Math.floor(p.animFrame));
-
     ctx.drawImage(exactSprite, OFFSET_X + p.x, OFFSET_Y + p.y);
 
     if (p.shieldTimer > 0 || state.godMode) {
@@ -1430,9 +1633,9 @@ function render() {
     }
   }
 
-  // 4. 敵方坦克 (四種獨立造型 + 閃光道具車)
+  // 敵方坦克
   for (const e of state.enemies) {
-    let palMap = { 1: '#566573', 2: '#abb2b9', 3: '#eaecee', 4: '#ffffff' };
+    let palMap = { 1: '#4d5656', 2: '#aeb6bf', 3: '#ebedef', 4: '#ffffff' };
     if (e.type === 2) palMap = { 1: '#1f618d', 2: '#5499c7', 3: '#aed6f1', 4: '#ffffff' };
     else if (e.type === 3) {
       if (e.hp >= 4) palMap = { 1: '#196f3d', 2: '#27ae60', 3: '#82e0aa', 4: '#ffffff' };
@@ -1446,20 +1649,20 @@ function render() {
     ctx.drawImage(exactSprite, OFFSET_X + e.x, OFFSET_Y + e.y);
   }
 
-  // 5. 子彈
+  // 子彈
   ctx.fillStyle = '#ffffff';
   for (const b of state.bullets) {
     ctx.fillRect(OFFSET_X + b.x - 3, OFFSET_Y + b.y - 3, 6, 6);
   }
 
-  // 6. 上層叢林遮蔽
+  // 上層叢林遮蔽
   for (let r = 0; r < SUB_N; r++) {
     for (let c = 0; c < SUB_N; c++) {
       if (state.subGrid[r][c] === 4) drawJungleSub(r, c);
     }
   }
 
-  // 7. 道具
+  // 道具
   for (const pu of state.powerups) {
     if (pu.timer < 150 && Math.floor(state.frameCount / 6) % 2 === 0) continue;
     const px = OFFSET_X + pu.x;
@@ -1476,7 +1679,7 @@ function render() {
     ctx.fillText(pu.label, px + 16, py + 17);
   }
 
-  // 8. 爆炸與浮動文字
+  // 爆炸與浮動文字
   for (const ex of state.explosions) {
     const rad = ex.big ? 22 - Math.abs(ex.frame - 8) * 1.5 : 10 - ex.frame;
     ctx.fillStyle = ex.frame % 2 === 0 ? '#f39c12' : '#e74c3c';
@@ -1491,16 +1694,15 @@ function render() {
     ctx.fillText(ft.text, OFFSET_X + ft.x + 16, OFFSET_Y + ft.y);
   }
 
-  // 9. 右側紅白機還原版 HUD
+  // 右側紅白機還原版 HUD
   const hudX = OFFSET_X + BOARD_PX + 14;
   const miniTank = sprites.getMiniEnemyIcon();
   for (let i = 0; i < state.enemiesRemaining; i++) {
     const col = i % 2;
     const row = Math.floor(i / 2);
-    ctx.drawImage(miniTank, hudX + col * 22, OFFSET_Y + 8 + row * 17);
+    ctx.drawImage(miniTank, hudX + col * 20, OFFSET_Y + 8 + row * 16);
   }
 
-  // 1P 資訊 + 迷你黃坦克圖示
   const p1 = state.players[0];
   ctx.fillStyle = '#000';
   ctx.font = 'bold 16px monospace';
@@ -1513,7 +1715,6 @@ function render() {
   ctx.font = 'bold 13px monospace';
   ctx.fillText(`★${p1 ? p1.tier : 0}`, hudX, 268);
 
-  // 2P AI 資訊
   if (state.enableAllyAI && state.players[1]) {
     const p2 = state.players[1];
     ctx.font = 'bold 16px monospace';
@@ -1524,7 +1725,6 @@ function render() {
     ctx.fillText(`${Math.max(0, p2.lives)}`, hudX + 20, 316);
   }
 
-  // 關卡旗幟
   ctx.fillStyle = '#d35400';
   ctx.beginPath();
   ctx.moveTo(hudX + 4, 352);
@@ -1558,7 +1758,7 @@ function gameLoop() {
 
 /**
  * ============================================================================
- * 11. 關卡切換、觸控模式切換 (滑動+單擊 vs 十字鍵) 與地圖編輯器
+ * 11. 關卡切換、原版計分結算表與地圖編輯器
  * ============================================================================
  */
 function applyControlMode(mode) {
@@ -1594,7 +1794,7 @@ function startStage(index, customGrid = null) {
   state.floatingTexts = [];
 
   const gridToLoad = customGrid || ALL_STAGES[index % ALL_STAGES.length];
-  loadStageGrid(gridToLoad);
+  loadSubGrid(gridToLoad);
 
   const prevP1 = state.players[0];
   const p1 = createPlayer(1, false);
@@ -1621,18 +1821,50 @@ function startStage(index, customGrid = null) {
   sfx.stageStart();
 }
 
+// 渲染原版計分結算表 (對照你提供的結算圖)[span_64](start_span)[span_64](end_span)
+function renderOriginalScoreTable() {
+  const container = document.getElementById('result-stats');
+  container.innerHTML = '';
+  const pal = { 1: '#4d5656', 2: '#aeb6bf', 3: '#ebedef', 4: '#ffffff' };
+  let totalKills = 0;
+
+  for (let t = 0; t < 4; t++) {
+    const count = state.killsByType[t];
+    totalKills += count;
+    const pts = count * (t + 1) * 100;
+
+    const row = document.createElement('div');
+    row.className = 'score-row';
+
+    const txt = document.createElement('span');
+    txt.textContent = `${String(pts).padStart(4, ' ')} PTS  ${String(count).padStart(2, ' ')} ⬅`;
+    txt.style.whiteSpace = 'pre';
+
+    const icon = sprites.renderMatrix(TANK_BITMAPS[`enemy_${t}`], pal, 0, 0);
+    row.appendChild(txt);
+    row.appendChild(icon);
+    container.appendChild(row);
+  }
+
+  const hr = document.createElement('div');
+  hr.style.borderTop = '3px solid #fff';
+  hr.style.width = '240px';
+  hr.style.margin = '4px auto';
+  container.appendChild(hr);
+
+  const totalRow = document.createElement('div');
+  totalRow.className = 'score-row';
+  totalRow.textContent = `TOTAL   ${totalKills}`;
+  container.appendChild(totalRow);
+}
+
 function triggerStageClear() {
   state.mode = 'stageclear';
   const overlay = document.getElementById('result-overlay');
-  document.getElementById('result-title').textContent = `STAGE ${state.stageIndex + 1} CLEAR!`;
-  document.getElementById('result-title').style.color = '#2ecc71';
-  document.getElementById('result-stats').innerHTML = `
-    普通坦克：${state.killsByType[0]} 輛<br>
-    裝甲快車：${state.killsByType[1]} 輛<br>
-    速射坦克：${state.killsByType[2]} 輛<br>
-    重型坦克：${state.killsByType[3]} 輛<br>
-    <strong>目前總分：${state.score}</strong>
-  `;
+  document.getElementById('result-title').textContent = `STAGE ${state.stageIndex + 1}`;
+  document.getElementById('result-title').style.color = '#fff';
+  document.getElementById('result-subtitle').textContent = `PLAYER 1 SCORE: ${state.score}`;
+  renderOriginalScoreTable();
   document.getElementById('btn-next-stage').classList.remove('hidden');
   overlay.classList.remove('hidden');
 }
@@ -1644,11 +1876,8 @@ function triggerGameOver() {
   const overlay = document.getElementById('result-overlay');
   document.getElementById('result-title').textContent = 'GAME OVER';
   document.getElementById('result-title').style.color = '#e74c3c';
-  document.getElementById('result-stats').innerHTML = `
-    基地被毀或全軍覆沒！<br>
-    抵達關卡：第 ${state.stageIndex + 1} 關<br>
-    <strong>最終總分：${state.score}</strong>
-  `;
+  document.getElementById('result-subtitle').textContent = `FINAL SCORE: ${state.score}`;
+  renderOriginalScoreTable();
   document.getElementById('btn-next-stage').classList.add('hidden');
   overlay.classList.remove('hidden');
 }
@@ -1757,12 +1986,11 @@ document.getElementById('btn-next-stage').addEventListener('click', () => startS
 document.getElementById('btn-retry-stage').addEventListener('click', () => startStage(state.stageIndex));
 document.getElementById('btn-back-menu').addEventListener('click', () => document.getElementById('btn-menu').click());
 
-// 地圖編輯器
+// 地圖編輯器 (支援 26x26 半格精準編輯)
 document.getElementById('btn-open-editor').addEventListener('click', () => {
   state.mode = 'editor';
-  state.editorGrid = Array.from({ length: 13 }, () => Array(13).fill(0));
-  state.editorGrid[12][6] = 9;
-  loadStageGrid(state.editorGrid);
+  state.editorGrid = Array.from({ length: 26 }, () => Array(26).fill(0));
+  loadSubGrid(state.editorGrid);
   state.players = [];
   state.enemies = [];
   state.bullets = [];
@@ -1781,9 +2009,8 @@ document.querySelectorAll('.tile-opt').forEach(btn => {
 });
 
 document.getElementById('btn-editor-clear').addEventListener('click', () => {
-  state.editorGrid = Array.from({ length: 13 }, () => Array(13).fill(0));
-  state.editorGrid[12][6] = 9;
-  loadStageGrid(state.editorGrid);
+  state.editorGrid = Array.from({ length: 26 }, () => Array(26).fill(0));
+  loadSubGrid(state.editorGrid);
 });
 
 document.getElementById('btn-editor-play').addEventListener('click', () => {
@@ -1800,18 +2027,18 @@ function paintEditorCell(clientX, clientY) {
   const rect = canvas.getBoundingClientRect();
   const scaleX = canvas.width / rect.width;
   const scaleY = canvas.height / rect.height;
-  const gx = Math.floor(((clientX - rect.left) * scaleX - OFFSET_X) / TILE_SIZE);
-  const gy = Math.floor(((clientY - rect.top) * scaleY - OFFSET_Y) / TILE_SIZE);
-  if (gx >= 0 && gx < 13 && gy >= 0 && gy < 13) {
-    if (gy === 12 && gx === 6) return;
-    state.editorGrid[gy][gx] = state.editorTile;
-    loadStageGrid(state.editorGrid);
+  const sc = Math.floor(((clientX - rect.left) * scaleX - OFFSET_X) / SUB_SIZE);
+  const sr = Math.floor(((clientY - rect.top) * scaleY - OFFSET_Y) / SUB_SIZE);
+  if (sc >= 0 && sc < 26 && sr >= 0 && sr < 26) {
+    if (sr >= 24 && (sc === 12 || sc === 13)) return;
+    state.editorGrid[sr][sc] = state.editorTile;
+    state.subGrid[sr][sc] = state.editorTile;
   }
 }
 
 /**
  * ============================================================================
- * 12. 全畫面滑動移動 + 單擊發射子彈（支援雙指同時邊滑邊射）
+ * 12. 全畫面滑動移動 + 單擊發射子彈
  * ============================================================================
  */
 const canvasContainer = document.getElementById('canvas-container');
@@ -1833,16 +2060,12 @@ canvasContainer.addEventListener('touchstart', (e) => {
   for (let i = 0; i < e.changedTouches.length; i++) {
     const t = e.changedTouches[i];
     if (moveTouchId === null) {
-      // 第一根手指：負責滑動控制移動（若未滑動直接放開則視為單擊射擊）
       moveTouchId = t.identifier;
       touchStartX = t.clientX;
       touchStartY = t.clientY;
       hasMovedSignificantly = false;
     } else {
-      // 第二根手指按下：直接開火（支援邊滑動邊連射）
-      if (state.players[0] && !state.enableP1AI) {
-        fireBullet(state.players[0]);
-      }
+      if (state.players[0] && !state.enableP1AI) fireBullet(state.players[0]);
     }
   }
 }, { passive: false });
@@ -1870,7 +2093,6 @@ canvasContainer.addEventListener('touchmove', (e) => {
           if (dy > 0) { keys.down = true; lastDirPressed = 'down'; }
           else { keys.up = true; lastDirPressed = 'up'; }
         }
-        // 動態更新基準點，讓中途反向折返滑動也極度靈敏
         if (Math.hypot(dx, dy) > 36) {
           touchStartX = t.clientX - Math.sign(dx) * 18;
           touchStartY = t.clientY - Math.sign(dy) * 18;
@@ -1887,7 +2109,6 @@ function handleTouchEnd(e) {
   for (let i = 0; i < e.changedTouches.length; i++) {
     const t = e.changedTouches[i];
     if (t.identifier === moveTouchId) {
-      // 若手指幾乎沒滑動（單擊 Tap），立即發射子彈！
       if (!hasMovedSignificantly && state.players[0] && !state.enableP1AI) {
         fireBullet(state.players[0]);
       }
@@ -1900,7 +2121,6 @@ function handleTouchEnd(e) {
 canvasContainer.addEventListener('touchend', handleTouchEnd);
 canvasContainer.addEventListener('touchcancel', handleTouchEnd);
 
-// 電腦滑鼠支援編輯器與點擊開火
 canvas.addEventListener('mousedown', (e) => {
   if (state.mode === 'editor') { isEditorPainting = true; paintEditorCell(e.clientX, e.clientY); }
   else if (state.mode === 'playing' && state.ctrlMode === 'swipe' && state.players[0]) {
@@ -1910,7 +2130,6 @@ canvas.addEventListener('mousedown', (e) => {
 canvas.addEventListener('mousemove', (e) => { if (isEditorPainting && state.mode === 'editor') paintEditorCell(e.clientX, e.clientY); });
 window.addEventListener('mouseup', () => { isEditorPainting = false; });
 
-// 鍵盤操控
 window.addEventListener('keydown', (e) => {
   if (['ArrowUp', 'KeyW'].includes(e.code)) { keys.up = true; lastDirPressed = 'up'; e.preventDefault(); }
   if (['ArrowRight', 'KeyD'].includes(e.code)) { keys.right = true; lastDirPressed = 'right'; e.preventDefault(); }
@@ -1926,7 +2145,6 @@ window.addEventListener('keyup', (e) => {
   if (['Space', 'KeyJ', 'Enter'].includes(e.code)) keys.fire = false;
 });
 
-// 傳統虛擬十字鍵事件
 const dpad = document.getElementById('dpad');
 function updateDpadFromTouch(touch) {
   const rect = dpad.getBoundingClientRect();
@@ -1954,7 +2172,7 @@ const fireBtn = document.getElementById('btn-fire');
 fireBtn.addEventListener('touchstart', (e) => { e.preventDefault(); keys.fire = true; fireBtn.classList.add('pressed'); }, { passive: false });
 fireBtn.addEventListener('touchend', (e) => { e.preventDefault(); keys.fire = false; fireBtn.classList.remove('pressed'); });
 
-loadStageGrid(ALL_STAGES[0]);
+loadSubGrid(ALL_STAGES[0]);
 requestAnimationFrame(gameLoop);
 </script>
 </body>
