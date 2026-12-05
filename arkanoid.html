@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>ARKANOID 1986 街機復刻版</title>
+  <title>ARKANOID 1986 街機完全版 (含 DOH 頭目戰)</title>
   <style>
     * {
       box-sizing: border-box;
@@ -49,23 +49,24 @@
     }
     .score-group {
       display: flex;
-      gap: 14px;
-      font-size: 14px;
+      gap: 12px;
+      font-size: 13px;
       font-weight: bold;
       line-height: 1.2;
     }
-    .score-label { color: #ff3b30; font-size: 11px; display: block; }
+    .score-label { color: #ff3b30; font-size: 10px; display: block; }
     .score-val { color: #fff; letter-spacing: 1px; }
     .btn-group {
       display: flex;
-      gap: 6px;
+      gap: 5px;
+      align-items: center;
     }
     .icon-btn {
       background: #1c2438;
       color: #00e5ff;
       border: 1px solid #3a4b70;
       border-radius: 4px;
-      padding: 5px 8px;
+      padding: 5px 7px;
       font-size: 12px;
       font-weight: bold;
       cursor: pointer;
@@ -100,7 +101,9 @@
       <div><span class="score-label">ROUND</span><span class="score-val" id="stageDisplay">1</span></div>
     </div>
     <div class="btn-group">
-      <button class="icon-btn" id="soundBtn">🔊 音效</button>
+      <button class="icon-btn" id="prevStageBtn" title="上一關">◀</button>
+      <button class="icon-btn" id="nextStageBtn" title="下一關">▶</button>
+      <button class="icon-btn" id="soundBtn">🔊</button>
       <button class="icon-btn" id="fsBtn">⛶ 全螢幕</button>
     </div>
   </div>
@@ -171,6 +174,13 @@ class RetroAudio {
     this.playTone(1380, 'triangle', 0.13, 0, 0.18);
     this.playTone(2070, 'square', 0.09, 0, 0.07);
   }
+  bossHit() {
+    this.playTone(180, 'sawtooth', 0.16, 0, 0.22, 90);
+    this.playTone(620, 'square', 0.10, 0.03, 0.14);
+  }
+  bossShoot() {
+    this.playTone(340, 'sawtooth', 0.18, 0, 0.14, 140);
+  }
   laserFire() { this.playTone(1250, 'square', 0.085, 0, 0.12, 240); }
   powerup()   {
     [523, 659, 784, 1046].forEach((f, i) => this.playTone(f, 'square', 0.075, i * 0.045, 0.14));
@@ -178,13 +188,26 @@ class RetroAudio {
   warpBreak() {
     [440, 554, 659, 880, 1108, 1318].forEach((f, i) => this.playTone(f, 'square', 0.09, i * 0.05, 0.15));
   }
-  explosion() { this.playNoise(0.32, 0.24); }
+  explosion() { this.playNoise(0.35, 0.26); }
   roundStart() {
     const notes = [
       [392, 0.00, 0.09], [523, 0.10, 0.09], [659, 0.20, 0.09],
       [784, 0.30, 0.20], [659, 0.54, 0.09], [784, 0.65, 0.32]
     ];
     notes.forEach(([f, d, dur]) => this.playTone(f, 'square', dur, d, 0.14));
+  }
+  bossIntro() {
+    const notes = [
+      [196, 0.00, 0.16], [185, 0.18, 0.16], [174, 0.36, 0.16], [164, 0.54, 0.45]
+    ];
+    notes.forEach(([f, d, dur]) => this.playTone(f, 'sawtooth', dur, d, 0.18));
+  }
+  victoryTheme() {
+    const notes = [
+      [523, 0.00, 0.12], [659, 0.14, 0.12], [784, 0.28, 0.12], [1046, 0.42, 0.25],
+      [784, 0.70, 0.12], [1046, 0.85, 0.45]
+    ];
+    notes.forEach(([f, d, dur]) => this.playTone(f, 'square', dur, d, 0.16));
   }
   gameOver() {
     const notes = [
@@ -197,13 +220,15 @@ class RetroAudio {
 const sfx = new RetroAudio();
 
 // ==========================================
-// 2. 自適應縮放與全螢幕按鈕
+// 2. 自適應縮放與工具列按鈕
 // ==========================================
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 const container = document.getElementById('canvasContainer');
 const fsBtn = document.getElementById('fsBtn');
 const soundBtn = document.getElementById('soundBtn');
+const prevStageBtn = document.getElementById('prevStageBtn');
+const nextStageBtn = document.getElementById('nextStageBtn');
 
 function resizeCanvas() {
   const cw = container.clientWidth;
@@ -237,18 +262,19 @@ fsBtn.addEventListener('click', () => {
 soundBtn.addEventListener('click', () => {
   sfx.init();
   sfx.muted = !sfx.muted;
-  soundBtn.textContent = sfx.muted ? '🔇 靜音' : '🔊 音效';
+  soundBtn.textContent = sfx.muted ? '🔇' : '🔊';
 });
 
 // ==========================================
-// 3. 依關卡變換顏色的復古六角幾何背景 Pattern
+// 3. 依關卡變色的復古六角幾何背景 Pattern
 // ==========================================
 function createBgPattern(themeIndex) {
   const themes = [
-    { bg: '#040c38', fill: '#0b1d6e', hi: '#1b3cc4', lo: '#02051a' }, // Round 1 深藍
-    { bg: '#052414', fill: '#0c4a2b', hi: '#177a48', lo: '#02120a' }, // Round 2 翠綠
-    { bg: '#260814', fill: '#52112b', hi: '#851c46', lo: '#120309' }, // Round 3 暗紅
-    { bg: '#081b2e', fill: '#123c66', hi: '#1f61a3', lo: '#030c14' }  // Round 4 鋼青
+    { bg: '#040c38', fill: '#0b1d6e', hi: '#1b3cc4', lo: '#02051a' }, // 深藍
+    { bg: '#052414', fill: '#0c4a2b', hi: '#177a48', lo: '#02120a' }, // 翠綠
+    { bg: '#260814', fill: '#52112b', hi: '#851c46', lo: '#120309' }, // 暗紅
+    { bg: '#081b2e', fill: '#123c66', hi: '#1f61a3', lo: '#030c14' }, // 鋼青
+    { bg: '#160624', fill: '#2e0d4a', hi: '#4e177d', lo: '#090210' }  // 暗紫 (BOSS)
   ];
   const th = themes[themeIndex % themes.length];
   const pCanvas = document.createElement('canvas');
@@ -282,9 +308,8 @@ function createBgPattern(themeIndex) {
 let currentBgPattern = createBgPattern(0);
 
 // ==========================================
-// 4. 還原原版街機 11 欄關卡與專屬敵機設定
+// 4. 10 關完整街機配置 (含 ROUND 10 DOH 頭目戰)
 // ==========================================
-// 畫布寬 484: 左右牆各 22px -> 內部遊戲區寬 440px -> 11 欄磚塊每塊剛好 40px 寬、20px 高！
 const WALL = 22;
 const PLAY_LEFT = WALL;
 const PLAY_RIGHT = canvas.width - WALL; // 462
@@ -294,14 +319,11 @@ let score = 0;
 let hiScore = Number(localStorage.getItem('arkanoid_hi') || 50000);
 let lives = 3;
 let stage = 1;
-let gameState = 'TITLE'; // TITLE, READY, PLAYING, STAGE_CLEAR, GAME_OVER
+let gameState = 'TITLE'; // TITLE, READY, PLAYING, STAGE_CLEAR, GAME_OVER, VICTORY
 let stateTimer = 0;
 let shakeTimer = 0;
 let gateOpenTimer = 0;
-let breakDoorOpen = false; // B 道具開啟右下角傳送門
-
-// 敵機生成節奏控制（完全修正過早出現的問題）
-let roundElapsedFrames = 0;
+let breakDoorOpen = false;
 let enemySpawnCooldown = 0;
 
 document.getElementById('hiScoreDisplay').textContent = hiScore;
@@ -313,7 +335,7 @@ const paddle = {
   x: canvas.width / 2 - 40,
   y: canvas.height - 54,
   speed: 8,
-  state: 'NORMAL', // NORMAL, EXPAND, LASER, CATCH
+  state: 'NORMAL',
   laserCooldown: 0
 };
 
@@ -322,16 +344,16 @@ let bricks = [];
 let capsules = [];
 let lasers = [];
 let enemies = [];
+let bossBullets = [];
 let particles = [];
+let boss = null; // ROUND 10 DOH 頭目
 
-// 磚塊代碼：
-// 1:紅(90) 2:橘(60) 3:黃(120) 4:綠(80) 5:藍(100) 6:粉紅(110) 7:白(50)
-// 8:銀色硬磚(需2~3擊)  9:金色無敵磚(不可破壞)
+// 10 關設計
 const ARCADE_ROUNDS = [
   {
-    // ROUND 1: 原版經典第一關（頂層整排銀磚，下方紅、黃、藍、粉紅、綠）
-    enemyType: 'HARMONI',      // 紅色分子球
-    firstSpawnSec: 9.0,        // 開局 9 秒後才出現第一隻敵機
+    // ROUND 1: 經典 6 排整齊陣
+    enemyType: 'HARMONI',
+    firstSpawnSec: 9.0,
     spawnIntervalSec: 8.5,
     maxEnemies: 2,
     topOffsetRows: 2,
@@ -345,9 +367,9 @@ const ARCADE_ROUNDS = [
     ]
   },
   {
-    // ROUND 2: 原版經典階梯三角關（底部整排銀磚，右側留 1 格通道）
-    enemyType: 'PYRAD',        // 青藍色金字塔
-    firstSpawnSec: 7.5,
+    // ROUND 2: 階梯大三角陣
+    enemyType: 'PYRAD',
+    firstSpawnSec: 8.0,
     spawnIntervalSec: 7.5,
     maxEnemies: 3,
     topOffsetRows: 1,
@@ -365,9 +387,9 @@ const ARCADE_ROUNDS = [
     ]
   },
   {
-    // ROUND 3: 原版經典雙層金磚通道關（僅兩側翼有缺口）
-    enemyType: 'TRISPHERE',    // 綠色三聯球
-    firstSpawnSec: 7.0,
+    // ROUND 3: 雙層金磚通道關
+    enemyType: 'TRISPHERE',
+    firstSpawnSec: 7.5,
     spawnIntervalSec: 7.0,
     maxEnemies: 3,
     topOffsetRows: 2,
@@ -384,9 +406,9 @@ const ARCADE_ROUNDS = [
     ]
   },
   {
-    // ROUND 4: 原版雙柱垂直對稱陣
+    // ROUND 4: 雙柱垂直對稱陣
     enemyType: 'PYRAD',
-    firstSpawnSec: 6.5,
+    firstSpawnSec: 7.0,
     spawnIntervalSec: 6.5,
     maxEnemies: 3,
     topOffsetRows: 2,
@@ -404,8 +426,8 @@ const ARCADE_ROUNDS = [
   {
     // ROUND 5: 雙金磚盾牌護衛陣
     enemyType: 'TRISPHERE',
-    firstSpawnSec: 6.0,
-    spawnIntervalSec: 6.0,
+    firstSpawnSec: 6.5,
+    spawnIntervalSec: 6.5,
     maxEnemies: 3,
     topOffsetRows: 2,
     layout: [
@@ -416,8 +438,86 @@ const ARCADE_ROUNDS = [
       [0,9,4,4,4,4,4,4,4,9,0],
       [0,0,8,8,0,0,0,8,8,0,0]
     ]
+  },
+  {
+    // ROUND 6: 雙門堡壘陣
+    enemyType: 'HARMONI',
+    firstSpawnSec: 6.5,
+    spawnIntervalSec: 6.0,
+    maxEnemies: 3,
+    topOffsetRows: 2,
+    layout: [
+      [9,0,9,5,5,5,5,5,9,0,9],
+      [9,0,9,3,3,3,3,3,9,0,9],
+      [9,0,9,1,1,1,1,1,9,0,9],
+      [9,0,9,6,6,6,6,6,9,0,9],
+      [9,0,9,8,8,0,8,8,9,0,9],
+      [9,0,0,0,0,0,0,0,0,0,9]
+    ]
+  },
+  {
+    // ROUND 7: 交錯棋盤迷宮
+    enemyType: 'PYRAD',
+    firstSpawnSec: 6.0,
+    spawnIntervalSec: 6.0,
+    maxEnemies: 3,
+    topOffsetRows: 2,
+    layout: [
+      [3,0,3,0,3,0,3,0,3,0,3],
+      [0,8,0,9,0,8,0,9,0,8,0],
+      [6,0,6,0,6,0,6,0,6,0,6],
+      [0,9,0,8,0,9,0,8,0,9,0],
+      [5,0,5,0,5,0,5,0,5,0,5],
+      [0,8,0,8,0,8,0,8,0,8,0]
+    ]
+  },
+  {
+    // ROUND 8: 太空侵略者致敬陣 (Taito Space Invader)
+    enemyType: 'TRISPHERE',
+    firstSpawnSec: 6.0,
+    spawnIntervalSec: 5.8,
+    maxEnemies: 3,
+    topOffsetRows: 1,
+    layout: [
+      [0,0,4,0,0,0,0,0,4,0,0],
+      [0,0,0,4,0,0,0,4,0,0,0],
+      [0,0,4,4,4,4,4,4,4,0,0],
+      [0,4,4,1,4,4,4,1,4,4,0],
+      [4,4,4,4,4,4,4,4,4,4,4],
+      [4,0,4,4,4,4,4,4,4,0,4],
+      [4,0,4,0,0,0,0,0,4,0,4],
+      [0,0,0,8,8,0,8,8,0,0,0]
+    ]
+  },
+  {
+    // ROUND 9: 終極金磚要塞
+    enemyType: 'PYRAD',
+    firstSpawnSec: 5.5,
+    spawnIntervalSec: 5.5,
+    maxEnemies: 3,
+    topOffsetRows: 2,
+    layout: [
+      [0,9,8,8,8,8,8,8,8,9,0],
+      [0,9,1,3,5,6,5,3,1,9,0],
+      [0,9,3,5,6,1,6,5,3,9,0],
+      [0,9,5,6,1,3,1,6,5,9,0],
+      [0,9,9,9,8,0,8,9,9,9,0],
+      [0,0,0,0,8,8,8,0,0,0,0]
+    ]
+  },
+  {
+    // ROUND 10: FINAL BOSS - DOH 摩艾石像決戰
+    isBoss: true,
+    enemyType: 'NONE',
+    firstSpawnSec: 999,
+    spawnIntervalSec: 999,
+    maxEnemies: 0,
+    topOffsetRows: 0,
+    layout: []
   }
 ];
+
+const TOTAL_STAGES = ARCADE_ROUNDS.length;
 
 const BRICK_STYLES = {
   1: { main: '#e62e25', light: '#ff8a80', dark: '#800d07', pts: 90 },  // 紅
@@ -432,12 +532,12 @@ const BRICK_STYLES = {
 };
 
 const CAPSULE_POOL = [
-  { type: 'E', c1: '#1976d2', c2: '#64b5f6', label: 'E' }, // Expand 加長
-  { type: 'L', c1: '#d32f2f', c2: '#ff8a80', label: 'L' }, // Laser 雷射
-  { type: 'C', c1: '#388e3c', c2: '#81c784', label: 'C' }, // Catch 吸球
-  { type: 'D', c1: '#0097a7', c2: '#4dd0e1', label: 'D' }, // Disruption 三分球
-  { type: 'S', c1: '#f57c00', c2: '#ffb74d', label: 'S' }, // Slow 減速
-  { type: 'B', c1: '#7b1fa2', c2: '#ce93d8', label: 'B' }  // Break 傳送門
+  { type: 'E', c1: '#1976d2', c2: '#64b5f6', label: 'E' },
+  { type: 'L', c1: '#d32f2f', c2: '#ff8a80', label: 'L' },
+  { type: 'C', c1: '#388e3c', c2: '#81c784', label: 'C' },
+  { type: 'D', c1: '#0097a7', c2: '#4dd0e1', label: 'D' },
+  { type: 'S', c1: '#f57c00', c2: '#ffb74d', label: 'S' },
+  { type: 'B', c1: '#7b1fa2', c2: '#ce93d8', label: 'B' }
 ];
 
 function addScore(pts) {
@@ -462,7 +562,7 @@ function createBall(x, y, vx, vy, stuck = false, stuckOffset = 0) {
 }
 
 function getRoundConfig(stageNum) {
-  return ARCADE_ROUNDS[(stageNum - 1) % ARCADE_ROUNDS.length];
+  return ARCADE_ROUNDS[(stageNum - 1) % TOTAL_STAGES];
 }
 
 function initStage(stageNum) {
@@ -470,34 +570,50 @@ function initStage(stageNum) {
   capsules = [];
   lasers = [];
   enemies = [];
+  bossBullets = [];
   particles = [];
+  boss = null;
   breakDoorOpen = false;
   document.getElementById('stageDisplay').textContent = stageNum;
 
-  currentBgPattern = createBgPattern(stageNum - 1);
   const cfg = getRoundConfig(stageNum);
-  const cols = 11;
-  const brickW = 40; // 440 / 11 = 40px 嚴格對齊
-  const brickH = 20;
-  const offsetX = PLAY_LEFT;
-  const offsetY = PLAY_TOP + cfg.topOffsetRows * brickH;
+  currentBgPattern = createBgPattern(cfg.isBoss ? 4 : (stageNum - 1));
 
-  // 銀磚耐久度隨周目增加（第1輪2擊，之後遞增）
-  const silverHp = 2 + Math.floor((stageNum - 1) / 3);
+  if (cfg.isBoss) {
+    // 建立最終頭目 DOH (摩艾石像)
+    boss = {
+      x: canvas.width / 2 - 58,
+      y: PLAY_TOP + 68,
+      w: 116,
+      h: 176,
+      hp: 16,
+      maxHp: 16,
+      flash: 0,
+      mouthOpen: 0,
+      attackTimer: 110
+    };
+  } else {
+    const cols = 11;
+    const brickW = 40;
+    const brickH = 20;
+    const offsetX = PLAY_LEFT;
+    const offsetY = PLAY_TOP + cfg.topOffsetRows * brickH;
+    const silverHp = stageNum <= 4 ? 2 : (stageNum <= 8 ? 3 : 4);
 
-  for (let r = 0; r < cfg.layout.length; r++) {
-    for (let c = 0; c < cols; c++) {
-      const code = cfg.layout[r][c];
-      if (!code) continue;
-      bricks.push({
-        x: offsetX + c * brickW,
-        y: offsetY + r * brickH,
-        w: brickW,
-        h: brickH,
-        type: code,
-        hp: code === 8 ? silverHp : (code === 9 ? Infinity : 1),
-        flash: 0
-      });
+    for (let r = 0; r < cfg.layout.length; r++) {
+      for (let c = 0; c < cols; c++) {
+        const code = cfg.layout[r][c];
+        if (!code) continue;
+        bricks.push({
+          x: offsetX + c * brickW,
+          y: offsetY + r * brickH,
+          w: brickW,
+          h: brickH,
+          type: code,
+          hp: code === 8 ? silverHp : (code === 9 ? Infinity : 1),
+          flash: 0
+        });
+      }
     }
   }
   resetVaus(true);
@@ -508,13 +624,12 @@ function resetVaus(playIntro = false) {
   paddle.width = paddle.baseWidth;
   paddle.x = (canvas.width - paddle.width) / 2;
   breakDoorOpen = false;
+  bossBullets = [];
 
-  // 重置敵機計時器，確保每次發球後都不會立刻冒出敵人
   const cfg = getRoundConfig(stage);
-  roundElapsedFrames = 0;
   enemySpawnCooldown = Math.round(cfg.firstSpawnSec * 60);
 
-  const spd = 5.6 + Math.min((stage - 1) * 0.25, 2.2);
+  const spd = 5.6 + Math.min((stage - 1) * 0.22, 2.2);
   const ang = -Math.PI / 2 + (Math.random() * 0.28 - 0.14);
   balls = [
     createBall(paddle.x + paddle.width / 2, paddle.y - 7, Math.cos(ang) * spd, Math.sin(ang) * spd, true, 0)
@@ -522,9 +637,24 @@ function resetVaus(playIntro = false) {
   if (playIntro) {
     gameState = 'READY';
     stateTimer = 75;
-    sfx.roundStart();
+    if (cfg.isBoss) sfx.bossIntro();
+    else sfx.roundStart();
   }
 }
+
+// 選關測試按鈕
+prevStageBtn.addEventListener('click', () => {
+  sfx.init();
+  stage = stage > 1 ? stage - 1 : TOTAL_STAGES;
+  initStage(stage);
+  if (gameState === 'TITLE') gameState = 'TITLE';
+});
+nextStageBtn.addEventListener('click', () => {
+  sfx.init();
+  stage = stage < TOTAL_STAGES ? stage + 1 : 1;
+  initStage(stage);
+  if (gameState === 'TITLE') gameState = 'TITLE';
+});
 
 // ==========================================
 // 5. 手機觸控滑動與桌面控制
@@ -535,11 +665,11 @@ let lastTouchX = null;
 
 function releaseOrFire() {
   sfx.init();
-  if (gameState === 'TITLE' || gameState === 'GAME_OVER') {
+  if (gameState === 'TITLE' || gameState === 'GAME_OVER' || gameState === 'VICTORY') {
     score = 0;
     lives = 3;
     addScore(0);
-    stage = 1;
+    if (gameState !== 'TITLE') stage = 1;
     initStage(stage);
     return;
   }
@@ -567,7 +697,6 @@ function releaseOrFire() {
 }
 
 function clampPaddleX(targetX) {
-  // 若 B 傳送門已開啟，允許向右駛入右側邊框過關
   const maxRight = breakDoorOpen ? canvas.width : (PLAY_RIGHT - paddle.width);
   paddle.x = Math.max(PLAY_LEFT, Math.min(maxRight, targetX));
 }
@@ -640,7 +769,7 @@ function applyPowerup(type) {
   else if (type === 'C') paddle.state = 'CATCH';
   else if (type === 'B') {
     paddle.state = 'NORMAL';
-    breakDoorOpen = true; // 開啟右側逃生傳送門
+    breakDoorOpen = true;
   } else if (type === 'S') {
     paddle.state = 'NORMAL';
     balls.forEach(b => {
@@ -675,7 +804,6 @@ function hitBrick(brick) {
     sfx.brickHit();
     spawnParticles(brick.x + brick.w / 2, brick.y + brick.h / 2, BRICK_STYLES[brick.type].main, 10);
 
-    // 掉落機率（B 傳送門道具較稀有）
     if (Math.random() < 0.22 && capsules.length < 2) {
       let cap = CAPSULE_POOL[Math.floor(Math.random() * CAPSULE_POOL.length)];
       if (cap.type === 'B' && Math.random() < 0.65) {
@@ -690,7 +818,6 @@ function hitBrick(brick) {
   }
 }
 
-// 敵機生成與移動邏輯（依關卡類型區分行為）
 function spawnRoundEnemy(cfg) {
   gateOpenTimer = 38;
   const isLeftGate = Math.random() < 0.5;
@@ -708,10 +835,9 @@ function spawnRoundEnemy(cfg) {
 }
 
 function updateEnemies(cfg) {
-  // 只有在球已經發射出去後才開始計算敵機登場時間
+  if (cfg.isBoss) return;
   const anyBallActive = balls.some(b => !b.stuck);
   if (anyBallActive) {
-    roundElapsedFrames++;
     if (enemies.length < cfg.maxEnemies && --enemySpawnCooldown <= 0) {
       spawnRoundEnemy(cfg);
       enemySpawnCooldown = Math.round(cfg.spawnIntervalSec * 60);
@@ -723,35 +849,29 @@ function updateEnemies(cfg) {
     en.timer++;
 
     if (en.type === 'HARMONI') {
-      // Round 1 紅色分子球：垂直緩慢下飄，偶爾水平微調
       en.y += 0.85;
       if (en.timer % 90 === 0) en.vx = (Math.random() < 0.5 ? -1 : 1) * 0.75;
       en.x += en.vx;
     } else if (en.type === 'PYRAD') {
-      // Round 2 青藍金字塔：明顯的左右之字形擺動
       en.y += 0.95;
       en.x += Math.sin(en.timer * 0.05) * 1.6;
     } else {
-      // Round 3+ 綠色三聯球：斜向折返推進
       en.y += 1.05;
       en.x += en.vx * 1.4;
     }
 
-    // 限制在遊戲牆壁內，並避開最上層未打穿的整排磚塊區
     if (en.x < PLAY_LEFT + 2) { en.x = PLAY_LEFT + 2; en.vx = Math.abs(en.vx); }
     if (en.x + en.w > PLAY_RIGHT - 2) { en.x = PLAY_RIGHT - 2 - en.w; en.vx = -Math.abs(en.vx); }
 
-    // 與磚塊碰撞時滑開（還原原版敵機沿著磚塊邊緣繞行的特性）
     for (let j = 0; j < bricks.length; j++) {
       const b = bricks[j];
       if (en.x < b.x + b.w && en.x + en.w > b.x && en.y < b.y + b.h && en.y + en.h > b.y) {
-        en.y -= 1.1; // 暫緩下降，橫向尋找空隙
+        en.y -= 1.1;
         en.x += (en.vx >= 0 ? 1.2 : -1.2);
         break;
       }
     }
 
-    // 球拍撞毀敵機
     if (en.x < paddle.x + paddle.width && en.x + en.w > paddle.x &&
         en.y < paddle.y + paddle.height && en.y + en.h > paddle.y) {
       addScore(100);
@@ -762,6 +882,67 @@ function updateEnemies(cfg) {
     }
 
     if (en.y > canvas.height) enemies.splice(i, 1);
+  }
+}
+
+function updateBoss() {
+  if (!boss) return;
+  if (boss.flash > 0) boss.flash--;
+  if (boss.mouthOpen > 0) boss.mouthOpen--;
+
+  const anyBallActive = balls.some(b => !b.stuck);
+  if (!anyBallActive) return;
+
+  if (--boss.attackTimer <= 0) {
+    boss.attackTimer = 115;
+    boss.mouthOpen = 35;
+    sfx.bossShoot();
+
+    // 從 DOH 嘴部發射 3 發能量火球瞄準玩家方向
+    const mouthX = boss.x + boss.w / 2;
+    const mouthY = boss.y + boss.h * 0.72;
+    const targetX = paddle.x + paddle.width / 2;
+    const targetY = paddle.y;
+    const baseAngle = Math.atan2(targetY - mouthY, targetX - mouthX);
+
+    [-0.24, 0, 0.24].forEach(offset => {
+      const a = baseAngle + offset;
+      const spd = 3.6;
+      bossBullets.push({
+        x: mouthX,
+        y: mouthY,
+        vx: Math.cos(a) * spd,
+        vy: Math.sin(a) * spd,
+        r: 6
+      });
+    });
+  }
+
+  // 更新 DOH 能量彈
+  for (let i = bossBullets.length - 1; i >= 0; i--) {
+    const b = bossBullets[i];
+    b.x += b.vx;
+    b.y += b.vy;
+
+    // 擊中球拍 -> 損失一條命
+    if (b.x + b.r > paddle.x && b.x - b.r < paddle.x + paddle.width &&
+        b.y + b.r > paddle.y && b.y - b.r < paddle.y + paddle.height) {
+      lives--;
+      shakeTimer = 20;
+      sfx.explosion();
+      spawnParticles(paddle.x + paddle.width / 2, paddle.y + 8, '#ff5252', 26);
+      if (lives <= 0) {
+        gameState = 'GAME_OVER';
+        sfx.gameOver();
+      } else {
+        resetVaus(true);
+      }
+      return;
+    }
+
+    if (b.y > canvas.height || b.x < PLAY_LEFT || b.x > PLAY_RIGHT) {
+      bossBullets.splice(i, 1);
+    }
   }
 }
 
@@ -785,477 +966,4 @@ function update() {
   if (keys.ArrowLeft) clampPaddleX(paddle.x - paddle.speed);
   if (keys.ArrowRight) clampPaddleX(paddle.x + paddle.speed);
 
-  // 檢查是否駛入 B 傳送門
-  if (breakDoorOpen && paddle.x + paddle.width >= PLAY_RIGHT + 14) {
-    addScore(10000);
-    sfx.warpBreak();
-    gameState = 'STAGE_CLEAR';
-    return;
-  }
-
-  bricks.forEach(b => { if (b.flash > 0) b.flash--; });
-
-  const cfg = getRoundConfig(stage);
-  updateEnemies(cfg);
-
-  // 更新雷射
-  for (let i = lasers.length - 1; i >= 0; i--) {
-    const l = lasers[i];
-    l.y += l.vy;
-    let hit = false;
-
-    for (let k = enemies.length - 1; k >= 0; k--) {
-      const en = enemies[k];
-      if (l.x < en.x + en.w && l.x + l.w > en.x && l.y < en.y + en.h && l.y + l.h > en.y) {
-        addScore(100);
-        sfx.explosion();
-        spawnParticles(en.x + 13, en.y + 13, '#00e5ff', 14);
-        enemies.splice(k, 1);
-        hit = true;
-        break;
-      }
-    }
-    if (!hit) {
-      for (let j = bricks.length - 1; j >= 0; j--) {
-        const b = bricks[j];
-        if (l.x < b.x + b.w && l.x + l.w > b.x && l.y < b.y + b.h && l.y + l.h > b.y) {
-          if (hitBrick(b)) bricks.splice(j, 1);
-          hit = true;
-          break;
-        }
-      }
-    }
-    if (hit || l.y < PLAY_TOP) lasers.splice(i, 1);
-  }
-
-  // 更新球 (4倍 Sub-stepping)
-  const SUB_STEPS = 4;
-  for (let i = balls.length - 1; i >= 0; i--) {
-    const ball = balls[i];
-    if (ball.stuck) {
-      ball.x = paddle.x + paddle.width / 2 + ball.stuckOffset;
-      ball.y = paddle.y - ball.radius - 1;
-      continue;
-    }
-
-    for (let step = 0; step < SUB_STEPS; step++) {
-      ball.x += ball.vx / SUB_STEPS;
-      ball.y += ball.vy / SUB_STEPS;
-
-      if (ball.x - ball.radius < PLAY_LEFT) {
-        ball.x = PLAY_LEFT + ball.radius;
-        ball.vx = Math.abs(ball.vx);
-        ball.bounceCount++;
-        if (step === 0) sfx.wallHit();
-      } else if (ball.x + ball.radius > PLAY_RIGHT) {
-        ball.x = PLAY_RIGHT - ball.radius;
-        ball.vx = -Math.abs(ball.vx);
-        ball.bounceCount++;
-        if (step === 0) sfx.wallHit();
-      }
-      if (ball.y - ball.radius < PLAY_TOP) {
-        ball.y = PLAY_TOP + ball.radius;
-        ball.vy = Math.abs(ball.vy);
-        ball.bounceCount++;
-        if (step === 0) sfx.wallHit();
-      }
-
-      // 防水平死循環
-      if (Math.abs(ball.vy) < 1.1 && ball.bounceCount > 6) {
-        ball.vy += (ball.vy >= 0 ? 0.9 : -0.9);
-        const norm = Math.hypot(ball.vx, ball.vy);
-        ball.vx = (ball.vx / norm) * ball.speed;
-        ball.vy = (ball.vy / norm) * ball.speed;
-        ball.bounceCount = 0;
-      }
-
-      // 球拍非線性反彈
-      if (
-        ball.vy > 0 &&
-        ball.y + ball.radius >= paddle.y &&
-        ball.y - ball.radius <= paddle.y + paddle.height &&
-        ball.x >= paddle.x - ball.radius &&
-        ball.x <= paddle.x + paddle.width + ball.radius
-      ) {
-        ball.y = paddle.y - ball.radius;
-        ball.bounceCount = 0;
-        sfx.paddleHit();
-
-        const center = paddle.x + paddle.width / 2;
-        let hitFactor = Math.max(-1, Math.min(1, (ball.x - center) / (paddle.width / 2)));
-        if (Math.abs(hitFactor) < 0.05) hitFactor = (Math.random() < 0.5 ? -0.08 : 0.08);
-
-        const maxAng = (66 * Math.PI) / 180;
-        const bounceAng = hitFactor * maxAng;
-        ball.speed = Math.min(9.8, ball.speed + 0.045);
-        ball.vx = ball.speed * Math.sin(bounceAng);
-        ball.vy = -ball.speed * Math.cos(bounceAng);
-
-        if (paddle.state === 'CATCH') {
-          ball.stuck = true;
-          ball.stuckOffset = ball.x - center;
-          break;
-        }
-      }
-
-      // 球撞擊敵機（偏轉軌跡並炸毀敵機）
-      for (let k = enemies.length - 1; k >= 0; k--) {
-        const en = enemies[k];
-        if (ball.x + ball.radius > en.x && ball.x - ball.radius < en.x + en.w &&
-            ball.y + ball.radius > en.y && ball.y - ball.radius < en.y + en.h) {
-          ball.vy = -ball.vy;
-          addScore(100);
-          sfx.explosion();
-          spawnParticles(en.x + 13, en.y + 13, '#ffea00', 14);
-          enemies.splice(k, 1);
-          break;
-        }
-      }
-
-      // 磚塊碰撞
-      for (let j = bricks.length - 1; j >= 0; j--) {
-        const b = bricks[j];
-        const cx = Math.max(b.x, Math.min(ball.x, b.x + b.w));
-        const cy = Math.max(b.y, Math.min(ball.y, b.y + b.h));
-        const dx = ball.x - cx;
-        const dy = ball.y - cy;
-
-        if (dx * dx + dy * dy < ball.radius * ball.radius) {
-          const ox = Math.min((ball.x + ball.radius) - b.x, (b.x + b.w) - (ball.x - ball.radius));
-          const oy = Math.min((ball.y + ball.radius) - b.y, (b.y + b.h) - (ball.y - ball.radius));
-          if (ox < oy) ball.vx = -ball.vx;
-          else ball.vy = -ball.vy;
-
-          if (hitBrick(b)) bricks.splice(j, 1);
-          break;
-        }
-      }
-    }
-
-    if (ball.y - ball.radius > canvas.height) balls.splice(i, 1);
-  }
-
-  // 失球判定
-  if (balls.length === 0) {
-    lives--;
-    shakeTimer = 18;
-    sfx.explosion();
-    spawnParticles(paddle.x + paddle.width / 2, paddle.y + 8, '#ff5252', 24);
-    if (lives <= 0) {
-      gameState = 'GAME_OVER';
-      sfx.gameOver();
-    } else {
-      resetVaus(true);
-    }
-  }
-
-  // 道具膠囊掉落
-  for (let i = capsules.length - 1; i >= 0; i--) {
-    const c = capsules[i];
-    c.y += c.vy;
-    if (c.x < paddle.x + paddle.width && c.x + c.w > paddle.x &&
-        c.y < paddle.y + paddle.height && c.y + c.h > paddle.y) {
-      applyPowerup(c.type);
-      capsules.splice(i, 1);
-      continue;
-    }
-    if (c.y > canvas.height) capsules.splice(i, 1);
-  }
-
-  // 粒子更新
-  for (let i = particles.length - 1; i >= 0; i--) {
-    const p = particles[i];
-    p.x += p.vx; p.y += p.vy; p.life--;
-    if (p.life <= 0) particles.splice(i, 1);
-  }
-
-  // 過關判定（場上已無非金磚的可破壞磚塊）
-  if (!bricks.some(b => b.type !== 9)) {
-    gameState = 'STAGE_CLEAR';
-    sfx.roundStart();
-  }
-}
-
-// ==========================================
-// 7. 街機視覺渲染
-// ==========================================
-function drawPipeBorder() {
-  ctx.fillStyle = '#8e99a4';
-  ctx.fillRect(0, 10, WALL, canvas.height);
-  ctx.fillRect(PLAY_RIGHT, 10, WALL, canvas.height);
-  ctx.fillRect(0, 10, canvas.width, WALL);
-
-  ctx.fillStyle = '#ffffff';
-  ctx.fillRect(4, 14, 4, canvas.height);
-  ctx.fillRect(PLAY_RIGHT + 4, 14, 4, canvas.height);
-  ctx.fillRect(4, 14, canvas.width - 8, 4);
-
-  ctx.fillStyle = '#2c353d';
-  for (let y = 30; y < canvas.height; y += 36) {
-    ctx.fillRect(0, y, WALL, 4);
-    ctx.fillRect(PLAY_RIGHT, y, WALL, 4);
-  }
-  for (let x = 36; x < canvas.width - 20; x += 44) {
-    ctx.fillRect(x, 10, 4, WALL);
-  }
-
-  // 頂部敵機出口閘門
-  [114, canvas.width - 154].forEach(gx => {
-    ctx.fillStyle = gateOpenTimer > 0 ? '#000' : '#455a64';
-    ctx.fillRect(gx, 10, 40, WALL);
-    ctx.strokeStyle = '#cfd8dc';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(gx, 10, 40, WALL);
-  });
-
-  // 右下角 B 傳送門出口
-  if (breakDoorOpen) {
-    const blink = Math.floor(Date.now() / 100) % 2 === 0;
-    ctx.fillStyle = blink ? '#ff00ff' : '#000';
-    ctx.fillRect(PLAY_RIGHT, paddle.y - 10, WALL, 36);
-  }
-}
-
-function drawEnemy(en) {
-  ctx.save();
-  ctx.translate(en.x + en.w / 2, en.y + en.h / 2);
-
-  if (en.type === 'HARMONI') {
-    // 紅色旋轉分子球（Round 1 經典敵機）
-    ctx.rotate(en.timer * 0.06);
-    ctx.fillStyle = '#ff3b30';
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 1.5;
-    [[-6, -6], [6, -6], [0, 7]].forEach(([ox, oy]) => {
-      ctx.beginPath();
-      ctx.arc(ox, oy, 6, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-    });
-  } else if (en.type === 'PYRAD') {
-    // 青藍色旋轉金字塔（Round 2 經典敵機）
-    const sx = Math.cos(en.timer * 0.1);
-    ctx.scale(Math.abs(sx) < 0.25 ? 0.25 : sx, 1);
-    ctx.fillStyle = '#00e5ff';
-    ctx.beginPath();
-    ctx.moveTo(0, -12);
-    ctx.lineTo(12, 8);
-    ctx.lineTo(0, 13);
-    ctx.lineTo(-12, 8);
-    ctx.closePath();
-    ctx.fill();
-    ctx.strokeStyle = '#003d52';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-  } else {
-    // 綠色三聯光球（Round 3+ 經典敵機）
-    ctx.rotate(-en.timer * 0.08);
-    ctx.fillStyle = '#00e676';
-    ctx.strokeStyle = '#004d26';
-    ctx.lineWidth = 1.5;
-    for (let a = 0; a < 3; a++) {
-      const ang = (a * Math.PI * 2) / 3;
-      ctx.beginPath();
-      ctx.arc(Math.cos(ang) * 6, Math.sin(ang) * 6, 5.5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-    }
-  }
-  ctx.restore();
-}
-
-function drawVausPaddle() {
-  const { x, y, width: w, height: h, state } = paddle;
-  const capW = 14;
-
-  const bodyGrad = ctx.createLinearGradient(x, y, x, y + h);
-  bodyGrad.addColorStop(0, '#ffffff');
-  bodyGrad.addColorStop(0.45, '#b0bec5');
-  bodyGrad.addColorStop(1, '#455a64');
-
-  ctx.fillStyle = bodyGrad;
-  ctx.beginPath();
-  ctx.roundRect(x, y, w, h, 8);
-  ctx.fill();
-
-  ctx.fillStyle = state === 'LASER' ? '#ffd600' : '#e63900';
-  ctx.beginPath();
-  ctx.roundRect(x, y, capW, h, [8, 0, 0, 8]);
-  ctx.roundRect(x + w - capW, y, capW, h, [0, 8, 8, 0]);
-  ctx.fill();
-
-  ctx.strokeStyle = '#000';
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.roundRect(x, y, w, h, 8);
-  ctx.stroke();
-
-  ctx.fillStyle = state === 'CATCH' ? '#00e676' : '#00b0ff';
-  ctx.fillRect(x + capW + 6, y + 5, w - (capW + 6) * 2, 4);
-
-  if (state === 'LASER') {
-    ctx.fillStyle = '#ff1744';
-    ctx.fillRect(x + 11, y - 5, 5, 6);
-    ctx.fillRect(x + w - 16, y - 5, 5, 6);
-  }
-}
-
-function draw() {
-  ctx.save();
-  if (shakeTimer > 0) {
-    ctx.translate((Math.random() - 0.5) * 8, (Math.random() - 0.5) * 8);
-  }
-
-  // 1. 依關卡變色的經典幾何背景
-  ctx.fillStyle = currentBgPattern;
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-  // 2. 磚塊
-  bricks.forEach(b => {
-    const st = BRICK_STYLES[b.type];
-    ctx.fillStyle = b.flash > 0 ? '#ffffff' : st.main;
-    ctx.fillRect(b.x, b.y, b.w, b.h);
-
-    if (b.flash === 0) {
-      ctx.fillStyle = st.light;
-      ctx.fillRect(b.x, b.y, b.w, 3);
-      ctx.fillRect(b.x, b.y, 3, b.h);
-      ctx.fillStyle = st.dark;
-      ctx.fillRect(b.x, b.y + b.h - 3, b.w, 3);
-      ctx.fillRect(b.x + b.w - 3, b.y, 3, b.h);
-    }
-    ctx.strokeStyle = '#000';
-    ctx.lineWidth = 1.5;
-    ctx.strokeRect(b.x + 0.5, b.y + 0.5, b.w - 1, b.h - 1);
-  });
-
-  // 3. 幾何敵機
-  enemies.forEach(drawEnemy);
-
-  // 4. 膠囊道具
-  capsules.forEach(c => {
-    const g = ctx.createLinearGradient(c.x, c.y, c.x, c.y + c.h);
-    g.addColorStop(0, c.c2);
-    g.addColorStop(0.5, c.c1);
-    g.addColorStop(1, '#111');
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.roundRect(c.x, c.y, c.w, c.h, 7);
-    ctx.fill();
-    ctx.strokeStyle = '#fff';
-    ctx.lineWidth = 1.2;
-    ctx.stroke();
-
-    ctx.fillStyle = '#fff';
-    ctx.font = 'bold 11px monospace';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(c.label, c.x + c.w / 2, c.y + c.h / 2 + 1);
-  });
-
-  // 5. 雷射
-  lasers.forEach(l => {
-    ctx.fillStyle = '#ffea00';
-    ctx.fillRect(l.x, l.y, l.w, l.h);
-    ctx.fillStyle = '#ff1744';
-    ctx.fillRect(l.x + 1, l.y + 2, l.w - 2, l.h - 4);
-  });
-
-  // 6. Vaus 球拍
-  drawVausPaddle();
-
-  // 7. 球
-  balls.forEach(ball => {
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath();
-    ctx.arc(ball.x, ball.y, ball.radius, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = '#002266';
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-  });
-
-  // 8. 粒子
-  particles.forEach(p => {
-    ctx.fillStyle = p.color;
-    ctx.fillRect(p.x, p.y, 4, 4);
-  });
-
-  // 9. 金屬邊框與生命圖示
-  drawPipeBorder();
-  for (let i = 0; i < Math.max(0, lives - 1); i++) {
-    const lx = PLAY_LEFT + 8 + i * 34;
-    const ly = canvas.height - 18;
-    ctx.fillStyle = '#cfd8dc';
-    ctx.fillRect(lx, ly, 28, 7);
-    ctx.fillStyle = '#e63900';
-    ctx.fillRect(lx, ly, 6, 7);
-    ctx.fillRect(lx + 22, ly, 6, 7);
-  }
-
-  // 10. 狀態文字
-  ctx.textAlign = 'center';
-  if (gameState === 'TITLE') {
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.72)';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-    ctx.font = 'bold 46px monospace';
-    ctx.fillStyle = '#5c9eff';
-    ctx.fillText('ARKANOID', canvas.width / 2 + 3, canvas.height / 2 - 47);
-    ctx.fillStyle = '#ffffff';
-    ctx.fillText('ARKANOID', canvas.width / 2, canvas.height / 2 - 50);
-
-    ctx.font = 'bold 16px monospace';
-    ctx.fillStyle = '#ff5252';
-    ctx.fillText('1986 ARCADE EDITION', canvas.width / 2, canvas.height / 2 - 10);
-
-    ctx.font = 'bold 18px sans-serif';
-    ctx.fillStyle = '#ffeb3b';
-    ctx.fillText('點擊螢幕開始遊戲', canvas.width / 2, canvas.height / 2 + 45);
-    ctx.font = '13px sans-serif';
-    ctx.fillStyle = '#b0bec5';
-    ctx.fillText('手指左右滑動控制 ｜ 點擊發射', canvas.width / 2, canvas.height / 2 + 78);
-  } else if (gameState === 'READY') {
-    ctx.font = 'bold 22px monospace';
-    ctx.fillStyle = '#ffffff';
-    ctx.fillText(`ROUND ${stage}`, canvas.width / 2, canvas.height / 2 + 38);
-    ctx.fillStyle = '#00e5ff';
-    ctx.fillText('READY', canvas.width / 2, canvas.height / 2 + 70);
-  } else if (gameState === 'STAGE_CLEAR') {
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.font = 'bold 30px monospace';
-    ctx.fillStyle = '#00e676';
-    ctx.fillText(`ROUND ${stage} CLEAR`, canvas.width / 2, canvas.height / 2 - 10);
-    ctx.font = '16px sans-serif';
-    ctx.fillStyle = '#fff';
-    ctx.fillText('點擊螢幕進入下一關', canvas.width / 2, canvas.height / 2 + 30);
-  } else if (gameState === 'GAME_OVER') {
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.72)';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.font = 'bold 36px monospace';
-    ctx.fillStyle = '#ff3b30';
-    ctx.fillText('GAME OVER', canvas.width / 2, canvas.height / 2 - 20);
-    ctx.font = '18px monospace';
-    ctx.fillStyle = '#fff';
-    ctx.fillText(`FINAL SCORE: ${score}`, canvas.width / 2, canvas.height / 2 + 20);
-    ctx.font = '15px sans-serif';
-    ctx.fillStyle = '#ffeb3b';
-    ctx.fillText('點擊螢幕重新挑戰', canvas.width / 2, canvas.height / 2 + 60);
-  }
-
-  ctx.restore();
-}
-
-function loop() {
-  update();
-  draw();
-  requestAnimationFrame(loop);
-}
-
-initStage(1);
-gameState = 'TITLE';
-loop();
-</script>
-</body>
-</html>
+  if (breakDoorOpen && paddle.x + paddle.width >= PLAY_RIGHT +
