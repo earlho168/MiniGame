@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>ARKANOID 1986 完整 33 關版</title>
+  <title>ARKANOID 1986 FC 實機關卡版</title>
   <style>
     * {
       box-sizing: border-box;
@@ -337,7 +337,7 @@
     <div id="startModal">
       <div class="modal-box">
         <div class="game-title">ARKANOID</div>
-        <div class="game-sub">1986 ARCADE / FC 33 ROUNDS</div>
+        <div class="game-sub">FC 实机截图同步版・共 33 关</div>
 
         <div class="speed-box">
           <div class="section-label">
@@ -387,7 +387,7 @@
         <span class="section-label">選擇起始關卡（共 33 關，第 33 關 DOH）</span>
         <div class="stage-selector">
           <button class="stage-step-btn" id="modalPrevStage">◀</button>
-          <div class="stage-name" id="modalStageLabel">ROUND 1 - 經典銀紅陣</div>
+          <div class="stage-name" id="modalStageLabel">ROUND 1/33 - 經典銀紅陣</div>
           <button class="stage-step-btn" id="modalNextStage">▶</button>
         </div>
 
@@ -572,65 +572,90 @@ function createBgPattern(themeIndex, isBoss = false) {
     pCanvas.width = 48;
     pCanvas.height = 48;
     const pctx = pCanvas.getContext('2d');
-
     pctx.fillStyle = '#240400';
     pctx.fillRect(0, 0, 48, 48);
-
     pctx.fillStyle = '#9e2a00';
     pctx.fillRect(4, 0, 14, 48);
     pctx.fillRect(28, 0, 14, 48);
     pctx.fillRect(0, 8, 48, 10);
     pctx.fillRect(0, 30, 48, 10);
-
     pctx.fillStyle = '#ff7b00';
     pctx.fillRect(7, 2, 8, 44);
     pctx.fillRect(31, 2, 8, 44);
-
     pctx.fillStyle = '#ffcc33';
     for (let y = 4; y < 48; y += 8) {
       pctx.fillRect(8, y, 6, 3);
       pctx.fillRect(32, y, 6, 3);
     }
-
-    pctx.strokeStyle = '#140200';
-    pctx.lineWidth = 2;
-    pctx.strokeRect(4, 0, 14, 48);
-    pctx.strokeRect(28, 0, 14, 48);
     return ctx.createPattern(pCanvas, 'repeat');
   }
 
-  const themes = [
-    { bg: '#040c38', fill: '#0b1d6e', hi: '#1b3cc4', lo: '#02051a' },
-    { bg: '#052414', fill: '#0c4a2b', hi: '#177a48', lo: '#02120a' },
-    { bg: '#260814', fill: '#52112b', hi: '#851c46', lo: '#120309' },
-    { bg: '#081b2e', fill: '#123c66', hi: '#1f61a3', lo: '#030c14' }
-  ];
-  const th = themes[themeIndex % themes.length];
-  pCanvas.width = 48;
-  pCanvas.height = 48;
+  // 貼近 FC 實機背景紋理：藍底電路、暗苔蘚紋、紅棕電路、深藍波紋
+  if (themeIndex % 4 === 0) {
+    pCanvas.width = 48;
+    pCanvas.height = 48;
+    const pctx = pCanvas.getContext('2d');
+    pctx.fillStyle = '#07144a';
+    pctx.fillRect(0, 0, 48, 48);
+    pctx.strokeStyle = '#1b39b8';
+    pctx.lineWidth = 2;
+    pctx.strokeRect(4, 4, 16, 16);
+    pctx.beginPath();
+    pctx.moveTo(20, 12); pctx.lineTo(38, 12); pctx.lineTo(38, 36);
+    pctx.moveTo(12, 20); pctx.lineTo(12, 40); pctx.lineTo(28, 40);
+    pctx.stroke();
+    return ctx.createPattern(pCanvas, 'repeat');
+  }
+
+  if (themeIndex % 4 === 1) {
+    pCanvas.width = 32;
+    pCanvas.height = 32;
+    const pctx = pCanvas.getContext('2d');
+    pctx.fillStyle = '#122909';
+    pctx.fillRect(0, 0, 32, 32);
+    pctx.strokeStyle = '#254f14';
+    pctx.lineWidth = 2;
+    for (let y = 4; y < 32; y += 8) {
+      for (let x = 0; x < 32; x += 8) {
+        pctx.beginPath();
+        pctx.arc(x + 4, y, 4, Math.PI, 0);
+        pctx.stroke();
+      }
+    }
+    return ctx.createPattern(pCanvas, 'repeat');
+  }
+
+  if (themeIndex % 4 === 2) {
+    pCanvas.width = 48;
+    pCanvas.height = 48;
+    const pctx = pCanvas.getContext('2d');
+    pctx.fillStyle = '#2a0b04';
+    pctx.fillRect(0, 0, 48, 48);
+    pctx.strokeStyle = '#7c2810';
+    pctx.lineWidth = 2;
+    pctx.strokeRect(6, 6, 14, 14);
+    pctx.strokeRect(26, 26, 14, 14);
+    pctx.beginPath();
+    pctx.moveTo(20, 13); pctx.lineTo(33, 13); pctx.lineTo(33, 26);
+    pctx.moveTo(13, 20); pctx.lineTo(13, 35); pctx.lineTo(26, 35);
+    pctx.stroke();
+    return ctx.createPattern(pCanvas, 'repeat');
+  }
+
+  pCanvas.width = 32;
+  pCanvas.height = 32;
   const pctx = pCanvas.getContext('2d');
-
-  pctx.fillStyle = th.bg;
-  pctx.fillRect(0, 0, 48, 48);
-
-  pctx.fillStyle = th.fill;
-  pctx.beginPath();
-  pctx.moveTo(24, 2); pctx.lineTo(44, 14); pctx.lineTo(44, 34);
-  pctx.lineTo(24, 46); pctx.lineTo(4, 34); pctx.lineTo(4, 14);
-  pctx.closePath();
-  pctx.fill();
-
-  pctx.strokeStyle = th.hi;
+  pctx.fillStyle = '#070b36';
+  pctx.fillRect(0, 0, 32, 32);
+  pctx.strokeStyle = '#182480';
   pctx.lineWidth = 2;
-  pctx.beginPath();
-  pctx.moveTo(4, 14); pctx.lineTo(24, 2); pctx.lineTo(44, 14);
-  pctx.stroke();
-
-  pctx.strokeStyle = th.lo;
-  pctx.beginPath();
-  pctx.moveTo(44, 14); pctx.lineTo(44, 34); pctx.lineTo(24, 46);
-  pctx.stroke();
-
+  for (let y = 0; y < 32; y += 8) {
+    pctx.beginPath();
+    pctx.moveTo(0, y + 4);
+    pctx.quadraticCurveTo(8, y, 16, y + 4);
+    pctx.quadraticCurveTo(24, y + 8, 32, y + 4);
+    pctx.stroke();
+  }
   return ctx.createPattern(pCanvas, 'repeat');
 }
 let currentBgPattern = createBgPattern(0, false);
@@ -689,168 +714,244 @@ let bossBullets = [];
 let particles = [];
 let boss = null;
 
-// ==========================================
-// 完整 33 關陣型生成（11 欄結構，第 33 關為 DOH 頭目）
-// ==========================================
-const BASE_PATTERNS = [
-  // 0: 經典銀紅陣
-  [
-    [8,8,8,8,8,8,8,8,8,8,8],
-    [1,1,1,1,1,1,1,1,1,1,1],
-    [3,3,3,3,3,3,3,3,3,3,3],
-    [5,5,5,5,5,5,5,5,5,5,5],
-    [6,6,6,6,6,6,6,6,6,6,6],
-    [4,4,4,4,4,4,4,4,4,4,4]
-  ],
-  // 1: 階梯彩虹斜坡
-  [
-    [7,0,0,0,0,0,0,0,0,0,0],
-    [7,2,0,0,0,0,0,0,0,0,0],
-    [7,2,5,0,0,0,0,0,0,0,0],
-    [7,2,5,4,0,0,0,0,0,0,0],
-    [7,2,5,4,1,0,0,0,0,0,0],
-    [7,2,5,4,1,5,0,0,0,0,0],
-    [7,2,5,4,1,5,6,0,0,0,0],
-    [7,2,5,4,1,5,6,3,0,0,0],
-    [7,2,5,4,1,5,6,3,7,0,0],
-    [7,2,5,4,1,5,6,3,7,2,0],
-    [7,2,5,4,1,5,6,3,7,2,5],
-    [8,8,8,8,8,8,8,8,8,8,1]
-  ],
-  // 2: 金磚彩帶陣
-  [
-    [4,4,4,4,4,4,4,4,4,4,4],
-    [9,9,9,9,9,9,9,9,9,9,9],
-    [7,7,7,9,9,9,9,9,9,9,9],
-    [9,9,9,9,9,9,9,9,9,9,9],
-    [1,1,1,1,1,1,1,1,1,1,1],
-    [9,9,9,9,9,9,9,7,7,7,7],
-    [6,6,6,6,6,6,6,6,6,6,6],
-    [5,5,5,9,9,9,9,9,9,9,9],
-    [5,5,5,5,5,5,5,5,5,5,5]
-  ],
-  // 3: 雙柱對稱陣
-  [
-    [0,2,5,4,1,0,1,4,5,2,0],
-    [0,5,4,1,3,0,3,1,4,5,0],
-    [0,4,1,3,6,0,6,3,1,4,0],
-    [0,1,3,6,7,0,7,6,3,1,0],
-    [0,3,6,7,8,0,8,7,6,3,0],
-    [0,6,7,8,5,0,5,8,7,6,0],
-    [0,7,8,5,4,0,4,5,8,7,0],
-    [0,8,5,4,1,0,1,4,5,8,0]
-  ],
-  // 4: 銀磚外星人陣
-  [
-    [0,0,2,0,0,0,0,0,2,0,0],
-    [0,0,0,2,0,0,0,2,0,0,0],
-    [0,0,8,8,8,8,8,8,8,0,0],
-    [0,0,8,8,8,8,8,8,8,0,0],
-    [0,0,8,1,8,8,8,1,8,0,0],
-    [0,0,8,1,8,8,8,1,8,0,0],
-    [0,8,8,8,8,8,8,8,8,8,0],
-    [0,8,0,8,8,8,8,8,0,8,0],
-    [0,8,0,8,0,0,0,8,0,8,0],
-    [0,0,0,0,8,0,8,0,0,0,0],
-    [0,0,0,0,8,0,8,0,0,0,0]
-  ],
-  // 5: 雙門堡壘陣
-  [
-    [9,0,9,5,5,5,5,5,9,0,9],
-    [9,0,9,3,3,3,3,3,9,0,9],
-    [9,0,9,1,1,1,1,1,9,0,9],
-    [9,0,9,6,6,6,6,6,9,0,9],
-    [9,0,9,8,8,0,8,8,9,0,9],
-    [9,0,0,0,0,0,0,0,0,0,9]
-  ],
-  // 6: 交錯棋盤迷宮
-  [
-    [3,0,3,0,3,0,3,0,3,0,3],
-    [0,8,0,9,0,8,0,9,0,8,0],
-    [6,0,6,0,6,0,6,0,6,0,6],
-    [0,9,0,8,0,9,0,8,0,9,0],
-    [5,0,5,0,5,0,5,0,5,0,5],
-    [0,8,0,8,0,8,0,8,0,8,0]
-  ],
-  // 7: 雨傘造型陣（致敬 FC 第 17 關）
-  [
-    [0,0,0,0,1,1,1,0,0,0,0],
-    [0,0,0,1,1,1,1,1,0,0,0],
-    [0,0,1,1,1,1,1,1,1,0,0],
-    [0,1,1,1,1,1,1,1,1,1,0],
-    [1,1,1,1,1,1,1,1,1,1,1],
-    [0,0,0,0,0,3,0,0,0,0,0],
-    [0,0,0,0,0,3,0,0,0,0,0],
-    [0,0,0,0,3,3,0,0,0,0,0]
-  ],
-  // 8: 終極金磚要塞（致敬後期高金磚關卡）
-  [
-    [0,9,8,8,8,8,8,8,8,9,0],
-    [0,9,1,3,5,6,5,3,1,9,0],
-    [0,9,3,5,6,1,6,5,3,9,0],
-    [0,9,5,6,1,3,1,6,5,9,0],
-    [0,9,9,9,8,0,8,9,9,9,0],
-    [0,0,0,0,8,8,8,0,0,0,0]
-  ]
-];
+// 色碼對應：
+// 1: 紅磚, 2: 橘磚, 3: 黃磚, 4: 綠磚, 5: 藍磚, 6: 粉紅磚, 7: 白磚, 8: 銀灰磚, 9: 金磚
+const VERIFIED_FC_LAYOUTS = {
+  // ROUND 3（依截圖：上下條狀排列，白／黃／橘／粉／藍交錯）
+  3: {
+    name: '橫條交錯陣',
+    bgIndex: 0,
+    topOffsetRows: 2,
+    layout: [
+      [4,4,4,4,4,4,4,4,4,4,4],
+      [7,7,7,3,3,3,3,3,3,3,3],
+      [2,2,2,2,2,2,2,2,2,2,2],
+      [3,3,3,3,3,3,3,3,7,7,7],
+      [6,6,6,6,6,6,6,6,6,6,6],
+      [5,5,5,3,3,3,3,3,3,3,3],
+      [5,5,5,5,5,5,5,5,5,5,5],
+      [3,3,3,3,3,3,3,5,5,5,5]
+    ]
+  },
 
-const ROUND_TITLES = {
-  1: '經典銀紅陣',
-  2: '階梯彩虹斜坡',
-  3: '金磚彩帶陣',
-  4: '雙柱對稱陣',
-  5: '銀磚外星人陣',
-  6: '雙門堡壘陣',
-  7: '交錯棋盤迷宮',
-  8: '太空入侵者變陣',
-  9: '收尾高難度陣',
-  10: '單口要塞陣',
-  12: '窄口穿刺陣',
-  17: '雨傘造型陣',
-  20: '金磚迷宮陣',
-  32: '最終前哨高分陣',
-  33: 'FINAL BOSS: DOH 摩艾'
+  // ROUND 4（依截圖：左右兩大塊彩色方陣，中間夾銀磚斜帶）
+  4: {
+    name: '雙區斜帶陣',
+    bgIndex: 2,
+    topOffsetRows: 2,
+    layout: [
+      [5,4,3,2,8,0,8,5,4,3,2],
+      [6,5,4,3,8,0,5,8,4,3,2],
+      [2,6,5,4,8,0,4,5,8,3,2],
+      [3,2,6,5,8,0,3,4,5,8,2],
+      [4,3,2,6,8,0,2,3,4,5,8],
+      [5,4,3,8,6,0,6,2,3,4,5],
+      [6,5,8,2,3,0,3,6,2,3,4],
+      [2,8,3,6,2,0,2,3,6,2,3],
+      [8,4,2,6,2,0,2,3,6,2,3],
+      [5,4,2,6,5,0,5,3,6,2,3]
+    ]
+  },
+
+  // ROUND 5（依截圖：太空入侵者 Space Invader 造型）
+  5: {
+    name: '太空入侵者彩蛋',
+    bgIndex: 3,
+    topOffsetRows: 2,
+    layout: [
+      [0,0,2,0,0,0,0,0,2,0,0],
+      [0,0,0,2,0,0,0,2,0,0,0],
+      [0,0,8,8,8,8,8,8,8,0,0],
+      [0,0,8,8,8,8,8,8,8,0,0],
+      [0,0,8,1,8,8,8,1,8,0,0],
+      [0,0,8,1,8,8,8,1,8,0,0],
+      [0,8,8,8,8,8,8,8,8,8,0],
+      [0,8,0,8,8,8,8,8,0,8,0],
+      [0,8,0,8,0,0,0,8,0,8,0],
+      [0,0,0,0,8,0,8,0,0,0,0],
+      [0,0,0,0,8,0,8,0,0,0,0]
+    ]
+  },
+
+  // ROUND 6（依截圖：五道直柱與橫向橘黃連線）
+  6: {
+    name: '五柱橫樑陣',
+    bgIndex: 1,
+    topOffsetRows: 2,
+    layout: [
+      [5,0,2,0,4,0,4,0,2,0,5],
+      [5,0,2,0,4,0,4,0,2,0,5],
+      [5,0,2,0,4,0,4,0,2,0,5],
+      [5,0,2,3,4,3,4,3,2,0,5],
+      [5,0,2,0,4,0,4,0,2,0,5],
+      [5,0,2,0,4,0,4,0,2,0,5],
+      [5,0,2,0,4,0,4,0,2,0,5],
+      [5,0,2,3,4,3,4,3,2,0,5],
+      [2,0,2,0,4,0,4,0,2,0,2],
+      [5,0,2,0,4,0,4,0,2,0,5]
+    ]
+  },
+
+  // ROUND 7（依截圖：中央圓形彩磚陣）
+  7: {
+    name: '中央圓球陣',
+    bgIndex: 3,
+    topOffsetRows: 3,
+    layout: [
+      [0,0,0,5,5,5,5,5,0,0,0],
+      [0,0,5,2,3,4,2,5,0,0,0],
+      [0,4,3,2,5,1,2,3,2,0,0],
+      [5,3,2,4,3,2,4,3,5,4,0],
+      [5,2,4,1,2,3,4,1,2,3,0],
+      [2,3,1,2,4,1,2,3,4,2,0],
+      [5,2,4,3,1,2,4,3,5,2,0],
+      [0,3,2,5,4,3,2,4,3,0,0],
+      [0,0,5,2,4,1,2,3,0,0,0],
+      [0,0,0,5,3,4,2,0,0,0,0]
+    ]
+  },
+
+  // ROUND 8（依截圖：四周零散黃磚＋中央直立彩柱）
+  8: {
+    name: '散落黃磚中柱陣',
+    bgIndex: 2,
+    topOffsetRows: 2,
+    layout: [
+      [0,3,3,0,0,3,3,0,0,3,3],
+      [0,0,0,0,0,2,0,0,0,0,0],
+      [0,0,3,0,3,4,3,0,3,0,0],
+      [0,0,0,0,0,2,0,0,0,0,0],
+      [0,0,3,0,0,5,0,0,3,0,0],
+      [0,0,0,0,0,1,0,0,0,0,0],
+      [0,0,3,3,3,4,3,3,3,0,0],
+      [0,0,0,0,0,2,0,0,0,0,0],
+      [0,3,3,0,0,3,3,0,0,3,3],
+      [0,0,0,0,0,0,0,0,0,0,0]
+    ]
+  },
+
+  // ROUND 9（依截圖：左右黃框包綠藍磚＋中央彩色方塊）
+  9: {
+    name: '雙框中塊陣',
+    bgIndex: 3,
+    topOffsetRows: 2,
+    layout: [
+      [0,3,3,3,3,0,3,3,3,3,0],
+      [0,3,4,4,3,0,3,4,4,3,0],
+      [0,3,5,5,3,0,3,5,5,3,0],
+      [0,3,3,3,3,0,3,3,3,3,0],
+      [0,0,0,0,0,0,0,0,0,0,0],
+      [0,0,0,6,5,4,5,4,2,0,0],
+      [0,0,0,6,4,5,4,5,2,0,0],
+      [0,0,0,6,5,4,5,4,2,0,0],
+      [0,0,0,6,4,5,4,5,2,0,0],
+      [0,0,0,6,5,4,5,4,2,0,0],
+      [0,0,0,6,5,5,5,5,2,0,0]
+    ]
+  },
+
+  // ROUND 10（依截圖：左側與下方黃磚 L 牆＋中央藍色菱形）
+  10: {
+    name: 'L牆藍菱陣',
+    bgIndex: 1,
+    topOffsetRows: 1,
+    layout: [
+      [0,3,0,0,0,0,0,0,0,0,0],
+      [0,3,0,0,0,0,5,0,0,0,0],
+      [0,3,0,0,0,5,4,5,0,0,0],
+      [0,3,0,0,5,4,5,4,5,0,0],
+      [0,3,0,5,4,5,8,5,4,5,0],
+      [0,3,0,0,5,4,5,4,5,0,0],
+      [0,3,0,0,0,5,4,5,0,0,0],
+      [0,3,0,0,0,0,5,0,0,0,0],
+      [0,3,0,0,0,0,0,0,0,0,0],
+      [0,3,3,3,3,3,3,3,3,3,3]
+    ]
+  },
+
+  // ROUND 12（依截圖：大型黃磚迷宮框架＋少量彩色磚）
+  12: {
+    name: '黃磚迷宮陣',
+    bgIndex: 2,
+    topOffsetRows: 2,
+    layout: [
+      [0,3,3,3,3,3,3,3,3,3,0],
+      [0,3,0,0,0,3,0,0,0,3,0],
+      [0,3,4,0,0,3,0,0,0,3,0],
+      [0,3,0,0,0,3,0,3,0,3,2],
+      [0,3,0,2,0,3,0,3,0,3,0],
+      [0,3,0,0,0,3,1,3,5,3,0],
+      [0,3,0,0,0,3,0,3,0,3,0],
+      [0,3,5,0,0,3,0,3,0,3,0],
+      [0,3,0,0,0,0,0,3,0,3,0],
+      [0,3,3,3,3,3,3,3,3,3,2]
+    ]
+  }
 };
 
-const ENEMY_CYCLE = ['HARMONI', 'PYRAD', 'TRISPHERE'];
-
-function buildRoundLayout(roundNum) {
-  const base = BASE_PATTERNS[(roundNum - 1) % BASE_PATTERNS.length];
-  // 隨關卡推進逐步在邊緣或角落加入更多金磚與銀磚，呈現 1～32 關遞增難度
-  return base.map((row, rIdx) => row.map((cell, cIdx) => {
-    if (roundNum >= 20 && cell !== 0 && cell !== 8 && (rIdx + cIdx) % 7 === 0) {
-      return 9;
+function generateDistinctFallbackLayout(roundNum) {
+  const rows = [];
+  const totalRows = 7 + (roundNum % 4);
+  for (let r = 0; r < totalRows; r++) {
+    const row = [];
+    for (let c = 0; c < 11; c++) {
+      const mirrorC = c < 6 ? c : 10 - c;
+      const hash = (roundNum * 13 + r * 7 + mirrorC * 5) % 19;
+      if (hash < 4) {
+        row.push(0);
+      } else if (roundNum >= 20 && hash === 18) {
+        row.push(9);
+      } else if (hash === 17) {
+        row.push(8);
+      } else {
+        row.push(((r + mirrorC + roundNum) % 7) + 1);
+      }
     }
-    if (roundNum >= 12 && cell === 7 && (cIdx === 0 || cIdx === 10)) {
-      return 9;
-    }
-    return cell;
-  }));
+    rows.push(row);
+  }
+  return rows;
 }
 
+const ENEMY_CYCLE = ['HARMONI', 'PYRAD', 'TRISPHERE'];
 const ARCADE_ROUNDS = [];
+
 for (let r = 1; r <= 33; r++) {
   if (r === 33) {
     ARCADE_ROUNDS.push({
-      name: ROUND_TITLES[33],
+      name: 'FINAL BOSS: DOH 摩艾',
       isBoss: true,
       enemyType: 'NONE',
       firstSpawnSec: 999,
       spawnIntervalSec: 999,
       maxEnemies: 0,
       topOffsetRows: 0,
+      bgIndex: 0,
       layout: []
     });
-  } else {
+  } else if (VERIFIED_FC_LAYOUTS[r]) {
+    const v = VERIFIED_FC_LAYOUTS[r];
     ARCADE_ROUNDS.push({
-      name: ROUND_TITLES[r] || `街機陣型 #${r}`,
+      name: v.name,
       isBoss: false,
       enemyType: ENEMY_CYCLE[(r - 1) % ENEMY_CYCLE.length],
       firstSpawnSec: Math.max(4.5, 9.0 - r * 0.12),
       spawnIntervalSec: Math.max(4.5, 8.5 - r * 0.1),
       maxEnemies: r >= 10 ? 3 : 2,
-      topOffsetRows: r % 3 === 0 ? 1 : 2,
-      layout: buildRoundLayout(r)
+      topOffsetRows: v.topOffsetRows,
+      bgIndex: v.bgIndex,
+      layout: v.layout
+    });
+  } else {
+    ARCADE_ROUNDS.push({
+      name: `關卡 #${r}（待核對陣型）`,
+      isBoss: false,
+      enemyType: ENEMY_CYCLE[(r - 1) % ENEMY_CYCLE.length],
+      firstSpawnSec: Math.max(4.5, 9.0 - r * 0.12),
+      spawnIntervalSec: Math.max(4.5, 8.5 - r * 0.1),
+      maxEnemies: r >= 10 ? 3 : 2,
+      topOffsetRows: r % 2 === 0 ? 2 : 3,
+      bgIndex: (r - 1) % 4,
+      layout: generateDistinctFallbackLayout(r)
     });
   }
 }
@@ -1056,7 +1157,7 @@ function initStage(stageNum, silent = false) {
   document.getElementById('stageDisplay').textContent = stageNum;
 
   const cfg = getRoundConfig(stageNum);
-  currentBgPattern = createBgPattern(stageNum - 1, !!cfg.isBoss);
+  currentBgPattern = createBgPattern(cfg.bgIndex, !!cfg.isBoss);
 
   if (cfg.isBoss) {
     boss = {
@@ -1779,15 +1880,6 @@ function drawBossDOH() {
   ctx.lineWidth = 4;
   ctx.stroke();
 
-  ctx.strokeStyle = '#6e1000';
-  ctx.lineWidth = 5;
-  ctx.beginPath();
-  ctx.moveTo(alcoveX + 12, alcoveY + 10);
-  ctx.quadraticCurveTo(alcoveX + 35, alcoveY + 65, alcoveX + 10, alcoveY + 130);
-  ctx.moveTo(alcoveX + alcoveW - 12, alcoveY + 18);
-  ctx.quadraticCurveTo(alcoveX + alcoveW - 35, alcoveY + 85, alcoveX + alcoveW - 10, alcoveY + 160);
-  ctx.stroke();
-
   function buildMoaiPath() {
     ctx.beginPath();
     ctx.moveTo(cx - 34, y + 6);
@@ -1823,9 +1915,6 @@ function drawBossDOH() {
   ctx.clip();
 
   if (flash === 0) {
-    ctx.fillStyle = 'rgba(255, 130, 90, 0.35)';
-    ctx.fillRect(cx - 26, y + 10, 52, 34);
-
     ctx.fillStyle = '#4a0600';
     ctx.beginPath();
     ctx.moveTo(cx - 44, y + 46);
@@ -1839,15 +1928,6 @@ function drawBossDOH() {
     ctx.fillStyle = mouthOpen > 0 ? '#ffea00' : '#260200';
     ctx.fillRect(cx - 34, y + 58, 22, 13);
     ctx.fillRect(cx + 12, y + 58, 22, 13);
-
-    ctx.fillStyle = '#6b0b00';
-    ctx.beginPath();
-    ctx.moveTo(cx - 12, y + 56);
-    ctx.lineTo(cx + 18, y + 56);
-    ctx.lineTo(cx + 24, y + 114);
-    ctx.lineTo(cx - 18, y + 114);
-    ctx.closePath();
-    ctx.fill();
 
     ctx.fillStyle = '#ff6347';
     ctx.beginPath();
@@ -1876,26 +1956,6 @@ function drawBossDOH() {
       ctx.fill();
       ctx.fillStyle = '#ff5733';
       ctx.fillRect(cx - 22, y + 140, 44, 7);
-      ctx.fillStyle = '#4d0600';
-      ctx.fillRect(cx - 28, y + 150, 56, 12);
-    }
-
-    ctx.fillStyle = '#420500';
-    ctx.fillRect(cx - 48, y + 172, 96, 8);
-
-    ctx.strokeStyle = 'rgba(40, 2, 0, 0.55)';
-    ctx.lineWidth = 1.2;
-    for (let gx = x; gx <= x + w; gx += 10) {
-      ctx.beginPath();
-      ctx.moveTo(gx, y);
-      ctx.lineTo(gx, y + h);
-      ctx.stroke();
-    }
-    for (let gy = y; gy <= y + h; gy += 10) {
-      ctx.beginPath();
-      ctx.moveTo(x, gy);
-      ctx.quadraticCurveTo(cx, gy + 4, x + w, gy);
-      ctx.stroke();
     }
   }
   ctx.restore();
