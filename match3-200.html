@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="mobile-web-app-capable" content="yes" />
-<title>三消大冒險 - 3D障礙圖示與AI觀測完全版</title>
+<title>三消大冒險 - 石塊障礙與小魚特殊方塊完全版</title>
 <style>
   :root {
     --bg-color: #141420;
@@ -233,7 +233,7 @@
   .cell {
     width: var(--cell-size);
     height: var(--cell-size);
-    background: rgba(255, 255, 255, 0.045);
+    background: rgba(255, 255, 255, 0.055);
     border-radius: 10px;
     display: flex;
     align-items: center;
@@ -250,9 +250,7 @@
     pointer-events: none;
   }
 
-  /* =========================================================
-     1. 地板果凍（圖7：粉紫到冰藍漸層立體果凍墊，鋪在最底層）
-     ========================================================= */
+  /* 1. 地板果凍（鋪在最底層） */
   .jelly-pad {
     position: absolute;
     inset: 1px;
@@ -284,16 +282,14 @@
     line-height: 1;
     padding: 1px 3px;
     border-radius: 4px;
-    background: rgba(15, 23, 42, 0.82);
+    background: rgba(15, 23, 42, 0.85);
     color: #bae6fd;
-    border: 1px solid rgba(186, 230, 253, 0.65);
+    border: 1px solid rgba(186, 230, 253, 0.7);
     z-index: 2;
     pointer-events: none;
   }
 
-  /* =========================================================
-     2. 糖霜方塊（圖1：深炭黑立體方塊＋發光粉紫三旋渦裂縫）
-     ========================================================= */
+  /* 2. 固定障礙物（花崗岩石塊 / 冰晶方塊） */
   .svg-tile-wrap {
     width: 94%;
     height: 94%;
@@ -310,23 +306,21 @@
     display: block;
     filter: drop-shadow(0 3px 5px rgba(0,0,0,0.65));
   }
-  .frosting-lv {
+  .stone-lv {
     position: absolute;
     bottom: 1px;
     right: 2px;
     font-size: clamp(9px, calc(var(--cell-size) * 0.2), 11.5px);
-    background: #be185d;
-    color: #fdf2f8;
-    border: 1px solid #f9a8d4;
+    background: #b45309;
+    color: #fef3c7;
+    border: 1px solid #fcd34d;
     padding: 0 4px;
     border-radius: 999px;
     font-weight: 900;
     line-height: 1.2;
   }
 
-  /* =========================================================
-     5. 2x2 蛋糕炸彈（圖2：完整橫跨 2x2 的 8 切片圓形星形蛋糕）
-     ========================================================= */
+  /* 5. 2x2 蛋糕炸彈 */
   .cake-2x2-overlay {
     position: absolute;
     top: 0;
@@ -384,9 +378,7 @@
     box-shadow: 0 0 10px rgba(114, 239, 221, 0.45), inset 0 0 8px rgba(255, 255, 255, 0.35);
   }
 
-  /* =========================================================
-     6. 蜂蜜外殼（圖5：半透明金黃琥珀蜜糖罩，直接覆蓋在固定寶石外層）
-     ========================================================= */
+  /* 蜂蜜外殼（覆蓋在固定寶石外層） */
   .honey-overlay {
     position: absolute;
     inset: 2px;
@@ -428,9 +420,7 @@
     pointer-events: none;
   }
 
-  /* =========================================================
-     7. 甘草鎖（圖6：立體黑紫甘草粗繩外框＋對角交叉繩結覆蓋在寶石上）
-     ========================================================= */
+  /* 甘草鎖（覆蓋在寶石表面） */
   .lock-overlay {
     position: absolute;
     inset: 1px;
@@ -492,6 +482,26 @@
     z-index: 6;
   }
 
+  /* 小魚特殊糖果樣式（2x2方形消除誕生） */
+  .candy.special-F {
+    border-radius: 36% 50% 50% 36%;
+    box-shadow: 0 0 0 2.5px #bae6fd, 0 0 14px rgba(56, 189, 248, 0.95);
+    animation: fishSwim 1.4s ease-in-out infinite;
+  }
+  .candy.special-F .badge {
+    position: absolute;
+    bottom: -5px;
+    right: -5px;
+    font-size: clamp(13px, calc(var(--cell-size) * 0.28), 18px);
+    filter: drop-shadow(0 1px 3px rgba(0,0,0,0.7));
+    z-index: 6;
+  }
+
+  @keyframes fishSwim {
+    0%, 100% { transform: rotate(-4deg) scale(1); }
+    50% { transform: rotate(4deg) scale(1.07); }
+  }
+
   .candy.special-W {
     border-radius: 26%;
     box-shadow: 0 0 0 2.5px #fff, 0 0 16px rgba(255, 215, 0, 0.95);
@@ -536,7 +546,7 @@
     opacity: 0;
   }
 
-  /* 特效圖層 */
+  /* 特效圖層與小魚飛行軌跡 */
   .fx-layer {
     position: absolute;
     inset: 8px;
@@ -544,6 +554,15 @@
     z-index: 15;
     overflow: hidden;
     border-radius: 10px;
+  }
+
+  .flying-fish {
+    position: absolute;
+    font-size: calc(var(--cell-size) * 0.65);
+    transform: translate(-50%, -50%);
+    filter: drop-shadow(0 0 10px #38bdf8);
+    z-index: 20;
+    transition: left 0.34s cubic-bezier(0.22, 1, 0.36, 1), top 0.34s cubic-bezier(0.22, 1, 0.36, 1), transform 0.34s ease;
   }
 
   .beam-h {
@@ -1064,10 +1083,10 @@
   <!-- 長按規則說明浮動卡 -->
   <div class="inspect-card" id="inspectCard">
     <div class="inspect-head">
-      <div class="inspect-title" id="inspectTitle">🧊 糖霜障礙</div>
+      <div class="inspect-title" id="inspectTitle">🪨 花崗岩石塊</div>
       <span class="inspect-badge" id="inspectBadge">固定障礙</span>
     </div>
-    <div class="inspect-body" id="inspectBody">在旁邊消除寶石或用炸彈波及即可削去一層糖霜。</div>
+    <div class="inspect-body" id="inspectBody">在旁邊消除寶石或用炸彈波及即可敲碎石塊。</div>
     <div class="inspect-tip">放開手指或點擊任意處關閉說明</div>
   </div>
 
@@ -1114,23 +1133,23 @@
   </div>
 
   <div class="footer-info" id="footerInfo">
-    點擊「🤖 AI: 關」可開啟自動代打觀測 • 長按任一圖塊查看消除規則
+    2×2 方形消除可召喚「🐟小魚」追蹤目標 • 點擊「🤖 AI: 關」可開啟自動觀測
   </div>
 
   <!-- 進入遊戲前的模式選擇畫面 -->
   <div class="modal-backdrop open" id="startModal">
     <div class="modal-card">
       <h2 class="start-title">🍬 寶石三消大冒險</h2>
-      <p class="start-sub">3D立體障礙圖示（甘草鎖／蜂蜜／糖霜／旋渦／蛋糕炸彈／巧克力）與 AI 觀測版</p>
+      <p class="start-sub">花崗岩石塊／冰晶障礙、2×2 小魚追蹤特殊方塊與 AI 觀測版</p>
 
       <button class="mode-card-btn" id="chooseStageBtn">
         <span class="mode-card-title">🏆 200 關固定關卡挑戰</span>
-        <span class="mode-card-desc">開局目標簡報、7 種 3D 立體障礙機制、過關三星評比與 AI 觀測</span>
+        <span class="mode-card-desc">開局目標簡報、石塊/冰晶/蛋糕/蜂蜜等 7 種障礙、2×2 小魚與 AI 觀測</span>
       </button>
 
       <button class="mode-card-btn" id="chooseFreeFixedBtn">
         <span class="mode-card-title">♾️ 自由遊玩（單一難度）</span>
-        <span class="mode-card-desc">標準 8×8 全盤無障礙，專注連消與特殊寶石合體技刷高分</span>
+        <span class="mode-card-desc">標準 8×8 全盤無障礙，專注連消、2×2 小魚與特殊寶石合體技刷高分</span>
       </button>
 
       <button class="mode-card-btn" id="chooseFreeProgBtn">
@@ -1276,7 +1295,7 @@
   const COLS = 8;
   const MAX_STAGE = 200;
   const PARTICLE_COLORS = ['#ff595e', '#ffca3a', '#8ac926', '#1982c4', '#e0aaff', '#72efdd'];
-  const STORAGE_KEY = 'match3_200_3d_ai_v4';
+  const STORAGE_KEY = 'match3_200_stone_fish_ai_v5';
 
   const SKINS = {
     fruit: { bodyClass: 'skin-fruit', icons: ['🍓', '🍊', '🍋', '🍏', '🫐', '🍇', '🍒'] },
@@ -1291,41 +1310,53 @@
   };
 
   // =========================================================
-  // 高精度 3D 向量圖示產生器（還原使用者提供的 7 張圖示質感）
+  // 高對比 3D 向量圖示產生器（花崗岩石塊、清透冰晶、甘草旋渦、巧克力等）
   // =========================================================
   const SVG_ICONS = {
-    // 圖1：糖霜方塊（深炭黑立體方塊＋發光粉紫三旋渦裂縫）
-    frosting: (layers) => `
+    // 固定障礙物 A：明亮花崗岩石塊（Stone Block，2層帶金琥珀晶脈）
+    stone: (layers) => `
       <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
         <defs>
-          <radialGradient id="frostBg" cx="35%" cy="30%" r="75%">
-            <stop offset="0%" stop-color="#3f3f52"/>
-            <stop offset="55%" stop-color="#22222e"/>
-            <stop offset="100%" stop-color="#111118"/>
-          </radialGradient>
-          <filter id="pinkGlow" x="-25%" y="-25%" width="150%" height="150%">
-            <feGaussianBlur stdDeviation="2.5" result="blur"/>
-            <feMerge>
-              <feMergeNode in="blur"/>
-              <feMergeNode in="SourceGraphic"/>
-            </feMerge>
-          </filter>
+          <linearGradient id="stoneFace" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#e2e8f0"/>
+            <stop offset="50%" stop-color="#94a3b8"/>
+            <stop offset="100%" stop-color="#64748b"/>
+          </linearGradient>
         </defs>
-        <rect x="4" y="4" width="92" height="92" rx="18" fill="url(#frostBg)" stroke="${layers >= 2 ? '#f472b6' : '#4b4b63'}" stroke-width="${layers >= 2 ? '3.5' : '2'}"/>
-        <ellipse cx="32" cy="24" rx="18" ry="8" fill="rgba(255,255,255,0.16)" transform="rotate(-18 32 24)"/>
-        <g filter="url(#pinkGlow)" fill="none" stroke-linecap="round">
-          <path d="M50 50 C 66 47, 75 26, 54 6" stroke="#db2777" stroke-width="6.5"/>
-          <path d="M50 50 C 44 66, 62 84, 88 78" stroke="#db2777" stroke-width="6.5"/>
-          <path d="M50 50 C 36 42, 16 54, 10 82" stroke="#db2777" stroke-width="6.5"/>
-          <path d="M50 50 C 66 47, 75 26, 54 6" stroke="#f9a8d4" stroke-width="2.4"/>
-          <path d="M50 50 C 44 66, 62 84, 88 78" stroke="#f9a8d4" stroke-width="2.4"/>
-          <path d="M50 50 C 36 42, 16 54, 10 82" stroke="#f9a8d4" stroke-width="2.4"/>
-        </g>
-        <circle cx="50" cy="50" r="3" fill="#fdf2f8"/>
+        <rect x="4" y="4" width="92" height="92" rx="16" fill="#475569" stroke="${layers >= 2 ? '#fbbf24' : '#cbd5e1'}" stroke-width="${layers >= 2 ? '3.5' : '2'}"/>
+        <polygon points="8,8 92,8 78,22 22,22" fill="#f1f5f9"/>
+        <polygon points="8,8 22,22 22,78 8,92" fill="#cbd5e1"/>
+        <polygon points="92,8 92,92 78,78 78,22" fill="#64748b"/>
+        <polygon points="8,92 22,78 78,78 92,92" fill="#475569"/>
+        <rect x="20" y="20" width="60" height="60" rx="8" fill="url(#stoneFace)" stroke="#e2e8f0" stroke-width="1.5"/>
+        <!-- 花崗岩斑點與裂紋 -->
+        <circle cx="34" cy="35" r="3" fill="#475569" opacity="0.45"/>
+        <circle cx="64" cy="38" r="2.5" fill="#f8fafc" opacity="0.65"/>
+        <circle cx="42" cy="64" r="3.5" fill="#475569" opacity="0.4"/>
+        <circle cx="62" cy="60" r="2.2" fill="#f8fafc" opacity="0.6"/>
+        <path d="M28 50 L44 46 L56 54 L72 48" fill="none" stroke="${layers >= 2 ? '#f59e0b' : '#475569'}" stroke-width="${layers >= 2 ? '4' : '2.5'}" stroke-linecap="round"/>
+        ${layers >= 2 ? `<path d="M50 26 L47 45 L53 56 L49 74" fill="none" stroke="#fef08a" stroke-width="3" stroke-linecap="round"/>` : ''}
       </svg>
     `,
 
-    // 圖3：甘草旋渦（深紫黑螺旋圈＋中央珍珠白糖珠）
+    // 固定障礙物 B：亮藍冰晶立方塊（取代舊版黑塊，晶瑩剔透）
+    iceBlock: (layers) => `
+      <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="iceGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#e0f2fe"/>
+            <stop offset="45%" stop-color="#38bdf8"/>
+            <stop offset="100%" stop-color="#0284c7"/>
+          </linearGradient>
+        </defs>
+        <rect x="4" y="4" width="92" height="92" rx="18" fill="url(#iceGrad)" stroke="${layers >= 2 ? '#f472b6' : '#bae6fd'}" stroke-width="${layers >= 2 ? '3.5' : '2.5'}"/>
+        <polygon points="16,16 56,16 32,42 16,42" fill="rgba(255,255,255,0.68)"/>
+        <path d="M25 68 L48 45 L74 62 M48 45 L54 24" fill="none" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round" opacity="0.85"/>
+        <circle cx="68" cy="30" r="4" fill="#ffffff" opacity="0.85"/>
+      </svg>
+    `,
+
+    // 甘草旋渦（紫灰螺旋圈＋中央珍珠白糖珠）
     swirl: () => `
       <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
         <defs>
@@ -1335,54 +1366,53 @@
             <stop offset="100%" stop-color="#64748b"/>
           </radialGradient>
         </defs>
-        <rect x="6" y="6" width="88" height="88" rx="28" fill="#1e1b29" stroke="#4c4663" stroke-width="5"/>
-        <rect x="14" y="14" width="72" height="72" rx="23" fill="none" stroke="#312c42" stroke-width="5"/>
-        <rect x="22" y="22" width="56" height="56" rx="18" fill="none" stroke="#47405e" stroke-width="4.5"/>
-        <rect x="30" y="30" width="40" height="40" rx="13" fill="none" stroke="#282336" stroke-width="4.5"/>
-        <rect x="37" y="37" width="26" height="26" rx="9" fill="none" stroke="#524a6e" stroke-width="3.5"/>
+        <rect x="6" y="6" width="88" height="88" rx="28" fill="#312e47" stroke="#818cf8" stroke-width="4.5"/>
+        <rect x="15" y="15" width="70" height="70" rx="22" fill="none" stroke="#4f46e5" stroke-width="4.5"/>
+        <rect x="24" y="24" width="52" height="52" rx="17" fill="none" stroke="#6366f1" stroke-width="4"/>
+        <rect x="33" y="33" width="34" height="34" rx="11" fill="none" stroke="#a5b4fc" stroke-width="3.5"/>
         <circle cx="50" cy="50" r="11.5" fill="url(#pearlGrad)" stroke="#1e293b" stroke-width="1.5"/>
       </svg>
     `,
 
-    // 圖4：巧克力方塊（立體斜面牛奶巧克力＋愛心浮雕紋理）
+    // 巧克力方塊（立體斜面牛奶巧克力＋愛心浮雕紋理）
     choco: () => `
       <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
         <defs>
           <linearGradient id="chocoFace" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stop-color="#a16236"/>
-            <stop offset="50%" stop-color="#7c441e"/>
-            <stop offset="100%" stop-color="#4e270e"/>
+            <stop offset="0%" stop-color="#b46e3e"/>
+            <stop offset="50%" stop-color="#854820"/>
+            <stop offset="100%" stop-color="#572b0f"/>
           </linearGradient>
         </defs>
-        <rect x="4" y="4" width="92" height="92" rx="12" fill="#5c3014" stroke="#3d1d09" stroke-width="2"/>
-        <polygon points="6,6 94,6 80,20 20,20" fill="#b47244"/>
-        <polygon points="6,6 20,20 20,80 6,94" fill="#94562c"/>
-        <polygon points="94,6 94,94 80,80 80,20" fill="#4f270d"/>
-        <polygon points="6,94 20,80 80,80 94,94" fill="#3b1b07"/>
-        <rect x="20" y="20" width="60" height="60" rx="4" fill="url(#chocoFace)" stroke="#b47244" stroke-width="1.2"/>
+        <rect x="4" y="4" width="92" height="92" rx="12" fill="#6b3716" stroke="#d97706" stroke-width="2"/>
+        <polygon points="6,6 94,6 80,20 20,20" fill="#c68153"/>
+        <polygon points="6,6 20,20 20,80 6,94" fill="#a36236"/>
+        <polygon points="94,6 94,94 80,80 80,20" fill="#592c0f"/>
+        <polygon points="6,94 20,80 80,80 94,94" fill="#421f09"/>
+        <rect x="20" y="20" width="60" height="60" rx="4" fill="url(#chocoFace)" stroke="#c68153" stroke-width="1.2"/>
         <path d="M50 64 C34 52, 30 38, 41 34 C46 32, 50 37, 50 40 C50 37, 54 32, 59 34 C70 38, 66 52, 50 64 Z"
-              fill="none" stroke="#c28356" stroke-width="3.5" opacity="0.75"/>
-        <path d="M32 71 Q50 67 68 71" fill="none" stroke="#c28356" stroke-width="2.5" stroke-linecap="round" opacity="0.7"/>
+              fill="none" stroke="#eab68d" stroke-width="3.5" opacity="0.82"/>
+        <path d="M32 71 Q50 67 68 71" fill="none" stroke="#eab68d" stroke-width="2.5" stroke-linecap="round" opacity="0.75"/>
       </svg>
     `,
 
-    // 圖6：甘草鎖（立體黑紫甘草粗繩外框＋對角交叉繩結覆蓋在寶石上）
+    // 甘草鎖（立體紫銅粗繩外框＋對角交叉繩結覆蓋在寶石上）
     lock: () => `
       <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
         <g stroke-linecap="round" stroke-linejoin="round" fill="none">
-          <line x1="12" y1="12" x2="88" y2="88" stroke="#181524" stroke-width="11"/>
-          <line x1="12" y1="12" x2="88" y2="88" stroke="#47415e" stroke-width="6"/>
-          <line x1="88" y1="12" x2="12" y2="88" stroke="#181524" stroke-width="11"/>
-          <line x1="88" y1="12" x2="12" y2="88" stroke="#524b6b" stroke-width="6"/>
-          <rect x="8" y="8" width="84" height="84" rx="16" stroke="#181524" stroke-width="10"/>
-          <rect x="8" y="8" width="84" height="84" rx="16" stroke="#494361" stroke-width="5"/>
-          <ellipse cx="50" cy="50" rx="13" ry="11" fill="#3b354f" stroke="#181524" stroke-width="3.5"/>
-          <path d="M43 46 Q50 42 57 46" stroke="#7c7499" stroke-width="2.5"/>
+          <line x1="12" y1="12" x2="88" y2="88" stroke="#1e1b2e" stroke-width="11"/>
+          <line x1="12" y1="12" x2="88" y2="88" stroke="#8b5cf6" stroke-width="5.5"/>
+          <line x1="88" y1="12" x2="12" y2="88" stroke="#1e1b2e" stroke-width="11"/>
+          <line x1="88" y1="12" x2="12" y2="88" stroke="#a78bfa" stroke-width="5.5"/>
+          <rect x="8" y="8" width="84" height="84" rx="16" stroke="#1e1b2e" stroke-width="10"/>
+          <rect x="8" y="8" width="84" height="84" rx="16" stroke="#7c3aed" stroke-width="5"/>
+          <ellipse cx="50" cy="50" rx="13" ry="11" fill="#6d28d9" stroke="#1e1b2e" stroke-width="3.5"/>
+          <path d="M43 46 Q50 42 57 46" stroke="#ddd6fe" stroke-width="2.5"/>
         </g>
       </svg>
     `,
 
-    // 圖2：2x2 蛋糕炸彈（8切片粉紅糖霜圓蛋糕＋花邊紙墊＋五角星＋巧克力淋醬與糖豆）
+    // 2x2 蛋糕炸彈
     cakeBomb: (slices) => {
       const cx = 100, cy = 100, r = 74;
       let slicePaths = '';
@@ -1530,11 +1560,11 @@
     if (isCakeBoss) {
       goalType = 'cake';
     } else if (stg <= 5) {
-      goalType = stg % 2 === 1 ? 'score' : 'jelly';
+      goalType = stg % 2 === 1 ? 'stone' : 'jelly';
     } else {
-      const themes = ['jelly', 'frosting', 'swirl', 'honey', 'choco', 'lock', 'hybrid', 'score'];
+      const themes = ['stone', 'jelly', 'swirl', 'honey', 'choco', 'lock', 'hybrid', 'score'];
       goalType = themes[(stg + Math.floor(stg / 8)) % themes.length];
-      if (stg < 10 && (goalType === 'choco' || goalType === 'honey')) goalType = 'frosting';
+      if (stg < 10 && (goalType === 'choco' || goalType === 'honey')) goalType = 'stone';
     }
 
     let cakeAnchor = null;
@@ -1567,6 +1597,7 @@
       return res;
     };
 
+    // 固定障礙物：石塊 (stone) 與 冰晶 (ice)
     let frostingCells = [];
     let chocoCells = [];
     let swirlCells = [];
@@ -1574,13 +1605,20 @@
     let honeyCells = [];
     let jellyCells = [];
 
-    const doubleRatio = stg >= 24 ? Math.min(0.55, (stg - 20) / 220) : 0;
+    const doubleRatio = stg >= 18 ? Math.min(0.55, (stg - 15) / 200) : 0;
+    const assignRockStyle = (pt, idx) => ({
+      ...pt,
+      layers: (doubleRatio > 0 && rng() < doubleRatio) ? 2 : 1,
+      style: (stg + idx) % 3 === 0 ? 'ice' : 'stone'
+    });
 
     if (goalType === 'cake') {
-      frostingCells = takeCells(Math.min(8, 3 + Math.floor(stg / 40))).map(p => ({ ...p, layers: 1 }));
-    } else if (goalType === 'frosting') {
-      const cnt = Math.min(16, 6 + Math.floor(stg / 14));
-      frostingCells = takeCells(cnt).map(p => ({ ...p, layers: (doubleRatio > 0 && rng() < doubleRatio) ? 2 : 1 }));
+      frostingCells = takeCells(Math.min(8, 3 + Math.floor(stg / 40))).map((p, i) => ({
+        ...p, layers: 1, style: i % 2 === 0 ? 'stone' : 'ice'
+      }));
+    } else if (goalType === 'stone') {
+      const cnt = Math.min(16, 5 + Math.floor(stg / 14));
+      frostingCells = takeCells(cnt).map(assignRockStyle);
     } else if (goalType === 'swirl') {
       const cnt = Math.min(12, 4 + Math.floor(stg / 18));
       swirlCells = takeCells(cnt);
@@ -1597,7 +1635,9 @@
       const cnt = Math.min(22, 6 + Math.floor(stg / 10));
       jellyCells = takeCells(cnt).map(p => ({ ...p, layers: (doubleRatio > 0 && rng() < doubleRatio) ? 2 : 1 }));
     } else if (goalType === 'hybrid') {
-      frostingCells = takeCells(Math.min(8, 3 + Math.floor(stg / 30))).map(p => ({ ...p, layers: 1 }));
+      frostingCells = takeCells(Math.min(8, 3 + Math.floor(stg / 30))).map((p, i) => ({
+        ...p, layers: 1, style: i % 2 === 0 ? 'stone' : 'ice'
+      }));
       if (stg % 2 === 0) {
         swirlCells = takeCells(Math.min(6, 2 + Math.floor(stg / 35)));
       } else {
@@ -1609,8 +1649,10 @@
         jellyCells.push({ r: jellyPool[i].r, c: jellyPool[i].c, layers: 1 });
       }
     } else {
-      if (stg >= 12) {
-        frostingCells = takeCells(Math.min(5, Math.floor(stg / 35))).map(p => ({ ...p, layers: 1 }));
+      if (stg >= 8) {
+        frostingCells = takeCells(Math.min(6, 2 + Math.floor(stg / 30))).map((p, i) => ({
+          ...p, layers: 1, style: i % 2 === 0 ? 'stone' : 'ice'
+        }));
       }
     }
 
@@ -1661,6 +1703,7 @@
   let holeGrid = [];
   let jellyGrid = [];
   let frostingGrid = [];
+  let frostingStyleGrid = []; // 'stone' | 'ice'
   let chocoGrid = [];
   let swirlGrid = [];
   let honeyGrid = [];
@@ -1682,7 +1725,7 @@
 
   // --- AI 代理觀測模式狀態 ---
   let aiEnabled = false;
-  let aiSpeedIndex = 0; // 0: 1x (650ms), 1: 2x (300ms), 2: 4x (100ms)
+  let aiSpeedIndex = 0;
   const AI_SPEEDS = [
     { label: '⚡ 1x', delay: 650 },
     { label: '⚡ 2x', delay: 300 },
@@ -1919,6 +1962,13 @@
     );
   }
 
+  function playFishSound() {
+    if (!ensureAudio()) return;
+    playTone(520, 0.08, 'sine', 0, 0.12);
+    playTone(780, 0.10, 'sine', 0.06, 0.12);
+    playTone(1040, 0.14, 'triangle', 0.12, 0.13);
+  }
+
   function playLaserSound() {
     if (!ensureAudio()) return;
     const now = audioCtx.currentTime;
@@ -1995,6 +2045,30 @@
     }
   }
 
+  // 小魚飛往目標位置的動畫特效
+  async function animateFishSwim(fromR, fromC, toR, toC, carriedBadge = '') {
+    const step = 100 / COLS;
+    const fish = document.createElement('div');
+    fish.className = 'flying-fish';
+    fish.textContent = carriedBadge ? `🐟${carriedBadge}` : '🐟';
+    fish.style.left = `${(fromC + 0.5) * step}%`;
+    fish.style.top = `${(fromR + 0.5) * step}%`;
+    fxLayer.appendChild(fish);
+
+    playFishSound();
+    spawnParticles(fromR, fromC, 6);
+
+    requestAnimationFrame(() => {
+      fish.style.left = `${(toC + 0.5) * step}%`;
+      fish.style.top = `${(toR + 0.5) * step}%`;
+      fish.style.transform = 'translate(-50%, -50%) scale(1.35)';
+    });
+
+    await sleep(340);
+    spawnParticles(toR, toC, 12);
+    fish.remove();
+  }
+
   function spawnFx(type, r, c) {
     const step = 100 / COLS;
     const x = (c + 0.5) * step;
@@ -2044,7 +2118,41 @@
   const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 
   // =========================================================
-  // AI 代理觀測模式核心邏輯（目標導向評估 + 自動決策執行）
+  // 小魚智慧追蹤選目標演算法（依序鎖定最關鍵障礙物）
+  // =========================================================
+  function pickFishTargets(count = 1, excludeSet = new Set()) {
+    const scoredTargets = [];
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        if (holeGrid[r][c] || excludeSet.has(`${r},${c}`)) continue;
+        let priority = 0;
+        if (isCakeCell(r, c)) priority = 1000;
+        else if (chocoGrid[r][c]) priority = 900;
+        else if (jellyGrid[r][c] > 0) priority = 800 + jellyGrid[r][c] * 30;
+        else if (frostingGrid[r][c] > 0) priority = 750 + frostingGrid[r][c] * 25;
+        else if (honeyGrid[r][c] > 0) priority = 700 + honeyGrid[r][c] * 25;
+        else if (lockGrid[r][c]) priority = 680;
+        else if (swirlGrid[r][c]) priority = 650;
+        else if (board[r][c]?.special) priority = 400;
+        else if (board[r][c]) priority = 100;
+
+        if (priority > 0) {
+          scoredTargets.push({ r, c, priority: priority + Math.random() * 25 });
+        }
+      }
+    }
+    scoredTargets.sort((a, b) => b.priority - a.priority);
+    const chosen = [];
+    for (const item of scoredTargets) {
+      if (chosen.length >= count) break;
+      chosen.push({ r: item.r, c: item.c });
+      excludeSet.add(`${item.r},${item.c}`);
+    }
+    return chosen;
+  }
+
+  // =========================================================
+  // AI 代理觀測模式核心邏輯（包含 2x2 小魚與障礙物評估）
   // =========================================================
   function stopAiLoop() {
     if (aiLoopTimer) {
@@ -2066,14 +2174,12 @@
     aiLoopTimer = setTimeout(() => {
       if (!aiEnabled) return;
 
-      // 若在關卡簡報彈窗，AI 自動點擊開始挑戰
       if (briefModal.classList.contains('open')) {
         briefModal.classList.remove('open');
         scheduleAiTurn();
         return;
       }
 
-      // 若在過關結算彈窗，AI 自動進入下一關繼續觀測
       if (clearModal.classList.contains('open')) {
         clearNextBtn.click();
         return;
@@ -2115,10 +2221,10 @@
           const itemB = board[nr][nc];
           let moveScore = 0;
 
-          // 1. 特殊糖果合體技加權
           if (itemA.special && itemB.special) {
-            moveScore += 900;
+            moveScore += 920;
             if (itemA.special === 'B' || itemB.special === 'B') moveScore += 600;
+            if (itemA.special === 'F' || itemB.special === 'F') moveScore += 320;
           } else if (itemA.special === 'B' || itemB.special === 'B') {
             const targetColor = itemA.special === 'B' ? itemB.type : itemA.type;
             let colorHits = 0;
@@ -2133,7 +2239,6 @@
             moveScore += 500 + colorHits * 25;
           }
 
-          // 2. 模擬交換後的三消與目標障礙打擊
           [board[r][c], board[nr][nc]] = [board[nr][nc], board[r][c]];
           const swapDir = dr === 0 ? 'H' : 'V';
           const res = analyzeMatches(board, [{ r, c }, { r: nr, c: nc }], swapDir);
@@ -2142,20 +2247,19 @@
           if (res.matchedCells.length === 0 && moveScore === 0) continue;
 
           moveScore += res.matchedCells.length * 35;
-          // 越靠下方消除越容易引發連鎖
           for (const pt of res.matchedCells) {
             moveScore += pt.r * 5;
             if (jellyGrid[pt.r][pt.c] > 0) moveScore += 130;
             if (honeyGrid[pt.r][pt.c] > 0) moveScore += 140;
             if (lockGrid[pt.r][pt.c]) moveScore += 140;
-            if (board[pt.r][pt.c]?.special) moveScore += 180;
+            if (board[pt.r][pt.c]?.special) moveScore += 190;
 
             for (const [odr, odc] of obstacleDirs) {
               const or = pt.r + odr;
               const oc = pt.c + odc;
               if (or >= 0 && or < ROWS && oc >= 0 && oc < COLS) {
                 if (chocoGrid[or][oc]) moveScore += 190;
-                if (frostingGrid[or][oc] > 0) moveScore += 140;
+                if (frostingGrid[or][oc] > 0) moveScore += 145;
                 if (swirlGrid[or][oc]) moveScore += 145;
                 if (lockGrid[or][oc]) moveScore += 130;
                 if (honeyGrid[or][oc] > 0) moveScore += 130;
@@ -2164,10 +2268,10 @@
             }
           }
 
-          // 產生特殊糖果加分
           for (const sp of res.spawns) {
             if (sp.special === 'B') moveScore += 420;
-            else if (sp.special === 'W') moveScore += 260;
+            else if (sp.special === 'W') moveScore += 270;
+            else if (sp.special === 'F') moveScore += 250;
             else moveScore += 190;
           }
 
@@ -2232,7 +2336,7 @@
     }
     if (bp.frostingCells.length > 0) {
       const totalF = bp.frostingCells.reduce((s, x) => s + x.layers, 0);
-      goals.push({ icon: '🧊', name: '擊碎糖霜方塊', val: `${totalF} 層` });
+      goals.push({ icon: '🪨', name: '擊碎石塊/冰晶', val: `${totalF} 層` });
     }
     if (bp.swirlCells.length > 0) {
       goals.push({ icon: '🌀', name: '消滅甘草旋渦', val: `${bp.swirlCells.length} 個` });
@@ -2290,10 +2394,13 @@
 
     if (frostingGrid[r][c] > 0) {
       const lv = frostingGrid[r][c];
+      const isIce = frostingStyleGrid[r][c] === 'ice';
       return {
-        title: `🧊 糖霜方塊（剩 ${lv} 層）`,
+        title: isIce ? `🧊 冰晶方塊（剩 ${lv} 層）` : `🪨 花崗岩石塊（剩 ${lv} 層）`,
         badge: '佔格固定障礙',
-        body: '深炭黑粉紫裂縫糖霜方塊，占據格子並阻擋上方糖果掉落。在它相鄰的格子消除糖果，或用雷射／炸彈波及即可削薄一層直到清除。'
+        body: isIce
+          ? '晶瑩剔透的冰晶立方塊，阻擋上方寶石掉落。在相鄰格子完成消除、用炸彈波及，或派小魚追蹤都能敲碎一層！'
+          : '堅硬的花崗岩固定石塊（2層時內部帶有金琥珀晶脈），佔據格子並阻擋掉落。消除旁邊寶石、炸彈波及或小魚攻擊可敲碎石塊！'
       };
     }
 
@@ -2323,18 +2430,22 @@
     const locked = lockGrid[r][c];
 
     if (item) {
-      if (item.special === 'H' || item.special === 'V') {
+      if (item.special === 'F') {
+        title = '🐟 追蹤小魚（2×2 方形誕生）';
+        badge = '智慧追蹤道具';
+        parts.push('由 4 顆同色寶石排成 2×2 正方形誕生！引爆後會自動游向場上最關鍵的障礙物或果凍咬掉一格；與雷射/炸彈交換還會叼著道具飛過去引爆！');
+      } else if (item.special === 'H' || item.special === 'V') {
         title = item.special === 'H' ? '⚡ 水平雷射糖果' : '⚡ 垂直雷射糖果';
         badge = '特殊道具';
-        parts.push('單獨消除清除整列/整行（遇甘草旋渦會停止穿透）；與另一顆特殊糖果交換可觸發十字光束或巨型雷射。');
+        parts.push('單獨消除清除整列/整行（遇甘草旋渦會停止穿透）；與小魚或炸彈交換可觸發更強合體技。');
       } else if (item.special === 'W') {
         title = '💥 3×3 範圍炸彈';
         badge = '特殊道具';
-        parts.push('單獨引爆周圍 3×3 範圍；兩顆炸彈交換升級為 5×5 超級大爆炸，與雷射交換觸發 3×3 巨型十字光束。');
+        parts.push('單獨引爆周圍 3×3 範圍；兩顆炸彈交換升級為 5×5 超級大爆炸，與小魚交換則由小魚叼往目標點引爆！');
       } else if (item.special === 'B') {
         title = '🌈 彩虹萬能球';
         badge = '終極道具';
-        parts.push('與普通糖果交換清除全場同色；與雷射/炸彈交換會將全場該色糖果全部變成雷射或炸彈並引爆！');
+        parts.push('與普通糖果交換清除全場同色；與小魚交換會把全場該色糖果全部變成小魚齊飛狂咬！');
       }
     }
 
@@ -2347,7 +2458,7 @@
     if (locked) {
       title = '🔒 甘草鎖封印';
       badge = '覆蓋寶石不可動';
-      parts.push('直接綁在該顆寶石表面的黑紫甘草繩結！無法滑動交換也不會往下掉落，消除它上下左右相鄰的寶石或用炸彈波及即可解鎖。');
+      parts.push('直接綁在該顆寶石表面的甘草繩結！無法滑動交換也不會往下掉落，消除它上下左右相鄰的寶石或用炸彈波及即可解鎖。');
     }
 
     if (jLv > 0) {
@@ -2361,7 +2472,7 @@
     }
 
     if (parts.length === 0) {
-      parts.push('滑動與相鄰糖果交換，湊齊 3 顆同色即可消除；4 連產生雷射、L/T 型產生炸彈、5 連產生彩虹球。特殊糖果彼此交換還能觸發合體技！');
+      parts.push('滑動與相鄰糖果交換，湊齊 3 顆同色即可消除；2×2 方形產生小魚、4 連產生雷射、L/T 型產生炸彈、5 連產生彩虹球！');
     }
 
     return { title, badge, body: parts.join(' ') };
@@ -2397,7 +2508,7 @@
       stage, unlockedStage, stageStars,
       freeTier, score, bestFreeScore, movesLeft, noMatchStreak,
       soundEnabled, vibEnabled,
-      board, holeGrid, jellyGrid, frostingGrid, chocoGrid, swirlGrid, honeyGrid, lockGrid, cakeState
+      board, holeGrid, jellyGrid, frostingGrid, frostingStyleGrid, chocoGrid, swirlGrid, honeyGrid, lockGrid, cakeState
     };
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
@@ -2432,6 +2543,7 @@
       holeGrid = Array.isArray(data.holeGrid) ? data.holeGrid : currentBlueprint.holes.map(r => [...r]);
       jellyGrid = Array.isArray(data.jellyGrid) ? data.jellyGrid : Array.from({ length: ROWS }, () => Array(COLS).fill(0));
       frostingGrid = Array.isArray(data.frostingGrid) ? data.frostingGrid : Array.from({ length: ROWS }, () => Array(COLS).fill(0));
+      frostingStyleGrid = Array.isArray(data.frostingStyleGrid) ? data.frostingStyleGrid : Array.from({ length: ROWS }, () => Array(COLS).fill('stone'));
       chocoGrid = Array.isArray(data.chocoGrid) ? data.chocoGrid : Array.from({ length: ROWS }, () => Array(COLS).fill(false));
       swirlGrid = Array.isArray(data.swirlGrid) ? data.swirlGrid : Array.from({ length: ROWS }, () => Array(COLS).fill(false));
       honeyGrid = Array.isArray(data.honeyGrid) ? data.honeyGrid : Array.from({ length: ROWS }, () => Array(COLS).fill(0));
@@ -2486,7 +2598,7 @@
 
       if (bp.cakeAnchor) addPill(cakeSlicesLeft === 0, `${cakeSlicesLeft === 0 ? '' : '🍰'} 蛋糕剩 ${cakeSlicesLeft}片`);
       if (bp.jellyCells.length > 0) addPill(jellyLeft === 0, `${jellyLeft === 0 ? '' : '💧'} 果凍剩 ${jellyLeft}`);
-      if (bp.frostingCells.length > 0) addPill(frostLeft === 0, `${frostLeft === 0 ? '' : '🧊'} 糖霜剩 ${frostLeft}`);
+      if (bp.frostingCells.length > 0) addPill(frostLeft === 0, `${frostLeft === 0 ? '' : '🪨'} 石塊/冰晶剩 ${frostLeft}`);
       if (bp.swirlCells.length > 0) addPill(swirlLeft === 0, `${swirlLeft === 0 ? '' : '🌀'} 旋渦剩 ${swirlLeft}`);
       if (bp.honeyCells.length > 0) addPill(honeyLeft === 0, `${honeyLeft === 0 ? '' : '🍯'} 蜂蜜剩 ${honeyLeft}`);
       if (bp.lockCells.length > 0) addPill(locksLeft === 0, `${locksLeft === 0 ? '' : '🔒'} 鎖頭剩 ${locksLeft}`);
@@ -2495,8 +2607,8 @@
       progressWrap.style.display = 'block';
       progressBar.style.width = `${Math.min(100, Math.round((score / target) * 100))}%`;
       footerInfo.textContent = aiEnabled
-        ? `🤖 AI 代理觀測中（自動評估障礙物與合體技）• 隨時可點擊「AI: 開」接管`
-        : `點擊「🤖 AI: 關」可開啟自動代打觀測 • 長按任一圖塊查看規則`;
+        ? `🤖 AI 代理觀測中（自動湊 2×2 小魚與打擊石塊目標）• 點擊「AI: 開」可手動接管`
+        : `2×2 方形消除可召喚「🐟小魚」追蹤目標 • 點擊「🤖 AI: 關」可開啟自動觀測`;
     } else {
       const growthText = freeGrowth === 'progressive' ? `Lv.${freeTier}` : '單一難度';
       modeBadge.textContent = `自由 • ${diffLabel} • ${growthText}`;
@@ -2514,8 +2626,8 @@
       goalPills.appendChild(pFree);
 
       footerInfo.textContent = aiEnabled
-        ? `🤖 AI 代理觀測中（自動尋找連消與特殊合體技）`
-        : `自由遊玩 • 點擊「🤖 AI: 關」可觀測 AI 自動操作 • 最高紀錄 ${bestFreeScore}`;
+        ? `🤖 AI 代理觀測中（自動尋找連消、2×2 小魚與特殊合體技）`
+        : `自由遊玩 • 2×2 方形消除可召喚「🐟小魚」• 點擊「🤖 AI: 關」可觀測 AI 操作`;
     }
 
     movesLeftEl.textContent = movesLeft;
@@ -2604,13 +2716,17 @@
         holeGrid = bp.holes.map(row => [...row]);
         jellyGrid = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
         frostingGrid = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
+        frostingStyleGrid = Array.from({ length: ROWS }, () => Array(COLS).fill('stone'));
         chocoGrid = Array.from({ length: ROWS }, () => Array(COLS).fill(false));
         swirlGrid = Array.from({ length: ROWS }, () => Array(COLS).fill(false));
         honeyGrid = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
         lockGrid = Array.from({ length: ROWS }, () => Array(COLS).fill(false));
         cakeState = bp.cakeAnchor ? { r: bp.cakeAnchor.r, c: bp.cakeAnchor.c, slices: 8 } : null;
 
-        for (const f of bp.frostingCells) frostingGrid[f.r][f.c] = f.layers;
+        for (const f of bp.frostingCells) {
+          frostingGrid[f.r][f.c] = f.layers;
+          frostingStyleGrid[f.r][f.c] = f.style || 'stone';
+        }
         for (const ch of bp.chocoCells) chocoGrid[ch.r][ch.c] = true;
         for (const sw of bp.swirlCells) swirlGrid[sw.r][sw.c] = true;
         for (const h of bp.honeyCells) honeyGrid[h.r][h.c] = h.layers;
@@ -2650,6 +2766,7 @@
         holeGrid = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
         jellyGrid = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
         frostingGrid = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
+        frostingStyleGrid = Array.from({ length: ROWS }, () => Array(COLS).fill('stone'));
         chocoGrid = Array.from({ length: ROWS }, () => Array(COLS).fill(false));
         swirlGrid = Array.from({ length: ROWS }, () => Array(COLS).fill(false));
         honeyGrid = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
@@ -2698,7 +2815,7 @@
           continue;
         }
 
-        // 1. 地板果凍底層（圖7：粉紫冰藍果凍墊，上方寶石可自由滑動）
+        // 1. 地板果凍底層
         const jLv = jellyGrid[r][c];
         if (jLv > 0) {
           const jPad = document.createElement('div');
@@ -2716,7 +2833,7 @@
           cell.classList.add('selected');
         }
 
-        // 5. 2x2 蛋糕炸彈（圖2：由左上角格渲染完整橫跨 2x2 的八切片蛋糕）
+        // 5. 2x2 蛋糕炸彈
         const cakeQuad = getCakeQuadIndex(r, c);
         if (cakeQuad !== -1) {
           if (cakeQuad === 0) {
@@ -2730,19 +2847,20 @@
           continue;
         }
 
-        // 2. 糖霜方塊（圖1：深炭黑立體方塊＋發光粉紫裂縫）
+        // 2. 固定障礙物（花崗岩石塊 / 亮藍冰晶）
         const fLv = frostingGrid[r][c];
         if (fLv > 0) {
-          const frost = document.createElement('div');
-          frost.className = 'svg-tile-wrap';
-          frost.innerHTML = SVG_ICONS.frosting(fLv) +
-            (fLv >= 2 ? `<span class="frosting-lv">x${fLv}</span>` : '');
-          cell.appendChild(frost);
+          const rock = document.createElement('div');
+          rock.className = 'svg-tile-wrap';
+          const isIce = frostingStyleGrid[r]?.[c] === 'ice';
+          rock.innerHTML = (isIce ? SVG_ICONS.iceBlock(fLv) : SVG_ICONS.stone(fLv)) +
+            (fLv >= 2 ? `<span class="stone-lv">x${fLv}</span>` : '');
+          cell.appendChild(rock);
           boardEl.appendChild(cell);
           continue;
         }
 
-        // 3. 巧克力方塊（圖4：立體斜面牛奶巧克力浮雕塊）
+        // 3. 巧克力方塊
         if (chocoGrid[r][c]) {
           const choco = document.createElement('div');
           choco.className = 'svg-tile-wrap';
@@ -2753,7 +2871,7 @@
           continue;
         }
 
-        // 4. 甘草旋渦（圖3：深紫黑螺旋圈＋中央珍珠白糖珠）
+        // 4. 甘草旋渦
         if (swirlGrid[r][c]) {
           const swirl = document.createElement('div');
           swirl.className = 'svg-tile-wrap';
@@ -2774,7 +2892,7 @@
           continue;
         }
 
-        // 寶石本體
+        // 寶石本體（含小魚 F）
         const item = board[r][c];
         if (item) {
           const candy = document.createElement('div');
@@ -2790,7 +2908,10 @@
           if (item.special && item.special !== 'B') {
             const badge = document.createElement('span');
             badge.className = 'badge';
-            badge.textContent = item.special === 'H' ? '↔' : item.special === 'V' ? '↕' : '💥';
+            badge.textContent = item.special === 'H' ? '↔'
+              : item.special === 'V' ? '↕'
+              : item.special === 'F' ? '🐟'
+              : '💥';
             candy.appendChild(badge);
           }
 
@@ -2808,7 +2929,7 @@
           cell.appendChild(candy);
         }
 
-        // 6. 蜂蜜外殼（圖5：半透明金黃琥珀蜜糖罩，直接覆蓋在該顆固定寶石外層）
+        // 6. 蜂蜜外殼
         const hLv = honeyGrid[r][c];
         if (hLv > 0) {
           const honey = document.createElement('div');
@@ -2822,7 +2943,7 @@
           }
         }
 
-        // 7. 甘草鎖（圖6：立體黑紫甘草粗繩外框＋對角交叉繩結，直接綁在寶石表面）
+        // 7. 甘草鎖
         if (lockGrid[r][c]) {
           const lock = document.createElement('div');
           lock.className = 'lock-overlay';
@@ -2845,10 +2966,15 @@
            grid[r][c].type !== -1;
   }
 
+  // =========================================================
+  // 三消＋2×2 方形小魚（F）完整判定引擎
+  // =========================================================
   function analyzeMatches(grid = board, swapTargets = [], swapDir = null) {
     const hRuns = [];
     const vRuns = [];
+    const squares2x2 = [];
 
+    // 偵測水平連線
     for (let r = 0; r < ROWS; r++) {
       let c = 0;
       while (c < COLS) {
@@ -2865,6 +2991,7 @@
       }
     }
 
+    // 偵測垂直連線
     for (let c = 0; c < COLS; c++) {
       let r = 0;
       while (r < ROWS) {
@@ -2881,7 +3008,31 @@
       }
     }
 
+    // 偵測 2×2 正方形同色組合（Candy Crush 小魚規則）
+    for (let r = 0; r < ROWS - 1; r++) {
+      for (let c = 0; c < COLS - 1; c++) {
+        if (!isMatchableCell(grid, r, c) ||
+            !isMatchableCell(grid, r, c + 1) ||
+            !isMatchableCell(grid, r + 1, c) ||
+            !isMatchableCell(grid, r + 1, c + 1)) continue;
+
+        const t = grid[r][c].type;
+        if (grid[r][c + 1].type === t &&
+            grid[r + 1][c].type === t &&
+            grid[r + 1][c + 1].type === t) {
+          squares2x2.push({
+            type: t,
+            cells: [
+              { r, c }, { r, c: c + 1 },
+              { r: r + 1, c }, { r: r + 1, c: c + 1 }
+            ]
+          });
+        }
+      }
+    }
+
     const groups = [];
+    // 優先合併 L / T 型（包裝炸彈 W 或 彩虹球 B）
     for (const h of hRuns) {
       for (const v of vRuns) {
         if (h.used || v.used || h.type !== v.type) continue;
@@ -2913,6 +3064,21 @@
       groups.push({ type: v.type, cells: v.cells, special, preferredPos: null });
     }
 
+    // 加入 2×2 方形小魚群組（若未產生更高階的 B/W 特殊方塊，則生成小魚 F）
+    const existingSpawnKeys = new Set(
+      groups.filter(g => g.special).flatMap(g => g.cells.map(pt => `${pt.r},${pt.c}`))
+    );
+
+    for (const sq of squares2x2) {
+      const overlapsHigherSpecial = sq.cells.some(pt => existingSpawnKeys.has(`${pt.r},${pt.c}`));
+      groups.push({
+        type: sq.type,
+        cells: sq.cells,
+        special: overlapsHigherSpecial ? null : 'F',
+        preferredPos: sq.cells[0]
+      });
+    }
+
     const spawns = [];
     const allMatchedMap = new Map();
     for (const g of groups) {
@@ -2920,12 +3086,14 @@
       if (g.special) {
         let spawnPt = g.cells.find(pt => swapTargets.some(st => st.r === pt.r && st.c === pt.c));
         if (!spawnPt) spawnPt = g.preferredPos || g.cells[Math.floor(g.cells.length / 2)];
-        spawns.push({
-          r: spawnPt.r,
-          c: spawnPt.c,
-          type: g.special === 'B' ? -1 : g.type,
-          special: g.special
-        });
+        if (!spawns.some(s => s.r === spawnPt.r && s.c === spawnPt.c)) {
+          spawns.push({
+            r: spawnPt.r,
+            c: spawnPt.c,
+            type: g.special === 'B' ? -1 : g.type,
+            special: g.special
+          });
+        }
       }
     }
 
@@ -2950,6 +3118,9 @@
     }
   }
 
+  // =========================================================
+  // 特殊方塊合體技（完整支援小魚 F 與雷射/炸彈/彩虹/雙魚合體）
+  // =========================================================
   async function resolveSpecialCombo(r1, c1, r2, c2) {
     const a = board[r1][c1];
     const b = board[r2][c2];
@@ -2964,6 +3135,7 @@
     const customFx = [];
     let isMega = true;
 
+    // 1. 雙彩虹
     if (sA === 'B' && sB === 'B') {
       showToast('🌌 雙彩虹宇宙大清場！', 1200);
       customFx.push({ special: 'B', r: r2, c: c2 });
@@ -2975,6 +3147,47 @@
       return { coords, customFx, isMega };
     }
 
+    // 2. 彩虹＋小魚（全場同色變小魚齊飛狂咬！）
+    if ((sA === 'B' && sB === 'F') || (sA === 'F' && sB === 'B')) {
+      const rainbowPos = sA === 'B' ? { r: r1, c: c1 } : { r: r2, c: c2 };
+      const fishItem = sA === 'F' ? a : b;
+      const fishPos = sA === 'F' ? { r: r1, c: c1 } : { r: r2, c: c2 };
+      const targetColor = fishItem.type;
+
+      coords.push(rainbowPos, fishPos);
+      customFx.push({ special: 'B', r: rainbowPos.r, c: rainbowPos.c });
+
+      const fishArmy = [fishPos];
+      const transformedCoords = new Set();
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const cell = board[r][c];
+          if (cell && !holeGrid[r][c] && frostingGrid[r][c] === 0 && !chocoGrid[r][c] && !swirlGrid[r][c] && cell.type === targetColor) {
+            cell.special = 'F';
+            transformedCoords.add(`${r},${c}`);
+            fishArmy.push({ r, c });
+            coords.push({ r, c });
+          }
+        }
+      }
+
+      showToast('🌈🐟 全場小魚大軍出擊！', 1250);
+      playSpawnSound();
+      renderBoard(null, transformedCoords);
+      await sleep(320);
+
+      const targets = pickFishTargets(Math.min(10, fishArmy.length));
+      for (let i = 0; i < targets.length; i++) {
+        const src = fishArmy[i % fishArmy.length];
+        const dst = targets[i];
+        coords.push(dst);
+        animateFishSwim(src.r, src.c, dst.r, dst.c);
+      }
+      if (targets.length > 0) await sleep(360);
+      return { coords, customFx, isMega };
+    }
+
+    // 3. 彩虹＋一般/雷射/炸彈
     if (sA === 'B' || sB === 'B') {
       const rainbowPos = sA === 'B' ? { r: r1, c: c1 } : { r: r2, c: c2 };
       const otherItem = sA === 'B' ? b : a;
@@ -3017,6 +3230,70 @@
       }
 
       return { coords, customFx, isMega };
+    }
+
+    // 4. 雙小魚合體（派出 3 隻小魚同時追蹤 3 個關鍵目標）
+    if (sA === 'F' && sB === 'F') {
+      showToast('🐟🐟 三魚齊飛精準打擊！', 1150);
+      board[r1][c1].special = null;
+      board[r2][c2].special = null;
+      coords.push({ r: r1, c: c1 }, { r: r2, c: c2 });
+      const targets = pickFishTargets(3, new Set([`${r1},${c1}`, `${r2},${c2}`]));
+      for (const dst of targets) {
+        coords.push(dst);
+        animateFishSwim(r2, c2, dst.r, dst.c);
+      }
+      if (targets.length > 0) await sleep(360);
+      return { coords, customFx, isMega: true };
+    }
+
+    // 5. 小魚＋雷射（小魚叼著雷射飛到目標點並引爆十字/直線光束）
+    if ((sA === 'F' && (sB === 'H' || sB === 'V')) || ((sA === 'H' || sA === 'V') && sB === 'F')) {
+      const laserDir = (sA === 'H' || sB === 'H') ? 'H' : 'V';
+      showToast('🐟⚡ 小魚叼雷射精準轟炸！', 1200);
+      board[r1][c1].special = null;
+      board[r2][c2].special = null;
+      coords.push({ r: r1, c: c1 }, { r: r2, c: c2 });
+
+      const targets = pickFishTargets(1, new Set([`${r1},${c1}`, `${r2},${c2}`]));
+      const dst = targets[0] || { r: r2, c: c2 };
+      await animateFishSwim(r2, c2, dst.r, dst.c, '⚡');
+
+      coords.push(dst);
+      if (laserDir === 'H') {
+        traceLaserLine(dst.r, dst.c, 0, -1, coords);
+        traceLaserLine(dst.r, dst.c, 0, 1, coords);
+        customFx.push({ special: 'H', r: dst.r, c: dst.c });
+      } else {
+        traceLaserLine(dst.r, dst.c, -1, 0, coords);
+        traceLaserLine(dst.r, dst.c, 1, 0, coords);
+        customFx.push({ special: 'V', r: dst.r, c: dst.c });
+      }
+      return { coords, customFx, isMega: true };
+    }
+
+    // 6. 小魚＋包裝炸彈（小魚叼著炸彈飛到目標點引爆 3x3）
+    if ((sA === 'F' && sB === 'W') || (sA === 'W' && sB === 'F')) {
+      showToast('🐟💥 小魚空投 3×3 炸彈！', 1200);
+      board[r1][c1].special = null;
+      board[r2][c2].special = null;
+      coords.push({ r: r1, c: c1 }, { r: r2, c: c2 });
+
+      const targets = pickFishTargets(1, new Set([`${r1},${c1}`, `${r2},${c2}`]));
+      const dst = targets[0] || { r: r2, c: c2 };
+      await animateFishSwim(r2, c2, dst.r, dst.c, '💥');
+
+      for (let dr = -1; dr <= 1; dr++) {
+        for (let dc = -1; dc <= 1; dc++) {
+          const nr = dst.r + dr;
+          const nc = dst.c + dc;
+          if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS && !holeGrid[nr][nc]) {
+            coords.push({ r: nr, c: nc });
+          }
+        }
+      }
+      customFx.push({ special: 'W', r: dst.r, c: dst.c });
+      return { coords, customFx, isMega: true };
     }
 
     const cr = r2;
@@ -3083,6 +3360,7 @@
     const triggeredSpecials = new Set();
     const queue = [...initialCoords];
     const fxEvents = [...presetFx];
+    const fishFlights = [];
     const typesCount = getActiveTypesCount();
 
     while (queue.length > 0) {
@@ -3097,7 +3375,13 @@
       triggeredSpecials.add(key);
       fxEvents.push({ special: item.special, r, c });
 
-      if (item.special === 'H') {
+      if (item.special === 'F') {
+        const targets = pickFishTargets(1, new Set(toDestroy));
+        if (targets.length > 0) {
+          queue.push(targets[0]);
+          fishFlights.push({ fromR: r, fromC: c, toR: targets[0].r, toC: targets[0].c });
+        }
+      } else if (item.special === 'H') {
         traceLaserLine(r, c, 0, -1, queue);
         traceLaserLine(r, c, 0, 1, queue);
       } else if (item.special === 'V') {
@@ -3163,7 +3447,8 @@
       unlockedCoords,
       damagedHoney,
       cakeHitCount: Math.min(3, cakeHitCount),
-      fxEvents
+      fxEvents,
+      fishFlights
     };
   }
 
@@ -3503,7 +3788,7 @@
 
     stageGrid.innerHTML = '';
     const goalIcons = {
-      score: '🎯', jelly: '💧', frosting: '🧊', swirl: '🌀',
+      score: '🎯', jelly: '💧', stone: '🪨', swirl: '🌀',
       honey: '🍯', lock: '🔒', choco: '🍫', cake: '🍰', hybrid: '🏆'
     };
 
@@ -3644,8 +3929,16 @@
 
       const {
         finalCells, damagedFrosting, destroyedChoco, destroyedSwirl,
-        unlockedCoords, damagedHoney, cakeHitCount, fxEvents
+        unlockedCoords, damagedHoney, cakeHitCount, fxEvents, fishFlights
       } = expandSpecialTriggers(baseCoords, presetFx);
+
+      if (fishFlights.length > 0) {
+        showToast('🐟 小魚出動咬擊目標！', 850);
+        for (const fl of fishFlights) {
+          animateFishSwim(fl.fromR, fl.fromC, fl.toR, fl.toC);
+        }
+        await sleep(320);
+      }
 
       if (unlockedCoords.size > 0 || damagedHoney.size > 0) {
         playUnlockSound();
@@ -3758,6 +4051,9 @@
             lockGrid[sp.r][sp.c] = false;
             honeyGrid[sp.r][sp.c] = 0;
             spawnedCoords.add(`${sp.r},${sp.c}`);
+            if (sp.special === 'F') {
+              showToast('🐟 2×2 方形誕生小魚！', 850);
+            }
           }
         });
       }
