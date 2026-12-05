@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>ARKANOID 1986 原版13列・金磚迷宮完整版</title>
+  <title>ARKANOID 1986 原版13列・恆定物理步長版</title>
   <style>
     * {
       box-sizing: border-box;
@@ -675,7 +675,6 @@ function getSpeedFactor() {
   return gameConfig.speedScale / 0.5;
 }
 
-// 內部 13 列 × 34px = 442px，左右管道各 22px -> 總寬 486px
 const WALL = 22;
 const PLAY_LEFT = WALL;
 const PLAY_RIGHT = canvas.width - WALL;
@@ -718,10 +717,7 @@ let bossBullets = [];
 let particles = [];
 let boss = null;
 
-// ==========================================
-// 完整 33 關（還原 FC 原版 13 列寬 + 金磚不滅特性）
 // 色碼：1紅 2橘 3黃 4綠 5藍 6粉 7白 8銀 9金(打不破)
-// ==========================================
 const DESIGNED_STAGES = {
   1: {
     name: '經典銀紅陣',
@@ -736,7 +732,6 @@ const DESIGNED_STAGES = {
       [4,4,4,4,4,4,4,4,4,4,4,4,4]
     ]
   },
-  // ROUND 2 依實機截圖：13 列 × 13 層彩虹階梯
   2: {
     name: '階梯彩虹斜坡',
     bgIndex: 1,
@@ -757,7 +752,6 @@ const DESIGNED_STAGES = {
       [8,8,8,8,8,8,8,8,8,8,8,8,1]
     ]
   },
-  // ROUND 3 依實機截圖：金磚 (9) 橫條交錯陣
   3: {
     name: '金磚橫條交錯陣',
     bgIndex: 0,
@@ -780,7 +774,6 @@ const DESIGNED_STAGES = {
       [9,9,9,9,9,9,9,9,9,9,5,5,5]
     ]
   },
-  // ROUND 4 依實機截圖：左右雙塔 14 層高
   4: {
     name: '雙區斜帶陣',
     bgIndex: 2,
@@ -802,7 +795,6 @@ const DESIGNED_STAGES = {
       [0,6,5,3,8,2,0,2,8,3,5,6,0]
     ]
   },
-  // ROUND 5 依實機截圖：12 層太空入侵者
   5: {
     name: '太空入侵者彩蛋',
     bgIndex: 3,
@@ -822,7 +814,6 @@ const DESIGNED_STAGES = {
       [0,0,0,0,8,8,0,8,8,0,0,0,0]
     ]
   },
-  // ROUND 6 依實機截圖：六柱彩色陣 + 金磚橫樑
   6: {
     name: '六柱金樑陣',
     bgIndex: 1,
@@ -842,7 +833,6 @@ const DESIGNED_STAGES = {
       [5,0,2,0,4,0,4,0,2,0,5,0,0]
     ]
   },
-  // ROUND 7 依實機截圖：中央彩色大圓球
   7: {
     name: '中央彩球陣',
     bgIndex: 0,
@@ -861,7 +851,6 @@ const DESIGNED_STAGES = {
       [0,0,0,0,0,5,3,5,0,0,0,0,0]
     ]
   },
-  // ROUND 8 依實機截圖：散落金磚 (9) 護衛中央彩柱
   8: {
     name: '散落金磚護心陣',
     bgIndex: 2,
@@ -880,7 +869,6 @@ const DESIGNED_STAGES = {
       [0,9,9,0,0,9,0,9,0,0,9,9,0]
     ]
   },
-  // ROUND 9 依實機截圖：雙金磚 U 型框 + 下方彩塊
   9: {
     name: '雙金框彩塊陣',
     bgIndex: 3,
@@ -899,7 +887,6 @@ const DESIGNED_STAGES = {
       [0,0,0,6,5,5,5,5,2,0,0,0,0]
     ]
   },
-  // ROUND 10 依實機截圖：L 型金磚長城 + 藍銀菱晶
   10: {
     name: 'L型金牆藍菱陣',
     bgIndex: 1,
@@ -938,7 +925,6 @@ const DESIGNED_STAGES = {
       [0,8,8,8,8,8,8,8,8,8,8,8,0]
     ]
   },
-  // ROUND 12 依實機截圖：經典金磚迷宮
   12: {
     name: '經典金磚迷宮',
     bgIndex: 2,
@@ -1496,7 +1482,6 @@ const BRICK_STYLES = {
   6: { main: '#ff55aa', light: '#ffb3d9', dark: '#801349', pts: 110 },
   7: { main: '#f0f4f8', light: '#ffffff', dark: '#788896', pts: 50 },
   8: { main: '#a8b2bd', light: '#ffffff', dark: '#4b5259', pts: 150 },
-  // 9 = 金磚（打不破、金屬反光與深金邊框）
   9: { main: '#d4af37', light: '#fff8c4', dark: '#5e4904', pts: 0 }
 };
 
@@ -1589,7 +1574,6 @@ function initStage(stageNum, silent = false) {
       attackTimer: 150
     };
   } else {
-    // 13 列 × 34px = 442px，每塊高度 16px，完美還原原版長寬比與迷宮通道寬度
     const cols = 13;
     const brickW = 34;
     const brickH = 16;
@@ -1829,7 +1813,6 @@ function applyPowerup(type) {
 }
 
 function hitBrick(brick) {
-  // 金磚 (type === 9) 永遠打不破，只會閃爍並發出金屬撞擊聲
   if (brick.type === 9) {
     brick.flash = 8;
     sfx.metalHit();
@@ -2035,6 +2018,7 @@ function updateBoss(sf) {
   }
 }
 
+// 嚴格鎖定 60 FPS 物理更新步進
 function update() {
   const sf = getSpeedFactor();
   if (shakeTimer > 0) shakeTimer = Math.max(0, shakeTimer - sf);
@@ -2111,10 +2095,11 @@ function update() {
       continue;
     }
 
-    const effectiveSpeed = ball.baseSpeed * sf;
+    // 強制維持純粹標量速度，絕不因球拍移動而增減
     const curMag = Math.hypot(ball.vx, ball.vy) || 1;
     ball.vx = (ball.vx / curMag) * ball.baseSpeed;
     ball.vy = (ball.vy / curMag) * ball.baseSpeed;
+    const effectiveSpeed = ball.baseSpeed * sf;
 
     for (let step = 0; step < SUB_STEPS; step++) {
       const stepVx = (ball.vx / ball.baseSpeed) * effectiveSpeed;
@@ -2261,7 +2246,6 @@ function update() {
     if (p.life <= 0) particles.splice(i, 1);
   }
 
-  // 過關判定：金磚 (type === 9) 不需要消除，其餘磚塊全清即過關
   if (!cfg.isBoss && !bricks.some(b => b.type !== 9)) {
     gameState = 'STAGE_CLEAR';
     sfx.roundStart();
@@ -2664,15 +2648,31 @@ function draw() {
   ctx.restore();
 }
 
-function loop() {
-  update();
+// 固定 60Hz (16.6667ms) 物理步長累加器，徹底隔離 120Hz 觸控升頻影響
+const FIXED_STEP_MS = 1000 / 60;
+let lastTimestamp = 0;
+let accumulator = 0;
+
+function loop(timestamp) {
+  if (!lastTimestamp) lastTimestamp = timestamp;
+  const dt = Math.min(timestamp - lastTimestamp, 50);
+  lastTimestamp = timestamp;
+  accumulator += dt;
+
+  let steps = 0;
+  while (accumulator >= FIXED_STEP_MS && steps < 4) {
+    update();
+    accumulator -= FIXED_STEP_MS;
+    steps++;
+  }
+
   draw();
   requestAnimationFrame(loop);
 }
 
 initStage(1, true);
 gameState = 'TITLE';
-loop();
+requestAnimationFrame(loop);
 </script>
 </body>
 </html>
