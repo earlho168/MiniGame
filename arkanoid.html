@@ -91,7 +91,6 @@
       box-shadow: 0 0 24px rgba(0, 110, 255, 0.35);
     }
 
-    /* 起始設定覆蓋層 */
     #startModal {
       position: absolute;
       inset: 0;
@@ -332,7 +331,6 @@
   <div class="canvas-container" id="canvasContainer">
     <canvas id="gameCanvas" width="484" height="680"></canvas>
 
-    <!-- 起始設定畫面 -->
     <div id="startModal">
       <div class="modal-box">
         <div class="game-title">ARKANOID</div>
@@ -341,7 +339,7 @@
         <div class="speed-box">
           <div class="section-label">
             <span>遊戲速度（0.5 為正常值）</span>
-            <span class="speed-badge" id="speedValueText">0.50x (正常)</span>
+            <span class="speed-badge" id="speedValueText">0.50 (正常)</span>
           </div>
           <div class="speed-controls">
             <button class="speed-step-btn" id="speedDownBtn">－</button>
@@ -631,9 +629,6 @@ function createBgPattern(themeIndex, isBoss = false) {
 }
 let currentBgPattern = createBgPattern(0, false);
 
-// ==========================================
-// 速度倍率：0.5 為正常值，可調慢至 0.25 (慢2倍) 或調快至 1.0 (快2倍)
-// ==========================================
 const gameConfig = {
   speedScale: 0.5,
   mode: 'CLASSIC',
@@ -663,6 +658,7 @@ let shakeTimer = 0;
 let gateOpenTimer = 0;
 let breakDoorOpen = false;
 let enemySpawnCooldown = 0;
+let nextBrickId = 1;
 
 document.getElementById('hiScoreDisplay').textContent = hiScore;
 
@@ -686,7 +682,6 @@ let bossBullets = [];
 let particles = [];
 let boss = null;
 
-// 依街機 11 欄結構與提供的截圖陣型還原關卡
 const ARCADE_ROUNDS = [
   {
     name: '經典銀紅陣',
@@ -705,7 +700,6 @@ const ARCADE_ROUNDS = [
     ]
   },
   {
-    // 對應截圖：左高右低階梯彩磚陣，底部銀磚橫排
     name: '階梯彩虹斜坡',
     enemyType: 'PYRAD',
     firstSpawnSec: 8.0,
@@ -728,7 +722,6 @@ const ARCADE_ROUNDS = [
     ]
   },
   {
-    // 對應截圖：彩磚橫條與金磚穿插排列
     name: '金磚彩帶迷宮',
     enemyType: 'TRISPHERE',
     firstSpawnSec: 7.5,
@@ -767,7 +760,6 @@ const ARCADE_ROUNDS = [
     ]
   },
   {
-    // 對應截圖：銀磚外星人造型、橘色觸角與紅眼
     name: '銀磚外星人陣',
     enemyType: 'TRISPHERE',
     firstSpawnSec: 6.5,
@@ -868,9 +860,6 @@ const ARCADE_ROUNDS = [
 
 const TOTAL_STAGES = ARCADE_ROUNDS.length;
 
-// ==========================================
-// 首頁 UI 互動
-// ==========================================
 const startModal = document.getElementById('startModal');
 const speedSlider = document.getElementById('speedSlider');
 const speedDownBtn = document.getElementById('speedDownBtn');
@@ -892,8 +881,8 @@ function setSpeedScale(val) {
   speedSlider.value = clamped;
   const mult = clamped / 0.5;
   let tag = '正常';
-  if (mult < 0.99) tag = `慢 ${ (1 / mult).toFixed(1).replace(/\.0$/, '') }倍`;
-  else if (mult > 1.01) tag = `快 ${ mult.toFixed(1).replace(/\.0$/, '') }倍`;
+  if (mult < 0.99) tag = `慢 ${(1 / mult).toFixed(1).replace(/\.0$/, '')}倍`;
+  else if (mult > 1.01) tag = `快 ${mult.toFixed(1).replace(/\.0$/, '')}倍`;
   speedValueText.textContent = `${clamped.toFixed(2)} (${tag})`;
 }
 
@@ -985,9 +974,6 @@ launchGameBtn.addEventListener('click', () => {
 
 updateModalUI();
 
-// ==========================================
-// 遊戲核心邏輯
-// ==========================================
 const BRICK_STYLES = {
   1: { main: '#e62e25', light: '#ff8a80', dark: '#800d07', pts: 90 },
   2: { main: '#ff8800', light: '#ffd180', dark: '#8f4400', pts: 60 },
@@ -1026,7 +1012,9 @@ function createBall(x, y, vx, vy, stuck = false, stuckOffset = 0) {
     baseSpeed: Math.hypot(vx, vy) || 5.6,
     stuck,
     stuckOffset,
-    bounceCount: 0
+    bounceCount: 0,
+    lastBrickId: null,
+    brickCooldown: 0
   };
 }
 
@@ -1049,6 +1037,7 @@ function initStage(stageNum, silent = false) {
   particles = [];
   boss = null;
   breakDoorOpen = false;
+  nextBrickId = 1;
   document.getElementById('stageDisplay').textContent = stageNum;
 
   const cfg = getRoundConfig(stageNum);
@@ -1079,6 +1068,7 @@ function initStage(stageNum, silent = false) {
         const code = cfg.layout[r][c];
         if (!code) continue;
         bricks.push({
+          id: nextBrickId++,
           x: offsetX + c * brickW,
           y: offsetY + r * brickH,
           w: brickW,
@@ -1301,6 +1291,45 @@ function hitBrick(brick) {
   }
 }
 
+// 矩形與圓形碰撞輔助：回傳碰撞法線並將球推離磚塊表面，避免卡死
+function resolveRectBallCollision(ball, rectX, rectY, rectW, rectH) {
+  const cx = Math.max(rectX, Math.min(ball.x, rectX + rectW));
+  const cy = Math.max(rectY, Math.min(ball.y, rectY + rectH));
+  const dx = ball.x - cx;
+  const dy = ball.y - cy;
+  const distSq = dx * dx + dy * dy;
+
+  if (distSq >= ball.radius * ball.radius) return null;
+
+  // 計算左右上下四邊穿透深度，找出最小穿透軸推離
+  const penLeft = (ball.x + ball.radius) - rectX;
+  const penRight = (rectX + rectW) - (ball.x - ball.radius);
+  const penTop = (ball.y + ball.radius) - rectY;
+  const penBottom = (rectY + rectH) - (ball.y - ball.radius);
+  const minPenX = Math.min(penLeft, penRight);
+  const minPenY = Math.min(penTop, penBottom);
+
+  if (minPenX < minPenY) {
+    if (penLeft < penRight) {
+      ball.x = rectX - ball.radius - 0.5;
+      ball.vx = -Math.abs(ball.vx);
+    } else {
+      ball.x = rectX + rectW + ball.radius + 0.5;
+      ball.vx = Math.abs(ball.vx);
+    }
+    return 'X';
+  } else {
+    if (penTop < penBottom) {
+      ball.y = rectY - ball.radius - 0.5;
+      ball.vy = -Math.abs(ball.vy);
+    } else {
+      ball.y = rectY + rectH + ball.radius + 0.5;
+      ball.vy = Math.abs(ball.vy);
+    }
+    return 'Y';
+  }
+}
+
 function spawnRoundEnemy(cfg) {
   gateOpenTimer = 38;
   const isLeftGate = Math.random() < 0.5;
@@ -1384,9 +1413,6 @@ function handlePlayerHitOrDrop() {
   }
 }
 
-// ==========================================
-// 摩艾彈幕設計優化：節奏放緩、先亮嘴預警、單發/寬距能量彈便於走位
-// ==========================================
 function updateBoss(sf) {
   if (!boss) return;
   if (boss.flash > 0) boss.flash -= sf;
@@ -1396,14 +1422,12 @@ function updateBoss(sf) {
   if (!anyBallActive) return;
 
   boss.attackTimer -= sf;
-
-  // 開火前 28 幀先張嘴亮光預警，讓玩家有時間調整位置
   if (boss.attackTimer <= 28 && boss.attackTimer > 0) {
     boss.mouthOpen = 6;
   }
 
   if (boss.attackTimer <= 0) {
-    boss.attackTimer = 175; // 攻擊間隔拉長，給予充分反應時間
+    boss.attackTimer = 175;
     boss.mouthOpen = 24;
     sfx.bossShoot();
 
@@ -1412,7 +1436,6 @@ function updateBoss(sf) {
     const targetX = paddle.x + paddle.width / 2;
     const targetY = paddle.y;
 
-    // 限制射擊角度在合理垂直向下扇區（避免極端橫向擦邊難躲），速度適中
     let angle = Math.atan2(targetY - mouthY, targetX - mouthX);
     const minAng = Math.PI * 0.32;
     const maxAng = Math.PI * 0.68;
@@ -1513,6 +1536,8 @@ function update() {
   const SUB_STEPS = 4;
   for (let i = balls.length - 1; i >= 0; i--) {
     const ball = balls[i];
+    if (ball.brickCooldown > 0) ball.brickCooldown--;
+
     if (ball.stuck) {
       ball.x = paddle.x + paddle.width / 2 + ball.stuckOffset;
       ball.y = paddle.y - ball.radius - 1;
@@ -1521,28 +1546,33 @@ function update() {
 
     const effectiveSpeed = ball.baseSpeed * sf;
     const curMag = Math.hypot(ball.vx, ball.vy) || 1;
-    const stepVx = (ball.vx / curMag) * effectiveSpeed;
-    const stepVy = (ball.vy / curMag) * effectiveSpeed;
+    ball.vx = (ball.vx / curMag) * ball.baseSpeed;
+    ball.vy = (ball.vy / curMag) * ball.baseSpeed;
 
     for (let step = 0; step < SUB_STEPS; step++) {
+      const stepVx = (ball.vx / ball.baseSpeed) * effectiveSpeed;
+      const stepVy = (ball.vy / ball.baseSpeed) * effectiveSpeed;
       ball.x += stepVx / SUB_STEPS;
       ball.y += stepVy / SUB_STEPS;
 
       if (ball.x - ball.radius < PLAY_LEFT) {
-        ball.x = PLAY_LEFT + ball.radius;
+        ball.x = PLAY_LEFT + ball.radius + 0.5;
         ball.vx = Math.abs(ball.vx);
         ball.bounceCount++;
+        ball.lastBrickId = null;
         if (step === 0) sfx.wallHit();
       } else if (ball.x + ball.radius > PLAY_RIGHT) {
-        ball.x = PLAY_RIGHT - ball.radius;
+        ball.x = PLAY_RIGHT - ball.radius - 0.5;
         ball.vx = -Math.abs(ball.vx);
         ball.bounceCount++;
+        ball.lastBrickId = null;
         if (step === 0) sfx.wallHit();
       }
       if (ball.y - ball.radius < PLAY_TOP) {
-        ball.y = PLAY_TOP + ball.radius;
+        ball.y = PLAY_TOP + ball.radius + 0.5;
         ball.vy = Math.abs(ball.vy);
         ball.bounceCount++;
+        ball.lastBrickId = null;
         if (step === 0) sfx.wallHit();
       }
 
@@ -1561,8 +1591,9 @@ function update() {
         ball.x >= paddle.x - ball.radius &&
         ball.x <= paddle.x + paddle.width + ball.radius
       ) {
-        ball.y = paddle.y - ball.radius;
+        ball.y = paddle.y - ball.radius - 0.5;
         ball.bounceCount = 0;
+        ball.lastBrickId = null;
         sfx.paddleHit();
 
         const center = paddle.x + paddle.width / 2;
@@ -1584,16 +1615,8 @@ function update() {
       }
 
       if (boss) {
-        const cx = Math.max(boss.x, Math.min(ball.x, boss.x + boss.w));
-        const cy = Math.max(boss.y, Math.min(ball.y, boss.y + boss.h));
-        const dx = ball.x - cx;
-        const dy = ball.y - cy;
-        if (dx * dx + dy * dy < ball.radius * ball.radius) {
-          const ox = Math.min((ball.x + ball.radius) - boss.x, (boss.x + boss.w) - (ball.x - ball.radius));
-          const oy = Math.min((ball.y + ball.radius) - boss.y, (boss.y + boss.h) - (ball.y - ball.radius));
-          if (ox < oy) ball.vx = -ball.vx;
-          else ball.vy = -ball.vy;
-
+        const hitAxis = resolveRectBallCollision(ball, boss.x, boss.y, boss.w, boss.h);
+        if (hitAxis) {
           boss.hp--;
           boss.flash = 8;
           shakeTimer = 6;
@@ -1631,17 +1654,12 @@ function update() {
 
       for (let j = bricks.length - 1; j >= 0; j--) {
         const b = bricks[j];
-        const cx = Math.max(b.x, Math.min(ball.x, b.x + b.w));
-        const cy = Math.max(b.y, Math.min(ball.y, b.y + b.h));
-        const dx = ball.x - cx;
-        const dy = ball.y - cy;
+        if (ball.lastBrickId === b.id && ball.brickCooldown > 0) continue;
 
-        if (dx * dx + dy * dy < ball.radius * ball.radius) {
-          const ox = Math.min((ball.x + ball.radius) - b.x, (b.x + b.w) - (ball.x - ball.radius));
-          const oy = Math.min((ball.y + ball.radius) - b.y, (b.y + b.h) - (ball.y - ball.radius));
-          if (ox < oy) ball.vx = -ball.vx;
-          else ball.vy = -ball.vy;
-
+        const hitAxis = resolveRectBallCollision(ball, b.x, b.y, b.w, b.h);
+        if (hitAxis) {
+          ball.lastBrickId = b.id;
+          ball.brickCooldown = 3;
           if (hitBrick(b)) bricks.splice(j, 1);
           break;
         }
