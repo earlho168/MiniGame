@@ -40,7 +40,6 @@
     justify-content: space-between;
   }
 
-  /* 平板與桌面螢幕：讓遊戲主體與控制列垂直集中，避免按鈕沉到平板最底部 */
   @media (min-width: 600px) {
     body {
       justify-content: center;
@@ -49,7 +48,7 @@
     }
   }
 
-  /* 頂部工具列：放大按鈕尺寸以利觸控 */
+  /* 頂部工具列 */
   header {
     width: 100%;
     max-width: 720px;
@@ -267,6 +266,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
+    touch-action: none;
   }
 
   #board {
@@ -596,7 +596,6 @@
     display: none;
   }
 
-  /* 僅在有精準滑鼠指標且非觸控裝置時顯示鍵盤提示，平板純觸控不佔空間 */
   @media (min-width: 900px) and (pointer: fine) and (hover: hover) {
     .key-hint {
       display: block;
@@ -690,7 +689,7 @@
   <!-- 1. 模式選擇卡片 -->
   <div class="modal-card" id="modeSelectCard">
     <h2>選擇遊戲模式</h2>
-    <p>支援 7-Bag 隨機、SRS 踢牆旋轉、幽靈落點與 Hold 暫存</p>
+    <p>支援 7-Bag 隨機、SRS 踢牆旋轉、幽靈落點與 Hold 暫存<br>觸控盤面：左右滑動移動、輕點旋轉、往下長滑直接硬降</p>
 
     <div class="mode-grid">
       <div class="mode-card selected" id="optSolo">
@@ -1444,7 +1443,7 @@
   }
 
   /* =========================================================
-     5. 動態視窗自適應縮放（針對手機與平板精準計算最大可用空間）
+     5. 動態視窗自適應縮放
      ========================================================= */
   const boardContainer = document.getElementById('boardContainer');
   const aiBoardBox = document.getElementById('aiBoardBox');
@@ -1456,7 +1455,6 @@
     const keyHintEl = document.getElementById('keyHint');
     const hintH = (keyHintEl && getComputedStyle(keyHintEl).display !== 'none') ? keyHintEl.offsetHeight : 0;
 
-    // 計算扣除上下工具列與安全間距後的精確可用高度與寬度
     const isTabletOrWide = window.innerWidth >= 600;
     const verticalPadding = isTabletOrWide ? 36 : 16;
     const availW = Math.min(window.innerWidth, 720) - 16;
@@ -1471,7 +1469,6 @@
       boardContainer.style.width = `${cell * COLS + 4}px`;
       boardContainer.style.height = `${cell * ROWS + 4}px`;
     } else if (!isTabletOrWide) {
-      // 手機窄屏對戰模式：左資訊欄(56) + 垃圾條(10) + 我方盤面 + 右側迷你AI區(68) + 間距(20)
       const reservedW = 56 + 10 + 68 + 20;
       const maxPlayerW = availW - reservedW;
       const maxPlayerH = availH;
@@ -1484,7 +1481,6 @@
       aiBoardBox.style.width = `${aiCell * COLS + 4}px`;
       aiBoardBox.style.height = `${aiCell * ROWS + 4}px`;
     } else {
-      // 平板或寬螢幕對戰模式：左資訊欄(84) + 雙主盤面 + 垃圾條與間距
       const reservedW = 84 + 32 + 36;
       const maxSingleW = (availW - reservedW) / 2;
       const aiHeadH = aiHeaderEl ? aiHeaderEl.offsetHeight + 6 : 30;
@@ -1926,7 +1922,7 @@
   });
 
   /* =========================================================
-     9. 鍵盤與手機/平板觸控操作
+     9. 鍵盤與手機/平板觸控操作（加入手勢方向互斥鎖，防止垂直滑動時水平偏移）
      ========================================================= */
   document.addEventListener('keydown', (e) => {
     if (['ArrowLeft', 'ArrowRight', 'ArrowDown', 'ArrowUp', 'Space'].includes(e.code)) {
@@ -2019,13 +2015,14 @@
   bindSingleButton('btnHard', () => playerEngine.hardDrop());
   bindSingleButton('btnRotate', () => playerEngine.rotatePiece(1));
 
-  // 玩家棋盤滑動操作
+  // 玩家棋盤滑動操作：方向互斥鎖（水平拖曳與垂直滑動互不干擾）
   let touchStartX = 0;
   let touchStartY = 0;
   let lastStepX = 0;
   let lastStepY = 0;
   let touchStartTime = 0;
-  let movedDuringTouch = false;
+  let gestureLock = 'none'; // 'none' | 'horizontal' | 'vertical'
+  let hardDroppedDuringTouch = false;
 
   boardContainer.addEventListener('touchstart', (e) => {
     if (!isRunning || isPaused || isRoundOver) return;
@@ -2033,52 +2030,72 @@
     touchStartX = lastStepX = t.clientX;
     touchStartY = lastStepY = t.clientY;
     touchStartTime = performance.now();
-    movedDuringTouch = false;
+    gestureLock = 'none';
+    hardDroppedDuringTouch = false;
   }, { passive: true });
 
   boardContainer.addEventListener('touchmove', (e) => {
-    if (!isRunning || isPaused || isRoundOver) return;
+    if (!isRunning || isPaused || isRoundOver || hardDroppedDuringTouch) return;
     e.preventDefault();
     const t = e.touches[0];
     const cellPx = boardContainer.clientWidth / COLS;
-    const stepX = Math.max(16, cellPx * 0.85);
+    const stepX = Math.max(18, cellPx * 0.9);
     const stepY = Math.max(18, cellPx * 0.9);
+    const longSwipeDownThreshold = Math.max(46, cellPx * 2.4);
 
-    const dx = t.clientX - lastStepX;
-    const dy = t.clientY - lastStepY;
+    const totalDx = t.clientX - touchStartX;
+    const totalDy = t.clientY - touchStartY;
 
-    if (Math.abs(dx) >= stepX) {
-      const steps = Math.trunc(dx / stepX);
-      for (let i = 0; i < Math.abs(steps); i++) {
-        playerEngine.moveHorizontal(steps > 0 ? 1 : -1);
+    // 1. 尚未鎖定手勢軸向時，先判斷主導方向（門檻 10px）
+    if (gestureLock === 'none') {
+      if (Math.abs(totalDx) < 10 && Math.abs(totalDy) < 10) return;
+      if (Math.abs(totalDy) > Math.abs(totalDx) * 1.15) {
+        gestureLock = 'vertical';
+      } else {
+        gestureLock = 'horizontal';
       }
-      lastStepX += steps * stepX;
-      movedDuringTouch = true;
     }
 
-    if (dy >= stepY) {
-      const steps = Math.trunc(dy / stepY);
-      for (let i = 0; i < steps; i++) {
-        playerEngine.softDrop();
+    // 2. 鎖定為垂直手勢：完全屏蔽水平移動，確保落點不偏移
+    if (gestureLock === 'vertical') {
+      if (totalDy >= longSwipeDownThreshold) {
+        playerEngine.hardDrop();
+        hardDroppedDuringTouch = true;
+        return;
       }
-      lastStepY += steps * stepY;
-      movedDuringTouch = true;
+      const dy = t.clientY - lastStepY;
+      if (dy >= stepY) {
+        const steps = Math.trunc(dy / stepY);
+        for (let i = 0; i < steps; i++) {
+          playerEngine.softDrop();
+        }
+        lastStepY += steps * stepY;
+      }
+      return;
+    }
+
+    // 3. 鎖定為水平手勢：只處理左右移動，不會意外觸發下滑或硬降
+    if (gestureLock === 'horizontal') {
+      const dx = t.clientX - lastStepX;
+      if (Math.abs(dx) >= stepX) {
+        const steps = Math.trunc(dx / stepX);
+        for (let i = 0; i < Math.abs(steps); i++) {
+          playerEngine.moveHorizontal(steps > 0 ? 1 : -1);
+        }
+        lastStepX += steps * stepX;
+      }
     }
   }, { passive: false });
 
   boardContainer.addEventListener('touchend', (e) => {
-    if (!isRunning || isPaused || isRoundOver) return;
+    if (!isRunning || isPaused || isRoundOver || hardDroppedDuringTouch) return;
     const t = e.changedTouches[0];
     const totalDx = t.clientX - touchStartX;
     const totalDy = t.clientY - touchStartY;
     const elapsed = performance.now() - touchStartTime;
 
-    if (totalDy < -45 && Math.abs(totalDy) > Math.abs(totalDx) * 1.4 && elapsed < 260) {
-      playerEngine.hardDrop();
-      return;
-    }
-
-    if (!movedDuringTouch && Math.abs(totalDx) < 12 && Math.abs(totalDy) < 12 && elapsed < 250) {
+    // 僅在沒有觸發任何方向滑動且短時間輕點時才執行旋轉
+    if (gestureLock === 'none' && Math.abs(totalDx) < 10 && Math.abs(totalDy) < 10 && elapsed < 250) {
       playerEngine.rotatePiece(1);
     }
   });
