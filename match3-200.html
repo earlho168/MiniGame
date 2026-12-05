@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="mobile-web-app-capable" content="yes" />
-<title>三消大冒險 - 200固定關卡完全版</title>
+<title>三消大冒險 - Candy Crush 經典障礙200關完全版</title>
 <style>
   :root {
     --bg-color: #141420;
@@ -143,7 +143,7 @@
   .goal-pills {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
+    gap: 5px;
     margin-top: 6px;
     align-items: center;
   }
@@ -152,13 +152,13 @@
     background: rgba(255, 255, 255, 0.08);
     border: 1px solid rgba(255, 255, 255, 0.14);
     border-radius: 999px;
-    padding: 2px 9px;
-    font-size: 11.5px;
+    padding: 2px 8px;
+    font-size: 11px;
     font-weight: 800;
     color: #f4f4f8;
     display: inline-flex;
     align-items: center;
-    gap: 4px;
+    gap: 3px;
   }
 
   .goal-pill.done {
@@ -237,7 +237,7 @@
     overflow: visible;
   }
 
-  /* 鏤空地形格（無底盤，不可放糖果） */
+  /* 鏤空地形格 */
   .cell.hole {
     background: transparent;
     box-shadow: none;
@@ -245,7 +245,7 @@
     pointer-events: none;
   }
 
-  /* 高辨識度果凍底層 */
+  /* 1. 果凍底層（Jelly） */
   .cell.jelly-1 {
     background: radial-gradient(circle at 30% 25%, rgba(255, 194, 226, 0.52), rgba(236, 64, 122, 0.34));
     box-shadow: inset 0 0 0 2px #f48fb1, inset 0 2px 6px rgba(255, 255, 255, 0.45);
@@ -258,7 +258,7 @@
     position: absolute;
     bottom: 1px;
     left: 2px;
-    font-size: clamp(10px, calc(var(--cell-size) * 0.2), 14px);
+    font-size: clamp(9px, calc(var(--cell-size) * 0.19), 13px);
     font-weight: 900;
     line-height: 1;
     padding: 1px 3px;
@@ -270,7 +270,40 @@
     pointer-events: none;
   }
 
-  /* 高辨識度立體巧克力方塊 */
+  /* 2. 糖霜障礙（Frosting - 1~2層固定障礙） */
+  .frosting-block {
+    width: 92%;
+    height: 92%;
+    border-radius: 10px;
+    background: linear-gradient(145deg, #ffffff, #dbeafe 65%, #93c5fd);
+    border: 2px solid #f8fafc;
+    box-shadow: inset 0 3px 6px rgba(255,255,255,0.95), inset 0 -3px 6px rgba(59, 130, 246, 0.35), 0 4px 8px rgba(0,0,0,0.45);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: #1e3a8a;
+    font-weight: 900;
+    font-size: calc(var(--cell-size) * 0.38);
+    position: relative;
+    z-index: 4;
+    transition: transform 0.2s ease, opacity 0.2s ease;
+  }
+  .frosting-block.layer-2 {
+    background: linear-gradient(145deg, #f0f9ff, #bae6fd 50%, #38bdf8);
+    border: 2.5px solid #e0f2fe;
+    box-shadow: inset 0 0 0 2px #0284c7, 0 4px 10px rgba(14, 165, 233, 0.45);
+  }
+  .frosting-lv {
+    font-size: clamp(9px, calc(var(--cell-size) * 0.2), 12px);
+    background: #1e3a8a;
+    color: #fff;
+    padding: 0 4px;
+    border-radius: 999px;
+    margin-top: -2px;
+  }
+
+  /* 3. 巧克力方塊（Chocolate - 可擴散） */
   .choco-block {
     width: 92%;
     height: 92%;
@@ -289,10 +322,63 @@
     transition: transform 0.22s ease, opacity 0.2s ease;
     z-index: 4;
   }
-
   .choco-block.matched {
     transform: scale(0.1) rotate(-25deg);
     opacity: 0;
+  }
+
+  /* 4. 甘草旋渦（Licorice Swirl - 可掉落且阻擋雷射） */
+  .swirl-block {
+    width: 86%;
+    height: 86%;
+    border-radius: 50%;
+    background: repeating-conic-gradient(from 0deg, #18181b 0deg 30deg, #dc2626 30deg 60deg);
+    border: 2.5px solid #fca5a5;
+    box-shadow: inset 0 0 8px rgba(0,0,0,0.85), 0 4px 8px rgba(0,0,0,0.6);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: calc(var(--cell-size) * 0.36);
+    z-index: 4;
+    transition: transform 0.25s ease, opacity 0.2s ease;
+  }
+  .swirl-block::after {
+    content: '🌀';
+    filter: drop-shadow(0 1px 2px #000);
+  }
+
+  /* 5. 2x2 蛋糕炸彈（Cake Bomb - 8切片） */
+  .cake-quad {
+    width: 96%;
+    height: 96%;
+    background: linear-gradient(145deg, #fbcfe8, #f472b6 60%, #db2777);
+    border: 2px solid #fdf2f8;
+    box-shadow: inset 0 2px 5px rgba(255,255,255,0.7), 0 4px 8px rgba(0,0,0,0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: calc(var(--cell-size) * 0.44);
+    position: relative;
+    z-index: 4;
+  }
+  .cake-quad.q0 { border-radius: 18px 4px 4px 4px; }
+  .cake-quad.q1 { border-radius: 4px 18px 4px 4px; }
+  .cake-quad.q2 { border-radius: 4px 4px 4px 18px; }
+  .cake-quad.q3 { border-radius: 4px 4px 18px 4px; }
+
+  .cake-badge {
+    position: absolute;
+    bottom: -4px;
+    right: -4px;
+    background: #831843;
+    color: #fbcfe8;
+    border: 1.5px solid #f9a8d4;
+    border-radius: 999px;
+    padding: 1px 5px;
+    font-size: clamp(9px, calc(var(--cell-size) * 0.2), 12px);
+    font-weight: 900;
+    z-index: 7;
+    pointer-events: none;
   }
 
   .candy {
@@ -321,7 +407,41 @@
     box-shadow: 0 0 10px rgba(114, 239, 221, 0.45), inset 0 0 8px rgba(255, 255, 255, 0.35);
   }
 
-  /* 高辨識度鎖頭狀態外觀 */
+  /* 6. 蜂蜜陷阱外殼（Honey - 不可移動但可直接配對消除） */
+  .cell.honey-1::after,
+  .cell.honey-2::after {
+    content: '';
+    position: absolute;
+    inset: 2px;
+    border-radius: 12px;
+    background: radial-gradient(circle at 30% 25%, rgba(254, 240, 138, 0.48), rgba(217, 119, 6, 0.52));
+    border: 2.5px solid #f59e0b;
+    box-shadow: inset 0 0 8px rgba(253, 224, 71, 0.75);
+    pointer-events: none;
+    z-index: 5;
+  }
+  .cell.honey-2::after {
+    border-width: 3.5px;
+    border-color: #d97706;
+    background: radial-gradient(circle at 30% 25%, rgba(253, 224, 71, 0.62), rgba(180, 83, 9, 0.68));
+  }
+  .honey-tag {
+    position: absolute;
+    top: 1px;
+    right: 2px;
+    font-size: clamp(9px, calc(var(--cell-size) * 0.19), 13px);
+    font-weight: 900;
+    line-height: 1;
+    padding: 1px 3px;
+    border-radius: 5px;
+    background: #92400e;
+    color: #fef08a;
+    border: 1px solid #f59e0b;
+    z-index: 7;
+    pointer-events: none;
+  }
+
+  /* 7. 甘草鎖（Licorice Lock） */
   .candy.locked {
     box-shadow: 0 0 0 3px #fbbf24, inset 0 0 0 2px #451a03, 0 4px 10px rgba(0,0,0,0.6);
   }
@@ -874,10 +994,10 @@
   <!-- 長按規則說明浮動卡 -->
   <div class="inspect-card" id="inspectCard">
     <div class="inspect-head">
-      <div class="inspect-title" id="inspectTitle">🍮 單層果凍</div>
-      <span class="inspect-badge" id="inspectBadge">障礙底層</span>
+      <div class="inspect-title" id="inspectTitle">🧊 糖霜障礙</div>
+      <span class="inspect-badge" id="inspectBadge">固定障礙</span>
     </div>
-    <div class="inspect-body" id="inspectBody">在果凍格上方消除寶石，或用炸彈波及即可清除一層。</div>
+    <div class="inspect-body" id="inspectBody">在旁邊消除寶石或用炸彈波及即可削去一層糖霜。</div>
     <div class="inspect-tip">放開手指或點擊任意處關閉說明</div>
   </div>
 
@@ -898,7 +1018,7 @@
         <span class="stat-value" id="levelVal">1 / 200</span>
       </div>
       <div class="stat-box">
-        <span class="stat-label" id="scoreLabel">得分 / 三星門檻</span>
+        <span class="stat-label" id="scoreLabel">得分 / 目標</span>
         <span class="stat-value"><span id="score">0</span><small id="targetWrap" style="font-size:11.5px;color:#a6adc8;"> / <span id="target">400</span></small></span>
       </div>
       <div class="stat-box">
@@ -922,18 +1042,18 @@
   </div>
 
   <div class="footer-info" id="footerInfo">
-    200 關固定關卡 • 特殊糖果互換觸發合體技 • 長按格子看說明
+    7種經典障礙物 • 特殊糖果合體技 • 長按任一圖塊查看消除規則
   </div>
 
   <!-- 進入遊戲前的模式選擇畫面 -->
   <div class="modal-backdrop open" id="startModal">
     <div class="modal-card">
       <h2 class="start-title">🍬 寶石三消大冒險</h2>
-      <p class="start-sub">200 關固定地形與多樣過關目標 • 手機自動存檔</p>
+      <p class="start-sub">完整收錄果凍、糖霜、甘草旋渦、蜂蜜、蛋糕炸彈與巧克力 200 關</p>
 
       <button class="mode-card-btn" id="chooseStageBtn">
         <span class="mode-card-title">🏆 200 關固定關卡挑戰</span>
-        <span class="mode-card-desc">10 種經典鏤空地形、果凍清除、鎖頭救援與巧克力圍城，支援選關與三星評價</span>
+        <span class="mode-card-desc">10 種經典地形、7 種 Candy Crush 特色障礙物、三星評價與選關地圖</span>
       </button>
 
       <button class="mode-card-btn" id="chooseFreeFixedBtn">
@@ -1043,7 +1163,7 @@
   const COLS = 8;
   const MAX_STAGE = 200;
   const PARTICLE_COLORS = ['#ff595e', '#ffca3a', '#8ac926', '#1982c4', '#e0aaff', '#72efdd'];
-  const STORAGE_KEY = 'match3_200_campaign_v1';
+  const STORAGE_KEY = 'match3_200_candy_obstacles_v2';
 
   const SKINS = {
     fruit: { bodyClass: 'skin-fruit', icons: ['🍓', '🍊', '🍋', '🍏', '🫐', '🍇', '🍒'] },
@@ -1059,149 +1179,78 @@
 
   // 10 種經典 Candy Crush 地形藍圖（0 = 一般可玩格，1 = 鏤空無底盤格）
   const BOARD_SHAPES = [
-    // 0: 完整 8x8 經典盤
     {
       name: '經典全盤',
       holes: [
-        [0,0,0,0,0,0,0,0],
-        [0,0,0,0,0,0,0,0],
-        [0,0,0,0,0,0,0,0],
-        [0,0,0,0,0,0,0,0],
-        [0,0,0,0,0,0,0,0],
-        [0,0,0,0,0,0,0,0],
-        [0,0,0,0,0,0,0,0],
-        [0,0,0,0,0,0,0,0]
+        [0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],
+        [0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0]
       ]
     },
-    // 1: 四角切角八角盤
     {
       name: '八角寶盒',
       holes: [
-        [1,1,0,0,0,0,1,1],
-        [1,0,0,0,0,0,0,1],
-        [0,0,0,0,0,0,0,0],
-        [0,0,0,0,0,0,0,0],
-        [0,0,0,0,0,0,0,0],
-        [0,0,0,0,0,0,0,0],
-        [1,0,0,0,0,0,0,1],
-        [1,1,0,0,0,0,1,1]
+        [1,1,0,0,0,0,1,1],[1,0,0,0,0,0,0,1],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],
+        [0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[1,0,0,0,0,0,0,1],[1,1,0,0,0,0,1,1]
       ]
     },
-    // 2: 中央島嶼鏤空
     {
       name: '中央環島',
       holes: [
-        [0,0,0,0,0,0,0,0],
-        [0,0,0,0,0,0,0,0],
-        [0,0,0,0,0,0,0,0],
-        [0,0,0,1,1,0,0,0],
-        [0,0,0,1,1,0,0,0],
-        [0,0,0,0,0,0,0,0],
-        [0,0,0,0,0,0,0,0],
-        [0,0,0,0,0,0,0,0]
+        [0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,0,0,1,1,0,0,0],
+        [0,0,0,1,1,0,0,0],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0]
       ]
     },
-    // 3: 沙漏漏斗盤
     {
       name: '時光沙漏',
       holes: [
-        [0,0,0,0,0,0,0,0],
-        [0,0,0,0,0,0,0,0],
-        [1,0,0,0,0,0,0,1],
-        [1,1,0,0,0,0,1,1],
-        [1,1,0,0,0,0,1,1],
-        [1,0,0,0,0,0,0,1],
-        [0,0,0,0,0,0,0,0],
-        [0,0,0,0,0,0,0,0]
+        [0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[1,0,0,0,0,0,0,1],[1,1,0,0,0,0,1,1],
+        [1,1,0,0,0,0,1,1],[1,0,0,0,0,0,0,1],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0]
       ]
     },
-    // 4: H 型雙塔橋樑
     {
       name: '雙塔天橋',
       holes: [
-        [0,0,0,1,1,0,0,0],
-        [0,0,0,1,1,0,0,0],
-        [0,0,0,0,0,0,0,0],
-        [0,0,0,0,0,0,0,0],
-        [0,0,0,0,0,0,0,0],
-        [0,0,0,0,0,0,0,0],
-        [0,0,0,1,1,0,0,0],
-        [0,0,0,1,1,0,0,0]
+        [0,0,0,1,1,0,0,0],[0,0,0,1,1,0,0,0],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],
+        [0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,0,0,1,1,0,0,0],[0,0,0,1,1,0,0,0]
       ]
     },
-    // 5: 菱形鑽石盤
     {
       name: '璀璨菱鑽',
       holes: [
-        [1,1,1,0,0,1,1,1],
-        [1,1,0,0,0,0,1,1],
-        [1,0,0,0,0,0,0,1],
-        [0,0,0,0,0,0,0,0],
-        [0,0,0,0,0,0,0,0],
-        [1,0,0,0,0,0,0,1],
-        [1,1,0,0,0,0,1,1],
-        [1,1,1,0,0,1,1,1]
+        [1,1,1,0,0,1,1,1],[1,1,0,0,0,0,1,1],[1,0,0,0,0,0,0,1],[0,0,0,0,0,0,0,0],
+        [0,0,0,0,0,0,0,0],[1,0,0,0,0,0,0,1],[1,1,0,0,0,0,1,1],[1,1,1,0,0,1,1,1]
       ]
     },
-    // 6: 十字星陣
     {
       name: '十字星陣',
       holes: [
-        [1,1,0,0,0,0,1,1],
-        [1,1,0,0,0,0,1,1],
-        [0,0,0,0,0,0,0,0],
-        [0,0,0,0,0,0,0,0],
-        [0,0,0,0,0,0,0,0],
-        [0,0,0,0,0,0,0,0],
-        [1,1,0,0,0,0,1,1],
-        [1,1,0,0,0,0,1,1]
+        [1,1,0,0,0,0,1,1],[1,1,0,0,0,0,1,1],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],
+        [0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[1,1,0,0,0,0,1,1],[1,1,0,0,0,0,1,1]
       ]
     },
-    // 7: 雙眼浮島
     {
       name: '雙子浮島',
       holes: [
-        [0,0,0,0,0,0,0,0],
-        [0,0,0,0,0,0,0,0],
-        [0,1,1,0,0,1,1,0],
-        [0,1,1,0,0,1,1,0],
-        [0,0,0,0,0,0,0,0],
-        [0,0,0,0,0,0,0,0],
-        [1,0,0,0,0,0,0,1],
-        [1,1,0,0,0,0,1,1]
+        [0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,1,1,0,0,1,1,0],[0,1,1,0,0,1,1,0],
+        [0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[1,0,0,0,0,0,0,1],[1,1,0,0,0,0,1,1]
       ]
     },
-    // 8: 蝴蝶雙翼
     {
       name: '蝴蝶雙翼',
       holes: [
-        [0,0,0,1,1,0,0,0],
-        [0,0,0,0,0,0,0,0],
-        [0,0,0,0,0,0,0,0],
-        [1,0,0,0,0,0,0,1],
-        [1,0,0,0,0,0,0,1],
-        [0,0,0,0,0,0,0,0],
-        [0,0,0,0,0,0,0,0],
-        [0,0,0,1,1,0,0,0]
+        [0,0,0,1,1,0,0,0],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[1,0,0,0,0,0,0,1],
+        [1,0,0,0,0,0,0,1],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,0,0,1,1,0,0,0]
       ]
     },
-    // 9: 皇冠王座
     {
       name: '皇冠王座',
       holes: [
-        [0,1,0,0,0,0,1,0],
-        [0,0,0,0,0,0,0,0],
-        [0,0,0,0,0,0,0,0],
-        [0,0,0,1,1,0,0,0],
-        [0,0,0,0,0,0,0,0],
-        [0,0,0,0,0,0,0,0],
-        [1,0,0,0,0,0,0,1],
-        [1,1,0,0,0,0,1,1]
+        [0,1,0,0,0,0,1,0],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,0,0,1,1,0,0,0],
+        [0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[1,0,0,0,0,0,0,1],[1,1,0,0,0,0,1,1]
       ]
     }
   ];
 
-  // 確定性亂數生成器（讓第 1~200 關每次打開都是同一套固定關卡）
   function createSeededRng(seed) {
     let a = seed >>> 0;
     return function() {
@@ -1213,13 +1262,15 @@
     };
   }
 
-  // 產生第 N 關（1 ~ 200）的固定關卡藍圖
+  // 產生第 N 關（1 ~ 200）的固定關卡藍圖（含 7 種 Candy Crush 障礙）
   function getStageBlueprint(stg) {
-    const rng = createSeededRng(stg * 97531 + 202612);
+    const rng = createSeededRng(stg * 97531 + 20261205);
     const diffCfg = DIFF_CONFIG[difficulty];
 
-    // 前 5 關固定為經典全盤讓新手熟悉，之後依關卡固定輪換 10 種地形
-    const shapeIdx = stg <= 5 ? 0 : ((stg * 3 + Math.floor(stg / 7)) % BOARD_SHAPES.length);
+    const isCakeBoss = (stg >= 15 && stg % 15 === 0);
+    // 蛋糕炸彈關優先使用中央寬敞地形（經典全盤或八角寶盒）
+    const shapeIdx = isCakeBoss ? (stg % 2)
+      : (stg <= 5 ? 0 : ((stg * 3 + Math.floor(stg / 7)) % BOARD_SHAPES.length));
     const shape = BOARD_SHAPES[shapeIdx];
 
     const playableCells = [];
@@ -1229,74 +1280,110 @@
       }
     }
 
-    // 確定性洗牌可玩格（產生固定障礙物座標）
     const shuffled = [...playableCells];
     for (let i = shuffled.length - 1; i > 0; i--) {
       const j = Math.floor(rng() * (i + 1));
       [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
     }
 
-    // 依關卡編號決定固定的關卡主題與過關目標
-    let goalType = 'score'; // 'score' | 'jelly' | 'lock' | 'choco' | 'hybrid'
-    if (stg <= 4) {
+    // 關卡主題：score / jelly / frosting / swirl / honey / choco / cake / hybrid
+    let goalType = 'score';
+    if (isCakeBoss) {
+      goalType = 'cake';
+    } else if (stg <= 5) {
       goalType = stg % 2 === 1 ? 'score' : 'jelly';
     } else {
-      const mod = stg % 5;
-      if (mod === 1) goalType = 'score';
-      else if (mod === 2) goalType = 'jelly';
-      else if (mod === 3) goalType = 'lock';
-      else if (mod === 4) goalType = stg >= 14 ? 'choco' : 'jelly';
-      else goalType = stg >= 20 ? 'hybrid' : 'jelly';
+      const themes = ['jelly', 'frosting', 'swirl', 'honey', 'choco', 'lock', 'hybrid', 'score'];
+      goalType = themes[(stg + Math.floor(stg / 8)) % themes.length];
+      if (stg < 10 && (goalType === 'choco' || goalType === 'honey')) goalType = 'frosting';
     }
 
-    let jellyCount = 0;
-    let doubleJellyRatio = 0;
-    let lockCount = 0;
-    let chocoCount = 0;
+    let cakeAnchor = null; // { r, c } 2x2 左上角
+    const occupiedSet = new Set();
 
-    if (goalType === 'score') {
-      // 純分數關（中後期偶爾帶少量果凍增加變化但不強制）
-      jellyCount = stg >= 35 ? Math.min(6, Math.floor(stg / 35)) : 0;
-    } else if (goalType === 'jelly') {
-      jellyCount = Math.min(24, 5 + Math.floor(stg / 9));
-      doubleJellyRatio = stg >= 25 ? Math.min(0.6, (stg - 20) / 220) : 0;
-    } else if (goalType === 'lock') {
-      lockCount = Math.min(12, 3 + Math.floor(stg / 18));
-      jellyCount = stg >= 40 ? 4 : 0;
-    } else if (goalType === 'choco') {
-      chocoCount = Math.min(7, 2 + Math.floor(stg / 30));
-    } else if (goalType === 'hybrid') {
-      jellyCount = Math.min(14, 5 + Math.floor(stg / 16));
-      doubleJellyRatio = stg >= 60 ? 0.35 : 0;
-      if (stg % 10 === 0) {
-        chocoCount = Math.min(5, 2 + Math.floor(stg / 45));
-      } else {
-        lockCount = Math.min(8, 3 + Math.floor(stg / 28));
+    if (isCakeBoss) {
+      // 尋找一個 2x2 皆非鏤空的區域放置蛋糕炸彈
+      const anchors = [
+        { r: 3, c: 3 }, { r: 2, c: 3 }, { r: 3, c: 2 }, { r: 2, c: 2 }, { r: 4, c: 3 }
+      ];
+      for (const anc of anchors) {
+        if (!shape.holes[anc.r][anc.c] && !shape.holes[anc.r][anc.c + 1] &&
+            !shape.holes[anc.r + 1][anc.c] && !shape.holes[anc.r + 1][anc.c + 1]) {
+          cakeAnchor = anc;
+          occupiedSet.add(`${anc.r},${anc.c}`);
+          occupiedSet.add(`${anc.r},${anc.c + 1}`);
+          occupiedSet.add(`${anc.r + 1},${anc.c}`);
+          occupiedSet.add(`${anc.r + 1},${anc.c + 1}`);
+          break;
+        }
       }
     }
 
-    const jellyCells = [];
-    const lockCells = [];
-    const chocoCells = [];
-
+    const availablePool = shuffled.filter(pt => !occupiedSet.has(`${pt.r},${pt.c}`));
     let cursor = 0;
-    for (let i = 0; i < chocoCount && cursor < shuffled.length; i++, cursor++) {
-      chocoCells.push(shuffled[cursor]);
-    }
-    for (let i = 0; i < lockCount && cursor < shuffled.length; i++, cursor++) {
-      lockCells.push(shuffled[cursor]);
-    }
-    // 果凍可與鎖頭重疊，不能與巧克力重疊
-    const nonChocoPool = shuffled.slice(chocoCount);
-    for (let i = 0; i < jellyCount && i < nonChocoPool.length; i++) {
-      const layers = (doubleJellyRatio > 0 && rng() < doubleJellyRatio) ? 2 : 1;
-      jellyCells.push({ r: nonChocoPool[i].r, c: nonChocoPool[i].c, layers });
+    const takeCells = (count) => {
+      const res = [];
+      while (res.length < count && cursor < availablePool.length) {
+        res.push(availablePool[cursor++]);
+      }
+      return res;
+    };
+
+    let frostingCells = [];
+    let chocoCells = [];
+    let swirlCells = [];
+    let lockCells = [];
+    let honeyCells = [];
+    let jellyCells = [];
+
+    const doubleRatio = stg >= 24 ? Math.min(0.55, (stg - 20) / 220) : 0;
+
+    if (goalType === 'cake') {
+      frostingCells = takeCells(Math.min(8, 3 + Math.floor(stg / 40))).map(p => ({ ...p, layers: 1 }));
+    } else if (goalType === 'frosting') {
+      const cnt = Math.min(16, 6 + Math.floor(stg / 14));
+      frostingCells = takeCells(cnt).map(p => ({ ...p, layers: (doubleRatio > 0 && rng() < doubleRatio) ? 2 : 1 }));
+    } else if (goalType === 'swirl') {
+      const cnt = Math.min(12, 4 + Math.floor(stg / 18));
+      swirlCells = takeCells(cnt);
+    } else if (goalType === 'honey') {
+      const cnt = Math.min(14, 5 + Math.floor(stg / 16));
+      honeyCells = takeCells(cnt).map(p => ({ ...p, layers: (doubleRatio > 0 && rng() < doubleRatio) ? 2 : 1 }));
+    } else if (goalType === 'choco') {
+      const cnt = Math.min(6, 2 + Math.floor(stg / 32));
+      chocoCells = takeCells(cnt);
+    } else if (goalType === 'lock') {
+      const cnt = Math.min(12, 4 + Math.floor(stg / 18));
+      lockCells = takeCells(cnt);
+    } else if (goalType === 'jelly') {
+      const cnt = Math.min(22, 6 + Math.floor(stg / 10));
+      jellyCells = takeCells(cnt).map(p => ({ ...p, layers: (doubleRatio > 0 && rng() < doubleRatio) ? 2 : 1 }));
+    } else if (goalType === 'hybrid') {
+      frostingCells = takeCells(Math.min(8, 3 + Math.floor(stg / 30))).map(p => ({ ...p, layers: 1 }));
+      if (stg % 2 === 0) {
+        swirlCells = takeCells(Math.min(6, 2 + Math.floor(stg / 35)));
+      } else {
+        honeyCells = takeCells(Math.min(8, 3 + Math.floor(stg / 28))).map(p => ({ ...p, layers: 1 }));
+      }
+      // 複合關也可在糖果底下疊加果凍
+      const jellyPool = availablePool.slice(frostingCells.length + chocoCells.length + swirlCells.length);
+      const jCnt = Math.min(10, 4 + Math.floor(stg / 22));
+      for (let i = 0; i < jCnt && i < jellyPool.length; i++) {
+        jellyCells.push({ r: jellyPool[i].r, c: jellyPool[i].c, layers: 1 });
+      }
+    } else {
+      // score 關：偶爾放 2~4 塊糖霜增添變化
+      if (stg >= 12) {
+        frostingCells = takeCells(Math.min(5, Math.floor(stg / 35))).map(p => ({ ...p, layers: 1 }));
+      }
     }
 
-    const baseMoves = Math.max(20, 32 - Math.floor(stg / 25) + diffCfg.moveBonus);
-    const rawTarget = (420 + stg * 24 + (jellyCount + lockCount + chocoCount) * 28) * diffCfg.scoreScale;
+    const baseMoves = Math.max(22, 33 - Math.floor(stg / 26) + diffCfg.moveBonus);
+    const obstacleWeight = frostingCells.length * 25 + chocoCells.length * 35 + swirlCells.length * 22 +
+      honeyCells.length * 24 + lockCells.length * 24 + jellyCells.length * 26 + (cakeAnchor ? 220 : 0);
+    const rawTarget = (420 + stg * 22 + obstacleWeight) * diffCfg.scoreScale;
     const targetScore = Math.round(rawTarget / 10) * 10;
-    const typesCount = Math.min(7, diffCfg.baseTypes + (stg >= 30 ? 1 : 0) + (stg >= 110 ? 1 : 0));
+    const typesCount = Math.min(7, diffCfg.baseTypes + (stg >= 32 ? 1 : 0) + (stg >= 115 ? 1 : 0));
 
     return {
       stage: stg,
@@ -1306,9 +1393,13 @@
       moves: baseMoves,
       targetScore,
       typesCount,
-      jellyCells,
-      lockCells,
+      cakeAnchor,
+      frostingCells,
       chocoCells,
+      swirlCells,
+      lockCells,
+      honeyCells,
+      jellyCells,
       rng
     };
   }
@@ -1320,7 +1411,7 @@
 
   let stage = 1;
   let unlockedStage = 1;
-  let stageStars = {}; // { "1": 3, "2": 2, ... }
+  let stageStars = {};
   let currentBlueprint = null;
 
   let freeTier = 1;
@@ -1328,11 +1419,16 @@
   let bestFreeScore = 0;
   let movesLeft = 32;
 
-  let board = [];
-  let holeGrid = [];
-  let jellyGrid = [];
-  let lockGrid = [];
-  let chocoGrid = [];
+  // 棋盤狀態陣列
+  let board = [];       // { type, special } | null
+  let holeGrid = [];    // 0 | 1（鏤空無底盤）
+  let jellyGrid = [];   // 0 | 1 | 2（果凍底層）
+  let frostingGrid = [];// 0 | 1 | 2（糖霜固定障礙）
+  let chocoGrid = [];   // boolean（巧克力可擴散障礙）
+  let swirlGrid = [];   // boolean（甘草旋渦：隨重力掉落且阻擋雷射）
+  let honeyGrid = [];   // 0 | 1 | 2（蜂蜜覆蓋層：不可交換但可配對）
+  let lockGrid = [];    // boolean（甘草鎖：不可交換也不會掉落）
+  let cakeState = null; // null | { r, c, slices: 8 }（2x2 蛋糕炸彈）
 
   let selected = null;
   let isBusy = false;
@@ -1394,7 +1490,22 @@
   const applyNewBoardBtn = document.getElementById('applyNewBoardBtn');
   const saveOnlyBtn = document.getElementById('saveOnlyBtn');
 
-  // --- 平板 / 手機 / 桌面 自動滿版縮放計算（含多階段防縮水重算） ---
+  // --- 蛋糕炸彈座標判斷 ---
+  function getCakeQuadIndex(r, c) {
+    if (!cakeState || cakeState.slices <= 0) return -1;
+    const dr = r - cakeState.r;
+    const dc = c - cakeState.c;
+    if (dr >= 0 && dr <= 1 && dc >= 0 && dc <= 1) {
+      return dr * 2 + dc; // 0, 1, 2, 3
+    }
+    return -1;
+  }
+
+  function isCakeCell(r, c) {
+    return getCakeQuadIndex(r, c) !== -1;
+  }
+
+  // --- 自動滿版縮放計算 ---
   function updateResponsiveBoardSize() {
     const vw = window.visualViewport ? window.visualViewport.width : window.innerWidth;
     const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
@@ -1422,7 +1533,7 @@
     setTimeout(updateResponsiveBoardSize, 260);
   }
 
-  // --- 全螢幕切換功能 ---
+  // --- 全螢幕切換 ---
   function isNativeFullscreen() {
     return !!(
       document.fullscreenElement ||
@@ -1493,31 +1604,11 @@
     return base;
   }
 
-  function countRemainingJelly() {
+  function countGridSum(grid) {
     let sum = 0;
     for (let r = 0; r < ROWS; r++) {
       for (let c = 0; c < COLS; c++) {
-        if (!holeGrid[r]?.[c]) sum += (jellyGrid[r]?.[c] || 0);
-      }
-    }
-    return sum;
-  }
-
-  function countRemainingLocks() {
-    let sum = 0;
-    for (let r = 0; r < ROWS; r++) {
-      for (let c = 0; c < COLS; c++) {
-        if (!holeGrid[r]?.[c] && lockGrid[r]?.[c]) sum++;
-      }
-    }
-    return sum;
-  }
-
-  function countRemainingChoco() {
-    let sum = 0;
-    for (let r = 0; r < ROWS; r++) {
-      for (let c = 0; c < COLS; c++) {
-        if (!holeGrid[r]?.[c] && chocoGrid[r]?.[c]) sum++;
+        if (!holeGrid[r]?.[c]) sum += (grid[r]?.[c] ? (typeof grid[r][c] === 'number' ? grid[r][c] : 1) : 0);
       }
     }
     return sum;
@@ -1688,49 +1779,82 @@
 
   const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 
-  // --- 長按規則說明邏輯 ---
+  // --- 長按 300ms 規則說明浮動卡 ---
   function getCellInspectInfo(r, c) {
     if (holeGrid[r]?.[c]) return null;
-    const parts = [];
-    let title = '🍬 普通糖果';
-    let badge = '基礎方塊';
+
+    if (isCakeCell(r, c)) {
+      return {
+        title: `🍰 蛋糕炸彈（剩 ${cakeState.slices} / 8 片）`,
+        badge: '2×2 巨型Boss',
+        body: '佔據 4 格的巨型蛋糕！在它旁邊進行消除或用炸彈波及可削去切片；當全部 8 片清空時會觸發全場大爆炸，幫你清光全盤一層障礙物！'
+      };
+    }
+
+    if (frostingGrid[r][c] > 0) {
+      const lv = frostingGrid[r][c];
+      return {
+        title: `🧊 糖霜障礙（剩 ${lv} 層）`,
+        badge: '固定阻擋方塊',
+        body: '糖霜會占據格子並阻擋上方糖果掉落。在它相鄰的格子消除糖果，或用雷射／炸彈波及即可削薄一層直到清除。'
+      };
+    }
 
     if (chocoGrid[r][c]) {
       return {
         title: '🍫 巧克力塊',
-        badge: '可擴散障礙',
-        body: '阻擋糖果移動與掉落。消除相鄰糖果或用炸彈波及可將其破壞；若本回合未消除任何巧克力，它會向相鄰空格擴散 1 格。'
+        badge: '會增生擴散',
+        body: '阻擋糖果移動與掉落。消除相鄰糖果或用炸彈波及可將其破壞；若本回合未消除任何巧克力，它會吞掉相鄰一格繼續擴散！'
       };
     }
 
+    if (swirlGrid[r][c]) {
+      return {
+        title: '🌀 甘草旋渦',
+        badge: '會掉落＋擋雷射',
+        body: '會跟著重力一起往下掉落！需在它相鄰進行配對或用炸彈引爆來消除；它對直線雷射有抗性，會硬生生把雷射光束擋下來。'
+      };
+    }
+
+    const parts = [];
+    let title = '🍬 普通糖果';
+    let badge = '基礎方塊';
+
     const item = board[r][c];
     const jLv = jellyGrid[r][c];
+    const hLv = honeyGrid[r][c];
     const locked = lockGrid[r][c];
 
     if (item) {
       if (item.special === 'H' || item.special === 'V') {
         title = item.special === 'H' ? '⚡ 水平雷射糖果' : '⚡ 垂直雷射糖果';
         badge = '特殊道具';
-        parts.push('單獨消除清除整列/整行；與另一顆雷射交換發射「十字光束」，與炸彈交換觸發「3×3 巨型十字雷射」。');
+        parts.push('單獨消除清除整列/整行（遇甘草旋渦會停止穿透）；與另一顆特殊糖果交換可觸發十字光束或巨型雷射。');
       } else if (item.special === 'W') {
         title = '💥 3×3 範圍炸彈';
         badge = '特殊道具';
-        parts.push('單獨引爆周圍 3×3 範圍；兩顆炸彈交換升級為「5×5 超級大爆炸」，與雷射交換觸發「3×3 巨型十字光束」。');
+        parts.push('單獨引爆周圍 3×3 範圍；兩顆炸彈交換升級為 5×5 超級大爆炸，與雷射交換觸發 3×3 巨型十字光束。');
       } else if (item.special === 'B') {
         title = '🌈 彩虹萬能球';
         badge = '終極道具';
-        parts.push('與普通糖果交換清除全場同色；與雷射/炸彈交換會將全場該色糖果全部變成雷射或炸彈並引爆！雙彩虹交換則全場大清場。');
+        parts.push('與普通糖果交換清除全場同色；與雷射/炸彈交換會將全場該色糖果全部變成雷射或炸彈並引爆！');
       }
     }
 
+    if (hLv > 0) {
+      title = `🍯 蜂蜜陷阱（剩 ${hLv} 層）`;
+      badge = '黏住無法滑動';
+      parts.push('被蜂蜜困住的糖果不能移動或交換，但可以直接參與同色三消，或靠相鄰消除／炸彈剝除蜂蜜外殼。');
+    }
+
     if (locked) {
-      title = '🔒 鎖頭封印';
+      title = '🔒 甘草鎖封印';
       badge = '鎖定狀態';
-      parts.push('目前無法點擊移動或交換。只要消除它上下左右相鄰的糖果，或用炸彈波及即可解鎖。');
+      parts.push('套在糖果上的鎖鏈，無法掉落或被交換。消除它上下左右相鄰的糖果，或用炸彈波及即可解鎖。');
     }
 
     if (jLv > 0) {
-      if (!locked && (!item || !item.special)) {
+      if (!locked && hLv === 0 && (!item || !item.special)) {
         title = jLv >= 2 ? '🍮 雙層果凍（剩 2 層）' : '💧 單層果凍（剩 1 層）';
         badge = '果凍底層';
       } else {
@@ -1743,11 +1867,7 @@
       parts.push('滑動與相鄰糖果交換，湊齊 3 顆同色即可消除；4 連產生雷射、L/T 型產生炸彈、5 連產生彩虹球。特殊糖果彼此交換還能觸發合體技！');
     }
 
-    return {
-      title,
-      badge,
-      body: parts.join(' ')
-    };
+    return { title, badge, body: parts.join(' ') };
   }
 
   function showInspectCard(r, c) {
@@ -1776,25 +1896,11 @@
       bestFreeScore = score;
     }
     const data = {
-      gameMode,
-      freeGrowth,
-      difficulty,
-      skin,
-      stage,
-      unlockedStage,
-      stageStars,
-      freeTier,
-      score,
-      bestFreeScore,
-      movesLeft,
-      noMatchStreak,
-      soundEnabled,
-      vibEnabled,
-      board,
-      holeGrid,
-      jellyGrid,
-      lockGrid,
-      chocoGrid
+      gameMode, freeGrowth, difficulty, skin,
+      stage, unlockedStage, stageStars,
+      freeTier, score, bestFreeScore, movesLeft, noMatchStreak,
+      soundEnabled, vibEnabled,
+      board, holeGrid, jellyGrid, frostingGrid, chocoGrid, swirlGrid, honeyGrid, lockGrid, cakeState
     };
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
@@ -1828,8 +1934,12 @@
       board = data.board;
       holeGrid = Array.isArray(data.holeGrid) ? data.holeGrid : currentBlueprint.holes.map(r => [...r]);
       jellyGrid = Array.isArray(data.jellyGrid) ? data.jellyGrid : Array.from({ length: ROWS }, () => Array(COLS).fill(0));
-      lockGrid = Array.isArray(data.lockGrid) ? data.lockGrid : Array.from({ length: ROWS }, () => Array(COLS).fill(false));
+      frostingGrid = Array.isArray(data.frostingGrid) ? data.frostingGrid : Array.from({ length: ROWS }, () => Array(COLS).fill(0));
       chocoGrid = Array.isArray(data.chocoGrid) ? data.chocoGrid : Array.from({ length: ROWS }, () => Array(COLS).fill(false));
+      swirlGrid = Array.isArray(data.swirlGrid) ? data.swirlGrid : Array.from({ length: ROWS }, () => Array(COLS).fill(false));
+      honeyGrid = Array.isArray(data.honeyGrid) ? data.honeyGrid : Array.from({ length: ROWS }, () => Array(COLS).fill(0));
+      lockGrid = Array.isArray(data.lockGrid) ? data.lockGrid : Array.from({ length: ROWS }, () => Array(COLS).fill(false));
+      cakeState = data.cakeState || null;
       hasSavedGame = true;
       return true;
     } catch (_) {
@@ -1845,9 +1955,13 @@
   function updateHUD() {
     applySkinClass();
     const diffLabel = DIFF_CONFIG[difficulty].label;
-    const jellyLeft = countRemainingJelly();
-    const locksLeft = countRemainingLocks();
-    const chocoLeft = countRemainingChoco();
+    const jellyLeft = countGridSum(jellyGrid);
+    const frostLeft = countGridSum(frostingGrid);
+    const swirlLeft = countGridSum(swirlGrid);
+    const honeyLeft = countGridSum(honeyGrid);
+    const locksLeft = countGridSum(lockGrid);
+    const chocoLeft = countGridSum(chocoGrid);
+    const cakeSlicesLeft = cakeState ? cakeState.slices : 0;
 
     goalPills.innerHTML = '';
 
@@ -1863,40 +1977,27 @@
       targetEl.textContent = target;
       openMapBtn.style.display = 'inline-block';
 
-      // 顯示本關固定過關條件膠囊
+      const addPill = (done, text) => {
+        const span = document.createElement('span');
+        span.className = `goal-pill ${done ? 'done' : ''}`;
+        span.textContent = `${done ? '✅' : ''} ${text}`.trim();
+        goalPills.appendChild(span);
+      };
+
       const scoreDone = score >= target;
-      const pScore = document.createElement('span');
-      pScore.className = `goal-pill ${scoreDone ? 'done' : ''}`;
-      pScore.textContent = `${scoreDone ? '✅' : '🎯'} 分數 ${score}/${target}`;
-      goalPills.appendChild(pScore);
+      addPill(scoreDone, `${scoreDone ? '' : '🎯'} 分數 ${score}/${target}`);
 
-      if (bp.jellyCells.length > 0) {
-        const jDone = jellyLeft === 0;
-        const pJ = document.createElement('span');
-        pJ.className = `goal-pill ${jDone ? 'done' : ''}`;
-        pJ.textContent = `${jDone ? '✅' : '💧'} 果凍剩 ${jellyLeft}`;
-        goalPills.appendChild(pJ);
-      }
-
-      if (bp.lockCells.length > 0) {
-        const lDone = locksLeft === 0;
-        const pL = document.createElement('span');
-        pL.className = `goal-pill ${lDone ? 'done' : ''}`;
-        pL.textContent = `${lDone ? '✅' : '🔒'} 鎖頭剩 ${locksLeft}`;
-        goalPills.appendChild(pL);
-      }
-
-      if (bp.chocoCells.length > 0) {
-        const cDone = chocoLeft === 0;
-        const pC = document.createElement('span');
-        pC.className = `goal-pill ${cDone ? 'done' : ''}`;
-        pC.textContent = `${cDone ? '✅' : '🍫'} 巧克力剩 ${chocoLeft}`;
-        goalPills.appendChild(pC);
-      }
+      if (bp.cakeAnchor) addPill(cakeSlicesLeft === 0, `${cakeSlicesLeft === 0 ? '' : '🍰'} 蛋糕剩 ${cakeSlicesLeft}片`);
+      if (bp.jellyCells.length > 0) addPill(jellyLeft === 0, `${jellyLeft === 0 ? '' : '💧'} 果凍剩 ${jellyLeft}`);
+      if (bp.frostingCells.length > 0) addPill(frostLeft === 0, `${frostLeft === 0 ? '' : '🧊'} 糖霜剩 ${frostLeft}`);
+      if (bp.swirlCells.length > 0) addPill(swirlLeft === 0, `${swirlLeft === 0 ? '' : '🌀'} 旋渦剩 ${swirlLeft}`);
+      if (bp.honeyCells.length > 0) addPill(honeyLeft === 0, `${honeyLeft === 0 ? '' : '🍯'} 蜂蜜剩 ${honeyLeft}`);
+      if (bp.lockCells.length > 0) addPill(locksLeft === 0, `${locksLeft === 0 ? '' : '🔒'} 鎖頭剩 ${locksLeft}`);
+      if (bp.chocoCells.length > 0) addPill(chocoLeft === 0, `${chocoLeft === 0 ? '' : '🍫'} 巧克力剩 ${chocoLeft}`);
 
       progressWrap.style.display = 'block';
       progressBar.style.width = `${Math.min(100, Math.round((score / target) * 100))}%`;
-      footerInfo.textContent = `第 ${stage} 關（${bp.shapeName}）• 完成上方所有目標即可解鎖下一關`;
+      footerInfo.textContent = `第 ${stage} 關（${bp.shapeName}）• 長按任意圖塊查看官方規則`;
     } else {
       const growthText = freeGrowth === 'progressive' ? `Lv.${freeTier}` : '單一難度';
       modeBadge.textContent = `自由 • ${diffLabel} • ${growthText}`;
@@ -1946,23 +2047,30 @@
     }, 4200);
   }
 
-  function isCellBlocked(r, c) {
-    return holeGrid[r]?.[c] || chocoGrid[r]?.[c] || lockGrid[r]?.[c];
+  // 是否無法被主動滑動交換（鏤空、糖霜、巧克力、旋渦、蛋糕、鎖頭、蜂蜜）
+  function isUnmovableCell(r, c) {
+    return holeGrid[r]?.[c] ||
+           frostingGrid[r]?.[c] > 0 ||
+           chocoGrid[r]?.[c] ||
+           swirlGrid[r]?.[c] ||
+           isCakeCell(r, c) ||
+           lockGrid[r]?.[c] ||
+           honeyGrid[r]?.[c] > 0;
   }
 
   function findBestHintMove(grid) {
     let fallbackMove = null;
     for (let r = 0; r < ROWS; r++) {
       for (let c = 0; c < COLS; c++) {
-        if (isCellBlocked(r, c)) continue;
+        if (isUnmovableCell(r, c)) continue;
         const cur = grid[r][c];
         if (!cur) continue;
 
         const neighbors = [];
-        if (c + 1 < COLS && !isCellBlocked(r, c + 1) && grid[r][c + 1]) {
+        if (c + 1 < COLS && !isUnmovableCell(r, c + 1) && grid[r][c + 1]) {
           neighbors.push({ r, c: c + 1 });
         }
-        if (r + 1 < ROWS && !isCellBlocked(r + 1, c) && grid[r + 1][c]) {
+        if (r + 1 < ROWS && !isUnmovableCell(r + 1, c) && grid[r + 1][c]) {
           neighbors.push({ r: r + 1, c });
         }
 
@@ -2024,23 +2132,30 @@
         board = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
         holeGrid = bp.holes.map(row => [...row]);
         jellyGrid = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
-        lockGrid = Array.from({ length: ROWS }, () => Array(COLS).fill(false));
+        frostingGrid = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
         chocoGrid = Array.from({ length: ROWS }, () => Array(COLS).fill(false));
+        swirlGrid = Array.from({ length: ROWS }, () => Array(COLS).fill(false));
+        honeyGrid = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
+        lockGrid = Array.from({ length: ROWS }, () => Array(COLS).fill(false));
+        cakeState = bp.cakeAnchor ? { r: bp.cakeAnchor.r, c: bp.cakeAnchor.c, slices: 8 } : null;
 
-        for (const j of bp.jellyCells) jellyGrid[j.r][j.c] = j.layers;
-        for (const l of bp.lockCells) lockGrid[l.r][l.c] = true;
+        for (const f of bp.frostingCells) frostingGrid[f.r][f.c] = f.layers;
         for (const ch of bp.chocoCells) chocoGrid[ch.r][ch.c] = true;
+        for (const sw of bp.swirlCells) swirlGrid[sw.r][sw.c] = true;
+        for (const h of bp.honeyCells) honeyGrid[h.r][h.c] = h.layers;
+        for (const l of bp.lockCells) lockGrid[l.r][l.c] = true;
+        for (const j of bp.jellyCells) jellyGrid[j.r][j.c] = j.layers;
 
         for (let r = 0; r < ROWS; r++) {
           for (let c = 0; c < COLS; c++) {
-            if (holeGrid[r][c] || chocoGrid[r][c]) continue;
+            if (holeGrid[r][c] || frostingGrid[r][c] > 0 || chocoGrid[r][c] || swirlGrid[r][c] || isCakeCell(r, c)) continue;
             const forbidden = new Set();
-            if (c >= 2 && !holeGrid[r][c - 1] && !holeGrid[r][c - 2] &&
-                board[r][c - 1]?.type === board[r][c - 2]?.type) {
+            if (c >= 2 && board[r][c - 1] && board[r][c - 2] &&
+                board[r][c - 1].type === board[r][c - 2].type) {
               forbidden.add(board[r][c - 1].type);
             }
-            if (r >= 2 && !holeGrid[r - 1][c] && !holeGrid[r - 2][c] &&
-                board[r - 1][c]?.type === board[r - 2][c]?.type) {
+            if (r >= 2 && board[r - 1][c] && board[r - 2][c] &&
+                board[r - 1][c].type === board[r - 2][c].type) {
               forbidden.add(board[r - 1][c].type);
             }
             const candidates = [];
@@ -2057,15 +2172,18 @@
         movesLeft = bp.moves;
       }
     } else {
-      // 自由遊玩模式
       currentBlueprint = null;
       const typesCount = getActiveTypesCount();
       do {
         board = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
         holeGrid = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
         jellyGrid = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
-        lockGrid = Array.from({ length: ROWS }, () => Array(COLS).fill(false));
+        frostingGrid = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
         chocoGrid = Array.from({ length: ROWS }, () => Array(COLS).fill(false));
+        swirlGrid = Array.from({ length: ROWS }, () => Array(COLS).fill(false));
+        honeyGrid = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
+        lockGrid = Array.from({ length: ROWS }, () => Array(COLS).fill(false));
+        cakeState = null;
 
         for (let r = 0; r < ROWS; r++) {
           for (let c = 0; c < COLS; c++) {
@@ -2109,6 +2227,7 @@
           continue;
         }
 
+        // 果凍底層
         const jLv = jellyGrid[r][c];
         if (jLv === 1) {
           cell.classList.add('jelly-1');
@@ -2124,16 +2243,75 @@
           cell.appendChild(tag);
         }
 
+        // 蜂蜜覆蓋層
+        const hLv = honeyGrid[r][c];
+        if (hLv > 0) {
+          cell.classList.add(hLv >= 2 ? 'honey-2' : 'honey-1');
+          const hTag = document.createElement('span');
+          hTag.className = 'honey-tag';
+          hTag.textContent = hLv >= 2 ? '🍯x2' : '🍯';
+          cell.appendChild(hTag);
+        }
+
         if (selected && selected.r === r && selected.c === c) {
           cell.classList.add('selected');
         }
 
+        // 2x2 蛋糕炸彈
+        const cakeQuad = getCakeQuadIndex(r, c);
+        if (cakeQuad !== -1) {
+          const cakeEl = document.createElement('div');
+          cakeEl.className = `cake-quad q${cakeQuad}`;
+          cakeEl.textContent = '🍰';
+          if (cakeQuad === 3) {
+            const b = document.createElement('span');
+            b.className = 'cake-badge';
+            b.textContent = `${cakeState.slices}/8`;
+            cakeEl.appendChild(b);
+          }
+          cell.appendChild(cakeEl);
+          boardEl.appendChild(cell);
+          continue;
+        }
+
+        // 糖霜固定障礙
+        const fLv = frostingGrid[r][c];
+        if (fLv > 0) {
+          const frost = document.createElement('div');
+          frost.className = `frosting-block ${fLv >= 2 ? 'layer-2' : ''}`;
+          frost.innerHTML = `<span>🧊</span>${fLv >= 2 ? `<span class="frosting-lv">x${fLv}</span>` : ''}`;
+          cell.appendChild(frost);
+          boardEl.appendChild(cell);
+          continue;
+        }
+
+        // 巧克力方塊
         if (chocoGrid[r][c]) {
           const choco = document.createElement('div');
           choco.className = 'choco-block';
           if (matchedChocoSet.has(`${r},${c}`)) choco.classList.add('matched');
           choco.textContent = '🍫';
           cell.appendChild(choco);
+          boardEl.appendChild(cell);
+          continue;
+        }
+
+        // 甘草旋渦（會跟著掉落）
+        if (swirlGrid[r][c]) {
+          const swirl = document.createElement('div');
+          swirl.className = 'swirl-block';
+          if (dropOffsets && dropOffsets[r][c] > 0) {
+            const offsetCells = dropOffsets[r][c];
+            swirl.style.transition = 'none';
+            swirl.style.transform = `translateY(calc(-${offsetCells} * (var(--cell-size) + var(--gap))))`;
+            requestAnimationFrame(() => {
+              requestAnimationFrame(() => {
+                swirl.style.transition = 'transform 0.28s cubic-bezier(0.22, 1, 0.36, 1)';
+                swirl.style.transform = 'translateY(0)';
+              });
+            });
+          }
+          cell.appendChild(swirl);
           boardEl.appendChild(cell);
           continue;
         }
@@ -2177,7 +2355,13 @@
   }
 
   function isMatchableCell(grid, r, c) {
-    return !holeGrid[r]?.[c] && !chocoGrid[r]?.[c] && grid[r]?.[c] && grid[r][c].type !== -1;
+    return !holeGrid[r]?.[c] &&
+           frostingGrid[r]?.[c] === 0 &&
+           !chocoGrid[r]?.[c] &&
+           !swirlGrid[r]?.[c] &&
+           !isCakeCell(r, c) &&
+           grid[r]?.[c] &&
+           grid[r][c].type !== -1;
   }
 
   function analyzeMatches(grid = board, swapTargets = [], swapDir = null) {
@@ -2267,6 +2451,25 @@
     return { matchedCells: Array.from(allMatchedMap.values()), spawns };
   }
 
+  // 發射直線雷射時，若遇到「甘草旋渦（Licorice Swirl）」會摧毀該旋渦並停止穿透
+  function traceLaserLine(r, c, dr, dc, queue) {
+    let nr = r + dr;
+    let nc = c + dc;
+    while (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS) {
+      if (holeGrid[nr][nc]) {
+        nr += dr;
+        nc += dc;
+        continue;
+      }
+      queue.push({ r: nr, c: nc });
+      if (swirlGrid[nr][nc]) {
+        break; // 官方規則：甘草旋渦會阻擋爆破光束繼續穿透
+      }
+      nr += dr;
+      nc += dc;
+    }
+  }
+
   // 解析 6 種特殊糖果合體技
   async function resolveSpecialCombo(r1, c1, r2, c2) {
     const a = board[r1][c1];
@@ -2282,7 +2485,6 @@
     const customFx = [];
     let isMega = true;
 
-    // 1. 🌈 彩虹 + 🌈 彩虹：宇宙大清場
     if (sA === 'B' && sB === 'B') {
       showToast('🌌 雙彩虹宇宙大清場！', 1200);
       customFx.push({ special: 'B', r: r2, c: c2 });
@@ -2294,7 +2496,6 @@
       return { coords, customFx, isMega };
     }
 
-    // 2. 🌈 彩虹 + 其他（普通 / 雷射 / 炸彈）
     if (sA === 'B' || sB === 'B') {
       const rainbowPos = sA === 'B' ? { r: r1, c: c1 } : { r: r2, c: c2 };
       const otherItem = sA === 'B' ? b : a;
@@ -2309,7 +2510,7 @@
       for (let r = 0; r < ROWS; r++) {
         for (let c = 0; c < COLS; c++) {
           const cell = board[r][c];
-          if (cell && !holeGrid[r][c] && !chocoGrid[r][c] && cell.type === targetColor) {
+          if (cell && !holeGrid[r][c] && frostingGrid[r][c] === 0 && !chocoGrid[r][c] && !swirlGrid[r][c] && cell.type === targetColor) {
             coords.push({ r, c });
             if (targetSpecial === 'H' || targetSpecial === 'V') {
               cell.special = Math.random() < 0.5 ? 'H' : 'V';
@@ -2348,16 +2549,16 @@
     const isLaserA = sA === 'H' || sA === 'V';
     const isLaserB = sB === 'H' || sB === 'V';
 
-    // 3. ⚡ 雷射 + ⚡ 雷射：十字光束
     if (isLaserA && isLaserB) {
       showToast('⚡ 十字雷射光束！', 1100);
-      for (let col = 0; col < COLS; col++) if (!holeGrid[cr][col]) coords.push({ r: cr, c: col });
-      for (let row = 0; row < ROWS; row++) if (!holeGrid[row][cc]) coords.push({ r: row, c: cc });
+      traceLaserLine(cr, cc, 0, -1, coords);
+      traceLaserLine(cr, cc, 0, 1, coords);
+      traceLaserLine(cr, cc, -1, 0, coords);
+      traceLaserLine(cr, cc, 1, 0, coords);
       customFx.push({ special: 'H', r: cr, c: cc }, { special: 'V', r: cr, c: cc });
       return { coords, customFx, isMega: true };
     }
 
-    // 4. 💥 炸彈 + 💥 炸彈：5×5 超級大爆炸
     if (sA === 'W' && sB === 'W') {
       showToast('💥 5×5 超級大爆炸！', 1200);
       for (let dr = -2; dr <= 2; dr++) {
@@ -2373,19 +2574,22 @@
       return { coords, customFx, isMega: true };
     }
 
-    // 5. ⚡ 雷射 + 💥 炸彈：巨型十字雷射
     if ((isLaserA && sB === 'W') || (sA === 'W' && isLaserB)) {
       showToast('⚡💥 巨型十字雷射！', 1200);
       for (let dr = -1; dr <= 1; dr++) {
         const rr = cr + dr;
         if (rr >= 0 && rr < ROWS) {
-          for (let col = 0; col < COLS; col++) if (!holeGrid[rr][col]) coords.push({ r: rr, c: col });
+          traceLaserLine(rr, cc, 0, -1, coords);
+          traceLaserLine(rr, cc, 0, 1, coords);
+          coords.push({ r: rr, c: cc });
         }
       }
       for (let dc = -1; dc <= 1; dc++) {
         const cc2 = cc + dc;
         if (cc2 >= 0 && cc2 < COLS) {
-          for (let row = 0; row < ROWS; row++) if (!holeGrid[row][cc2]) coords.push({ r: row, c: cc2 });
+          traceLaserLine(cr, cc2, -1, 0, coords);
+          traceLaserLine(cr, cc2, 1, 0, coords);
+          coords.push({ r: cr, c: cc2 });
         }
       }
       customFx.push({ special: 'GH', r: cr, c: cc }, { special: 'GV', r: cr, c: cc });
@@ -2415,9 +2619,11 @@
       fxEvents.push({ special: item.special, r, c });
 
       if (item.special === 'H') {
-        for (let col = 0; col < COLS; col++) queue.push({ r, c: col });
+        traceLaserLine(r, c, 0, -1, queue);
+        traceLaserLine(r, c, 0, 1, queue);
       } else if (item.special === 'V') {
-        for (let row = 0; row < ROWS; row++) queue.push({ r: row, c });
+        traceLaserLine(r, c, -1, 0, queue);
+        traceLaserLine(r, c, 1, 0, queue);
       } else if (item.special === 'W') {
         for (let dr = -1; dr <= 1; dr++) {
           for (let dc = -1; dc <= 1; dc++) {
@@ -2434,22 +2640,36 @@
       }
     }
 
-    const unlockedCoords = new Set();
+    // 計算波及到的相鄰障礙物（糖霜、巧克力、甘草旋渦、鎖頭、蜂蜜、蛋糕炸彈）
+    const damagedFrosting = new Set();
     const destroyedChoco = new Set();
+    const destroyedSwirl = new Set();
+    const unlockedCoords = new Set();
+    const damagedHoney = new Set();
+    let cakeHitCount = 0;
     const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
 
     for (const key of toDestroy) {
       const [r, c] = key.split(',').map(Number);
-      if (lockGrid[r]?.[c]) unlockedCoords.add(key);
+
+      if (frostingGrid[r]?.[c] > 0) damagedFrosting.add(key);
       if (chocoGrid[r]?.[c]) destroyedChoco.add(key);
+      if (swirlGrid[r]?.[c]) destroyedSwirl.add(key);
+      if (lockGrid[r]?.[c]) unlockedCoords.add(key);
+      if (honeyGrid[r]?.[c] > 0) damagedHoney.add(key);
+      if (isCakeCell(r, c)) cakeHitCount++;
 
       for (const [dr, dc] of dirs) {
         const nr = r + dr;
         const nc = c + dc;
         if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS && !holeGrid[nr][nc]) {
           const nKey = `${nr},${nc}`;
-          if (lockGrid[nr][nc]) unlockedCoords.add(nKey);
+          if (frostingGrid[nr][nc] > 0) damagedFrosting.add(nKey);
           if (chocoGrid[nr][nc]) destroyedChoco.add(nKey);
+          if (swirlGrid[nr][nc]) destroyedSwirl.add(nKey);
+          if (lockGrid[nr][nc]) unlockedCoords.add(nKey);
+          if (honeyGrid[nr][nc] > 0) damagedHoney.add(nKey);
+          if (isCakeCell(nr, nc)) cakeHitCount++;
         }
       }
     }
@@ -2459,8 +2679,12 @@
         const [r, c] = k.split(',').map(Number);
         return { r, c };
       }),
-      unlockedCoords,
+      damagedFrosting,
       destroyedChoco,
+      destroyedSwirl,
+      unlockedCoords,
+      damagedHoney,
+      cakeHitCount: Math.min(3, cakeHitCount),
       fxEvents
     };
   }
@@ -2476,7 +2700,9 @@
         for (const [dr, dc] of dirs) {
           const nr = r + dr;
           const nc = c + dc;
-          if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS && !holeGrid[nr][nc] && !chocoGrid[nr][nc]) {
+          if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS &&
+              !holeGrid[nr][nc] && frostingGrid[nr][nc] === 0 &&
+              !chocoGrid[nr][nc] && !swirlGrid[nr][nc] && !isCakeCell(nr, nc)) {
             candidates.push({ r: nr, c: nc });
           }
         }
@@ -2488,64 +2714,75 @@
     chocoGrid[chosen.r][chosen.c] = true;
     board[chosen.r][chosen.c] = null;
     lockGrid[chosen.r][chosen.c] = false;
+    honeyGrid[chosen.r][chosen.c] = 0;
     return true;
   }
 
-  // 支援鏤空地形與巧克力阻擋的重力下落（含斜向滑落填補空區）
+  // 重力下落：糖果與「甘草旋渦」皆會掉落，鎖頭、蜂蜜、糖霜、巧克力、蛋糕炸彈固定不掉落
   function applyGravityAndRefill() {
     const dropOffsets = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
-    const isEmptySlot = (r, c) => !holeGrid[r][c] && !chocoGrid[r][c] && board[r][c] === null;
-    const isMovableCandy = (r, c) => !holeGrid[r][c] && !chocoGrid[r][c] && board[r][c] !== null;
+
+    const isStaticObstacle = (r, c) =>
+      holeGrid[r][c] || frostingGrid[r][c] > 0 || chocoGrid[r][c] || isCakeCell(r, c);
+
+    const isEmptySlot = (r, c) =>
+      !isStaticObstacle(r, c) && !swirlGrid[r][c] && board[r][c] === null;
+
+    // 鎖頭與蜂蜜會把該格固定在原地不往下掉
+    const canFall = (r, c) =>
+      !isStaticObstacle(r, c) && !lockGrid[r][c] && honeyGrid[r][c] === 0 &&
+      (swirlGrid[r][c] || board[r][c] !== null);
 
     let moved = true;
     while (moved) {
       moved = false;
 
-      // 1. 先處理垂直正下方掉落
+      // 1. 垂直正下方掉落（糖果與甘草旋渦一起落）
       for (let r = ROWS - 2; r >= 0; r--) {
         for (let c = 0; c < COLS; c++) {
-          if (isMovableCandy(r, c) && isEmptySlot(r + 1, c)) {
+          if (canFall(r, c) && isEmptySlot(r + 1, c)) {
             board[r + 1][c] = board[r][c];
-            lockGrid[r + 1][c] = lockGrid[r][c];
+            swirlGrid[r + 1][c] = swirlGrid[r][c];
             dropOffsets[r + 1][c] = dropOffsets[r][c] + 1;
+
             board[r][c] = null;
-            lockGrid[r][c] = false;
+            swirlGrid[r][c] = false;
             dropOffsets[r][c] = 0;
             moved = true;
           }
         }
       }
 
-      // 2. 從頂部可生成入口（非鏤空且上方為頂端或鏤空）補入新糖果
+      // 2. 從頂部或鏤空下方生成入口補入新糖果
       for (let c = 0; c < COLS; c++) {
         for (let r = 0; r < ROWS; r++) {
           if (holeGrid[r][c]) continue;
           const isSpawner = (r === 0) || holeGrid[r - 1][c];
           if (isSpawner && isEmptySlot(r, c)) {
             board[r][c] = { type: pickCandyType(board, r, c), special: null };
-            lockGrid[r][c] = false;
             dropOffsets[r][c] = Math.max(1, dropOffsets[r][c] + 1);
             moved = true;
           }
-          break; // 每行只看最上方第一個實體格
+          break;
         }
       }
 
       if (moved) continue;
 
-      // 3. 若垂直掉落已停滯但仍有空位（被鏤空或巧克力遮擋），啟用斜向滑落
+      // 3. 斜向滑落填補被糖霜／鏤空／巧克力遮擋的下方空區
       for (let r = ROWS - 2; r >= 0; r--) {
         for (let c = 0; c < COLS; c++) {
-          if (!isMovableCandy(r, c)) continue;
+          if (!canFall(r, c)) continue;
           const dirs = Math.random() < 0.5 ? [-1, 1] : [1, -1];
           for (const dc of dirs) {
             const nc = c + dc;
             if (nc >= 0 && nc < COLS && isEmptySlot(r + 1, nc)) {
               board[r + 1][nc] = board[r][c];
-              lockGrid[r + 1][nc] = lockGrid[r][c];
+              swirlGrid[r + 1][nc] = swirlGrid[r][c];
               dropOffsets[r + 1][nc] = dropOffsets[r][c] + 1;
+
               board[r][c] = null;
-              lockGrid[r][c] = false;
+              swirlGrid[r][c] = false;
               dropOffsets[r][c] = 0;
               moved = true;
               break;
@@ -2555,12 +2792,11 @@
       }
     }
 
-    // 保底：確保任何非鏤空非巧克力格都不會空著
+    // 保底補滿所有非障礙空格
     for (let r = 0; r < ROWS; r++) {
       for (let c = 0; c < COLS; c++) {
         if (isEmptySlot(r, c)) {
           board[r][c] = { type: pickCandyType(board, r, c), special: null };
-          lockGrid[r][c] = false;
           dropOffsets[r][c] = 1;
         }
       }
@@ -2572,20 +2808,20 @@
   function hasValidMove(grid) {
     for (let r = 0; r < ROWS; r++) {
       for (let c = 0; c < COLS; c++) {
-        if (!isCellBlocked(r, c) && grid[r][c]?.special === 'B') return true;
+        if (!isUnmovableCell(r, c) && grid[r][c]?.special === 'B') return true;
       }
     }
     const clone = grid.map(row => row.map(cell => cell ? { ...cell } : null));
     for (let r = 0; r < ROWS; r++) {
       for (let c = 0; c < COLS; c++) {
-        if (isCellBlocked(r, c) || !clone[r][c]) continue;
-        if (c + 1 < COLS && !isCellBlocked(r, c + 1) && clone[r][c + 1]) {
+        if (isUnmovableCell(r, c) || !clone[r][c]) continue;
+        if (c + 1 < COLS && !isUnmovableCell(r, c + 1) && clone[r][c + 1]) {
           if (clone[r][c].special && clone[r][c + 1].special) return true;
           [clone[r][c], clone[r][c + 1]] = [clone[r][c + 1], clone[r][c]];
           if (analyzeMatches(clone).matchedCells.length > 0) return true;
           [clone[r][c], clone[r][c + 1]] = [clone[r][c + 1], clone[r][c]];
         }
-        if (r + 1 < ROWS && !isCellBlocked(r + 1, c) && clone[r + 1][c]) {
+        if (r + 1 < ROWS && !isUnmovableCell(r + 1, c) && clone[r + 1][c]) {
           if (clone[r][c].special && clone[r + 1][c].special) return true;
           [clone[r][c], clone[r + 1][c]] = [clone[r + 1][c], clone[r][c]];
           if (analyzeMatches(clone).matchedCells.length > 0) return true;
@@ -2603,12 +2839,10 @@
     await sleep(600);
 
     const movableItems = [];
-    const movableLocks = [];
     for (let r = 0; r < ROWS; r++) {
       for (let c = 0; c < COLS; c++) {
-        if (!holeGrid[r][c] && !chocoGrid[r][c] && board[r][c]) {
+        if (!isUnmovableCell(r, c) && board[r][c]) {
           movableItems.push(board[r][c]);
-          movableLocks.push(lockGrid[r][c]);
         }
       }
     }
@@ -2618,15 +2852,12 @@
       for (let i = movableItems.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         [movableItems[i], movableItems[j]] = [movableItems[j], movableItems[i]];
-        [movableLocks[i], movableLocks[j]] = [movableLocks[j], movableLocks[i]];
       }
       let idx = 0;
       for (let r = 0; r < ROWS; r++) {
         for (let c = 0; c < COLS; c++) {
-          if (!holeGrid[r][c] && !chocoGrid[r][c]) {
-            board[r][c] = movableItems[idx];
-            lockGrid[r][c] = movableLocks[idx];
-            idx++;
+          if (!isUnmovableCell(r, c) && board[r][c]) {
+            board[r][c] = movableItems[idx++];
           }
         }
       }
@@ -2644,9 +2875,13 @@
   function isStageCleared() {
     const bp = currentBlueprint || getStageBlueprint(stage);
     if (score < bp.targetScore) return false;
-    if (bp.jellyCells.length > 0 && countRemainingJelly() > 0) return false;
-    if (bp.lockCells.length > 0 && countRemainingLocks() > 0) return false;
-    if (bp.chocoCells.length > 0 && countRemainingChoco() > 0) return false;
+    if (bp.cakeAnchor && cakeState && cakeState.slices > 0) return false;
+    if (bp.jellyCells.length > 0 && countGridSum(jellyGrid) > 0) return false;
+    if (bp.frostingCells.length > 0 && countGridSum(frostingGrid) > 0) return false;
+    if (bp.swirlCells.length > 0 && countGridSum(swirlGrid) > 0) return false;
+    if (bp.honeyCells.length > 0 && countGridSum(honeyGrid) > 0) return false;
+    if (bp.lockCells.length > 0 && countGridSum(lockGrid) > 0) return false;
+    if (bp.chocoCells.length > 0 && countGridSum(chocoGrid) > 0) return false;
     return true;
   }
 
@@ -2655,7 +2890,6 @@
       const bp = currentBlueprint || getStageBlueprint(stage);
 
       if (isStageCleared()) {
-        // 結算剩餘步數加分與星等（1~3星）
         const bonusScore = movesLeft * 60;
         const finalStageScore = score + bonusScore;
         score = finalStageScore;
@@ -2767,7 +3001,10 @@
     mapStarsText.textContent = `總星數：${totalStars} / ${MAX_STAGE * 3} ⭐`;
 
     stageGrid.innerHTML = '';
-    const goalIcons = { score: '🎯', jelly: '💧', lock: '🔒', choco: '🍫', hybrid: '🏆' };
+    const goalIcons = {
+      score: '🎯', jelly: '💧', frosting: '🧊', swirl: '🌀',
+      honey: '🍯', lock: '🔒', choco: '🍫', cake: '🍰', hybrid: '🏆'
+    };
 
     for (let i = 1; i <= MAX_STAGE; i++) {
       const btn = document.createElement('button');
@@ -2793,7 +3030,6 @@
 
     mapModal.classList.add('open');
 
-    // 自動捲動到目前正在玩的關卡
     requestAnimationFrame(() => {
       const curTile = stageGrid.children[stage - 1];
       if (curTile) curTile.scrollIntoView({ block: 'center', behavior: 'instant' });
@@ -2812,10 +3048,37 @@
     }
   });
 
+  // 蛋糕炸彈 8 切片清空時觸發全場大爆炸
+  async function triggerCakeBombExplosion(cr, cc) {
+    showToast('🍰💥 蛋糕炸彈引爆！全場一層障礙清除！', 1400);
+    triggerShake(true);
+    playRainbowSound();
+    playBombSound();
+    spawnFx('B', cr, cc);
+    spawnFx('MW', cr, cc);
+
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        if (holeGrid[r][c]) continue;
+        if (frostingGrid[r][c] > 0) frostingGrid[r][c]--;
+        if (jellyGrid[r][c] > 0) jellyGrid[r][c]--;
+        if (honeyGrid[r][c] > 0) honeyGrid[r][c]--;
+        if (lockGrid[r][c]) lockGrid[r][c] = false;
+        if (chocoGrid[r][c]) chocoGrid[r][c] = false;
+        if (swirlGrid[r][c]) swirlGrid[r][c] = false;
+        if (board[r][c]) board[r][c] = null;
+      }
+    }
+    score += 450;
+    updateHUD();
+    renderBoard();
+    await sleep(320);
+  }
+
   async function trySwap(r1, c1, r2, c2) {
     if (isBusy) return;
     hideInspectCard();
-    if (isCellBlocked(r1, c1) || isCellBlocked(r2, c2)) {
+    if (isUnmovableCell(r1, c1) || isUnmovableCell(r2, c2)) {
       playTone(180, 0.08, 'sawtooth');
       vibrate(15);
       return;
@@ -2879,18 +3142,21 @@
       const forceMega = firstPass && comboResult ? comboResult.isMega : false;
       firstPass = false;
 
-      const { finalCells, unlockedCoords, destroyedChoco, fxEvents } = expandSpecialTriggers(baseCoords, presetFx);
+      const {
+        finalCells, damagedFrosting, destroyedChoco, destroyedSwirl,
+        unlockedCoords, damagedHoney, cakeHitCount, fxEvents
+      } = expandSpecialTriggers(baseCoords, presetFx);
 
-      if (unlockedCoords.size > 0) {
+      if (unlockedCoords.size > 0 || damagedHoney.size > 0) {
         playUnlockSound();
-        unlockedCoords.forEach(k => {
+        [...unlockedCoords, ...damagedHoney].forEach(k => {
           const [ur, uc] = k.split(',').map(Number);
           spawnParticles(ur, uc, 8);
         });
       }
 
-      if (destroyedChoco.size > 0) {
-        clearedAnyChocoThisTurn = true;
+      if (destroyedChoco.size > 0 || damagedFrosting.size > 0 || destroyedSwirl.size > 0 || cakeHitCount > 0) {
+        if (destroyedChoco.size > 0) clearedAnyChocoThisTurn = true;
         playObstacleBreakSound();
       }
 
@@ -2916,40 +3182,83 @@
         if (Math.random() < 0.55) spawnParticles(r, c, 6);
       });
 
-      score += finalCells.length * 18 * combo + destroyedChoco.size * 45 + unlockedCoords.size * 25;
+      score += finalCells.length * 18 * combo +
+        destroyedChoco.size * 45 +
+        damagedFrosting.size * 35 +
+        destroyedSwirl.size * 35 +
+        (unlockedCoords.size + damagedHoney.size) * 25;
       updateHUD();
       await sleep(240);
 
+      // 更新各類障礙層數
       unlockedCoords.forEach(k => {
         const [ur, uc] = k.split(',').map(Number);
         lockGrid[ur][uc] = false;
       });
 
-      finalCells.forEach(({ r, c }) => {
-        if (!chocoGrid[r][c]) board[r][c] = null;
-        lockGrid[r][c] = false;
-        if (jellyGrid[r][c] > 0) {
-          jellyGrid[r][c] = Math.max(0, jellyGrid[r][c] - 1);
-          score += 30;
-        }
+      damagedHoney.forEach(k => {
+        const [hr, hc] = k.split(',').map(Number);
+        honeyGrid[hr][hc] = Math.max(0, honeyGrid[hr][hc] - 1);
       });
 
-      destroyedChoco.forEach(key => {
-        const [cr, cc] = key.split(',').map(Number);
+      damagedFrosting.forEach(k => {
+        const [fr, fc] = k.split(',').map(Number);
+        frostingGrid[fr][fc] = Math.max(0, frostingGrid[fr][fc] - 1);
+        spawnParticles(fr, fc, 7);
+      });
+
+      destroyedChoco.forEach(k => {
+        const [cr, cc] = k.split(',').map(Number);
         chocoGrid[cr][cc] = false;
         board[cr][cc] = null;
       });
 
+      destroyedSwirl.forEach(k => {
+        const [sr, sc] = k.split(',').map(Number);
+        swirlGrid[sr][sc] = false;
+        board[sr][sc] = null;
+        spawnParticles(sr, sc, 7);
+      });
+
+      finalCells.forEach(({ r, c }) => {
+        if (frostingGrid[r][c] === 0 && !chocoGrid[r][c] && !swirlGrid[r][c] && !isCakeCell(r, c)) {
+          board[r][c] = null;
+          lockGrid[r][c] = false;
+          if (jellyGrid[r][c] > 0) {
+            jellyGrid[r][c] = Math.max(0, jellyGrid[r][c] - 1);
+            score += 30;
+          }
+        }
+      });
+
+      // 蛋糕炸彈扣減切片
+      let triggerCakeBlast = false;
+      let cakeBlastPos = null;
+      if (cakeHitCount > 0 && cakeState && cakeState.slices > 0) {
+        cakeState.slices = Math.max(0, cakeState.slices - cakeHitCount);
+        spawnParticles(cakeState.r + 0.5, cakeState.c + 0.5, 14);
+        if (cakeState.slices === 0) {
+          triggerCakeBlast = true;
+          cakeBlastPos = { r: cakeState.r + 0.5, c: cakeState.c + 0.5 };
+          cakeState = null;
+        }
+      }
+
       updateHUD();
 
+      if (triggerCakeBlast && cakeBlastPos) {
+        await triggerCakeBombExplosion(cakeBlastPos.r, cakeBlastPos.c);
+      }
+
       const spawnedCoords = new Set();
-      if (analysis.spawns.length > 0) {
+      if (analysis.spawns.length > 0 && !triggerCakeBlast) {
         playSpawnSound();
         vibrate([25, 15, 45]);
         analysis.spawns.forEach(sp => {
-          if (!holeGrid[sp.r][sp.c] && !chocoGrid[sp.r][sp.c]) {
+          if (!holeGrid[sp.r][sp.c] && frostingGrid[sp.r][sp.c] === 0 && !chocoGrid[sp.r][sp.c] && !swirlGrid[sp.r][sp.c] && !isCakeCell(sp.r, sp.c)) {
             board[sp.r][sp.c] = { type: sp.type, special: sp.special };
             lockGrid[sp.r][sp.c] = false;
+            honeyGrid[sp.r][sp.c] = 0;
             spawnedCoords.add(`${sp.r},${sp.c}`);
           }
         });
@@ -2990,15 +3299,15 @@
     if (isBusy || holeGrid[r]?.[c]) return;
     scheduleHint();
 
-    if (chocoGrid[r][c]) {
+    if (frostingGrid[r][c] > 0 || chocoGrid[r][c] || swirlGrid[r][c] || isCakeCell(r, c)) {
       playTone(180, 0.08, 'sawtooth');
-      showToast('🍫 巧克力塊（長按可看消除規則）', 1000);
+      showToast('💡 長按此障礙物 0.3 秒可看消除規則', 1000);
       return;
     }
 
     if (!selected) {
-      if (lockGrid[r][c]) {
-        showToast('🔒 鎖頭鎖定中，消旁邊或炸彈即可解鎖', 1000);
+      if (lockGrid[r][c] || honeyGrid[r][c] > 0) {
+        showToast(honeyGrid[r][c] > 0 ? '🍯 被蜂蜜黏住無法移動，可直接同色配對消除' : '🔒 甘草鎖鎖定中，消旁邊或炸彈即可解鎖', 1100);
         return;
       }
       selected = { r, c };
@@ -3017,9 +3326,9 @@
     if (dist === 1) {
       trySwap(selected.r, selected.c, r, c);
     } else {
-      if (lockGrid[r][c]) {
+      if (lockGrid[r][c] || honeyGrid[r][c] > 0) {
         selected = null;
-        showToast('🔒 鎖頭鎖定中，消旁邊或炸彈即可解鎖', 1000);
+        showToast(honeyGrid[r][c] > 0 ? '🍯 被蜂蜜黏住無法移動，可直接同色配對消除' : '🔒 甘草鎖鎖定中，消旁邊或炸彈即可解鎖', 1100);
         renderBoard();
         return;
       }
@@ -3060,7 +3369,6 @@
     gameMode = mode;
     freeGrowth = growth;
     if (mode === 'stage') {
-      // 保留已解鎖進度，從目前關卡開始
       stage = Math.min(MAX_STAGE, Math.max(1, stage));
     } else {
       freeTier = 1;
@@ -3133,12 +3441,7 @@
     clearHint();
     hideInspectCard();
     draftSettings = {
-      gameMode,
-      freeGrowth,
-      difficulty,
-      skin,
-      soundEnabled,
-      vibEnabled
+      gameMode, freeGrowth, difficulty, skin, soundEnabled, vibEnabled
     };
     syncModalUI();
     settingsModal.classList.add('open');
@@ -3243,8 +3546,7 @@
     const c = Number(cell.dataset.c);
 
     pointerStart = {
-      r,
-      c,
+      r, c,
       x: e.clientX,
       y: e.clientY,
       swiped: false,
