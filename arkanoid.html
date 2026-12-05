@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>ARKANOID 1986 街機完全版</title>
+  <title>ARKANOID 1986 完整 33 關版</title>
   <style>
     * {
       box-sizing: border-box;
@@ -275,19 +275,22 @@
       border-radius: 6px;
       padding: 5px 8px;
       margin-bottom: 12px;
+      gap: 6px;
     }
     .stage-step-btn {
-      width: 32px;
+      width: 30px;
       height: 28px;
       border-radius: 4px;
       border: 1px solid #00e5ff;
       background: #003554;
       color: #fff;
-      font-size: 14px;
+      font-size: 13px;
       font-weight: bold;
       cursor: pointer;
+      flex-shrink: 0;
     }
     .stage-name {
+      flex: 1;
       font-size: 12px;
       font-weight: bold;
       color: #ffeb3b;
@@ -334,7 +337,7 @@
     <div id="startModal">
       <div class="modal-box">
         <div class="game-title">ARKANOID</div>
-        <div class="game-sub">1986 ARCADE TRIBUTE</div>
+        <div class="game-sub">1986 ARCADE / FC 33 ROUNDS</div>
 
         <div class="speed-box">
           <div class="section-label">
@@ -357,7 +360,7 @@
         <div class="mode-tabs">
           <button class="mode-btn active" id="modeClassicBtn">
             經典模式
-            <small>原版 3 命・膠囊會覆蓋</small>
+            <small>3 命・1UP/獎勵命・膠囊覆蓋</small>
           </button>
           <button class="mode-btn" id="modeEndlessBtn">
             無限模式
@@ -381,7 +384,7 @@
           </div>
         </div>
 
-        <span class="section-label">選擇起始關卡</span>
+        <span class="section-label">選擇起始關卡（共 33 關，第 33 關 DOH）</span>
         <div class="stage-selector">
           <button class="stage-step-btn" id="modalPrevStage">◀</button>
           <div class="stage-name" id="modalStageLabel">ROUND 1 - 經典銀紅陣</div>
@@ -483,6 +486,9 @@ class RetroAudio {
   laserFire() { this.playTone(1250, 'square', 0.085, 0, 0.12, 240); }
   powerup()   {
     [523, 659, 784, 1046].forEach((f, i) => this.playTone(f, 'square', 0.075, i * 0.045, 0.14));
+  }
+  oneUp() {
+    [523, 659, 784, 1046, 784, 1046].forEach((f, i) => this.playTone(f, 'square', 0.08, i * 0.06, 0.16));
   }
   warpBreak() {
     [440, 554, 659, 880, 1108, 1318].forEach((f, i) => this.playTone(f, 'square', 0.09, i * 0.05, 0.15));
@@ -651,6 +657,7 @@ let hiScore = 50000;
 try { hiScore = Number(localStorage.getItem('arkanoid_hi') || 50000); } catch (e) {}
 
 let lives = 3;
+let nextBonusScore = 20000;
 let stage = 1;
 let gameState = 'TITLE';
 let stateTimer = 0;
@@ -682,181 +689,171 @@ let bossBullets = [];
 let particles = [];
 let boss = null;
 
-const ARCADE_ROUNDS = [
-  {
-    name: '經典銀紅陣',
-    enemyType: 'HARMONI',
-    firstSpawnSec: 9.0,
-    spawnIntervalSec: 8.5,
-    maxEnemies: 2,
-    topOffsetRows: 2,
-    layout: [
-      [8,8,8,8,8,8,8,8,8,8,8],
-      [1,1,1,1,1,1,1,1,1,1,1],
-      [3,3,3,3,3,3,3,3,3,3,3],
-      [5,5,5,5,5,5,5,5,5,5,5],
-      [6,6,6,6,6,6,6,6,6,6,6],
-      [4,4,4,4,4,4,4,4,4,4,4]
-    ]
-  },
-  {
-    name: '階梯彩虹斜坡',
-    enemyType: 'PYRAD',
-    firstSpawnSec: 8.0,
-    spawnIntervalSec: 7.5,
-    maxEnemies: 3,
-    topOffsetRows: 2,
-    layout: [
-      [7,0,0,0,0,0,0,0,0,0,0],
-      [7,2,0,0,0,0,0,0,0,0,0],
-      [7,2,5,0,0,0,0,0,0,0,0],
-      [7,2,5,4,0,0,0,0,0,0,0],
-      [7,2,5,4,1,0,0,0,0,0,0],
-      [7,2,5,4,1,5,0,0,0,0,0],
-      [7,2,5,4,1,5,6,0,0,0,0],
-      [7,2,5,4,1,5,6,3,0,0,0],
-      [7,2,5,4,1,5,6,3,7,0,0],
-      [7,2,5,4,1,5,6,3,7,2,0],
-      [7,2,5,4,1,5,6,3,7,2,5],
-      [8,8,8,8,8,8,8,8,8,8,1]
-    ]
-  },
-  {
-    name: '金磚彩帶迷宮',
-    enemyType: 'TRISPHERE',
-    firstSpawnSec: 7.5,
-    spawnIntervalSec: 7.0,
-    maxEnemies: 3,
-    topOffsetRows: 2,
-    layout: [
-      [4,4,4,4,4,4,4,4,4,4,4],
-      [9,9,9,9,9,9,9,9,9,9,9],
-      [7,7,7,9,9,9,9,9,9,9,9],
-      [9,9,9,9,9,9,9,9,9,9,9],
-      [1,1,1,1,1,1,1,1,1,1,1],
-      [9,9,9,9,9,9,9,7,7,7,7],
-      [6,6,6,6,6,6,6,6,6,6,6],
-      [5,5,5,9,9,9,9,9,9,9,9],
-      [5,5,5,5,5,5,5,5,5,5,5],
-      [9,9,9,9,9,9,9,5,5,5,5]
-    ]
-  },
-  {
-    name: '雙柱對稱陣',
-    enemyType: 'PYRAD',
-    firstSpawnSec: 7.0,
-    spawnIntervalSec: 6.5,
-    maxEnemies: 3,
-    topOffsetRows: 2,
-    layout: [
-      [0,2,5,4,1,0,1,4,5,2,0],
-      [0,5,4,1,3,0,3,1,4,5,0],
-      [0,4,1,3,6,0,6,3,1,4,0],
-      [0,1,3,6,7,0,7,6,3,1,0],
-      [0,3,6,7,8,0,8,7,6,3,0],
-      [0,6,7,8,5,0,5,8,7,6,0],
-      [0,7,8,5,4,0,4,5,8,7,0],
-      [0,8,5,4,1,0,1,4,5,8,0]
-    ]
-  },
-  {
-    name: '銀磚外星人陣',
-    enemyType: 'TRISPHERE',
-    firstSpawnSec: 6.5,
-    spawnIntervalSec: 6.5,
-    maxEnemies: 3,
-    topOffsetRows: 2,
-    layout: [
-      [0,0,2,0,0,0,0,0,2,0,0],
-      [0,0,0,2,0,0,0,2,0,0,0],
-      [0,0,8,8,8,8,8,8,8,0,0],
-      [0,0,8,8,8,8,8,8,8,0,0],
-      [0,0,8,1,8,8,8,1,8,0,0],
-      [0,0,8,1,8,8,8,1,8,0,0],
-      [0,8,8,8,8,8,8,8,8,8,0],
-      [0,8,0,8,8,8,8,8,0,8,0],
-      [0,8,0,8,0,0,0,8,0,8,0],
-      [0,0,0,0,8,0,8,0,0,0,0],
-      [0,0,0,0,8,0,8,0,0,0,0]
-    ]
-  },
-  {
-    name: '雙門堡壘陣',
-    enemyType: 'HARMONI',
-    firstSpawnSec: 6.5,
-    spawnIntervalSec: 6.0,
-    maxEnemies: 3,
-    topOffsetRows: 2,
-    layout: [
-      [9,0,9,5,5,5,5,5,9,0,9],
-      [9,0,9,3,3,3,3,3,9,0,9],
-      [9,0,9,1,1,1,1,1,9,0,9],
-      [9,0,9,6,6,6,6,6,9,0,9],
-      [9,0,9,8,8,0,8,8,9,0,9],
-      [9,0,0,0,0,0,0,0,0,0,9]
-    ]
-  },
-  {
-    name: '交錯棋盤迷宮',
-    enemyType: 'PYRAD',
-    firstSpawnSec: 6.0,
-    spawnIntervalSec: 6.0,
-    maxEnemies: 3,
-    topOffsetRows: 2,
-    layout: [
-      [3,0,3,0,3,0,3,0,3,0,3],
-      [0,8,0,9,0,8,0,9,0,8,0],
-      [6,0,6,0,6,0,6,0,6,0,6],
-      [0,9,0,8,0,9,0,8,0,9,0],
-      [5,0,5,0,5,0,5,0,5,0,5],
-      [0,8,0,8,0,8,0,8,0,8,0]
-    ]
-  },
-  {
-    name: '太空侵略者陣',
-    enemyType: 'TRISPHERE',
-    firstSpawnSec: 6.0,
-    spawnIntervalSec: 5.8,
-    maxEnemies: 3,
-    topOffsetRows: 1,
-    layout: [
-      [0,0,4,0,0,0,0,0,4,0,0],
-      [0,0,0,4,0,0,0,4,0,0,0],
-      [0,0,4,4,4,4,4,4,4,0,0],
-      [0,4,4,1,4,4,4,1,4,4,0],
-      [4,4,4,4,4,4,4,4,4,4,4],
-      [4,0,4,4,4,4,4,4,4,0,4],
-      [4,0,4,0,0,0,0,0,4,0,4],
-      [0,0,0,8,8,0,8,8,0,0,0]
-    ]
-  },
-  {
-    name: '終極金磚要塞',
-    enemyType: 'PYRAD',
-    firstSpawnSec: 5.5,
-    spawnIntervalSec: 5.5,
-    maxEnemies: 3,
-    topOffsetRows: 2,
-    layout: [
-      [0,9,8,8,8,8,8,8,8,9,0],
-      [0,9,1,3,5,6,5,3,1,9,0],
-      [0,9,3,5,6,1,6,5,3,9,0],
-      [0,9,5,6,1,3,1,6,5,9,0],
-      [0,9,9,9,8,0,8,9,9,9,0],
-      [0,0,0,0,8,8,8,0,0,0,0]
-    ]
-  },
-  {
-    name: 'FINAL BOSS: DOH 摩艾',
-    isBoss: true,
-    enemyType: 'NONE',
-    firstSpawnSec: 999,
-    spawnIntervalSec: 999,
-    maxEnemies: 0,
-    topOffsetRows: 0,
-    layout: []
-  }
+// ==========================================
+// 完整 33 關陣型生成（11 欄結構，第 33 關為 DOH 頭目）
+// ==========================================
+const BASE_PATTERNS = [
+  // 0: 經典銀紅陣
+  [
+    [8,8,8,8,8,8,8,8,8,8,8],
+    [1,1,1,1,1,1,1,1,1,1,1],
+    [3,3,3,3,3,3,3,3,3,3,3],
+    [5,5,5,5,5,5,5,5,5,5,5],
+    [6,6,6,6,6,6,6,6,6,6,6],
+    [4,4,4,4,4,4,4,4,4,4,4]
+  ],
+  // 1: 階梯彩虹斜坡
+  [
+    [7,0,0,0,0,0,0,0,0,0,0],
+    [7,2,0,0,0,0,0,0,0,0,0],
+    [7,2,5,0,0,0,0,0,0,0,0],
+    [7,2,5,4,0,0,0,0,0,0,0],
+    [7,2,5,4,1,0,0,0,0,0,0],
+    [7,2,5,4,1,5,0,0,0,0,0],
+    [7,2,5,4,1,5,6,0,0,0,0],
+    [7,2,5,4,1,5,6,3,0,0,0],
+    [7,2,5,4,1,5,6,3,7,0,0],
+    [7,2,5,4,1,5,6,3,7,2,0],
+    [7,2,5,4,1,5,6,3,7,2,5],
+    [8,8,8,8,8,8,8,8,8,8,1]
+  ],
+  // 2: 金磚彩帶陣
+  [
+    [4,4,4,4,4,4,4,4,4,4,4],
+    [9,9,9,9,9,9,9,9,9,9,9],
+    [7,7,7,9,9,9,9,9,9,9,9],
+    [9,9,9,9,9,9,9,9,9,9,9],
+    [1,1,1,1,1,1,1,1,1,1,1],
+    [9,9,9,9,9,9,9,7,7,7,7],
+    [6,6,6,6,6,6,6,6,6,6,6],
+    [5,5,5,9,9,9,9,9,9,9,9],
+    [5,5,5,5,5,5,5,5,5,5,5]
+  ],
+  // 3: 雙柱對稱陣
+  [
+    [0,2,5,4,1,0,1,4,5,2,0],
+    [0,5,4,1,3,0,3,1,4,5,0],
+    [0,4,1,3,6,0,6,3,1,4,0],
+    [0,1,3,6,7,0,7,6,3,1,0],
+    [0,3,6,7,8,0,8,7,6,3,0],
+    [0,6,7,8,5,0,5,8,7,6,0],
+    [0,7,8,5,4,0,4,5,8,7,0],
+    [0,8,5,4,1,0,1,4,5,8,0]
+  ],
+  // 4: 銀磚外星人陣
+  [
+    [0,0,2,0,0,0,0,0,2,0,0],
+    [0,0,0,2,0,0,0,2,0,0,0],
+    [0,0,8,8,8,8,8,8,8,0,0],
+    [0,0,8,8,8,8,8,8,8,0,0],
+    [0,0,8,1,8,8,8,1,8,0,0],
+    [0,0,8,1,8,8,8,1,8,0,0],
+    [0,8,8,8,8,8,8,8,8,8,0],
+    [0,8,0,8,8,8,8,8,0,8,0],
+    [0,8,0,8,0,0,0,8,0,8,0],
+    [0,0,0,0,8,0,8,0,0,0,0],
+    [0,0,0,0,8,0,8,0,0,0,0]
+  ],
+  // 5: 雙門堡壘陣
+  [
+    [9,0,9,5,5,5,5,5,9,0,9],
+    [9,0,9,3,3,3,3,3,9,0,9],
+    [9,0,9,1,1,1,1,1,9,0,9],
+    [9,0,9,6,6,6,6,6,9,0,9],
+    [9,0,9,8,8,0,8,8,9,0,9],
+    [9,0,0,0,0,0,0,0,0,0,9]
+  ],
+  // 6: 交錯棋盤迷宮
+  [
+    [3,0,3,0,3,0,3,0,3,0,3],
+    [0,8,0,9,0,8,0,9,0,8,0],
+    [6,0,6,0,6,0,6,0,6,0,6],
+    [0,9,0,8,0,9,0,8,0,9,0],
+    [5,0,5,0,5,0,5,0,5,0,5],
+    [0,8,0,8,0,8,0,8,0,8,0]
+  ],
+  // 7: 雨傘造型陣（致敬 FC 第 17 關）
+  [
+    [0,0,0,0,1,1,1,0,0,0,0],
+    [0,0,0,1,1,1,1,1,0,0,0],
+    [0,0,1,1,1,1,1,1,1,0,0],
+    [0,1,1,1,1,1,1,1,1,1,0],
+    [1,1,1,1,1,1,1,1,1,1,1],
+    [0,0,0,0,0,3,0,0,0,0,0],
+    [0,0,0,0,0,3,0,0,0,0,0],
+    [0,0,0,0,3,3,0,0,0,0,0]
+  ],
+  // 8: 終極金磚要塞（致敬後期高金磚關卡）
+  [
+    [0,9,8,8,8,8,8,8,8,9,0],
+    [0,9,1,3,5,6,5,3,1,9,0],
+    [0,9,3,5,6,1,6,5,3,9,0],
+    [0,9,5,6,1,3,1,6,5,9,0],
+    [0,9,9,9,8,0,8,9,9,9,0],
+    [0,0,0,0,8,8,8,0,0,0,0]
+  ]
 ];
+
+const ROUND_TITLES = {
+  1: '經典銀紅陣',
+  2: '階梯彩虹斜坡',
+  3: '金磚彩帶陣',
+  4: '雙柱對稱陣',
+  5: '銀磚外星人陣',
+  6: '雙門堡壘陣',
+  7: '交錯棋盤迷宮',
+  8: '太空入侵者變陣',
+  9: '收尾高難度陣',
+  10: '單口要塞陣',
+  12: '窄口穿刺陣',
+  17: '雨傘造型陣',
+  20: '金磚迷宮陣',
+  32: '最終前哨高分陣',
+  33: 'FINAL BOSS: DOH 摩艾'
+};
+
+const ENEMY_CYCLE = ['HARMONI', 'PYRAD', 'TRISPHERE'];
+
+function buildRoundLayout(roundNum) {
+  const base = BASE_PATTERNS[(roundNum - 1) % BASE_PATTERNS.length];
+  // 隨關卡推進逐步在邊緣或角落加入更多金磚與銀磚，呈現 1～32 關遞增難度
+  return base.map((row, rIdx) => row.map((cell, cIdx) => {
+    if (roundNum >= 20 && cell !== 0 && cell !== 8 && (rIdx + cIdx) % 7 === 0) {
+      return 9;
+    }
+    if (roundNum >= 12 && cell === 7 && (cIdx === 0 || cIdx === 10)) {
+      return 9;
+    }
+    return cell;
+  }));
+}
+
+const ARCADE_ROUNDS = [];
+for (let r = 1; r <= 33; r++) {
+  if (r === 33) {
+    ARCADE_ROUNDS.push({
+      name: ROUND_TITLES[33],
+      isBoss: true,
+      enemyType: 'NONE',
+      firstSpawnSec: 999,
+      spawnIntervalSec: 999,
+      maxEnemies: 0,
+      topOffsetRows: 0,
+      layout: []
+    });
+  } else {
+    ARCADE_ROUNDS.push({
+      name: ROUND_TITLES[r] || `街機陣型 #${r}`,
+      isBoss: false,
+      enemyType: ENEMY_CYCLE[(r - 1) % ENEMY_CYCLE.length],
+      firstSpawnSec: Math.max(4.5, 9.0 - r * 0.12),
+      spawnIntervalSec: Math.max(4.5, 8.5 - r * 0.1),
+      maxEnemies: r >= 10 ? 3 : 2,
+      topOffsetRows: r % 3 === 0 ? 1 : 2,
+      layout: buildRoundLayout(r)
+    });
+  }
+}
 
 const TOTAL_STAGES = ARCADE_ROUNDS.length;
 
@@ -918,7 +915,7 @@ function updateModalUI() {
   }
 
   const cfg = ARCADE_ROUNDS[gameConfig.startStage - 1];
-  modalStageLabel.textContent = `ROUND ${gameConfig.startStage} - ${cfg.name}`;
+  modalStageLabel.textContent = `ROUND ${gameConfig.startStage}/33 - ${cfg.name}`;
 }
 
 modeClassicBtn.addEventListener('click', () => {
@@ -965,6 +962,7 @@ launchGameBtn.addEventListener('click', () => {
   sfx.init();
   startModal.classList.add('hidden');
   score = 0;
+  nextBonusScore = 20000;
   addScore(0);
   const isEndlessInf = (gameConfig.mode === 'ENDLESS' && gameConfig.infiniteLives);
   lives = isEndlessInf ? Infinity : 3;
@@ -992,11 +990,28 @@ const CAPSULE_POOL = [
   { type: 'C', c1: '#388e3c', c2: '#81c784', label: 'C' },
   { type: 'D', c1: '#0097a7', c2: '#4dd0e1', label: 'D' },
   { type: 'S', c1: '#f57c00', c2: '#ffb74d', label: 'S' },
-  { type: 'B', c1: '#7b1fa2', c2: '#ce93d8', label: 'B' }
+  { type: 'B', c1: '#7b1fa2', c2: '#ce93d8', label: 'B' },
+  { type: 'P', c1: '#607d8b', c2: '#eceff1', label: '1UP' }
 ];
+
+function getSilverHitsRequired(stageNum) {
+  if (stageNum <= 8) return 2;
+  if (stageNum <= 16) return 3;
+  if (stageNum <= 24) return 4;
+  return 5;
+}
+
+function getSilverPoints(stageNum) {
+  return stageNum === 32 ? 1600 : stageNum * 50;
+}
 
 function addScore(pts) {
   score += pts;
+  if (lives !== Infinity && score >= nextBonusScore) {
+    lives++;
+    sfx.oneUp();
+    nextBonusScore = (nextBonusScore === 20000) ? 80000 : (nextBonusScore + 60000);
+  }
   if (score > hiScore) {
     hiScore = score;
     try { localStorage.setItem('arkanoid_hi', hiScore); } catch (e) {}
@@ -1061,7 +1076,7 @@ function initStage(stageNum, silent = false) {
     const brickH = 20;
     const offsetX = PLAY_LEFT;
     const offsetY = PLAY_TOP + cfg.topOffsetRows * brickH;
-    const silverHp = stageNum <= 4 ? 2 : (stageNum <= 8 ? 3 : 4);
+    const silverHp = getSilverHitsRequired(stageNum);
 
     for (let r = 0; r < cfg.layout.length; r++) {
       for (let c = 0; c < cols; c++) {
@@ -1109,7 +1124,7 @@ function resetVaus(playIntro = false) {
   enemySpawnCooldown = Math.round(cfg.firstSpawnSec * 60);
 
   const locked = getLockedCapsule();
-  const spd = (locked === 'S' ? 4.4 : 5.6) + Math.min((stage - 1) * 0.2, 2.0);
+  const spd = (locked === 'S' ? 4.4 : 5.6) + Math.min((stage - 1) * 0.12, 2.2);
   const ang = -Math.PI / 2 + (Math.random() * 0.28 - 0.14);
   balls = [
     createBall(paddle.x + paddle.width / 2, paddle.y - 7, Math.cos(ang) * spd, Math.sin(ang) * spd, true, 0)
@@ -1232,6 +1247,12 @@ function spawnParticles(x, y, color, count = 12) {
 }
 
 function applyPowerup(type) {
+  if (type === 'P') {
+    if (lives !== Infinity) lives++;
+    sfx.oneUp();
+    return;
+  }
+
   sfx.powerup();
   addScore(250);
 
@@ -1273,12 +1294,16 @@ function hitBrick(brick) {
   brick.hp--;
   brick.flash = 8;
   if (brick.hp <= 0) {
-    addScore(BRICK_STYLES[brick.type].pts);
+    const pts = brick.type === 8 ? getSilverPoints(stage) : BRICK_STYLES[brick.type].pts;
+    addScore(pts);
     sfx.brickHit();
     spawnParticles(brick.x + brick.w / 2, brick.y + brick.h / 2, BRICK_STYLES[brick.type].main, 10);
 
-    if (Math.random() < 0.22 && capsules.length < 2) {
+    if (balls.length === 1 && Math.random() < 0.24 && capsules.length < 2) {
       let cap = CAPSULE_POOL[Math.floor(Math.random() * CAPSULE_POOL.length)];
+      if (cap.type === 'P' && Math.random() < 0.7) {
+        cap = CAPSULE_POOL[Math.floor(Math.random() * 5)];
+      }
       if (cap.type === 'B' && Math.random() < 0.65) {
         cap = CAPSULE_POOL[Math.floor(Math.random() * 5)];
       }
@@ -1291,7 +1316,6 @@ function hitBrick(brick) {
   }
 }
 
-// 矩形與圓形碰撞輔助：回傳碰撞法線並將球推離磚塊表面，避免卡死
 function resolveRectBallCollision(ball, rectX, rectY, rectW, rectH) {
   const cx = Math.max(rectX, Math.min(ball.x, rectX + rectW));
   const cy = Math.max(rectY, Math.min(ball.y, rectY + rectH));
@@ -1301,7 +1325,6 @@ function resolveRectBallCollision(ball, rectX, rectY, rectW, rectH) {
 
   if (distSq >= ball.radius * ball.radius) return null;
 
-  // 計算左右上下四邊穿透深度，找出最小穿透軸推離
   const penLeft = (ball.x + ball.radius) - rectX;
   const penRight = (rectX + rectW) - (ball.x - ball.radius);
   const penTop = (ball.y + ball.radius) - rectY;
@@ -2032,7 +2055,7 @@ function draw() {
     ctx.stroke();
 
     ctx.fillStyle = '#fff';
-    ctx.font = 'bold 11px monospace';
+    ctx.font = c.label === '1UP' ? 'bold 9px monospace' : 'bold 11px monospace';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(c.label, c.x + c.w / 2, c.y + c.h / 2 + 1);
