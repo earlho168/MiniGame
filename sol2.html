@@ -1666,7 +1666,7 @@
     });
   }
 
-  function createCardElement(card) {
+    function createCardElement(card) {
     const suitInfo = SUITS[card.suit];
     const isCourt = card.rank >= 11;
     const div = document.createElement('div');
@@ -1676,11 +1676,11 @@
 
     if (card.faceUp) {
       const rankStr = RANKS[card.rank];
-       const centerHTML = isCourt
-  ? `<div class="card-center"><img src="${COURT_IMAGES[card.id]}" style="width:100%;height:100%;object-fit:cover;border-radius:4px;"></div>`
-  : `<div class="card-center">${suitInfo.symbol}</div>`;
+      const centerHTML = isCourt && COURT_IMAGES[card.id]
+        ? `<div class="card-center"><img src="${COURT_IMAGES[card.id]}" style="width:100%;height:100%;object-fit:cover;border-radius:4px;"></div>`
+        : `<div class="card-center">${suitInfo.symbol}</div>`;
 
-    const  div.innerHTML = `
+      div.innerHTML = `
         <div class="card-header">
           <span class="card-rank">${rankStr}</span>
           <span class="card-suit-top">${suitInfo.symbol}</span>
@@ -1690,6 +1690,7 @@
     }
     return div;
   }
+
 
   function render() {
     elMoves.textContent = state.moves;
