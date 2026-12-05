@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>ARKANOID 1986 完整 33 關精修版</title>
+  <title>ARKANOID 1986 全螢幕觸控版</title>
   <style>
     * {
       box-sizing: border-box;
@@ -83,6 +83,8 @@
       justify-content: center;
       overflow: hidden;
       position: relative;
+      touch-action: none;
+      cursor: ew-resize;
     }
     canvas {
       display: block;
@@ -102,6 +104,8 @@
       padding: 12px;
       z-index: 20;
       overflow-y: auto;
+      touch-action: auto;
+      cursor: default;
     }
     #startModal.hidden { display: none; }
     .modal-box {
@@ -713,10 +717,6 @@ let bossBullets = [];
 let particles = [];
 let boss = null;
 
-// ==========================================
-// 完整 33 關手工設計關卡庫（無隨機封死陣型）
-// 色碼：1紅 2橘 3黃 4綠 5藍 6粉 7白 8銀 9金
-// ==========================================
 const DESIGNED_STAGES = {
   1: {
     name: '經典銀紅陣',
@@ -1574,40 +1574,61 @@ function clampPaddleX(targetX) {
   paddle.x = Math.max(PLAY_LEFT, Math.min(maxRight, targetX));
 }
 
-canvas.addEventListener('touchstart', e => {
+// 全螢幕遊戲區觸控支援（含畫布兩側黑邊，自動避開起始選單與上方按鈕列）
+function isModalOpen() {
+  return !startModal.classList.contains('hidden');
+}
+
+function getTouchScaleX() {
+  const rect = canvas.getBoundingClientRect();
+  return canvas.width / (rect.width || canvas.width);
+}
+
+container.addEventListener('touchstart', e => {
+  if (isModalOpen()) return;
   e.preventDefault();
   sfx.init();
   isTouching = true;
-  const rect = canvas.getBoundingClientRect();
-  const scaleX = canvas.width / rect.width;
-  lastTouchX = (e.touches[0].clientX - rect.left) * scaleX;
+  lastTouchX = e.touches[0].clientX * getTouchScaleX();
   releaseOrFire();
 }, { passive: false });
 
-canvas.addEventListener('touchmove', e => {
+container.addEventListener('touchmove', e => {
+  if (isModalOpen()) return;
   e.preventDefault();
   if (!isTouching || lastTouchX === null) return;
-  const rect = canvas.getBoundingClientRect();
-  const scaleX = canvas.width / rect.width;
-  const currentX = (e.touches[0].clientX - rect.left) * scaleX;
+  const currentX = e.touches[0].clientX * getTouchScaleX();
   const deltaX = (currentX - lastTouchX) * 1.15;
   lastTouchX = currentX;
   clampPaddleX(paddle.x + deltaX);
 }, { passive: false });
 
-canvas.addEventListener('touchend', e => {
+container.addEventListener('touchend', e => {
+  if (isModalOpen()) return;
   e.preventDefault();
   isTouching = false;
   lastTouchX = null;
 }, { passive: false });
 
-canvas.addEventListener('mousemove', e => {
+container.addEventListener('touchcancel', () => {
+  isTouching = false;
+  lastTouchX = null;
+});
+
+// 滑鼠也支援全遊戲容器範圍移動與點擊
+container.addEventListener('mousemove', e => {
+  if (isModalOpen()) return;
   const rect = canvas.getBoundingClientRect();
-  const scaleX = canvas.width / rect.width;
+  const scaleX = canvas.width / (rect.width || canvas.width);
   const mx = (e.clientX - rect.left) * scaleX;
   clampPaddleX(mx - paddle.width / 2);
 });
-canvas.addEventListener('mousedown', () => releaseOrFire());
+
+container.addEventListener('mousedown', e => {
+  if (isModalOpen()) return;
+  if (e.target.closest('#startModal')) return;
+  releaseOrFire();
+});
 
 window.addEventListener('keydown', e => {
   if (e.code in keys) keys[e.code] = true;
@@ -1937,7 +1958,6 @@ function update() {
     if (hit || l.y < PLAY_TOP) lasers.splice(i, 1);
   }
 
-  const locked = getLockedCapsule();
   const SUB_STEPS = 4;
   for (let i = balls.length - 1; i >= 0; i--) {
     const ball = balls[i];
@@ -1950,7 +1970,6 @@ function update() {
       continue;
     }
 
-    // 強制維持該顆球的恆定速率，杜絕滑動球拍導致速度暴衝
     const effectiveSpeed = ball.baseSpeed * sf;
     const curMag = Math.hypot(ball.vx, ball.vy) || 1;
     ball.vx = (ball.vx / curMag) * ball.baseSpeed;
