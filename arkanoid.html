@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>ARKANOID 1986 FC 實機關卡版</title>
+  <title>ARKANOID 1986 完整 33 關精修版</title>
   <style>
     * {
       box-sizing: border-box;
@@ -337,7 +337,7 @@
     <div id="startModal">
       <div class="modal-box">
         <div class="game-title">ARKANOID</div>
-        <div class="game-sub">FC 实机截图同步版・共 33 关</div>
+        <div class="game-sub">1986 ARCADE / FC 33 ROUNDS</div>
 
         <div class="speed-box">
           <div class="section-label">
@@ -590,7 +590,6 @@ function createBgPattern(themeIndex, isBoss = false) {
     return ctx.createPattern(pCanvas, 'repeat');
   }
 
-  // 貼近 FC 實機背景紋理：藍底電路、暗苔蘚紋、紅棕電路、深藍波紋
   if (themeIndex % 4 === 0) {
     pCanvas.width = 48;
     pCanvas.height = 48;
@@ -714,10 +713,43 @@ let bossBullets = [];
 let particles = [];
 let boss = null;
 
-// 色碼對應：
-// 1: 紅磚, 2: 橘磚, 3: 黃磚, 4: 綠磚, 5: 藍磚, 6: 粉紅磚, 7: 白磚, 8: 銀灰磚, 9: 金磚
-const VERIFIED_FC_LAYOUTS = {
-  // ROUND 3（依截圖：上下條狀排列，白／黃／橘／粉／藍交錯）
+// ==========================================
+// 完整 33 關手工設計關卡庫（無隨機封死陣型）
+// 色碼：1紅 2橘 3黃 4綠 5藍 6粉 7白 8銀 9金
+// ==========================================
+const DESIGNED_STAGES = {
+  1: {
+    name: '經典銀紅陣',
+    bgIndex: 0,
+    topOffsetRows: 2,
+    layout: [
+      [8,8,8,8,8,8,8,8,8,8,8],
+      [1,1,1,1,1,1,1,1,1,1,1],
+      [3,3,3,3,3,3,3,3,3,3,3],
+      [5,5,5,5,5,5,5,5,5,5,5],
+      [6,6,6,6,6,6,6,6,6,6,6],
+      [4,4,4,4,4,4,4,4,4,4,4]
+    ]
+  },
+  2: {
+    name: '階梯彩虹斜坡',
+    bgIndex: 1,
+    topOffsetRows: 2,
+    layout: [
+      [7,0,0,0,0,0,0,0,0,0,0],
+      [7,2,0,0,0,0,0,0,0,0,0],
+      [7,2,5,0,0,0,0,0,0,0,0],
+      [7,2,5,4,0,0,0,0,0,0,0],
+      [7,2,5,4,1,0,0,0,0,0,0],
+      [7,2,5,4,1,5,0,0,0,0,0],
+      [7,2,5,4,1,5,6,0,0,0,0],
+      [7,2,5,4,1,5,6,3,0,0,0],
+      [7,2,5,4,1,5,6,3,7,0,0],
+      [7,2,5,4,1,5,6,3,7,2,0],
+      [7,2,5,4,1,5,6,3,7,2,5],
+      [8,8,8,8,8,8,8,8,8,8,1]
+    ]
+  },
   3: {
     name: '橫條交錯陣',
     bgIndex: 0,
@@ -733,8 +765,6 @@ const VERIFIED_FC_LAYOUTS = {
       [3,3,3,3,3,3,3,5,5,5,5]
     ]
   },
-
-  // ROUND 4（依截圖：左右兩大塊彩色方陣，中間夾銀磚斜帶）
   4: {
     name: '雙區斜帶陣',
     bgIndex: 2,
@@ -752,8 +782,6 @@ const VERIFIED_FC_LAYOUTS = {
       [5,4,2,6,5,0,5,3,6,2,3]
     ]
   },
-
-  // ROUND 5（依截圖：太空入侵者 Space Invader 造型）
   5: {
     name: '太空入侵者彩蛋',
     bgIndex: 3,
@@ -772,8 +800,6 @@ const VERIFIED_FC_LAYOUTS = {
       [0,0,0,0,8,0,8,0,0,0,0]
     ]
   },
-
-  // ROUND 6（依截圖：五道直柱與橫向橘黃連線）
   6: {
     name: '五柱橫樑陣',
     bgIndex: 1,
@@ -791,8 +817,6 @@ const VERIFIED_FC_LAYOUTS = {
       [5,0,2,0,4,0,4,0,2,0,5]
     ]
   },
-
-  // ROUND 7（依截圖：中央圓形彩磚陣）
   7: {
     name: '中央圓球陣',
     bgIndex: 3,
@@ -810,8 +834,6 @@ const VERIFIED_FC_LAYOUTS = {
       [0,0,0,5,3,4,2,0,0,0,0]
     ]
   },
-
-  // ROUND 8（依截圖：四周零散黃磚＋中央直立彩柱）
   8: {
     name: '散落黃磚中柱陣',
     bgIndex: 2,
@@ -825,12 +847,9 @@ const VERIFIED_FC_LAYOUTS = {
       [0,0,0,0,0,1,0,0,0,0,0],
       [0,0,3,3,3,4,3,3,3,0,0],
       [0,0,0,0,0,2,0,0,0,0,0],
-      [0,3,3,0,0,3,3,0,0,3,3],
-      [0,0,0,0,0,0,0,0,0,0,0]
+      [0,3,3,0,0,3,3,0,0,3,3]
     ]
   },
-
-  // ROUND 9（依截圖：左右黃框包綠藍磚＋中央彩色方塊）
   9: {
     name: '雙框中塊陣',
     bgIndex: 3,
@@ -849,8 +868,6 @@ const VERIFIED_FC_LAYOUTS = {
       [0,0,0,6,5,5,5,5,2,0,0]
     ]
   },
-
-  // ROUND 10（依截圖：左側與下方黃磚 L 牆＋中央藍色菱形）
   10: {
     name: 'L牆藍菱陣',
     bgIndex: 1,
@@ -868,8 +885,20 @@ const VERIFIED_FC_LAYOUTS = {
       [0,3,3,3,3,3,3,3,3,3,3]
     ]
   },
-
-  // ROUND 12（依截圖：大型黃磚迷宮框架＋少量彩色磚）
+  11: {
+    name: '雙翼菱盾陣',
+    bgIndex: 0,
+    topOffsetRows: 2,
+    layout: [
+      [0,0,5,0,0,8,0,0,5,0,0],
+      [0,5,3,5,0,8,0,5,3,5,0],
+      [5,3,1,3,5,0,5,3,1,3,5],
+      [0,5,3,5,0,8,0,5,3,5,0],
+      [0,0,5,0,0,8,0,0,5,0,0],
+      [0,2,2,2,0,0,0,2,2,2,0],
+      [0,0,4,4,4,4,4,4,4,0,0]
+    ]
+  },
   12: {
     name: '黃磚迷宮陣',
     bgIndex: 2,
@@ -886,31 +915,288 @@ const VERIFIED_FC_LAYOUTS = {
       [0,3,0,0,0,0,0,3,0,3,0],
       [0,3,3,3,3,3,3,3,3,3,2]
     ]
+  },
+  13: {
+    name: '沙漏迴旋陣',
+    bgIndex: 1,
+    topOffsetRows: 2,
+    layout: [
+      [1,1,1,1,1,1,1,1,1,1,1],
+      [0,2,2,2,2,2,2,2,2,2,0],
+      [0,0,3,3,3,3,3,3,3,0,0],
+      [0,0,0,8,4,8,4,8,0,0,0],
+      [0,0,0,0,5,6,5,0,0,0,0],
+      [0,0,0,8,4,8,4,8,0,0,0],
+      [0,0,3,3,3,3,3,3,3,0,0],
+      [0,2,2,2,2,2,2,2,2,2,0],
+      [1,1,1,1,1,1,1,1,1,1,1]
+    ]
+  },
+  14: {
+    name: '雙城門守護陣',
+    bgIndex: 3,
+    topOffsetRows: 2,
+    layout: [
+      [9,0,9,6,6,6,6,6,9,0,9],
+      [9,0,9,5,5,5,5,5,9,0,9],
+      [9,0,9,4,4,4,4,4,9,0,9],
+      [9,0,9,3,3,3,3,3,9,0,9],
+      [9,0,9,8,8,0,8,8,9,0,9],
+      [9,0,0,0,0,0,0,0,0,0,9]
+    ]
+  },
+  15: {
+    name: '交叉風車陣',
+    bgIndex: 0,
+    topOffsetRows: 2,
+    layout: [
+      [0,0,0,0,3,3,3,0,0,0,0],
+      [0,0,0,0,2,8,2,0,0,0,0],
+      [5,5,5,0,1,8,1,0,6,6,6],
+      [4,8,4,8,8,7,8,8,4,8,4],
+      [5,5,5,0,1,8,1,0,6,6,6],
+      [0,0,0,0,2,8,2,0,0,0,0],
+      [0,0,0,0,3,3,3,0,0,0,0]
+    ]
+  },
+  16: {
+    name: '金框三室陣',
+    bgIndex: 2,
+    topOffsetRows: 2,
+    layout: [
+      [9,9,9,9,9,9,9,9,9,9,9],
+      [9,1,1,9,3,3,3,9,5,5,9],
+      [9,2,2,9,4,4,4,9,6,6,9],
+      [9,1,1,9,3,3,3,9,5,5,9],
+      [9,0,9,9,8,0,8,9,9,0,9],
+      [0,0,0,0,0,0,0,0,0,0,0],
+      [0,8,8,0,2,2,2,0,8,8,0]
+    ]
+  },
+  17: {
+    name: '紅傘彩蛋陣',
+    bgIndex: 1,
+    topOffsetRows: 2,
+    layout: [
+      [0,0,0,0,1,1,1,0,0,0,0],
+      [0,0,0,1,6,1,6,1,0,0,0],
+      [0,0,1,1,1,1,1,1,1,0,0],
+      [0,1,6,1,6,1,6,1,6,1,0],
+      [1,1,1,1,1,1,1,1,1,1,1],
+      [0,0,0,0,0,3,0,0,0,0,0],
+      [0,0,0,0,0,3,0,0,0,0,0],
+      [0,0,0,0,3,3,0,0,0,0,0]
+    ]
+  },
+  18: {
+    name: '對角雙箭陣',
+    bgIndex: 3,
+    topOffsetRows: 2,
+    layout: [
+      [5,5,5,0,0,0,0,0,2,2,2],
+      [5,4,0,0,0,8,0,0,0,3,2],
+      [5,0,4,0,8,7,8,0,3,0,2],
+      [0,0,0,8,7,1,7,8,0,0,0],
+      [6,0,3,0,8,7,8,0,4,0,5],
+      [6,3,0,0,0,8,0,0,0,4,5],
+      [6,6,6,0,0,0,0,0,5,5,5]
+    ]
+  },
+  19: {
+    name: '星芒晶核陣',
+    bgIndex: 0,
+    topOffsetRows: 2,
+    layout: [
+      [0,0,0,0,0,7,0,0,0,0,0],
+      [0,0,0,3,8,3,8,3,0,0,0],
+      [0,3,8,5,1,5,1,5,8,3,0],
+      [7,8,5,1,9,1,9,1,5,8,7],
+      [0,3,8,5,1,5,1,5,8,3,0],
+      [0,0,0,3,8,3,8,3,0,0,0],
+      [0,0,0,0,0,7,0,0,0,0,0]
+    ]
+  },
+  20: {
+    name: '金牆雙通道陣',
+    bgIndex: 2,
+    topOffsetRows: 2,
+    layout: [
+      [9,9,9,0,4,4,4,0,9,9,9],
+      [9,5,5,0,3,3,3,0,5,5,9],
+      [9,6,6,0,2,2,2,0,6,6,9],
+      [9,8,8,0,1,1,1,0,8,8,9],
+      [9,0,9,9,8,0,8,9,9,0,9],
+      [0,0,0,0,0,0,0,0,0,0,0],
+      [3,3,0,0,7,7,7,0,0,3,3]
+    ]
+  },
+  21: {
+    name: '三層波浪陣',
+    bgIndex: 1,
+    topOffsetRows: 2,
+    layout: [
+      [5,5,0,0,5,5,5,0,0,5,5],
+      [0,4,4,0,4,0,4,0,4,4,0],
+      [0,0,3,3,3,0,3,3,3,0,0],
+      [8,8,0,2,2,2,2,2,0,8,8],
+      [0,0,1,1,0,0,0,1,1,0,0],
+      [0,6,6,0,0,8,0,0,6,6,0],
+      [7,7,0,0,0,8,0,0,0,7,7]
+    ]
+  },
+  22: {
+    name: '皇冠寶座陣',
+    bgIndex: 3,
+    topOffsetRows: 2,
+    layout: [
+      [3,0,0,0,0,3,0,0,0,0,3],
+      [3,3,0,0,3,1,3,0,0,3,3],
+      [3,2,3,3,2,6,2,3,3,2,3],
+      [3,5,4,5,4,5,4,5,4,5,3],
+      [8,8,8,8,8,8,8,8,8,8,8],
+      [0,9,9,0,0,0,0,0,9,9,0]
+    ]
+  },
+  23: {
+    name: '金十字要塞陣',
+    bgIndex: 0,
+    topOffsetRows: 2,
+    layout: [
+      [0,4,4,4,0,9,0,5,5,5,0],
+      [0,4,3,4,0,9,0,5,6,5,0],
+      [0,4,4,4,0,9,0,5,5,5,0],
+      [9,9,9,0,8,8,8,0,9,9,9],
+      [0,2,2,2,0,9,0,1,1,1,0],
+      [0,2,7,2,0,9,0,1,3,1,0],
+      [0,2,2,2,0,9,0,1,1,1,0]
+    ]
+  },
+  24: {
+    name: '螺旋通道陣',
+    bgIndex: 2,
+    topOffsetRows: 2,
+    layout: [
+      [8,8,8,8,8,8,8,8,8,8,8],
+      [8,0,0,0,0,0,0,0,0,0,8],
+      [8,0,3,3,3,3,3,3,3,0,8],
+      [8,0,3,0,0,0,0,0,3,0,8],
+      [8,0,3,0,5,1,5,0,3,0,8],
+      [8,0,3,0,0,0,0,0,3,0,8],
+      [8,0,3,3,3,0,3,3,3,0,8],
+      [8,0,0,0,0,0,0,0,0,0,8]
+    ]
+  },
+  25: {
+    name: '雙塔金橋陣',
+    bgIndex: 1,
+    topOffsetRows: 2,
+    layout: [
+      [0,8,1,8,0,0,0,8,1,8,0],
+      [0,8,2,8,0,0,0,8,2,8,0],
+      [0,8,3,8,9,9,9,8,3,8,0],
+      [0,8,4,8,0,7,0,8,4,8,0],
+      [0,8,5,8,0,7,0,8,5,8,0],
+      [0,9,0,9,0,0,0,9,0,9,0],
+      [0,0,0,0,6,6,6,0,0,0,0]
+    ]
+  },
+  26: {
+    name: '蜂巢矩陣',
+    bgIndex: 3,
+    topOffsetRows: 2,
+    layout: [
+      [0,3,0,3,0,3,0,3,0,3,0],
+      [2,0,8,0,2,0,2,0,8,0,2],
+      [0,5,0,1,0,9,0,1,0,5,0],
+      [4,0,6,0,4,0,4,0,6,0,4],
+      [0,5,0,1,0,9,0,1,0,5,0],
+      [2,0,8,0,2,0,2,0,8,0,2],
+      [0,3,0,3,0,3,0,3,0,3,0]
+    ]
+  },
+  27: {
+    name: '側翼突破陣',
+    bgIndex: 0,
+    topOffsetRows: 2,
+    layout: [
+      [0,9,9,9,9,9,9,9,9,9,0],
+      [0,5,4,3,2,1,2,3,4,5,0],
+      [0,5,4,3,2,1,2,3,4,5,0],
+      [0,8,8,8,8,8,8,8,8,8,0],
+      [0,6,7,6,7,6,7,6,7,6,0],
+      [0,9,9,0,0,0,0,0,9,9,0]
+    ]
+  },
+  28: {
+    name: '天秤均衡陣',
+    bgIndex: 2,
+    topOffsetRows: 2,
+    layout: [
+      [0,0,0,0,0,9,0,0,0,0,0],
+      [0,8,8,8,8,9,8,8,8,8,0],
+      [0,3,0,3,0,9,0,3,0,3,0],
+      [5,4,5,0,0,9,0,0,5,4,5],
+      [6,1,6,0,0,8,0,0,6,1,6],
+      [0,2,0,0,0,8,0,0,0,2,0],
+      [0,0,0,7,7,7,7,7,0,0,0]
+    ]
+  },
+  29: {
+    name: '銀甲巨盾陣',
+    bgIndex: 1,
+    topOffsetRows: 2,
+    layout: [
+      [0,8,8,8,8,8,8,8,8,8,0],
+      [0,8,1,1,1,1,1,1,1,8,0],
+      [0,8,2,3,3,3,3,3,2,8,0],
+      [0,8,4,5,6,6,6,5,4,8,0],
+      [0,0,8,4,5,5,5,4,8,0,0],
+      [0,0,0,8,8,8,8,8,0,0,0],
+      [0,0,0,0,9,0,9,0,0,0,0]
+    ]
+  },
+  30: {
+    name: '金磚百葉陣',
+    bgIndex: 3,
+    topOffsetRows: 2,
+    layout: [
+      [9,9,9,0,5,5,5,0,9,9,9],
+      [0,0,0,0,4,4,4,0,0,0,0],
+      [9,9,9,0,3,3,3,0,9,9,9],
+      [0,0,0,0,2,2,2,0,0,0,0],
+      [9,9,9,0,1,1,1,0,9,9,9],
+      [0,0,0,0,8,8,8,0,0,0,0],
+      [0,8,8,8,0,0,0,8,8,8,0]
+    ]
+  },
+  31: {
+    name: '最終神殿外牆',
+    bgIndex: 0,
+    topOffsetRows: 2,
+    layout: [
+      [0,9,8,8,8,8,8,8,8,9,0],
+      [0,9,1,3,5,6,5,3,1,9,0],
+      [0,9,3,5,6,1,6,5,3,9,0],
+      [0,9,5,6,1,3,1,6,5,9,0],
+      [0,9,9,9,8,0,8,9,9,9,0],
+      [0,0,0,0,8,8,8,0,0,0,0]
+    ]
+  },
+  32: {
+    name: '次元核心前哨',
+    bgIndex: 2,
+    topOffsetRows: 2,
+    layout: [
+      [8,8,8,8,8,8,8,8,8,8,8],
+      [8,9,9,0,1,1,1,0,9,9,8],
+      [8,9,3,3,3,3,3,3,3,9,8],
+      [8,0,5,5,5,8,5,5,5,0,8],
+      [8,9,6,6,6,6,6,6,6,9,8],
+      [8,9,9,0,8,8,8,0,9,9,8],
+      [8,8,0,0,0,0,0,0,0,8,8]
+    ]
   }
 };
-
-function generateDistinctFallbackLayout(roundNum) {
-  const rows = [];
-  const totalRows = 7 + (roundNum % 4);
-  for (let r = 0; r < totalRows; r++) {
-    const row = [];
-    for (let c = 0; c < 11; c++) {
-      const mirrorC = c < 6 ? c : 10 - c;
-      const hash = (roundNum * 13 + r * 7 + mirrorC * 5) % 19;
-      if (hash < 4) {
-        row.push(0);
-      } else if (roundNum >= 20 && hash === 18) {
-        row.push(9);
-      } else if (hash === 17) {
-        row.push(8);
-      } else {
-        row.push(((r + mirrorC + roundNum) % 7) + 1);
-      }
-    }
-    rows.push(row);
-  }
-  return rows;
-}
 
 const ENEMY_CYCLE = ['HARMONI', 'PYRAD', 'TRISPHERE'];
 const ARCADE_ROUNDS = [];
@@ -928,30 +1214,18 @@ for (let r = 1; r <= 33; r++) {
       bgIndex: 0,
       layout: []
     });
-  } else if (VERIFIED_FC_LAYOUTS[r]) {
-    const v = VERIFIED_FC_LAYOUTS[r];
-    ARCADE_ROUNDS.push({
-      name: v.name,
-      isBoss: false,
-      enemyType: ENEMY_CYCLE[(r - 1) % ENEMY_CYCLE.length],
-      firstSpawnSec: Math.max(4.5, 9.0 - r * 0.12),
-      spawnIntervalSec: Math.max(4.5, 8.5 - r * 0.1),
-      maxEnemies: r >= 10 ? 3 : 2,
-      topOffsetRows: v.topOffsetRows,
-      bgIndex: v.bgIndex,
-      layout: v.layout
-    });
   } else {
+    const d = DESIGNED_STAGES[r];
     ARCADE_ROUNDS.push({
-      name: `關卡 #${r}（待核對陣型）`,
+      name: d.name,
       isBoss: false,
       enemyType: ENEMY_CYCLE[(r - 1) % ENEMY_CYCLE.length],
       firstSpawnSec: Math.max(4.5, 9.0 - r * 0.12),
       spawnIntervalSec: Math.max(4.5, 8.5 - r * 0.1),
       maxEnemies: r >= 10 ? 3 : 2,
-      topOffsetRows: r % 2 === 0 ? 2 : 3,
-      bgIndex: (r - 1) % 4,
-      layout: generateDistinctFallbackLayout(r)
+      topOffsetRows: d.topOffsetRows,
+      bgIndex: d.bgIndex,
+      layout: d.layout
     });
   }
 }
@@ -1122,15 +1396,17 @@ function addScore(pts) {
 }
 
 function createBall(x, y, vx, vy, stuck = false, stuckOffset = 0) {
+  const spd = Math.hypot(vx, vy) || 5.4;
   return {
     x, y, vx, vy,
     radius: 6,
-    baseSpeed: Math.hypot(vx, vy) || 5.6,
+    baseSpeed: spd,
     stuck,
     stuckOffset,
     bounceCount: 0,
     lastBrickId: null,
-    brickCooldown: 0
+    brickCooldown: 0,
+    paddleCooldown: 0
   };
 }
 
@@ -1215,6 +1491,11 @@ function applyFixedStateIfNeeded() {
   clampPaddleX(paddle.x);
 }
 
+function getStageBaseBallSpeed(stageNum, isSlow) {
+  if (isSlow) return 4.3;
+  return 5.4 + Math.min((stageNum - 1) * 0.05, 1.4);
+}
+
 function resetVaus(playIntro = false) {
   breakDoorOpen = false;
   bossBullets = [];
@@ -1225,7 +1506,7 @@ function resetVaus(playIntro = false) {
   enemySpawnCooldown = Math.round(cfg.firstSpawnSec * 60);
 
   const locked = getLockedCapsule();
-  const spd = (locked === 'S' ? 4.4 : 5.6) + Math.min((stage - 1) * 0.12, 2.2);
+  const spd = getStageBaseBallSpeed(stage, locked === 'S');
   const ang = -Math.PI / 2 + (Math.random() * 0.28 - 0.14);
   balls = [
     createBall(paddle.x + paddle.width / 2, paddle.y - 7, Math.cos(ang) * spd, Math.sin(ang) * spd, true, 0)
@@ -1376,7 +1657,7 @@ function applyPowerup(type) {
   } else if (type === 'S') {
     paddle.state = 'NORMAL';
     balls.forEach(b => {
-      b.baseSpeed = Math.max(4.4, b.baseSpeed * 0.78);
+      b.baseSpeed = getStageBaseBallSpeed(stage, true);
       const ang = Math.atan2(b.vy, b.vx);
       b.vx = Math.cos(ang) * b.baseSpeed;
       b.vy = Math.sin(ang) * b.baseSpeed;
@@ -1661,6 +1942,7 @@ function update() {
   for (let i = balls.length - 1; i >= 0; i--) {
     const ball = balls[i];
     if (ball.brickCooldown > 0) ball.brickCooldown--;
+    if (ball.paddleCooldown > 0) ball.paddleCooldown--;
 
     if (ball.stuck) {
       ball.x = paddle.x + paddle.width / 2 + ball.stuckOffset;
@@ -1668,6 +1950,7 @@ function update() {
       continue;
     }
 
+    // 強制維持該顆球的恆定速率，杜絕滑動球拍導致速度暴衝
     const effectiveSpeed = ball.baseSpeed * sf;
     const curMag = Math.hypot(ball.vx, ball.vy) || 1;
     ball.vx = (ball.vx / curMag) * ball.baseSpeed;
@@ -1709,6 +1992,7 @@ function update() {
       }
 
       if (
+        ball.paddleCooldown <= 0 &&
         ball.vy > 0 &&
         ball.y + ball.radius >= paddle.y &&
         ball.y - ball.radius <= paddle.y + paddle.height &&
@@ -1718,16 +2002,15 @@ function update() {
         ball.y = paddle.y - ball.radius - 0.5;
         ball.bounceCount = 0;
         ball.lastBrickId = null;
+        ball.paddleCooldown = 8;
         sfx.paddleHit();
 
         const center = paddle.x + paddle.width / 2;
         let hitFactor = Math.max(-1, Math.min(1, (ball.x - center) / (paddle.width / 2)));
         if (Math.abs(hitFactor) < 0.05) hitFactor = (Math.random() < 0.5 ? -0.08 : 0.08);
 
-        const maxAng = (66 * Math.PI) / 180;
+        const maxAng = (64 * Math.PI) / 180;
         const bounceAng = hitFactor * maxAng;
-        const maxSpd = locked === 'S' ? 5.2 : 9.6;
-        ball.baseSpeed = Math.min(maxSpd, ball.baseSpeed + (locked === 'S' ? 0.01 : 0.04));
         ball.vx = ball.baseSpeed * Math.sin(bounceAng);
         ball.vy = -ball.baseSpeed * Math.cos(bounceAng);
 
