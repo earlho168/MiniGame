@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="mobile-web-app-capable" content="yes" />
-<title>三消大冒險 - 亂數大關產生器 & 24大主題盤面版</title>
+<title>三消大冒險 - 24主題場景SVG & 多元目標 & 全3D障礙/定時炸彈/鐵鍊版</title>
 <style>
   :root {
     --bg-top: #282b4a;
@@ -21,7 +21,6 @@
     --rows: 8;
     --cell-size: 48px;
     --gap: 4px;
-    --board-outer-width: calc(var(--cell-size) * var(--cols) + var(--gap) * (var(--cols) + 1) + 16px);
   }
 
   * {
@@ -62,6 +61,28 @@
     box-shadow: inset 0 0 65px rgba(255, 215, 0, 0.35), inset 0 0 120px rgba(255, 89, 94, 0.22);
   }
 
+  /* 24 大主題專屬全螢幕 SVG 場景背景層 */
+  .theme-scene-bg {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    opacity: 0.24;
+    overflow: hidden;
+    transition: opacity 0.4s ease;
+  }
+  .theme-scene-bg svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+  }
+
+  .top-bar, .header, .board-wrapper, .footer-info {
+    position: relative;
+    z-index: 2;
+  }
+
   .top-bar {
     width: 100%;
     max-width: min(96vw, 520px);
@@ -74,7 +95,7 @@
   }
 
   .mode-badge {
-    background: rgba(255, 255, 255, 0.1);
+    background: rgba(15, 23, 42, 0.72);
     border: 1px solid var(--accent-color);
     color: var(--accent-color);
     padding: 4px 8px;
@@ -126,12 +147,13 @@
   .header {
     width: 100%;
     max-width: min(96vw, 520px);
-    background: var(--panel-color);
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(20, 22, 38, 0.86);
+    backdrop-filter: blur(6px);
+    border: 1px solid rgba(255, 255, 255, 0.14);
     border-radius: 14px;
     padding: 8px 11px;
     margin-bottom: 8px;
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.38);
     flex-shrink: 0;
   }
 
@@ -167,8 +189,8 @@
   }
 
   .goal-pill {
-    background: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.09);
+    border: 1px solid rgba(255, 255, 255, 0.16);
     border-radius: 999px;
     padding: 2px 7px;
     font-size: 10.5px;
@@ -180,7 +202,7 @@
   }
 
   .goal-pill.done {
-    background: rgba(128, 237, 153, 0.18);
+    background: rgba(128, 237, 153, 0.2);
     border-color: #80ed99;
     color: #80ed99;
   }
@@ -206,9 +228,6 @@
     transition: width 0.3s ease;
   }
 
-  /* =========================================================
-     立體浮空棋盤與 24 大主題特殊盤面樣式
-     ========================================================= */
   .board-wrapper {
     position: relative;
     background: transparent;
@@ -269,12 +288,10 @@
     transition: background 0.2s ease, border-color 0.2s ease;
   }
 
-  /* 奇偶交錯盤面（西洋棋、廚房磁磚、馬賽克地磚） */
   .board.pattern-checker .cell.alt-cell {
     background: linear-gradient(155deg, var(--cell-alt-1), var(--cell-alt-2));
   }
 
-  /* 海綿多孔材質 */
   .board.pattern-sponge .cell {
     background-image:
       radial-gradient(circle at 24% 28%, rgba(161, 98, 7, 0.42) 0 3px, transparent 4px),
@@ -283,7 +300,6 @@
       linear-gradient(155deg, var(--cell-bg-1), var(--cell-bg-2));
   }
 
-  /* 特殊機關格標記（瀑布直行、流水河道、漩渦旋轉區） */
   .cell.waterfall-col::before {
     content: '';
     position: absolute;
@@ -326,7 +342,6 @@
     box-shadow: inset 0 0 10px rgba(192, 132, 252, 0.45), 0 4px 0 rgba(10, 12, 24, 0.85);
   }
 
-  /* 棋盤鏤空處 */
   .cell.hole {
     background: radial-gradient(circle at center, rgba(255, 255, 255, 0.09) 0 1.5px, transparent 2px);
     border: 1px dashed rgba(255, 255, 255, 0.14);
@@ -336,7 +351,7 @@
     pointer-events: none;
   }
 
-  /* 1. 地板果凍 */
+  /* 地板果凍 */
   .jelly-pad {
     position: absolute;
     inset: 1px;
@@ -375,10 +390,10 @@
     pointer-events: none;
   }
 
-  /* 2. 固定障礙物 */
+  /* 3D 障礙物與特殊方塊 */
   .svg-tile-wrap {
-    width: 94%;
-    height: 94%;
+    width: 95%;
+    height: 95%;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -390,7 +405,7 @@
     width: 100%;
     height: 100%;
     display: block;
-    filter: drop-shadow(0 3px 5px rgba(0,0,0,0.65));
+    filter: drop-shadow(0 4px 7px rgba(0, 0, 0, 0.72));
   }
   .stone-lv {
     position: absolute;
@@ -404,9 +419,69 @@
     border-radius: 999px;
     font-weight: 900;
     line-height: 1.2;
+    z-index: 6;
   }
 
-  /* 5. 2x2 蛋糕炸彈 */
+  /* 定時炸彈倒數徽章 */
+  .bomb-timer-badge {
+    position: absolute;
+    top: 52%;
+    left: 50%;
+    transform: translate(-50%, -42%);
+    background: rgba(15, 23, 42, 0.92);
+    color: #fef08a;
+    border: 1.5px solid #facc15;
+    border-radius: 6px;
+    padding: 0 5px;
+    font-size: clamp(10px, calc(var(--cell-size) * 0.24), 13.5px);
+    font-weight: 900;
+    line-height: 1.2;
+    z-index: 7;
+    pointer-events: none;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.75);
+  }
+  .bomb-timer-badge.urgent {
+    background: #dc2626;
+    color: #ffffff;
+    border-color: #fca5a5;
+    animation: urgentPulse 0.55s ease-in-out infinite;
+  }
+  @keyframes urgentPulse {
+    0%, 100% { transform: translate(-50%, -42%) scale(1); }
+    50% { transform: translate(-50%, -42%) scale(1.22); }
+  }
+
+  /* 3D 精鋼鐵鍊覆蓋層（支援 1~2 層，可疊在寶石或冰晶上） */
+  .chain-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 8;
+    pointer-events: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .chain-overlay svg {
+    width: 100%;
+    height: 100%;
+    filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.85));
+  }
+  .chain-lv-tag {
+    position: absolute;
+    top: 1px;
+    left: 2px;
+    font-size: clamp(8.5px, calc(var(--cell-size) * 0.18), 11px);
+    font-weight: 900;
+    line-height: 1;
+    padding: 1px 3.5px;
+    border-radius: 4px;
+    background: #1e293b;
+    color: #fde047;
+    border: 1px solid #94a3b8;
+    z-index: 9;
+  }
+
+  /* 2x2 蛋糕炸彈 */
   .cake-2x2-overlay {
     position: absolute;
     top: 0;
@@ -438,7 +513,7 @@
     box-shadow: 0 2px 6px rgba(0,0,0,0.6);
   }
 
-  /* 普通寶石 */
+  /* 普通寶石與特殊方塊 */
   .candy {
     width: 82%;
     height: 82%;
@@ -767,7 +842,7 @@
     top: 16px;
     left: 50%;
     transform: translateX(-50%) translateY(-14px);
-    width: min(92vw, 390px);
+    width: min(92vw, 395px);
     background: rgba(24, 24, 39, 0.97);
     border: 2px solid #72efdd;
     border-radius: 16px;
@@ -791,7 +866,7 @@
     margin-bottom: 5px;
   }
   .inspect-title {
-    font-size: 15px;
+    font-size: 14.5px;
     font-weight: 900;
     color: #72efdd;
     display: flex;
@@ -799,7 +874,7 @@
     gap: 6px;
   }
   .inspect-badge {
-    font-size: 11px;
+    font-size: 10.5px;
     padding: 2px 8px;
     border-radius: 999px;
     background: rgba(249, 226, 175, 0.18);
@@ -824,6 +899,7 @@
     text-align: center;
     max-width: min(96vw, 520px);
     flex-shrink: 0;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.8);
   }
 
   body.pseudo-fullscreen .footer-info {
@@ -1147,7 +1223,6 @@
     margin-top: 4px;
   }
 
-  /* 雙層大關地圖 UI */
   .chapter-tabs {
     display: flex;
     gap: 5px;
@@ -1248,11 +1323,14 @@
 </head>
 <body class="skin-fruit">
 
+  <!-- 24 大主題專屬全螢幕 SVG 場景背景 -->
+  <div class="theme-scene-bg" id="themeSceneBg"></div>
+
   <!-- 長按規則說明浮動卡 -->
   <div class="inspect-card" id="inspectCard">
     <div class="inspect-head">
-      <div class="inspect-title" id="inspectTitle">🪨 花崗岩石塊</div>
-      <span class="inspect-badge" id="inspectBadge">固定障礙</span>
+      <div class="inspect-title" id="inspectTitle">🪨 3D 花崗岩石塊</div>
+      <span class="inspect-badge" id="inspectBadge">立體障礙</span>
     </div>
     <div class="inspect-body" id="inspectBody">在旁邊消除寶石或用炸彈波及即可敲碎石塊。</div>
     <div class="inspect-tip">放開手指或點擊任意處關閉說明</div>
@@ -1301,14 +1379,14 @@
   </div>
 
   <div class="footer-info" id="footerInfo">
-    24 大主題盤面 • 長按任一格可查看障礙與機關規則
+    24 主題場景 SVG • 多元目標 • 全 3D 障礙與定時炸彈/鐵鍊
   </div>
 
   <!-- 進入遊戲前的「亂數大關產生器 & 模式選擇」畫面 -->
   <div class="modal-backdrop open" id="startModal">
     <div class="modal-card">
       <h2 class="start-title">🎲 寶石三消大關產生器</h2>
-      <p class="start-sub">自訂大關數（每大關 30 關）× 24 種主題盤面與環境機關</p>
+      <p class="start-sub">自訂大關數（每大關 30 關）× 24 主題 SVG 場景 × 多元過關目標</p>
 
       <div class="gen-box">
         <div class="gen-header">
@@ -1316,7 +1394,7 @@
           <span style="font-size:11px;color:#f9e2af;" id="totalStagesPreview">共 150 小關</span>
         </div>
         <div class="gen-desc">
-          每 <b>30 小關</b>組成一大關（第 15 關小魔王、第 30 關縮盤/雙蛋糕終極魔王），每大關抽籤套用不同主題盤面與物理機關。
+          包含<b>分數衝刺、指定顏色收集、指定特殊方塊引爆、定時拆彈、鐵鍊冰晶複合層、奇蹟寶箱</b>與每 30 關<b>蛋糕魔王</b>。
         </div>
 
         <div class="chap-presets" id="chapPresets">
@@ -1374,7 +1452,7 @@
     <div class="modal-card brief-card">
       <span class="brief-stage-tag" id="briefShapeTag">第 1 大關 • 8×8 盤面 • 32 步</span>
       <h2 class="brief-title" id="briefTitle">1-1 陽光海灘</h2>
-      <div class="brief-mech-note" id="briefMechNote">🌊 環境機關：每 4 步海浪自動沖刷最底排一層障礙</div>
+      <div class="brief-mech-note" id="briefMechNote">🌊 環境機關說明</div>
       <div class="brief-goal-list" id="briefGoalList"></div>
       <div class="brief-stars-bar" id="briefStarsBar"></div>
       <div class="modal-footer">
@@ -1415,7 +1493,7 @@
   <div class="modal-backdrop" id="mapModal">
     <div class="modal-card">
       <div class="modal-title">
-        <span id="mapHeaderTitle">🗺️ 關卡地圖（共 5 大關 / 150 關）</span>
+        <span id="mapHeaderTitle">🗺️ 關卡地圖</span>
         <button id="closeMapX">✕</button>
       </div>
       <div class="chapter-tabs" id="chapterTabs"></div>
@@ -1486,7 +1564,7 @@
 (() => {
   const STAGES_PER_CHAPTER = 30;
   const PARTICLE_COLORS = ['#ff595e', '#ffca3a', '#8ac926', '#1982c4', '#e0aaff', '#72efdd'];
-  const STORAGE_KEY = 'match3_world_gen_24themes_v8';
+  const STORAGE_KEY = 'match3_world_gen_3d_v9';
 
   const SKINS = {
     fruit: { bodyClass: 'skin-fruit', icons: ['🍓', '🍊', '🍋', '🍏', '🫐', '🍇', '🍒'] },
@@ -1511,15 +1589,123 @@
   };
 
   // =========================================================
-  // 24 大獨立世界主題盤面與環境物理機關定義
+  // 24 大獨立世界主題 + 專屬 SVG 場景背景插畫
   // =========================================================
+  function getThemeSceneSVG(themeId, accent) {
+    switch (themeId) {
+      case 'restaurant':
+        return `<svg viewBox="0 0 800 500" fill="none" stroke="${accent}" stroke-width="2.5">
+          <ellipse cx="400" cy="260" rx="170" ry="125" stroke-width="4"/>
+          <ellipse cx="400" cy="260" rx="115" ry="82" stroke-dasharray="8 6"/>
+          <path d="M170 160 V350 M155 160 V215 H185 V160" stroke-linecap="round"/>
+          <path d="M630 160 C645 200, 645 240, 630 265 V350 M630 160 C615 200, 615 240, 630 265" stroke-linecap="round"/>
+          <path d="M580 160 H600 L592 225 V275 H588 V225 Z"/>
+          <circle cx="400" cy="260" r="32"/><path d="M384 252 Q400 232 416 252 Q400 282 384 252 Z"/>
+        </svg>`;
+      case 'citadel':
+        return `<svg viewBox="0 0 800 500" fill="none" stroke="${accent}" stroke-width="2.5">
+          <path d="M180 430 V220 L220 170 L260 220 V430 Z"/>
+          <path d="M540 430 V220 L580 170 L620 220 V430 Z"/>
+          <path d="M260 430 V160 L400 75 L540 160 V430 Z"/>
+          <path d="M365 430 V330 A35 35 0 0 1 435 330 V430 Z"/>
+          <polygon points="400,115 430,155 400,195 370,155"/>
+          <path d="M220 170 V120 L255 132 L220 145"/>
+          <path d="M580 170 V120 L615 132 L580 145"/>
+        </svg>`;
+      case 'cosmos':
+        return `<svg viewBox="0 0 800 500" fill="none" stroke="${accent}" stroke-width="2.5">
+          <circle cx="220" cy="170" r="55"/>
+          <ellipse cx="220" cy="170" rx="115" ry="26" transform="rotate(-18 220 170)"/>
+          <path d="M580 110 C620 130, 635 180, 605 220 C570 215, 550 165, 580 110 Z"/>
+          <path d="M140 370 L260 310 L350 360 L480 280"/>
+          <circle cx="140" cy="370" r="5"/><circle cx="260" cy="310" r="5"/><circle cx="350" cy="360" r="5"/><circle cx="480" cy="280" r="5"/>
+        </svg>`;
+      case 'bakery':
+        return `<svg viewBox="0 0 800 500" fill="none" stroke="${accent}" stroke-width="2.5">
+          <rect x="250" y="310" width="300" height="85" rx="18"/>
+          <rect x="290" y="235" width="220" height="75" rx="16"/>
+          <rect x="335" y="170" width="130" height="65" rx="14"/>
+          <path d="M400 170 V135 M392 145 Q400 125 408 145"/>
+          <path d="M250 335 Q280 360 310 335 T370 335 T430 335 T490 335 T550 335"/>
+        </svg>`;
+      case 'beach':
+        return `<svg viewBox="0 0 800 500" fill="none" stroke="${accent}" stroke-width="2.5">
+          <circle cx="640" cy="115" r="42"/>
+          <path d="M160 400 Q200 250 240 140"/>
+          <path d="M240 140 Q170 110 130 160 M240 140 Q220 90 275 95 M240 140 Q310 115 335 170"/>
+          <path d="M60 410 Q200 380 340 410 T620 410 T760 410"/>
+          <polygon points="520,350 532,374 558,378 538,395 543,420 520,408 497,420 502,395 482,378 508,374"/>
+        </svg>`;
+      case 'waterfall':
+      case 'river':
+        return `<svg viewBox="0 0 800 500" fill="none" stroke="${accent}" stroke-width="2.5">
+          <path d="M80 420 L230 140 L340 240 L480 110 L720 420"/>
+          <path d="M360 220 V440 M395 220 V440 M430 220 V440" stroke-dasharray="12 8"/>
+          <path d="M120 440 Q280 410 440 440 T720 440"/>
+        </svg>`;
+      case 'farm':
+        return `<svg viewBox="0 0 800 500" fill="none" stroke="${accent}" stroke-width="2.5">
+          <path d="M160 400 V240 L230 175 L300 240 V400 Z"/>
+          <path d="M205 400 V310 H255 V400"/>
+          <circle cx="580" cy="210" r="55"/><path d="M580 155 V265 M525 210 H635 M541 171 L619 249 M619 171 L541 249"/>
+          <path d="M580 265 L540 410 H620 Z"/>
+        </svg>`;
+      case 'school':
+        return `<svg viewBox="0 0 800 500" fill="none" stroke="${accent}" stroke-width="2.5">
+          <polygon points="160,340 250,150 340,340"/>
+          <circle cx="570" cy="240" r="78"/>
+          <path d="M570 185 V240 L608 262" stroke-linecap="round"/>
+          <path d="M150 380 H350 M490 380 H650"/>
+        </svg>`;
+      case 'traffic':
+        return `<svg viewBox="0 0 800 500" fill="none" stroke="${accent}" stroke-width="2.5">
+          <path d="M80 420 L330 180 H470 L720 420"/>
+          <line x1="400" y1="180" x2="400" y2="420" stroke-dasharray="14 12"/>
+          <rect x="600" y="100" width="44" height="106" rx="10"/>
+          <circle cx="622" cy="126" r="10"/><circle cx="622" cy="153" r="10"/><circle cx="622" cy="180" r="10"/>
+        </svg>`;
+      case 'mountain':
+        return `<svg viewBox="0 0 800 500" fill="none" stroke="${accent}" stroke-width="2.5">
+          <path d="M70 420 L260 150 L390 310 L540 120 L740 420"/>
+          <path d="M220 205 L260 230 L300 205"/>
+          <path d="M500 170 L540 200 L580 170"/>
+          <path d="M100 370 Q250 340 400 370 T700 370"/>
+        </svg>`;
+      case 'pharaoh':
+        return `<svg viewBox="0 0 800 500" fill="none" stroke="${accent}" stroke-width="2.5">
+          <polygon points="150,390 290,150 430,390"/>
+          <polygon points="370,390 520,190 670,390"/>
+          <circle cx="620" cy="115" r="36"/><circle cx="620" cy="115" r="50" stroke-dasharray="6 6"/>
+        </svg>`;
+      case 'chess':
+        return `<svg viewBox="0 0 800 500" fill="none" stroke="${accent}" stroke-width="2.5">
+          <path d="M220 390 H300 L285 250 H235 Z"/><path d="M260 140 V200 M230 170 H290"/>
+          <path d="M500 390 H580 L565 250 H515 Z"/><circle cx="540" cy="175" r="24"/>
+          <line x1="120" y1="390" x2="680" y2="390"/>
+        </svg>`;
+      case 'steampunk':
+        return `<svg viewBox="0 0 800 500" fill="none" stroke="${accent}" stroke-width="2.5">
+          <circle cx="240" cy="250" r="85"/><circle cx="240" cy="250" r="35"/>
+          <circle cx="240" cy="250" r="102" stroke-dasharray="14 14" stroke-width="10"/>
+          <circle cx="540" cy="270" r="65"/><circle cx="540" cy="270" r="24"/>
+          <circle cx="540" cy="270" r="80" stroke-dasharray="12 12" stroke-width="9"/>
+        </svg>`;
+      default:
+        return `<svg viewBox="0 0 800 500" fill="none" stroke="${accent}" stroke-width="2">
+          <circle cx="400" cy="250" r="150" stroke-dasharray="10 10"/>
+          <circle cx="400" cy="250" r="210" opacity="0.5"/>
+          <polygon points="400,80 425,225 570,250 425,275 400,420 375,275 230,250 375,225"/>
+        </svg>`;
+    }
+  }
+
   const WORLD_THEMES = [
     {
       id: 'beach', icon: '🏖️', name: '陽光海灘',
       bgTop: '#0e7490', bgBottom: '#083344', panel: '#164e63', accent: '#fde047',
       cell1: 'rgba(217, 179, 114, 0.86)', cell2: 'rgba(180, 138, 78, 0.94)', border: 'rgba(254, 240, 138, 0.48)',
       pattern: 'none', mechanic: 'tide',
-      mechText: '🌊 潮汐漲退：每 4 步海浪自動沖刷最底排一層沙灘障礙！',
+      mechText: '🌊 潮汐漲退：每 4 步海浪自動沖刷最底排一層障礙！',
       prefGoal: 'jelly'
     },
     {
@@ -1528,7 +1714,7 @@
       cell1: 'rgba(20, 118, 128, 0.85)', cell2: 'rgba(14, 78, 92, 0.94)', border: 'rgba(125, 211, 252, 0.45)',
       pattern: 'none', mechanic: 'waterfall',
       mechText: '💧 瀑布急流：中央水幕直行消除後，水壓自動敲擊該行最底端障礙 1 層！',
-      prefGoal: 'stone'
+      prefGoal: 'collect'
     },
     {
       id: 'river', icon: '🌊', name: '急流運河',
@@ -1536,7 +1722,7 @@
       cell1: 'rgba(30, 88, 158, 0.85)', cell2: 'rgba(20, 56, 112, 0.94)', border: 'rgba(147, 197, 253, 0.42)',
       pattern: 'none', mechanic: 'river',
       mechText: '🌊 河道漂流：每步結束後，中央河道上的寶石會順流橫移 1 格觸發連鎖！',
-      prefGoal: 'swirl'
+      prefGoal: 'special'
     },
     {
       id: 'vortex', icon: '🌀', name: '深海漩渦',
@@ -1544,22 +1730,22 @@
       cell1: 'rgba(67, 56, 148, 0.85)', cell2: 'rgba(42, 34, 98, 0.94)', border: 'rgba(192, 132, 252, 0.45)',
       pattern: 'none', mechanic: 'vortex',
       mechText: '🌀 漩渦引力：每步結束後，中心 3×3 外環寶石會順時針旋轉 1 格！',
-      prefGoal: 'swirl'
+      prefGoal: 'bomb'
     },
     {
       id: 'ice', icon: '❄️', name: '極地冰原',
       bgTop: '#0369a1', bgBottom: '#082f49', panel: '#0c4a6e', accent: '#bae6fd',
       cell1: 'rgba(125, 211, 252, 0.36)', cell2: 'rgba(56, 189, 248, 0.44)', border: 'rgba(224, 242, 254, 0.65)',
       pattern: 'none', mechanic: 'frost',
-      mechText: '❄️ 寒氣結霜：冰晶方塊極多；若連續 2 步沒敲碎冰晶，會有一格重新結霜！',
-      prefGoal: 'stone'
+      mechText: '❄️ 寒氣結霜：3D 立體冰晶與鐵鍊複合封印；連續 2 步未敲碎障礙會結霜！',
+      prefGoal: 'chain_ice'
     },
     {
       id: 'mountain', icon: '⛰️', name: '雲端登山',
       bgTop: '#334155', bgBottom: '#0f172a', panel: '#1e293b', accent: '#cbd5e1',
       cell1: 'rgba(100, 116, 139, 0.86)', cell2: 'rgba(71, 85, 105, 0.94)', border: 'rgba(226, 232, 240, 0.42)',
       pattern: 'none', mechanic: 'rockfall',
-      mechText: '⛰️ 峭壁花崗岩：階梯山峰地形＋厚實雙層花崗岩石塊，善用小魚精準爆破！',
+      mechText: '⛰️ 峭壁花崗岩：3D 花崗岩巨石陣列，善用追蹤小魚與炸彈精準擊碎！',
       prefGoal: 'stone'
     },
     {
@@ -1567,16 +1753,16 @@
       bgTop: '#7f1d1d', bgBottom: '#1c0a0a', panel: '#450a0a', accent: '#fb923c',
       cell1: 'rgba(68, 36, 36, 0.88)', cell2: 'rgba(38, 18, 18, 0.95)', border: 'rgba(249, 115, 22, 0.52)',
       pattern: 'none', mechanic: 'lava',
-      mechText: '🌋 岩漿噴發：每 4 步地熱噴發會隨機固化 1 顆普通寶石成熔岩巧克力！',
-      prefGoal: 'choco'
+      mechText: '🌋 岩漿噴發：定時炸彈與熔岩巧克力出沒，每 4 步地熱噴發固化一顆巧克力！',
+      prefGoal: 'bomb'
     },
     {
       id: 'forest', icon: '🌲', name: '螢火森林',
       bgTop: '#14532d', bgBottom: '#052e16', panel: '#064e3b', accent: '#bef264',
       cell1: 'rgba(34, 84, 52, 0.86)', cell2: 'rgba(20, 56, 34, 0.94)', border: 'rgba(190, 242, 100, 0.42)',
       pattern: 'none', mechanic: 'firefly',
-      mechText: '✨ 螢火蟲祝福：每次達成 4 連以上消除，螢火蟲會自動飛出削弱 1 層障礙！',
-      prefGoal: 'lock'
+      mechText: '✨ 螢火蟲祝福：每次合成特殊方塊，螢火蟲會自動飛出削弱 1 層障礙！',
+      prefGoal: 'special'
     },
     {
       id: 'bakery', icon: '🎂', name: '夢幻蛋糕坊',
@@ -1584,8 +1770,8 @@
       cell1: 'rgba(157, 45, 92, 0.85)', cell2: 'rgba(112, 26, 63, 0.94)', border: 'rgba(251, 207, 232, 0.48)',
       pattern: 'checker', cellAlt1: 'rgba(190, 75, 120, 0.85)', cellAlt2: 'rgba(136, 38, 78, 0.94)',
       mechanic: 'sweet',
-      mechText: '🍰 甜點派對：蜂蜜糖霜與巧克力豐富，Boss 關必出巨型 2×2 蛋糕炸彈！',
-      prefGoal: 'honey'
+      mechText: '🍰 甜點派對：蜂蜜糖霜與奇蹟禮盒豐富，Boss 關必出 2×2 蛋糕炸彈！',
+      prefGoal: 'crate'
     },
     {
       id: 'restaurant', icon: '🍽️', name: '星級餐廳',
@@ -1593,32 +1779,32 @@
       cell1: 'rgba(226, 232, 240, 0.25)', cell2: 'rgba(148, 163, 184, 0.35)', border: 'rgba(253, 224, 71, 0.45)',
       pattern: 'checker', cellAlt1: 'rgba(30, 41, 59, 0.88)', cellAlt2: 'rgba(15, 23, 42, 0.95)',
       mechanic: 'chef',
-      mechText: '🔥 主廚大火：黑白廚房磁磚盤面，連消 Combo 得分額外加成 30%！',
-      prefGoal: 'hybrid'
+      mechText: '🔥 主廚大火：餐盤刀叉背景＋黑白磁磚，連消 Combo 得分額外加成 30%！',
+      prefGoal: 'collect'
     },
     {
       id: 'farm', icon: '🚜', name: '豐收農園',
       bgTop: '#713f12', bgBottom: '#271505', panel: '#422006', accent: '#facc15',
       cell1: 'rgba(133, 77, 14, 0.86)', cell2: 'rgba(92, 52, 10, 0.94)', border: 'rgba(253, 224, 71, 0.45)',
       pattern: 'none', mechanic: 'harvest',
-      mechText: '🍯 蜂巢豐收：成排蜂巢蜂蜜與耕地石塊，整排清空可獲額外豐收加分！',
-      prefGoal: 'honey'
+      mechText: '🍯 蜂巢豐收：收集指定農產寶石與蜂蜜，享受田園豐收連消！',
+      prefGoal: 'collect'
     },
     {
       id: 'school', icon: '🏫', name: '歡樂校園',
       bgTop: '#064e3b', bgBottom: '#022c22', panel: '#14532d', accent: '#fef08a',
       cell1: 'rgba(22, 101, 52, 0.88)', cell2: 'rgba(15, 76, 38, 0.95)', border: 'rgba(255, 255, 255, 0.55)',
       pattern: 'none', mechanic: 'geometry',
-      mechText: '📐 黑板幾何陣：粉筆格線盤面，障礙物會排成對稱幾何圖形考驗解謎！',
-      prefGoal: 'lock'
+      mechText: '📐 黑板幾何陣：三角板與時鐘背景，鐵鍊鎖頭與幾何陣型考驗解謎！',
+      prefGoal: 'chain_ice'
     },
     {
       id: 'traffic', icon: '🚦', name: '繁忙交通網',
       bgTop: '#1e293b', bgBottom: '#090d16', panel: '#0f172a', accent: '#facc15',
       cell1: 'rgba(51, 65, 85, 0.88)', cell2: 'rgba(30, 41, 59, 0.95)', border: 'rgba(250, 204, 21, 0.48)',
       pattern: 'none', mechanic: 'traffic',
-      mechText: '🚗 雙向快車道：偶數列向右行駛、奇數列向左行駛，每回合自動錯位移動！',
-      prefGoal: 'swirl'
+      mechText: '🚗 雙向快車道：偶數列向右、奇數列向左行駛，注意定時炸彈倒數！',
+      prefGoal: 'bomb'
     },
     {
       id: 'park', icon: '🎡', name: '奇幻遊樂園',
@@ -1627,15 +1813,15 @@
       pattern: 'checker', cellAlt1: 'rgba(157, 23, 77, 0.82)', cellAlt2: 'rgba(112, 26, 63, 0.92)',
       mechanic: 'vortex',
       mechText: '🎡 摩天輪旋轉：中央摩天輪區域每回合順時針旋轉，輕鬆帶出連鎖！',
-      prefGoal: 'jelly'
+      prefGoal: 'special'
     },
     {
       id: 'post', icon: '📮', name: '復古郵局',
       bgTop: '#78350f', bgBottom: '#291204', panel: '#451a03', accent: '#fca5a5',
       cell1: 'rgba(180, 130, 75, 0.86)', cell2: 'rgba(140, 96, 50, 0.94)', border: 'rgba(248, 113, 113, 0.52)',
       pattern: 'none', mechanic: 'parcel',
-      mechText: '📦 航空包裹：蜂蜜與甘草鎖雙重封印，解開封印時會額外放出追蹤小魚！',
-      prefGoal: 'lock'
+      mechText: '📦 航空包裹：敲開奇蹟寶箱可噴出特殊方塊，解鎖包裹加速通關！',
+      prefGoal: 'crate'
     },
     {
       id: 'alchemy', icon: '🧪', name: '鍊金藥局',
@@ -1643,7 +1829,7 @@
       cell1: 'rgba(20, 110, 102, 0.85)', cell2: 'rgba(13, 78, 72, 0.94)', border: 'rgba(94, 234, 212, 0.48)',
       pattern: 'none', mechanic: 'potion',
       mechText: '🧪 魔法藥水：甘草旋渦藥水瓶特別多，消除時會向周圍濺射藥水氣泡！',
-      prefGoal: 'swirl'
+      prefGoal: 'special'
     },
     {
       id: 'chess', icon: '♟️', name: '西洋棋聖殿',
@@ -1651,7 +1837,7 @@
       cell1: 'rgba(244, 244, 245, 0.28)', cell2: 'rgba(212, 212, 216, 0.36)', border: 'rgba(255, 255, 255, 0.55)',
       pattern: 'checker', cellAlt1: 'rgba(24, 24, 27, 0.92)', cellAlt2: 'rgba(9, 9, 11, 0.98)',
       mechanic: 'chess',
-      mechText: '♟️ 黑白棋陣：黑格與白格呈現奇偶交錯封印陣型，考驗精準路線規劃！',
+      mechText: '♟️ 黑白棋陣：國王與皇后剪影背景＋黑白格交錯封印，考驗精準路線！',
       prefGoal: 'jelly'
     },
     {
@@ -1660,7 +1846,7 @@
       cell1: 'rgba(180, 83, 9, 0.78)', cell2: 'rgba(146, 64, 14, 0.88)', border: 'rgba(251, 191, 36, 0.58)',
       pattern: 'checker', cellAlt1: 'rgba(29, 78, 216, 0.78)', cellAlt2: 'rgba(30, 64, 175, 0.88)',
       mechanic: 'mosaic',
-      mechText: '🏛️ 修補金磚：全盤鋪設雙層馬賽克地磚果凍，將整座神殿地磚修補發光！',
+      mechText: '🏛️ 修補金磚：全盤鋪設馬賽克地磚果凍，將整座神殿地磚修補發光！',
       prefGoal: 'jelly'
     },
     {
@@ -1668,7 +1854,7 @@
       bgTop: '#a16207', bgBottom: '#422006', panel: '#713f12', accent: '#fef08a',
       cell1: 'rgba(234, 179, 8, 0.62)', cell2: 'rgba(202, 138, 4, 0.75)', border: 'rgba(254, 240, 138, 0.68)',
       pattern: 'sponge', mechanic: 'sponge',
-      mechText: '🧽 吸水海綿：每當消除地板果凍或蜂蜜，海綿會向十字 4 格噴發水泡削障！',
+      mechText: '🧽 吸水海綿：消除果凍或蜂蜜時，海綿向十字 4 格噴發水泡削障！',
       prefGoal: 'jelly'
     },
     {
@@ -1676,46 +1862,46 @@
       bgTop: '#44403c', bgBottom: '#1c1917', panel: '#292524', accent: '#fb923c',
       cell1: 'rgba(120, 82, 48, 0.86)', cell2: 'rgba(87, 58, 32, 0.94)', border: 'rgba(251, 146, 60, 0.52)',
       pattern: 'none', mechanic: 'vortex',
-      mechText: '⚙️ 齒輪傳動：中央鐘錶齒輪每回合轉動一格，搭配厚實金屬石塊！',
-      prefGoal: 'stone'
+      mechText: '⚙️ 齒輪傳動：咬合齒輪背景＋中央轉動，搭配 3D 岩石與定時炸彈！',
+      prefGoal: 'bomb'
     },
     {
       id: 'cosmos', icon: '🌌', name: '浩瀚宇宙',
       bgTop: '#311042', bgBottom: '#070412', panel: '#1b0a28', accent: '#e879f9',
       cell1: 'rgba(76, 29, 149, 0.68)', cell2: 'rgba(46, 16, 101, 0.82)', border: 'rgba(232, 121, 249, 0.48)',
       pattern: 'none', mechanic: 'cosmos',
-      mechText: '🌌 星雲無重力：黑洞鏤空地形＋高難度彩虹球連鎖，考驗星際大局觀！',
-      prefGoal: 'hybrid'
+      mechText: '🌌 星雲無重力：土星與星座背景＋黑洞鏤空地形，高分與收集雙重挑戰！',
+      prefGoal: 'collect'
     },
     {
       id: 'cyber', icon: '🤖', name: '賽博龐克矩陣',
       bgTop: '#0f172a', bgBottom: '#020617', panel: '#090d16', accent: '#22d3ee',
       cell1: 'rgba(15, 23, 42, 0.92)', cell2: 'rgba(2, 6, 23, 0.96)', border: 'rgba(34, 211, 238, 0.62)',
       pattern: 'none', mechanic: 'cyber',
-      mechText: '⚡ 系統超頻：每引爆 1 顆特殊方塊，矩陣會自動在場上生成 1 顆雷射條紋糖！',
-      prefGoal: 'hybrid'
+      mechText: '⚡ 系統超頻：每引爆 1 顆特殊方塊，矩陣自動在場上生成 1 顆雷射條紋糖！',
+      prefGoal: 'special'
     },
     {
       id: 'pharaoh', icon: '🏺', name: '法老金字塔',
       bgTop: '#92400e', bgBottom: '#271204', panel: '#451a03', accent: '#fcd34d',
       cell1: 'rgba(217, 155, 68, 0.86)', cell2: 'rgba(180, 120, 42, 0.94)', border: 'rgba(252, 211, 77, 0.55)',
       pattern: 'none', mechanic: 'pyramid',
-      mechText: '🏺 金字塔聖陵：上方窄、下方寬的三角階梯盤面＋雙層花崗岩與巧克力防線！',
-      prefGoal: 'stone'
+      mechText: '🏺 金字塔聖陵：金字塔與太陽背景＋階梯窄盤，鐵鍊冰晶與寶箱齊出！',
+      prefGoal: 'chain_ice'
     },
     {
-      id: 'crystal', icon: '👑', name: '終極水晶王座',
+      id: 'citadel', icon: '👑', name: '終極水晶王座',
       bgTop: '#4c1d95', bgBottom: '#0f0722', panel: '#2e1065', accent: '#fde047',
       cell1: 'rgba(139, 92, 246, 0.55)', cell2: 'rgba(91, 33, 182, 0.72)', border: 'rgba(253, 224, 71, 0.75)',
       pattern: 'checker', cellAlt1: 'rgba(236, 72, 153, 0.45)', cellAlt2: 'rgba(157, 23, 77, 0.65)',
       mechanic: 'citadel',
-      mechText: '👑 王座終極試煉：縮小緊湊棋盤＋全盤複合障礙＋終極雙蛋糕炸彈大決戰！',
-      prefGoal: 'hybrid'
+      mechText: '👑 王座城堡終極試煉：城堡尖塔背景＋縮小緊湊棋盤＋全立體障礙決戰！',
+      prefGoal: 'score'
     }
   ];
 
   // =========================================================
-  // 3D 向量特殊方塊與障礙物 SVG
+  // 全 3D 立體向量圖示軍火庫（小魚、特殊糖、3D岩石、3D冰晶、定時炸彈、鐵鍊、寶箱、蛋糕）
   // =========================================================
   function getSpecialCandySVG(special, typeIdx) {
     const pal = TYPE_PALETTES[Math.max(0, typeIdx) % TYPE_PALETTES.length];
@@ -1828,67 +2014,154 @@
   }
 
   const SVG_ICONS = {
+    // 3D 天然花崗岩石塊（立體多面體巨石＋頂部高光＋雲母紋理＋2層金琥珀晶脈）
     stone: (layers) => `
       <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
         <defs>
-          <linearGradient id="stoneFace" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stop-color="#e2e8f0"/>
-            <stop offset="50%" stop-color="#94a3b8"/>
-            <stop offset="100%" stop-color="#64748b"/>
+          <linearGradient id="graniteTop" x1="15%" y1="0%" x2="85%" y2="100%">
+            <stop offset="0%" stop-color="#f1f5f9"/>
+            <stop offset="55%" stop-color="#94a3b8"/>
+            <stop offset="100%" stop-color="#475569"/>
+          </linearGradient>
+          <linearGradient id="graniteSide" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#64748b"/>
+            <stop offset="100%" stop-color="#1e293b"/>
           </linearGradient>
         </defs>
-        <rect x="4" y="4" width="92" height="92" rx="16" fill="#475569" stroke="${layers >= 2 ? '#fbbf24' : '#cbd5e1'}" stroke-width="${layers >= 2 ? '3.5' : '2'}"/>
-        <polygon points="8,8 92,8 78,22 22,22" fill="#f1f5f9"/>
-        <polygon points="8,8 22,22 22,78 8,92" fill="#cbd5e1"/>
-        <polygon points="92,8 92,92 78,78 78,22" fill="#64748b"/>
-        <polygon points="8,92 22,78 78,78 92,92" fill="#475569"/>
-        <rect x="20" y="20" width="60" height="60" rx="8" fill="url(#stoneFace)" stroke="#e2e8f0" stroke-width="1.5"/>
-        <path d="M28 50 L44 46 L56 54 L72 48" fill="none" stroke="${layers >= 2 ? '#f59e0b' : '#475569'}" stroke-width="${layers >= 2 ? '4' : '2.5'}" stroke-linecap="round"/>
-        ${layers >= 2 ? `<path d="M50 26 L47 45 L53 56 L49 74" fill="none" stroke="#fef08a" stroke-width="3" stroke-linecap="round"/>` : ''}
+        <path d="M22 16 L62 9 L87 26 L91 66 L72 89 L29 88 L10 64 L13 32 Z"
+              fill="url(#graniteSide)" stroke="#0f172a" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M24 18 L61 12 L82 28 L66 56 L27 54 L15 33 Z"
+              fill="url(#graniteTop)" stroke="rgba(255,255,255,0.65)" stroke-width="1.8" stroke-linejoin="round"/>
+        <path d="M27 54 L66 56 L72 86 L29 85 Z"
+              fill="#475569" opacity="0.72"/>
+        <ellipse cx="42" cy="24" rx="14" ry="5.5" fill="rgba(255,255,255,0.72)" transform="rotate(-14 42 24)"/>
+        <circle cx="33" cy="37" r="2.5" fill="#334155" opacity="0.65"/>
+        <circle cx="55" cy="34" r="3" fill="#1e293b" opacity="0.55"/>
+        <circle cx="62" cy="68" r="2.5" fill="#0f172a" opacity="0.6"/>
+        ${layers >= 2 ? `
+          <path d="M26 24 L46 46 L68 38 M46 46 L42 78"
+                fill="none" stroke="#fbbf24" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M26 24 L46 46 L68 38 M46 46 L42 78"
+                fill="none" stroke="#fef08a" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+        ` : ''}
       </svg>
     `,
+
+    // 3D 半透明極地冰晶塊（立體切面＋內部冰裂紋＋星芒高光）
     iceBlock: (layers) => `
       <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
         <defs>
-          <linearGradient id="iceGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stop-color="#e0f2fe"/>
-            <stop offset="45%" stop-color="#38bdf8"/>
-            <stop offset="100%" stop-color="#0284c7"/>
+          <linearGradient id="iceBody3D" x1="12%" y1="8%" x2="90%" y2="92%">
+            <stop offset="0%" stop-color="#f0f9ff"/>
+            <stop offset="38%" stop-color="#38bdf8"/>
+            <stop offset="82%" stop-color="#0284c7"/>
+            <stop offset="100%" stop-color="#0c4a6e"/>
           </linearGradient>
         </defs>
-        <rect x="4" y="4" width="92" height="92" rx="18" fill="url(#iceGrad)" stroke="${layers >= 2 ? '#f472b6' : '#bae6fd'}" stroke-width="${layers >= 2 ? '3.5' : '2.5'}"/>
-        <polygon points="16,16 56,16 32,42 16,42" fill="rgba(255,255,255,0.68)"/>
-        <path d="M25 68 L48 45 L74 62 M48 45 L54 24" fill="none" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round" opacity="0.85"/>
+        <rect x="9" y="9" width="82" height="82" rx="22"
+              fill="url(#iceBody3D)" stroke="${layers >= 2 ? '#f472b6' : '#e0f2fe'}" stroke-width="${layers >= 2 ? '4' : '3'}"/>
+        <polygon points="15,15 68,15 44,44 15,44" fill="rgba(255,255,255,0.55)"/>
+        <polygon points="85,15 85,85 58,58 58,36" fill="rgba(7, 89, 133, 0.35)"/>
+        <path d="M22 72 L46 48 L64 62 L78 34" fill="none" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/>
+        <path d="M46 48 L36 26" fill="none" stroke="#e0f2fe" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M26 16 L29 25 L38 28 L29 31 L26 40 L23 31 L14 28 L23 25 Z" fill="#ffffff"/>
       </svg>
     `,
-    swirl: () => `
+
+    // 3D 精鋼交叉鐵鍊（立體金屬環扣＋黃銅锁頭，支援 1~2 層）
+    chain: (layers) => `
       <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
-        <rect x="6" y="6" width="88" height="88" rx="28" fill="#312e47" stroke="#818cf8" stroke-width="4.5"/>
-        <rect x="15" y="15" width="70" height="70" rx="22" fill="none" stroke="#4f46e5" stroke-width="4.5"/>
-        <rect x="24" y="24" width="52" height="52" rx="17" fill="none" stroke="#6366f1" stroke-width="4"/>
-        <rect x="33" y="33" width="34" height="34" rx="11" fill="none" stroke="#a5b4fc" stroke-width="3.5"/>
-        <circle cx="50" cy="50" r="11.5" fill="#e0f2fe" stroke="#1e293b" stroke-width="1.5"/>
+        <defs>
+          <linearGradient id="steelGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#f8fafc"/>
+            <stop offset="45%" stop-color="#94a3b8"/>
+            <stop offset="100%" stop-color="#334155"/>
+          </linearGradient>
+        </defs>
+        <line x1="10" y1="10" x2="90" y2="90" stroke="#0f172a" stroke-width="13" stroke-linecap="round"/>
+        <line x1="10" y1="10" x2="90" y2="90" stroke="url(#steelGrad)" stroke-width="7.5" stroke-linecap="round" stroke-dasharray="14 5"/>
+        <line x1="90" y1="10" x2="10" y2="90" stroke="#0f172a" stroke-width="13" stroke-linecap="round"/>
+        <line x1="90" y1="10" x2="10" y2="90" stroke="url(#steelGrad)" stroke-width="7.5" stroke-linecap="round" stroke-dasharray="14 5"/>
+        ${layers >= 2 ? `
+          <rect x="6" y="6" width="88" height="88" rx="18" fill="none" stroke="#0f172a" stroke-width="9" stroke-dasharray="18 8"/>
+          <rect x="6" y="6" width="88" height="88" rx="18" fill="none" stroke="#fde047" stroke-width="4.5" stroke-dasharray="18 8"/>
+        ` : ''}
+        <circle cx="50" cy="50" r="14" fill="#f59e0b" stroke="#0f172a" stroke-width="3.5"/>
+        <circle cx="47" cy="47" r="4.5" fill="#fef08a"/>
       </svg>
     `,
+
+    // 3D 定時炸彈（圓滾黑鐵球＋燃燒火花引信）
+    timeBomb: (urgent) => `
+      <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <radialGradient id="bombBall3D" cx="32%" cy="28%" r="72%">
+            <stop offset="0%" stop-color="${urgent ? '#ef4444' : '#64748b'}"/>
+            <stop offset="55%" stop-color="#1e293b"/>
+            <stop offset="100%" stop-color="#090d16"/>
+          </radialGradient>
+        </defs>
+        <path d="M50 22 Q58 8 74 14" fill="none" stroke="#d97706" stroke-width="4.5" stroke-linecap="round"/>
+        <polygon points="74,4 78,11 86,10 80,16 84,23 76,19 70,24 72,16 66,11" fill="#fde047" stroke="#f97316" stroke-width="1.5"/>
+        <rect x="42" y="18" width="16" height="9" rx="3" fill="#94a3b8" stroke="#0f172a" stroke-width="2.5"/>
+        <circle cx="52" cy="56" r="34" fill="url(#bombBall3D)" stroke="#0f172a" stroke-width="3"/>
+        <ellipse cx="38" cy="40" rx="11" ry="5.5" fill="rgba(255,255,255,0.45)" transform="rotate(-25 38 40)"/>
+      </svg>
+    `,
+
+    // 3D 奇蹟寶箱（鑲金邊木箱＋閃亮星芒）
+    crate: () => `
+      <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="boxWood3D" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#e11d48"/>
+            <stop offset="55%" stop-color="#be123c"/>
+            <stop offset="100%" stop-color="#881337"/>
+          </linearGradient>
+        </defs>
+        <rect x="10" y="18" width="80" height="66" rx="14" fill="url(#boxWood3D)" stroke="#fde047" stroke-width="3.5"/>
+        <line x1="12" y1="45" x2="88" y2="45" stroke="#fde047" stroke-width="4"/>
+        <rect x="42" y="36" width="16" height="19" rx="4" fill="#facc15" stroke="#78350f" stroke-width="2.5"/>
+        <circle cx="50" cy="45" r="3" fill="#78350f"/>
+        <path d="M25 22 L28 30 L36 33 L28 36 L25 44 L22 36 L14 33 L22 30 Z" fill="#fef08a"/>
+      </svg>
+    `,
+
+    // 3D 濃醇巧克力方塊
     choco: () => `
       <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
         <defs>
-          <linearGradient id="chocoFace" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stop-color="#b46e3e"/>
-            <stop offset="50%" stop-color="#854820"/>
-            <stop offset="100%" stop-color="#572b0f"/>
+          <linearGradient id="choco3D" x1="10%" y1="10%" x2="90%" y2="90%">
+            <stop offset="0%" stop-color="#c68153"/>
+            <stop offset="55%" stop-color="#7c3f18"/>
+            <stop offset="100%" stop-color="#3f1d08"/>
           </linearGradient>
         </defs>
-        <rect x="4" y="4" width="92" height="92" rx="12" fill="#6b3716" stroke="#d97706" stroke-width="2"/>
-        <polygon points="6,6 94,6 80,20 20,20" fill="#c68153"/>
-        <polygon points="6,6 20,20 20,80 6,94" fill="#a36236"/>
-        <polygon points="94,6 94,94 80,80 80,20" fill="#592c0f"/>
-        <polygon points="6,94 20,80 80,80 94,94" fill="#421f09"/>
-        <rect x="20" y="20" width="60" height="60" rx="4" fill="url(#chocoFace)" stroke="#c68153" stroke-width="1.2"/>
-        <path d="M50 64 C34 52, 30 38, 41 34 C46 32, 50 37, 50 40 C50 37, 54 32, 59 34 C70 38, 66 52, 50 64 Z"
-              fill="none" stroke="#eab68d" stroke-width="3.5" opacity="0.82"/>
+        <rect x="7" y="7" width="86" height="86" rx="18" fill="url(#choco3D)" stroke="#fbbf24" stroke-width="2.5"/>
+        <rect x="21" y="21" width="58" height="58" rx="10" fill="rgba(255,255,255,0.1)" stroke="rgba(254,240,138,0.45)" stroke-width="2"/>
+        <path d="M50 67 C33 54, 29 38, 40 34 C45 32, 50 37, 50 40 C50 37, 55 32, 60 34 C71 38, 67 54, 50 67 Z"
+              fill="#f472b6" stroke="#fbcfe8" stroke-width="2"/>
       </svg>
     `,
+
+    // 3D 甘草旋渦軟糖
+    swirl: () => `
+      <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <radialGradient id="swirl3D" cx="35%" cy="30%" r="70%">
+            <stop offset="0%" stop-color="#c4b5fd"/>
+            <stop offset="55%" stop-color="#6366f1"/>
+            <stop offset="100%" stop-color="#1e1b4b"/>
+          </radialGradient>
+        </defs>
+        <circle cx="50" cy="50" r="41" fill="url(#swirl3D)" stroke="#e0e7ff" stroke-width="3"/>
+        <circle cx="50" cy="50" r="28" fill="none" stroke="#f8fafc" stroke-width="5" stroke-dasharray="32 14" stroke-linecap="round"/>
+        <circle cx="50" cy="50" r="14" fill="none" stroke="#fde047" stroke-width="4.5" stroke-dasharray="18 10" stroke-linecap="round"/>
+        <circle cx="50" cy="50" r="5" fill="#ffffff"/>
+      </svg>
+    `,
+
+    // 甘草鎖頭
     lock: () => `
       <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
         <g stroke-linecap="round" stroke-linejoin="round" fill="none">
@@ -1902,6 +2175,8 @@
         </g>
       </svg>
     `,
+
+    // 2x2 蛋糕炸彈
     cakeBomb: (slices) => {
       const cx = 100, cy = 100, r = 74;
       let slicePaths = '';
@@ -1949,7 +2224,7 @@
   }
 
   // =========================================================
-  // 全域狀態（動態 ROWS / COLS + 大關世界產生器）
+  // 全域狀態（含定時炸彈、鐵鍊、奇蹟寶箱、多元目標進度）
   // =========================================================
   let ROWS = 8;
   let COLS = 8;
@@ -1961,7 +2236,7 @@
 
   let totalChapters = 5;
   let worldSeed = 202612;
-  let stage = 1; // 1 ~ totalChapters * 30
+  let stage = 1;
   let unlockedStage = 1;
   let stageStars = {};
   let currentBlueprint = null;
@@ -1974,11 +2249,23 @@
   let turnsTakenInStage = 0;
   let noIceBreakStreak = 0;
 
+  // 多元收集目標追蹤
+  let collectColorType = 0;
+  let collectColorTarget = 0;
+  let collectedColorCount = 0;
+
+  let collectSpecialKind = 'F'; // 'F' 小魚, 'HV' 雷射, 'W' 炸彈
+  let collectSpecialTarget = 0;
+  let collectedSpecialCount = 0;
+
   let board = [];
   let holeGrid = [];
   let jellyGrid = [];
   let frostingGrid = [];
   let frostingStyleGrid = [];
+  let chainGrid = [];       // 0, 1, 2 層精鋼鐵鍊（可疊加在寶石或冰晶上）
+  let timeBombGrid = [];    // 0 或倒數步數數字（如 6, 5...）
+  let crateGrid = [];       // true/false 奇蹟寶箱
   let chocoGrid = [];
   let swirlGrid = [];
   let honeyGrid = [];
@@ -1998,22 +2285,21 @@
   let hasSavedGame = false;
   let isPseudoFullscreen = false;
 
-  // AI 代理觀測模式
   let aiEnabled = false;
   let aiSpeedIndex = 0;
   const AI_SPEEDS = [
-    { label: '⚡ 1x', delay: 720 },
-    { label: '⚡ 2x', delay: 360 },
-    { label: '⚡ 4x', delay: 140 }
+    { label: '⚡ 1x', delay: 700 },
+    { label: '⚡ 2x', delay: 340 },
+    { label: '⚡ 4x', delay: 130 }
   ];
   let aiLoopTimer = null;
 
   // =========================================================
-  // 亂數大關產生器（決定各大關主題、棋盤尺寸、波浪難度與機關）
+  // 亂數大關產生器（決定各大關主題、多元目標、棋盤尺寸與機關）
   // =========================================================
   function getChapterTheme(chapterIdx) {
-    const basePool = WORLD_THEMES.slice(0, 23); // 23 套一般主題
-    const citadelTheme = WORLD_THEMES[23];      // 終極水晶王座
+    const basePool = WORLD_THEMES.slice(0, 23);
+    const citadelTheme = WORLD_THEMES[23];
 
     if (totalChapters >= 10 && chapterIdx === totalChapters) {
       return citadelTheme;
@@ -2030,9 +2316,8 @@
 
   function generateHolesForShape(rows, cols, themeId, subStage, rng) {
     const holes = Array.from({ length: rows }, () => Array(cols).fill(0));
-    if (subStage <= 4 || subStage === 29) return holes; // 暖身與第29關爽刷關保持滿盤
+    if (subStage <= 3 || subStage === 29) return holes;
 
-    // 金字塔主題專屬三角階梯鏤空
     if (themeId === 'pyramid' && rows >= 7 && cols >= 7) {
       for (let r = 0; r < rows; r++) {
         const margin = Math.max(0, Math.floor((rows - 1 - r) / 2));
@@ -2044,7 +2329,6 @@
       return holes;
     }
 
-    // 雲端登山階梯鏤空
     if (themeId === 'mountain' && subStage >= 10 && rows >= 7) {
       for (let r = 0; r < 3; r++) {
         for (let c = 0; c < 3 - r; c++) {
@@ -2057,24 +2341,19 @@
 
     const patternIdx = (subStage + Math.floor(rng() * 6)) % 6;
     if (patternIdx === 1) {
-      // 八角切角
       holes[0][0] = 1; holes[0][cols - 1] = 1;
       holes[rows - 1][0] = 1; holes[rows - 1][cols - 1] = 1;
-    } else if (patternIdx === 2 && rows >= 7 && cols >= 7) {
-      // 中央島嶼鏤空（非漩渦主題才挖空中心）
-      if (themeId !== 'vortex' && themeId !== 'park' && themeId !== 'steampunk') {
-        const mr = Math.floor(rows / 2);
-        const mc = Math.floor(cols / 2);
-        holes[mr][mc] = 1;
-        holes[mr - 1][mc - 1] = 1;
-      }
+    } else if (patternIdx === 2 && rows >= 7 && cols >= 7 &&
+               themeId !== 'vortex' && themeId !== 'park' && themeId !== 'steampunk') {
+      const mr = Math.floor(rows / 2);
+      const mc = Math.floor(cols / 2);
+      holes[mr][mc] = 1;
+      holes[mr - 1][mc - 1] = 1;
     } else if (patternIdx === 3 && rows >= 7 && cols >= 7) {
-      // 沙漏側邊縮窄
       const mr = Math.floor(rows / 2);
       holes[mr][0] = 1; holes[mr][cols - 1] = 1;
       holes[mr - 1][0] = 1; holes[mr - 1][cols - 1] = 1;
     } else if (patternIdx === 4 && cols >= 7) {
-      // 雙塔天橋
       const mc = Math.floor(cols / 2);
       holes[0][mc] = 1; holes[0][mc - 1] = 1;
       holes[rows - 1][mc] = 1; holes[rows - 1][mc - 1] = 1;
@@ -2093,7 +2372,6 @@
     const isChapterBoss = (subStage === 30);
     const isRelaxBonus = (subStage === 29);
 
-    // 動態棋盤尺寸（隨大關加成與小關進度縮小棋盤！）
     let rows = 8;
     let cols = 8;
     if (!isRelaxBonus) {
@@ -2114,7 +2392,6 @@
 
     const holes = generateHolesForShape(rows, cols, theme.id, subStage, rng);
 
-    // 特殊機關格標記（瀑布直行、流水列、漩渦旋轉區）
     const waterfallCols = [];
     const riverRows = [];
     let hasVortexZone = false;
@@ -2148,20 +2425,50 @@
       [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
     }
 
-    // 決定過關目標類型
+    // 決定多元過關目標類型
+    // 'score' | 'collect' | 'special' | 'bomb' | 'crate' | 'chain_ice' | 'jelly' | 'stone' | 'cake'
     let goalType = 'score';
     if (isRelaxBonus) {
       goalType = 'score';
     } else if (isMiniBoss || isChapterBoss) {
       goalType = 'cake';
-    } else if (subStage <= 3) {
-      goalType = subStage === 1 ? 'score' : theme.prefGoal;
+    } else if (subStage === 1) {
+      goalType = 'score';
+    } else if (subStage === 2) {
+      goalType = 'collect';
+    } else if (subStage === 3) {
+      goalType = 'special';
     } else {
-      const pool = [theme.prefGoal, theme.prefGoal, 'stone', 'jelly', 'swirl', 'honey', 'lock', 'choco', 'hybrid'];
-      goalType = pool[(subStage + chapter) % pool.length];
-      if (subStage < 8 && chapter === 1 && (goalType === 'choco' || goalType === 'hybrid')) {
-        goalType = theme.prefGoal;
+      const multiPool = ['score', 'collect', 'special', theme.prefGoal, 'bomb', 'crate', 'chain_ice'];
+      goalType = multiPool[(subStage * 3 + chapter) % multiPool.length];
+      if (subStage < 6 && chapter === 1 && (goalType === 'bomb' || goalType === 'chain_ice')) {
+        goalType = 'collect';
       }
+    }
+
+    let typesCount = diffCfg.baseTypes;
+    if (isRelaxBonus) {
+      typesCount = 5;
+    } else {
+      if (chapter >= 2 || subStage >= 20) typesCount = Math.min(7, typesCount + 1);
+      if (chapter >= 5 && subStage >= 15) typesCount = 7;
+    }
+
+    // 指定顏色收集設定
+    let targetColor = 0;
+    let targetColorCount = 0;
+    if (goalType === 'collect') {
+      targetColor = Math.floor(rng() * typesCount);
+      targetColorCount = Math.round((24 + subStage * 0.7 + (chapter - 1) * 4) * diffCfg.scoreScale);
+    }
+
+    // 指定特殊寶石引爆設定
+    let targetSpecialKind = 'F';
+    let targetSpecialCount = 0;
+    if (goalType === 'special') {
+      const kinds = ['F', 'HV', 'W'];
+      targetSpecialKind = kinds[(subStage + chapter) % kinds.length];
+      targetSpecialCount = Math.max(2, Math.min(6, 2 + Math.floor(subStage / 8) + Math.floor((chapter - 1) / 2)));
     }
 
     let cakeAnchor = null;
@@ -2190,15 +2497,17 @@
     };
 
     let frostingCells = [];
+    let chainCells = [];
+    let timeBombCells = [];
+    let crateCells = [];
     let chocoCells = [];
     let swirlCells = [];
     let lockCells = [];
     let honeyCells = [];
     let jellyCells = [];
 
-    // 大關加成倍率（隨 chapter 與 subStage 遞增）
-    const chapterBonusCount = Math.min(10, (chapter - 1) * 2);
-    const doubleLayerChance = Math.min(0.75, Math.max(0, (chapter - 1) * 0.14 + (subStage - 12) * 0.018));
+    const chapterBonusCount = Math.min(8, (chapter - 1) * 2);
+    const doubleLayerChance = Math.min(0.75, Math.max(0, (chapter - 1) * 0.15 + (subStage - 12) * 0.02));
 
     const makeRock = (pt, idx) => ({
       ...pt,
@@ -2206,75 +2515,67 @@
       style: (theme.id === 'ice' || (theme.id !== 'mountain' && (subStage + idx) % 3 === 0)) ? 'ice' : 'stone'
     });
 
-    if (!isRelaxBonus) {
-      // 西洋棋 & 馬賽克地磚主題：全盤奇偶交錯特殊陣型！
-      if ((theme.mechanic === 'chess' || theme.mechanic === 'mosaic') && subStage >= 6) {
-        for (const pt of availablePool) {
-          if ((pt.r + pt.c) % 2 === 1) {
-            jellyCells.push({ r: pt.r, c: pt.c, layers: (chapter >= 2 || subStage >= 18) ? 2 : 1 });
-          } else if (isChapterBoss && rng() < 0.45) {
-            lockCells.push(pt);
+    // 分數關、收集關、特殊方塊關保持清爽少障礙；障礙/複合/定時炸彈關則豐富生成
+    if (goalType === 'chain_ice') {
+      // 複合障礙：鐵鍊 ＋ 冰晶塊，一層層消滅！
+      const pairCount = Math.min(6, 3 + Math.floor(chapter / 2) + (subStage >= 18 ? 1 : 0));
+      for (const pt of takeCells(pairCount)) {
+        const layers = (chapter >= 2 || rng() < 0.45) ? 2 : 1;
+        frostingCells.push({ r: pt.r, c: pt.c, layers, style: 'ice' });
+        chainCells.push({ r: pt.r, c: pt.c, layers: (chapter >= 3 && rng() < 0.4) ? 2 : 1 });
+      }
+      // 部分寶石也加上單層鐵鍊
+      for (const pt of takeCells(Math.min(4, 1 + chapter))) {
+        chainCells.push({ r: pt.r, c: pt.c, layers: 1 });
+      }
+    } else if (goalType === 'bomb') {
+      // 定時炸彈危機關
+      const bombCount = Math.min(4, 2 + Math.floor((chapter + subStage / 15) / 2));
+      const baseTimer = Math.max(7, 13 - Math.floor(chapter * 0.8) - Math.floor(subStage / 12));
+      for (const pt of takeCells(bombCount)) {
+        timeBombCells.push({ r: pt.r, c: pt.c, timer: baseTimer + Math.floor(rng() * 3) });
+      }
+      frostingCells = takeCells(Math.min(5, 1 + chapter)).map(makeRock);
+    } else if (goalType === 'crate') {
+      // 奇蹟寶箱關（敲破噴特殊方塊）
+      const cnt = Math.min(8, 4 + Math.floor(chapter * 1.2));
+      crateCells = takeCells(cnt);
+      jellyCells = takeCells(Math.min(6, 2 + chapter)).map(p => ({ ...p, layers: 1 }));
+    } else if (goalType === 'cake') {
+      frostingCells = takeCells(Math.min(8, 2 + chapter)).map(makeRock);
+      if (isChapterBoss && chapter >= 2) {
+        chainCells = takeCells(Math.min(4, 1 + Math.floor(chapter / 2))).map(p => ({ ...p, layers: 1 }));
+      }
+    } else if (goalType === 'stone') {
+      const cnt = Math.min(10, 4 + Math.floor(subStage / 5) + chapterBonusCount);
+      frostingCells = takeCells(cnt).map(makeRock);
+    } else if (goalType === 'jelly') {
+      const cnt = Math.min(14, 6 + Math.floor(subStage / 4) + chapterBonusCount);
+      jellyCells = takeCells(cnt).map(p => ({ ...p, layers: (doubleLayerChance > 0 && rng() < doubleLayerChance) ? 2 : 1 }));
+      if (subStage >= 12 || chapter >= 2) {
+        // 鐵鍊 ＋ 果凍複合層
+        const cPts = takeCells(Math.min(3, 1 + Math.floor(chapter / 2)));
+        for (const cp of cPts) {
+          chainCells.push({ r: cp.r, c: cp.c, layers: 1 });
+          if (!jellyCells.some(j => j.r === cp.r && j.c === cp.c)) {
+            jellyCells.push({ r: cp.r, c: cp.c, layers: 1 });
           }
         }
-        if (isChapterBoss) {
-          frostingCells = takeCells(Math.min(6, 2 + chapter)).map(makeRock);
-        }
-      } else if (goalType === 'cake') {
-        const extraRocks = Math.min(12, (isChapterBoss ? 5 : 2) + Math.floor(chapter * 1.2));
-        frostingCells = takeCells(extraRocks).map(makeRock);
-        if (isChapterBoss && chapter >= 2) {
-          chocoCells = takeCells(Math.min(4, 1 + Math.floor(chapter / 2)));
-        }
-      } else if (goalType === 'stone') {
-        const cnt = Math.min(availablePool.length - 6, 4 + Math.floor(subStage / 4) + chapterBonusCount);
-        frostingCells = takeCells(cnt).map(makeRock);
-      } else if (goalType === 'jelly') {
-        const cnt = Math.min(availablePool.length - 4, 6 + Math.floor(subStage / 3) + chapterBonusCount);
-        jellyCells = takeCells(cnt).map(p => ({ ...p, layers: (doubleLayerChance > 0 && rng() < doubleLayerChance) ? 2 : 1 }));
-      } else if (goalType === 'swirl') {
-        const cnt = Math.min(availablePool.length - 6, 4 + Math.floor(subStage / 4) + Math.floor(chapterBonusCount * 0.8));
-        swirlCells = takeCells(cnt);
-      } else if (goalType === 'honey') {
-        const cnt = Math.min(availablePool.length - 6, 5 + Math.floor(subStage / 4) + chapterBonusCount);
-        honeyCells = takeCells(cnt).map(p => ({ ...p, layers: (doubleLayerChance > 0 && rng() < doubleLayerChance) ? 2 : 1 }));
-      } else if (goalType === 'lock') {
-        const cnt = Math.min(availablePool.length - 6, 4 + Math.floor(subStage / 4) + chapterBonusCount);
-        lockCells = takeCells(cnt);
-      } else if (goalType === 'choco') {
-        const cnt = Math.min(8, 2 + Math.floor(subStage / 10) + Math.floor(chapter / 2));
-        chocoCells = takeCells(cnt);
-      } else if (goalType === 'hybrid') {
-        frostingCells = takeCells(Math.min(10, 3 + Math.floor(chapter * 1.2))).map(makeRock);
-        if (subStage % 2 === 0) {
-          swirlCells = takeCells(Math.min(8, 2 + chapter));
-        } else {
-          honeyCells = takeCells(Math.min(8, 3 + chapter)).map(p => ({ ...p, layers: 1 }));
-        }
-        const jCnt = Math.min(12, 4 + chapter);
-        for (let i = 0; i < jCnt && cursor < availablePool.length; i++) {
-          jellyCells.push({ ...availablePool[cursor++], layers: 1 });
-        }
+      }
+    } else if (goalType === 'score' || goalType === 'collect' || goalType === 'special') {
+      // 偶爾點綴少量奇蹟寶箱或輕量干擾，讓焦點放在分數／收集／特殊方塊合成
+      if (!isRelaxBonus && subStage >= 8 && rng() < 0.45) {
+        crateCells = takeCells(2);
       }
     }
 
     const baseMoves = isRelaxBonus
       ? 28 + diffCfg.moveBonus
-      : Math.max(20, 34 - Math.floor(subStage / 4) - Math.min(4, Math.floor((chapter - 1) / 2)) + diffCfg.moveBonus);
-
-    const obstacleWeight = frostingCells.length * 26 + chocoCells.length * 36 + swirlCells.length * 22 +
-      honeyCells.length * 24 + lockCells.length * 24 + jellyCells.length * 26 + (cakeAnchor ? 240 : 0);
+      : Math.max(22, 35 - Math.floor(subStage / 4) - Math.min(4, Math.floor((chapter - 1) / 2)) + diffCfg.moveBonus);
 
     const chapterScoreMult = 1 + (chapter - 1) * 0.16;
-    const rawTarget = ((400 + subStage * 24) * chapterScoreMult + obstacleWeight) * diffCfg.scoreScale;
-    const targetScore = Math.round(rawTarget / 10) * 10;
-
-    let typesCount = diffCfg.baseTypes;
-    if (isRelaxBonus) {
-      typesCount = 5;
-    } else {
-      if (chapter >= 2 || subStage >= 20) typesCount = Math.min(7, typesCount + 1);
-      if (chapter >= 5 && subStage >= 15) typesCount = 7;
-    }
+    const rawTarget = (goalType === 'score' ? 560 : 350) + subStage * 22;
+    const targetScore = Math.round((rawTarget * chapterScoreMult * diffCfg.scoreScale) / 10) * 10;
 
     return {
       globalStage,
@@ -2291,6 +2592,10 @@
       riverRows,
       hasVortexZone,
       goalType,
+      targetColor,
+      targetColorCount,
+      targetSpecialKind,
+      targetSpecialCount,
       moves: baseMoves,
       targetScore,
       star2Score: Math.round((targetScore * 1.18) / 10) * 10,
@@ -2298,6 +2603,9 @@
       typesCount,
       cakeAnchor,
       frostingCells,
+      chainCells,
+      timeBombCells,
+      crateCells,
       chocoCells,
       swirlCells,
       lockCells,
@@ -2308,8 +2616,9 @@
   }
 
   // =========================================================
-  // DOM 參照與主題色票套用
+  // DOM 參照與主題色票/場景套用
   // =========================================================
+  const themeSceneBg = document.getElementById('themeSceneBg');
   const topBar = document.getElementById('topBar');
   const headerPanel = document.getElementById('headerPanel');
   const boardWrapper = document.getElementById('boardWrapper');
@@ -2394,6 +2703,7 @@
       root.style.setProperty('--cell-bg-2', 'rgba(33, 37, 68, 0.94)');
       root.style.setProperty('--cell-border', 'rgba(165, 180, 252, 0.32)');
       boardEl.classList.remove('pattern-checker', 'pattern-sponge');
+      themeSceneBg.innerHTML = '';
       return;
     }
 
@@ -2409,6 +2719,7 @@
 
     boardEl.classList.toggle('pattern-checker', theme.pattern === 'checker');
     boardEl.classList.toggle('pattern-sponge', theme.pattern === 'sponge');
+    themeSceneBg.innerHTML = getThemeSceneSVG(theme.id, theme.accent);
   }
 
   function getTotalMaxStages() {
@@ -2737,14 +3048,23 @@
 
   const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 
+  function getSpecialKindLabel(kind) {
+    if (kind === 'F') return '🐟 追蹤小魚';
+    if (kind === 'HV') return '⚡ 雷射條紋糖';
+    return '💥 包裝炸彈';
+  }
+
   function pickFishTargets(count = 1, excludeSet = new Set()) {
     const scoredTargets = [];
     for (let r = 0; r < ROWS; r++) {
       for (let c = 0; c < COLS; c++) {
         if (holeGrid[r][c] || excludeSet.has(`${r},${c}`)) continue;
         let priority = 0;
-        if (isCakeCell(r, c)) priority = 1000;
-        else if (chocoGrid[r][c]) priority = 900;
+        if (timeBombGrid[r][c] > 0) priority = 1200 - timeBombGrid[r][c] * 30;
+        else if (isCakeCell(r, c)) priority = 1000;
+        else if (chainGrid[r][c] > 0) priority = 920 + chainGrid[r][c] * 30;
+        else if (crateGrid[r][c]) priority = 880;
+        else if (chocoGrid[r][c]) priority = 850;
         else if (jellyGrid[r][c] > 0) priority = 800 + jellyGrid[r][c] * 30;
         else if (frostingGrid[r][c] > 0) priority = 750 + frostingGrid[r][c] * 25;
         else if (honeyGrid[r][c] > 0) priority = 700 + honeyGrid[r][c] * 25;
@@ -2754,7 +3074,7 @@
         else if (board[r][c]) priority = 100;
 
         if (priority > 0) {
-          scoredTargets.push({ r, c, priority: priority + Math.random() * 25 });
+          scoredTargets.push({ r, c, priority: priority + Math.random() * 20 });
         }
       }
     }
@@ -2776,8 +3096,9 @@
     for (let r = 0; r < ROWS; r++) {
       for (let c = 0; c < COLS; c++) {
         if (holeGrid[r][c]) continue;
-        if (frostingGrid[r][c] > 0 || jellyGrid[r][c] > 0 || honeyGrid[r][c] > 0 ||
-            lockGrid[r][c] || chocoGrid[r][c] || swirlGrid[r][c]) {
+        if (chainGrid[r][c] > 0 || frostingGrid[r][c] > 0 || crateGrid[r][c] ||
+            jellyGrid[r][c] > 0 || honeyGrid[r][c] > 0 || lockGrid[r][c] ||
+            chocoGrid[r][c] || swirlGrid[r][c]) {
           targets.push({ r, c });
         }
       }
@@ -2786,7 +3107,9 @@
     for (let i = 0; i < count && targets.length > 0; i++) {
       const idx = Math.floor(Math.random() * targets.length);
       const { r, c } = targets.splice(idx, 1)[0];
-      if (frostingGrid[r][c] > 0) frostingGrid[r][c]--;
+      if (chainGrid[r][c] > 0) chainGrid[r][c]--;
+      else if (frostingGrid[r][c] > 0) frostingGrid[r][c]--;
+      else if (crateGrid[r][c]) crateGrid[r][c] = false;
       else if (chocoGrid[r][c]) chocoGrid[r][c] = false;
       else if (swirlGrid[r][c]) swirlGrid[r][c] = false;
       else if (lockGrid[r][c]) lockGrid[r][c] = false;
@@ -2803,15 +3126,15 @@
     const mech = currentBlueprint.theme.mechanic;
     let boardChanged = false;
 
-    // 1. 陽光海灘：每 4 步潮汐沖刷最底排一層障礙
     if (mech === 'tide' && turnsTakenInStage > 0 && turnsTakenInStage % 4 === 0) {
       let washed = 0;
       const bottomR = ROWS - 1;
       for (let c = 0; c < COLS; c++) {
         if (holeGrid[bottomR][c]) continue;
-        if (jellyGrid[bottomR][c] > 0) { jellyGrid[bottomR][c]--; washed++; }
-        if (frostingGrid[bottomR][c] > 0) { frostingGrid[bottomR][c]--; washed++; }
-        if (honeyGrid[bottomR][c] > 0) { honeyGrid[bottomR][c]--; washed++; }
+        if (chainGrid[bottomR][c] > 0) { chainGrid[bottomR][c]--; washed++; }
+        else if (jellyGrid[bottomR][c] > 0) { jellyGrid[bottomR][c]--; washed++; }
+        else if (frostingGrid[bottomR][c] > 0) { frostingGrid[bottomR][c]--; washed++; }
+        else if (honeyGrid[bottomR][c] > 0) { honeyGrid[bottomR][c]--; washed++; }
         if (washed > 0) spawnParticles(bottomR, c, 8);
       }
       if (washed > 0) {
@@ -2821,12 +3144,12 @@
       }
     }
 
-    // 2. 翠綠瀑布：瀑布直行水壓自動敲擊底端障礙
     if (mech === 'waterfall' && currentBlueprint.waterfallCols.length > 0) {
       let hit = 0;
       for (const wc of currentBlueprint.waterfallCols) {
         for (let r = ROWS - 1; r >= 0; r--) {
           if (holeGrid[r][wc]) continue;
+          if (chainGrid[r][wc] > 0) { chainGrid[r][wc]--; spawnParticles(r, wc, 10); hit++; break; }
           if (frostingGrid[r][wc] > 0) { frostingGrid[r][wc]--; spawnParticles(r, wc, 10); hit++; break; }
           if (jellyGrid[r][wc] > 0) { jellyGrid[r][wc]--; spawnParticles(r, wc, 10); hit++; break; }
         }
@@ -2837,7 +3160,6 @@
       }
     }
 
-    // 3. 急流運河 & 繁忙交通網：流水/車道橫向平移一格
     if ((mech === 'river' || mech === 'traffic') && currentBlueprint.riverRows.length > 0) {
       let shifted = false;
       for (const lane of currentBlueprint.riverRows) {
@@ -2846,7 +3168,8 @@
         const movableCols = [];
         for (let c = 0; c < COLS; c++) {
           if (!holeGrid[r][c] && frostingGrid[r][c] === 0 && !chocoGrid[r][c] && !isCakeCell(r, c) &&
-              !lockGrid[r][c] && honeyGrid[r][c] === 0 && (board[r][c] || swirlGrid[r][c])) {
+              !crateGrid[r][c] && chainGrid[r][c] === 0 && !lockGrid[r][c] && honeyGrid[r][c] === 0 &&
+              (board[r][c] || swirlGrid[r][c])) {
             movableCols.push(c);
           }
         }
@@ -2854,21 +3177,27 @@
           if (lane.dir > 0) {
             const lastB = board[r][movableCols[movableCols.length - 1]];
             const lastS = swirlGrid[r][movableCols[movableCols.length - 1]];
+            const lastT = timeBombGrid[r][movableCols[movableCols.length - 1]];
             for (let i = movableCols.length - 1; i > 0; i--) {
               board[r][movableCols[i]] = board[r][movableCols[i - 1]];
               swirlGrid[r][movableCols[i]] = swirlGrid[r][movableCols[i - 1]];
+              timeBombGrid[r][movableCols[i]] = timeBombGrid[r][movableCols[i - 1]];
             }
             board[r][movableCols[0]] = lastB;
             swirlGrid[r][movableCols[0]] = lastS;
+            timeBombGrid[r][movableCols[0]] = lastT;
           } else {
             const firstB = board[r][movableCols[0]];
             const firstS = swirlGrid[r][movableCols[0]];
+            const firstT = timeBombGrid[r][movableCols[0]];
             for (let i = 0; i < movableCols.length - 1; i++) {
               board[r][movableCols[i]] = board[r][movableCols[i + 1]];
               swirlGrid[r][movableCols[i]] = swirlGrid[r][movableCols[i + 1]];
+              timeBombGrid[r][movableCols[i]] = timeBombGrid[r][movableCols[i + 1]];
             }
             board[r][movableCols[movableCols.length - 1]] = firstB;
             swirlGrid[r][movableCols[movableCols.length - 1]] = firstS;
+            timeBombGrid[r][movableCols[movableCols.length - 1]] = firstT;
           }
           shifted = true;
         }
@@ -2879,7 +3208,6 @@
       }
     }
 
-    // 4. 深海漩渦 / 遊樂園摩天輪 / 蒸氣鐘錶城：中心 3x3 外環順時針旋轉
     if (mech === 'vortex' && currentBlueprint.hasVortexZone) {
       const mr = Math.floor(ROWS / 2);
       const mc = Math.floor(COLS / 2);
@@ -2892,7 +3220,8 @@
       const validRing = ring.filter(pt =>
         pt.r >= 0 && pt.r < ROWS && pt.c >= 0 && pt.c < COLS &&
         !holeGrid[pt.r][pt.c] && frostingGrid[pt.r][pt.c] === 0 && !chocoGrid[pt.r][pt.c] &&
-        !isCakeCell(pt.r, pt.c) && !lockGrid[pt.r][pt.c] && honeyGrid[pt.r][pt.c] === 0 &&
+        !isCakeCell(pt.r, pt.c) && !crateGrid[pt.r][pt.c] && chainGrid[pt.r][pt.c] === 0 &&
+        !lockGrid[pt.r][pt.c] && honeyGrid[pt.r][pt.c] === 0 &&
         (board[pt.r][pt.c] || swirlGrid[pt.r][pt.c])
       );
       if (validRing.length >= 3) {
@@ -2909,7 +3238,6 @@
       }
     }
 
-    // 5. 極地冰原：連續 2 步未敲碎障礙則結霜
     if (mech === 'frost') {
       if (turnSummary.brokeAnyRock) {
         noIceBreakStreak = 0;
@@ -2920,7 +3248,7 @@
           const openCells = [];
           for (let r = 0; r < ROWS; r++) {
             for (let c = 0; c < COLS; c++) {
-              if (!isUnmovableCell(r, c) && board[r][c] && !board[r][c].special) {
+              if (!isUnmovableCell(r, c) && board[r][c] && !board[r][c].special && timeBombGrid[r][c] === 0) {
                 openCells.push({ r, c });
               }
             }
@@ -2931,19 +3259,18 @@
             frostingStyleGrid[pick.r][pick.c] = 'ice';
             board[pick.r][pick.c] = null;
             spawnParticles(pick.r, pick.c, 10);
-            showToast('❄️ 寒氣凝結出新冰晶！', 950);
+            showToast('❄️ 寒氣凝結出新 3D 冰晶！', 950);
             boardChanged = true;
           }
         }
       }
     }
 
-    // 6. 熔岩火山：每 4 步固化一顆熔岩巧克力
     if (mech === 'lava' && turnsTakenInStage > 0 && turnsTakenInStage % 4 === 0) {
       const openCells = [];
       for (let r = 0; r < ROWS; r++) {
         for (let c = 0; c < COLS; c++) {
-          if (!isUnmovableCell(r, c) && board[r][c] && !board[r][c].special) {
+          if (!isUnmovableCell(r, c) && board[r][c] && !board[r][c].special && timeBombGrid[r][c] === 0) {
             openCells.push({ r, c });
           }
         }
@@ -2953,12 +3280,11 @@
         chocoGrid[pick.r][pick.c] = true;
         board[pick.r][pick.c] = null;
         spawnParticles(pick.r, pick.c, 10);
-        showToast('🌋 火山岩漿凝結出巧克力！', 950);
+        showToast('🌋 火山岩漿凝結出可可磚！', 950);
         boardChanged = true;
       }
     }
 
-    // 7. 螢火森林：達成 4 連以上消除時螢火蟲削障
     if (mech === 'firefly' && turnSummary.spawnedAnySpecial) {
       if (damageRandomSingleObstacle(1) > 0) {
         showToast('✨ 螢火蟲飛出削弱 1 層障礙！', 1000);
@@ -2966,7 +3292,6 @@
       }
     }
 
-    // 8. 奇幻海綿王國：清除果凍或蜂蜜時十字水泡波及相鄰障礙
     if (mech === 'sponge' && turnSummary.clearedJellyOrHoneyCoords.length > 0) {
       const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
       let splashed = 0;
@@ -2975,7 +3300,8 @@
           const nr = pt.r + dr;
           const nc = pt.c + dc;
           if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS && !holeGrid[nr][nc]) {
-            if (frostingGrid[nr][nc] > 0) { frostingGrid[nr][nc]--; splashed++; spawnParticles(nr, nc, 6); }
+            if (chainGrid[nr][nc] > 0) { chainGrid[nr][nc]--; splashed++; spawnParticles(nr, nc, 6); }
+            else if (frostingGrid[nr][nc] > 0) { frostingGrid[nr][nc]--; splashed++; spawnParticles(nr, nc, 6); }
             else if (lockGrid[nr][nc]) { lockGrid[nr][nc] = false; splashed++; spawnParticles(nr, nc, 6); }
           }
         }
@@ -2986,12 +3312,11 @@
       }
     }
 
-    // 9. 賽博龐克矩陣：引爆特殊方塊時超頻生成雷射糖
     if (mech === 'cyber' && turnSummary.triggeredSpecialCount > 0) {
       const openCells = [];
       for (let r = 0; r < ROWS; r++) {
         for (let c = 0; c < COLS; c++) {
-          if (!isUnmovableCell(r, c) && board[r][c] && !board[r][c].special) {
+          if (!isUnmovableCell(r, c) && board[r][c] && !board[r][c].special && timeBombGrid[r][c] === 0) {
             openCells.push({ r, c });
           }
         }
@@ -3054,7 +3379,7 @@
         setTimeout(() => {
           if (!aiEnabled || isBusy) return;
           trySwap(best.from.r, best.from.c, best.to.r, best.to.c);
-        }, Math.min(200, delay * 0.45));
+        }, Math.min(180, delay * 0.45));
       }
     }, delay);
   }
@@ -3089,6 +3414,7 @@
               for (let cc = 0; cc < COLS; cc++) {
                 if (board[rr][cc]?.type === targetColor) {
                   colorHits++;
+                  if (timeBombGrid[rr][cc] > 0) moveScore += 500;
                   if (jellyGrid[rr][cc] > 0 || honeyGrid[rr][cc] > 0 || lockGrid[rr][cc]) moveScore += 45;
                 }
               }
@@ -3106,6 +3432,11 @@
           moveScore += res.matchedCells.length * 35;
           for (const pt of res.matchedCells) {
             moveScore += pt.r * 5;
+            if (timeBombGrid[pt.r][pt.c] > 0) moveScore += 650 - timeBombGrid[pt.r][pt.c] * 30;
+            if (gameMode === 'stage' && currentBlueprint?.goalType === 'collect' &&
+                board[pt.r][pt.c]?.type === currentBlueprint.targetColor) {
+              moveScore += 180;
+            }
             if (jellyGrid[pt.r][pt.c] > 0) moveScore += 130;
             if (honeyGrid[pt.r][pt.c] > 0) moveScore += 140;
             if (lockGrid[pt.r][pt.c]) moveScore += 140;
@@ -3115,8 +3446,11 @@
               const or = pt.r + odr;
               const oc = pt.c + odc;
               if (or >= 0 && or < ROWS && oc >= 0 && oc < COLS) {
+                if (timeBombGrid[or][oc] > 0) moveScore += 550;
+                if (chainGrid[or][oc] > 0) moveScore += 200;
+                if (crateGrid[or][oc]) moveScore += 185;
                 if (chocoGrid[or][oc]) moveScore += 190;
-                if (frostingGrid[or][oc] > 0) moveScore += 145;
+                if (frostingGrid[or][oc] > 0) moveScore += 155;
                 if (swirlGrid[or][oc]) moveScore += 145;
                 if (lockGrid[or][oc]) moveScore += 130;
                 if (honeyGrid[or][oc] > 0) moveScore += 130;
@@ -3181,6 +3515,7 @@
     hideInspectCard();
 
     const bp = currentBlueprint || getStageBlueprint(stage);
+    const icons = SKINS[skin].icons;
     const bossLabel = bp.isChapterBoss ? ' • 👑 大關終極魔王'
       : bp.isMiniBoss ? ' • 👹 中繼小魔王'
       : bp.isRelaxBonus ? ' • 🎉 爽快刷分關' : '';
@@ -3192,27 +3527,30 @@
       { icon: '🎯', name: '達成目標分數', val: `${bp.targetScore} 分` }
     ];
 
+    if (bp.goalType === 'collect') {
+      goals.push({ icon: icons[bp.targetColor % icons.length], name: '收集指定寶石', val: `${bp.targetColorCount} 顆` });
+    }
+    if (bp.goalType === 'special') {
+      goals.push({ icon: '⚡', name: `引爆 ${getSpecialKindLabel(bp.targetSpecialKind)}`, val: `${bp.targetSpecialCount} 次` });
+    }
+    if (bp.timeBombCells.length > 0) {
+      goals.push({ icon: '💣', name: '拆除定時炸彈（歸零失敗）', val: `${bp.timeBombCells.length} 顆` });
+    }
     if (bp.cakeAnchor) goals.push({ icon: '🍰', name: '吃光蛋糕炸彈', val: '8 切片' });
+    if (bp.chainCells.length > 0) {
+      const totalC = bp.chainCells.reduce((s, x) => s + x.layers, 0);
+      goals.push({ icon: '⛓️', name: '敲斷精鋼鐵鍊', val: `${totalC} 層` });
+    }
+    if (bp.crateCells.length > 0) {
+      goals.push({ icon: '🎁', name: '敲開奇蹟寶箱', val: `${bp.crateCells.length} 個` });
+    }
     if (bp.jellyCells.length > 0) {
       const totalJ = bp.jellyCells.reduce((s, x) => s + x.layers, 0);
       goals.push({ icon: '💧', name: '清除地板果凍/地磚', val: `${totalJ} 層` });
     }
     if (bp.frostingCells.length > 0) {
       const totalF = bp.frostingCells.reduce((s, x) => s + x.layers, 0);
-      goals.push({ icon: '🪨', name: '擊碎石塊/冰晶', val: `${totalF} 層` });
-    }
-    if (bp.swirlCells.length > 0) {
-      goals.push({ icon: '🌀', name: '消滅甘草旋渦', val: `${bp.swirlCells.length} 個` });
-    }
-    if (bp.honeyCells.length > 0) {
-      const totalH = bp.honeyCells.reduce((s, x) => s + x.layers, 0);
-      goals.push({ icon: '🍯', name: '剝除蜂蜜外殼', val: `${totalH} 層` });
-    }
-    if (bp.lockCells.length > 0) {
-      goals.push({ icon: '🔒', name: '解開甘草鎖頭', val: `${bp.lockCells.length} 個` });
-    }
-    if (bp.chocoCells.length > 0) {
-      goals.push({ icon: '🍫', name: '消滅擴散巧克力', val: `${bp.chocoCells.length} 塊` });
+      goals.push({ icon: '🪨', name: '擊碎 3D 岩石/冰晶', val: `${totalF} 層` });
     }
 
     briefGoalList.innerHTML = goals.map(g => `
@@ -3254,31 +3592,42 @@
       };
     }
 
-    if (frostingGrid[r][c] > 0) {
-      const lv = frostingGrid[r][c];
+    const chainLv = chainGrid[r][c];
+    const frostLv = frostingGrid[r][c];
+
+    if (frostLv > 0) {
       const isIce = frostingStyleGrid[r][c] === 'ice';
+      const chainText = chainLv > 0 ? `【外層覆蓋 ${chainLv} 層精鋼鐵鍊】需先敲斷鐵鍊才能敲碎冰晶！` : '';
       return {
-        title: isIce ? `🧊 冰晶方塊（剩 ${lv} 層）` : `🪨 花崗岩石塊（剩 ${lv} 層）`,
-        badge: '佔格固定障礙',
-        body: isIce
-          ? '晶瑩剔透的冰晶方塊，阻擋上方寶石掉落。在相鄰格子完成消除、用炸彈波及，或派小魚追蹤都能敲碎一層！'
-          : '堅硬的花崗岩固定石塊（2層時內部帶有金琥珀晶脈），佔據格子並阻擋掉落。消除旁邊寶石、炸彈波及或小魚攻擊可敲碎！'
+        title: isIce ? `🧊 3D 冰晶塊（剩 ${frostLv} 層）` : `🪨 3D 花崗岩石塊（剩 ${frostLv} 層）`,
+        badge: chainLv > 0 ? '鐵鍊＋冰晶複合' : '3D 立體障礙',
+        body: `${chainText} ${isIce
+          ? '半透明 3D 冰晶方塊，在相鄰格子完成消除、用炸彈波及或派小魚追蹤即可敲碎一層。'
+          : '3D 天然花崗岩巨石（2 層時帶有金琥珀晶脈），在相鄰消除、炸彈波及或小魚攻擊可敲碎一層。'}`
+      };
+    }
+
+    if (crateGrid[r][c]) {
+      return {
+        title: '🎁 3D 奇蹟寶箱',
+        badge: '破箱送特殊方塊',
+        body: '鑲金邊的 3D 奇蹟寶箱！在旁邊消除或用炸彈波及即可敲開，並原地噴出一顆特殊方塊（小魚、雷射或炸彈）幫你清場！'
       };
     }
 
     if (chocoGrid[r][c]) {
       return {
-        title: '🍫 巧克力方塊',
+        title: '🍫 3D 可可磚',
         badge: '會增生擴散',
-        body: '阻擋糖果移動與掉落。消除相鄰糖果或用炸彈波及可破壞；若本回合未消除任何巧克力，它會吞掉相鄰一格繼續擴散！'
+        body: '阻擋糖果移動與掉落。消除相鄰糖果或用炸彈波及可破壞；若本回合未消除任何可可磚，它會向相鄰一格擴散。'
       };
     }
 
     if (swirlGrid[r][c]) {
       return {
-        title: '🌀 甘草旋渦',
+        title: '🌀 3D 甘草旋渦',
         badge: '會掉落＋擋雷射',
-        body: '無色螺旋障礙物，會跟著重力一起往下掉落！需在它相鄰進行配對或用炸彈引爆來消除；它會把直線雷射光束擋下來。'
+        body: '會跟著重力一起往下掉落！需在它相鄰進行配對或用炸彈引爆來消除；它會把直線雷射光束擋下來。'
       };
     }
 
@@ -3286,59 +3635,59 @@
     let title = '🍬 普通糖果';
     let badge = '自由可移動';
 
+    const bombTimer = timeBombGrid[r][c];
     const item = board[r][c];
     const jLv = jellyGrid[r][c];
     const hLv = honeyGrid[r][c];
     const locked = lockGrid[r][c];
 
-    if (item) {
-      if (item.special === 'F') {
-        title = '🐟 3D 追蹤小魚（2×2 方形誕生）';
-        badge = '智慧追蹤道具';
-        parts.push('由 4 顆同色寶石排成 2×2 正方形誕生！引爆後會自動游向場上最關鍵的障礙物或果凍咬掉一格；與雷射/炸彈交換還會叼著道具飛過去引爆！');
-      } else if (item.special === 'H') {
-        title = '↔ 水平雷射條紋糖果';
-        badge = '左右箭頭特殊方塊';
-        parts.push('單獨消除橫掃整列（遇甘草旋渦會停止穿透）；與小魚或炸彈交換可觸發更強合體技。');
-      } else if (item.special === 'V') {
-        title = '↕ 垂直雷射條紋糖果';
-        badge = '上下箭頭特殊方塊';
-        parts.push('單獨消除貫穿整行（遇甘草旋渦會停止穿透）；與小魚或炸彈交換可觸發更強合體技。');
-      } else if (item.special === 'W') {
-        title = '💥 玻璃紙包裝炸彈';
-        badge = '3×3 範圍爆破';
-        parts.push('單獨引爆周圍 3×3 範圍；兩顆炸彈交換升級為 5×5 超級大爆炸，與小魚交換則由小魚空投引爆！');
-      } else if (item.special === 'B') {
-        title = '🌈 六色彩虹萬能球';
-        badge = '終極全場道具';
-        parts.push('與普通糖果交換清除全場同色；與小魚交換會把全場該色糖果全部變成小魚齊飛狂咬！');
-      }
+    if (bombTimer > 0) {
+      title = `💣 3D 定時炸彈（剩 ${bombTimer} 步）`;
+      badge = '危機倒數拆彈';
+      parts.push(`每走一步倒數減 1！若倒數歸零前未消除，將直接引爆導致本關失敗。可配對同色消除，或用雷射、炸彈、小魚直接炸毀！`);
+    } else if (item && item.special) {
+      const spNames = {
+        F: '🐟 3D 追蹤小魚（2×2 方形誕生）',
+        H: '↔ 3D 水平雷射條紋糖',
+        V: '↕ 3D 垂直雷射條紋糖',
+        W: '💥 3D 包裝炸彈',
+        B: '🌈 3D 彩虹萬能球'
+      };
+      title = spNames[item.special] || '✨ 特殊方塊';
+      badge = '強力道具';
+      parts.push('引爆或與其他特殊方塊交換可觸發強大連鎖與全場打擊！');
+    }
+
+    if (chainLv > 0) {
+      title = `⛓️ 3D 精鋼鐵鍊（剩 ${chainLv} 層）`;
+      badge = '多層鐵鍊封印';
+      parts.push('精鋼鐵鍊鎖住下方寶石無法移動；先在相鄰消除或炸彈波及敲斷鐵鍊，再消除該顆寶石！');
     }
 
     if (hLv > 0) {
       title = `🍯 蜂蜜外殼（剩 ${hLv} 層）`;
       badge = '覆蓋寶石不可動';
-      parts.push('直接覆蓋在該顆寶石外層的金黃蜜糖罩！被困住的寶石無法滑動或掉落，但可以直接參與同色三消，或靠相鄰消除／炸彈剝除蜂蜜。');
+      parts.push('覆蓋在寶石外層的金黃蜜糖罩，可參與同色三消或靠相鄰消除、炸彈剝除。');
     }
 
     if (locked) {
       title = '🔒 甘草鎖封印';
       badge = '覆蓋寶石不可動';
-      parts.push('直接綁在該顆寶石表面的甘草繩結！無法滑動交換也不會往下掉落，消除它上下左右相鄰的寶石或用炸彈波及即可解鎖。');
+      parts.push('綁在寶石表面的甘草鎖，消除上下左右相鄰寶石或用炸彈波及即可解鎖。');
     }
 
     if (jLv > 0) {
-      if (!locked && hLv === 0 && (!item || !item.special)) {
+      if (bombTimer === 0 && chainLv === 0 && hLv === 0 && !locked && (!item || !item.special)) {
         title = jLv >= 2 ? '🍮 雙層地板果凍/地磚（剩 2 層）' : '💧 單層地板果凍/地磚（剩 1 層）';
-        badge = '地板底層（糖果可移動）';
+        badge = '地板底層';
       } else {
-        parts.push(`格子地板附帶「${jLv} 層果凍」。`);
+        parts.push(`格子底層附帶「${jLv} 層果凍/地磚」。`);
       }
-      parts.push('果凍鋪在格子地板上，上方的寶石可以自由滑動交換；只要在該格上方完成消除或炸彈波及即可震碎一層。');
+      parts.push('在該格上方完成消除或炸彈波及即可震碎一層。');
     }
 
     if (parts.length === 0) {
-      parts.push('滑動與相鄰糖果交換，湊齊 3 顆同色即可消除；2×2 方形產生小魚、4 連產生箭頭條紋糖、L/T 型產生包裝炸彈、5 連產生彩虹球！');
+      parts.push('滑動交換相鄰糖果湊齊 3 連；2×2 方形產生小魚、4 連產生雷射、L/T 型產生炸彈、5 連產生彩虹球！');
     }
 
     return { title, badge, body: parts.join(' ') };
@@ -3376,9 +3725,12 @@
       totalChapters, worldSeed,
       stage, unlockedStage, stageStars,
       freeTier, score, bestFreeScore, movesLeft, turnsTakenInStage, noIceBreakStreak, noMatchStreak,
+      collectColorType, collectColorTarget, collectedColorCount,
+      collectSpecialKind, collectSpecialTarget, collectedSpecialCount,
       soundEnabled, vibEnabled,
       ROWS, COLS,
-      board, holeGrid, jellyGrid, frostingGrid, frostingStyleGrid, chocoGrid, swirlGrid, honeyGrid, lockGrid, cakeState
+      board, holeGrid, jellyGrid, frostingGrid, frostingStyleGrid, chainGrid, timeBombGrid, crateGrid,
+      chocoGrid, swirlGrid, honeyGrid, lockGrid, cakeState
     };
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
@@ -3410,6 +3762,14 @@
       turnsTakenInStage = data.turnsTakenInStage || 0;
       noIceBreakStreak = data.noIceBreakStreak || 0;
       noMatchStreak = data.noMatchStreak || 0;
+
+      collectColorType = data.collectColorType || 0;
+      collectColorTarget = data.collectColorTarget || 0;
+      collectedColorCount = data.collectedColorCount || 0;
+      collectSpecialKind = data.collectSpecialKind || 'F';
+      collectSpecialTarget = data.collectSpecialTarget || 0;
+      collectedSpecialCount = data.collectedSpecialCount || 0;
+
       soundEnabled = data.soundEnabled !== false;
       vibEnabled = data.vibEnabled !== false;
 
@@ -3421,6 +3781,9 @@
       jellyGrid = Array.isArray(data.jellyGrid) ? data.jellyGrid : Array.from({ length: ROWS }, () => Array(COLS).fill(0));
       frostingGrid = Array.isArray(data.frostingGrid) ? data.frostingGrid : Array.from({ length: ROWS }, () => Array(COLS).fill(0));
       frostingStyleGrid = Array.isArray(data.frostingStyleGrid) ? data.frostingStyleGrid : Array.from({ length: ROWS }, () => Array(COLS).fill('stone'));
+      chainGrid = Array.isArray(data.chainGrid) ? data.chainGrid : Array.from({ length: ROWS }, () => Array(COLS).fill(0));
+      timeBombGrid = Array.isArray(data.timeBombGrid) ? data.timeBombGrid : Array.from({ length: ROWS }, () => Array(COLS).fill(0));
+      crateGrid = Array.isArray(data.crateGrid) ? data.crateGrid : Array.from({ length: ROWS }, () => Array(COLS).fill(false));
       chocoGrid = Array.isArray(data.chocoGrid) ? data.chocoGrid : Array.from({ length: ROWS }, () => Array(COLS).fill(false));
       swirlGrid = Array.isArray(data.swirlGrid) ? data.swirlGrid : Array.from({ length: ROWS }, () => Array(COLS).fill(false));
       honeyGrid = Array.isArray(data.honeyGrid) ? data.honeyGrid : Array.from({ length: ROWS }, () => Array(COLS).fill(0));
@@ -3441,13 +3804,27 @@
   function updateHUD() {
     applySkinClass();
     const diffLabel = DIFF_CONFIG[difficulty].label;
+    const icons = SKINS[skin].icons;
     const jellyLeft = countGridSum(jellyGrid);
     const frostLeft = countGridSum(frostingGrid);
+    const chainLeft = countGridSum(chainGrid);
+    const crateLeft = countGridSum(crateGrid);
     const swirlLeft = countGridSum(swirlGrid);
     const honeyLeft = countGridSum(honeyGrid);
     const locksLeft = countGridSum(lockGrid);
     const chocoLeft = countGridSum(chocoGrid);
     const cakeSlicesLeft = cakeState ? cakeState.slices : 0;
+
+    let bombCount = 0;
+    let minBombTimer = 99;
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        if (timeBombGrid[r]?.[c] > 0) {
+          bombCount++;
+          minBombTimer = Math.min(minBombTimer, timeBombGrid[r][c]);
+        }
+      }
+    }
 
     goalPills.innerHTML = '';
 
@@ -3475,20 +3852,34 @@
       const scoreDone = score >= target;
       addPill(scoreDone, `${scoreDone ? '' : '🎯'} 分數 ${score}/${target}`);
 
+      if (bp.goalType === 'collect') {
+        const cDone = collectedColorCount >= collectColorTarget;
+        const cIcon = icons[collectColorType % icons.length];
+        addPill(cDone, `${cDone ? '' : cIcon} 收集 ${collectedColorCount}/${collectColorTarget}`);
+      }
+      if (bp.goalType === 'special') {
+        const sDone = collectedSpecialCount >= collectSpecialTarget;
+        addPill(sDone, `${sDone ? '' : '⚡'} ${getSpecialKindLabel(collectSpecialKind)} ${collectedSpecialCount}/${collectSpecialTarget}`);
+      }
+      if (bombCount > 0) {
+        addPill(false, `💣 炸彈×${bombCount} (最短${minBombTimer}步)`);
+      }
       if (bp.cakeAnchor) addPill(cakeSlicesLeft === 0, `${cakeSlicesLeft === 0 ? '' : '🍰'} 蛋糕剩 ${cakeSlicesLeft}片`);
+      if (bp.chainCells.length > 0) addPill(chainLeft === 0, `${chainLeft === 0 ? '' : '⛓️'} 鐵鍊剩 ${chainLeft}`);
+      if (bp.crateCells.length > 0) addPill(crateLeft === 0, `${crateLeft === 0 ? '' : '🎁'} 寶箱剩 ${crateLeft}`);
       if (bp.jellyCells.length > 0) addPill(jellyLeft === 0, `${jellyLeft === 0 ? '' : '💧'} 果凍剩 ${jellyLeft}`);
-      if (bp.frostingCells.length > 0) addPill(frostLeft === 0, `${frostLeft === 0 ? '' : '🪨'} 石塊/冰晶剩 ${frostLeft}`);
+      if (bp.frostingCells.length > 0) addPill(frostLeft === 0, `${frostLeft === 0 ? '' : '🪨'} 岩石/冰晶剩 ${frostLeft}`);
       if (bp.swirlCells.length > 0) addPill(swirlLeft === 0, `${swirlLeft === 0 ? '' : '🌀'} 旋渦剩 ${swirlLeft}`);
       if (bp.honeyCells.length > 0) addPill(honeyLeft === 0, `${honeyLeft === 0 ? '' : '🍯'} 蜂蜜剩 ${honeyLeft}`);
       if (bp.lockCells.length > 0) addPill(locksLeft === 0, `${locksLeft === 0 ? '' : '🔒'} 鎖頭剩 ${locksLeft}`);
-      if (bp.chocoCells.length > 0) addPill(chocoLeft === 0, `${chocoLeft === 0 ? '' : '🍫'} 巧克力剩 ${chocoLeft}`);
+      if (bp.chocoCells.length > 0) addPill(chocoLeft === 0, `${chocoLeft === 0 ? '' : '🍫'} 可可剩 ${chocoLeft}`);
 
       addPill(false, `${bp.theme.icon} ${bp.theme.name}`, true);
 
       progressWrap.style.display = 'block';
       progressBar.style.width = `${Math.min(100, Math.round((score / target) * 100))}%`;
       footerInfo.textContent = aiEnabled
-        ? `🤖 AI 代理觀測中（${bp.theme.name} • 自動湊 2×2 小魚與打擊目標）`
+        ? `🤖 AI 代理觀測中（${bp.theme.name} • 自動拆彈、破鐵鍊與合成特殊方塊）`
         : `${bp.theme.mechText}`;
     } else {
       applyThemeVisuals(null);
@@ -3551,9 +3942,12 @@
     }, 4200);
   }
 
+  // 鐵鍊、石塊、冰晶、寶箱、可可、甘草、蛋糕均不可直接滑動或掉落
   function isUnmovableCell(r, c) {
     return holeGrid[r]?.[c] ||
            frostingGrid[r]?.[c] > 0 ||
+           chainGrid[r]?.[c] > 0 ||
+           crateGrid[r]?.[c] ||
            chocoGrid[r]?.[c] ||
            swirlGrid[r]?.[c] ||
            isCakeCell(r, c) ||
@@ -3589,12 +3983,19 @@
   function initBoard(keepMoves = false) {
     turnsTakenInStage = 0;
     noIceBreakStreak = 0;
+    collectedColorCount = 0;
+    collectedSpecialCount = 0;
 
     if (gameMode === 'stage') {
       const bp = getStageBlueprint(stage);
       currentBlueprint = bp;
       ROWS = bp.rows;
       COLS = bp.cols;
+      collectColorType = bp.targetColor;
+      collectColorTarget = bp.targetColorCount;
+      collectSpecialKind = bp.targetSpecialKind;
+      collectSpecialTarget = bp.targetSpecialCount;
+
       const rng = bp.rng;
       const typesCount = bp.typesCount;
 
@@ -3604,6 +4005,9 @@
         jellyGrid = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
         frostingGrid = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
         frostingStyleGrid = Array.from({ length: ROWS }, () => Array(COLS).fill('stone'));
+        chainGrid = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
+        timeBombGrid = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
+        crateGrid = Array.from({ length: ROWS }, () => Array(COLS).fill(false));
         chocoGrid = Array.from({ length: ROWS }, () => Array(COLS).fill(false));
         swirlGrid = Array.from({ length: ROWS }, () => Array(COLS).fill(false));
         honeyGrid = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
@@ -3614,6 +4018,8 @@
           frostingGrid[f.r][f.c] = f.layers;
           frostingStyleGrid[f.r][f.c] = f.style || 'stone';
         }
+        for (const chn of bp.chainCells) chainGrid[chn.r][chn.c] = chn.layers;
+        for (const cr of bp.crateCells) crateGrid[cr.r][cr.c] = true;
         for (const ch of bp.chocoCells) chocoGrid[ch.r][ch.c] = true;
         for (const sw of bp.swirlCells) swirlGrid[sw.r][sw.c] = true;
         for (const h of bp.honeyCells) honeyGrid[h.r][h.c] = h.layers;
@@ -3622,7 +4028,8 @@
 
         for (let r = 0; r < ROWS; r++) {
           for (let c = 0; c < COLS; c++) {
-            if (holeGrid[r][c] || frostingGrid[r][c] > 0 || chocoGrid[r][c] || swirlGrid[r][c] || isCakeCell(r, c)) continue;
+            if (holeGrid[r][c] || frostingGrid[r][c] > 0 || crateGrid[r][c] ||
+                chocoGrid[r][c] || swirlGrid[r][c] || isCakeCell(r, c)) continue;
             const forbidden = new Set();
             if (c >= 2 && board[r][c - 1] && board[r][c - 2] &&
                 board[r][c - 1].type === board[r][c - 2].type) {
@@ -3640,6 +4047,13 @@
             board[r][c] = { type: chosen, special: null };
           }
         }
+
+        // 放置定時炸彈（可移動的糖果加上倒數計時）
+        for (const tb of bp.timeBombCells) {
+          if (!isUnmovableCell(tb.r, tb.c) && board[tb.r][tb.c]) {
+            timeBombGrid[tb.r][tb.c] = tb.timer;
+          }
+        }
       } while (!hasValidMove(board));
 
       if (!keepMoves) {
@@ -3649,6 +4063,8 @@
       currentBlueprint = null;
       ROWS = 8;
       COLS = 8;
+      collectColorTarget = 0;
+      collectSpecialTarget = 0;
       const typesCount = getActiveTypesCount();
       do {
         board = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
@@ -3656,6 +4072,9 @@
         jellyGrid = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
         frostingGrid = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
         frostingStyleGrid = Array.from({ length: ROWS }, () => Array(COLS).fill('stone'));
+        chainGrid = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
+        timeBombGrid = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
+        crateGrid = Array.from({ length: ROWS }, () => Array(COLS).fill(false));
         chocoGrid = Array.from({ length: ROWS }, () => Array(COLS).fill(false));
         swirlGrid = Array.from({ length: ROWS }, () => Array(COLS).fill(false));
         honeyGrid = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
@@ -3709,7 +4128,6 @@
           continue;
         }
 
-        // 標記特殊主題環境格
         if (bp) {
           if (bp.waterfallCols.includes(c)) cell.classList.add('waterfall-col');
           const rLane = bp.riverRows.find(x => x.r === r);
@@ -3722,7 +4140,7 @@
           }
         }
 
-        // 1. 地板果凍底層
+        // 地板果凍底層
         const jLv = jellyGrid[r][c];
         if (jLv > 0) {
           const jPad = document.createElement('div');
@@ -3740,7 +4158,9 @@
           cell.classList.add('selected');
         }
 
-        // 5. 2x2 蛋糕炸彈
+        const chainLv = chainGrid[r][c];
+
+        // 2x2 蛋糕炸彈
         const cakeQuad = getCakeQuadIndex(r, c);
         if (cakeQuad !== -1) {
           if (cakeQuad === 0) {
@@ -3754,7 +4174,7 @@
           continue;
         }
 
-        // 2. 固定障礙物
+        // 3D 岩石 / 3D 冰晶塊（支援上方疊加精鋼鐵鍊！）
         const fLv = frostingGrid[r][c];
         if (fLv > 0) {
           const rock = document.createElement('div');
@@ -3763,11 +4183,29 @@
           rock.innerHTML = (isIce ? SVG_ICONS.iceBlock(fLv) : SVG_ICONS.stone(fLv)) +
             (fLv >= 2 ? `<span class="stone-lv">x${fLv}</span>` : '');
           cell.appendChild(rock);
+
+          if (chainLv > 0) {
+            const chnEl = document.createElement('div');
+            chnEl.className = 'chain-overlay';
+            chnEl.innerHTML = SVG_ICONS.chain(chainLv) +
+              (chainLv >= 2 ? `<span class="chain-lv-tag">⛓️x${chainLv}</span>` : '');
+            cell.appendChild(chnEl);
+          }
           boardEl.appendChild(cell);
           continue;
         }
 
-        // 3. 巧克力方塊
+        // 3D 奇蹟寶箱
+        if (crateGrid[r][c]) {
+          const crateEl = document.createElement('div');
+          crateEl.className = 'svg-tile-wrap';
+          crateEl.innerHTML = SVG_ICONS.crate();
+          cell.appendChild(crateEl);
+          boardEl.appendChild(cell);
+          continue;
+        }
+
+        // 3D 可可磚
         if (chocoGrid[r][c]) {
           const choco = document.createElement('div');
           choco.className = 'svg-tile-wrap';
@@ -3778,7 +4216,7 @@
           continue;
         }
 
-        // 4. 甘草旋渦
+        // 3D 甘草旋渦
         if (swirlGrid[r][c]) {
           const swirl = document.createElement('div');
           swirl.className = 'svg-tile-wrap';
@@ -3799,9 +4237,17 @@
           continue;
         }
 
-        // 寶石本體
+        // 寶石本體 或 3D 定時炸彈
+        const bombTimer = timeBombGrid[r][c];
         const item = board[r][c];
-        if (item) {
+        if (bombTimer > 0) {
+          const urgent = bombTimer <= 2;
+          const bombEl = document.createElement('div');
+          bombEl.className = 'svg-tile-wrap';
+          bombEl.innerHTML = SVG_ICONS.timeBomb(urgent) +
+            `<span class="bomb-timer-badge ${urgent ? 'urgent' : ''}">${bombTimer}</span>`;
+          cell.appendChild(bombEl);
+        } else if (item) {
           const candy = document.createElement('div');
           if (item.special) {
             candy.className = `candy is-special-svg special-${item.special}`;
@@ -3830,7 +4276,16 @@
           cell.appendChild(candy);
         }
 
-        // 6. 蜂蜜外殼
+        // 3D 精鋼鐵鍊覆蓋層（疊在寶石上方）
+        if (chainLv > 0) {
+          const chnEl = document.createElement('div');
+          chnEl.className = 'chain-overlay';
+          chnEl.innerHTML = SVG_ICONS.chain(chainLv) +
+            (chainLv >= 2 ? `<span class="chain-lv-tag">⛓️x${chainLv}</span>` : '');
+          cell.appendChild(chnEl);
+        }
+
+        // 蜂蜜外殼
         const hLv = honeyGrid[r][c];
         if (hLv > 0) {
           const honey = document.createElement('div');
@@ -3844,7 +4299,7 @@
           }
         }
 
-        // 7. 甘草鎖
+        // 甘草鎖
         if (lockGrid[r][c]) {
           const lock = document.createElement('div');
           lock.className = 'lock-overlay';
@@ -3860,6 +4315,8 @@
   function isMatchableCell(grid, r, c) {
     return !holeGrid[r]?.[c] &&
            frostingGrid[r]?.[c] === 0 &&
+           chainGrid[r]?.[c] === 0 &&
+           !crateGrid[r]?.[c] &&
            !chocoGrid[r]?.[c] &&
            !swirlGrid[r]?.[c] &&
            !isCakeCell(r, c) &&
@@ -4011,6 +4468,13 @@
     }
   }
 
+  function recordSpecialCollected(specialCode) {
+    if (gameMode !== 'stage' || !currentBlueprint || currentBlueprint.goalType !== 'special') return;
+    if (collectSpecialKind === 'F' && specialCode === 'F') collectedSpecialCount++;
+    else if (collectSpecialKind === 'HV' && (specialCode === 'H' || specialCode === 'V')) collectedSpecialCount++;
+    else if (collectSpecialKind === 'W' && specialCode === 'W') collectedSpecialCount++;
+  }
+
   async function resolveSpecialCombo(r1, c1, r2, c2) {
     const a = board[r1][c1];
     const b = board[r2][c2];
@@ -4050,7 +4514,8 @@
       for (let r = 0; r < ROWS; r++) {
         for (let c = 0; c < COLS; c++) {
           const cell = board[r][c];
-          if (cell && !holeGrid[r][c] && frostingGrid[r][c] === 0 && !chocoGrid[r][c] && !swirlGrid[r][c] && cell.type === targetColor) {
+          if (cell && !holeGrid[r][c] && frostingGrid[r][c] === 0 && chainGrid[r][c] === 0 &&
+              !crateGrid[r][c] && !chocoGrid[r][c] && !swirlGrid[r][c] && cell.type === targetColor) {
             cell.special = 'F';
             transformedCoords.add(`${r},${c}`);
             fishArmy.push({ r, c });
@@ -4080,397 +4545,185 @@
       const otherItem = sA === 'B' ? b : a;
       const otherPos = sA === 'B' ? { r: r2, c: c2 } : { r: r1, c: c1 };
       const targetColor = otherItem.type;
-      const targetSpecial = otherItem.special;
+      const isStriped = otherItem.special === 'H' || otherItem.special === 'V';
 
       coords.push(rainbowPos, otherPos);
       customFx.push({ special: 'B', r: rainbowPos.r, c: rainbowPos.c });
 
       const transformedCoords = new Set();
+      const targets = [];
       for (let r = 0; r < ROWS; r++) {
         for (let c = 0; c < COLS; c++) {
           const cell = board[r][c];
-          if (cell && !holeGrid[r][c] && frostingGrid[r][c] === 0 && !chocoGrid[r][c] && !swirlGrid[r][c] && cell.type === targetColor) {
-            coords.push({ r, c });
-            if (targetSpecial === 'H' || targetSpecial === 'V') {
+          if (cell && !holeGrid[r][c] && frostingGrid[r][c] === 0 && chainGrid[r][c] === 0 &&
+              !crateGrid[r][c] && !chocoGrid[r][c] && !swirlGrid[r][c] && cell.type === targetColor) {
+            if (isStriped) {
               cell.special = Math.random() < 0.5 ? 'H' : 'V';
               transformedCoords.add(`${r},${c}`);
-            } else if (targetSpecial === 'W') {
+            } else if (otherItem.special === 'W') {
               cell.special = 'W';
               transformedCoords.add(`${r},${c}`);
             }
+            targets.push({ r, c });
+            coords.push({ r, c });
           }
         }
       }
 
-      if (targetSpecial === 'H' || targetSpecial === 'V') {
-        showToast('🌈⚡ 全場雷射風暴！', 1300);
+      if (transformedCoords.size > 0) {
+        showToast(isStriped ? '🌈⚡ 全色變雷射掃射！' : '🌈💥 全色變炸彈連環爆！', 1350);
         playSpawnSound();
         renderBoard(null, transformedCoords);
-        await sleep(580);
-      } else if (targetSpecial === 'W') {
-        showToast('🌈💥 全場炸彈雨！', 1300);
-        playSpawnSound();
-        renderBoard(null, transformedCoords);
-        await sleep(580);
+        await sleep(550);
       } else {
-        showToast('🌈 彩虹同色消除！', 1050);
+        showToast('🌈 彩虹全色清除！', 1100);
       }
 
+      for (const pt of targets) {
+        if (isStriped) {
+          const sp = board[pt.r][pt.c]?.special || 'H';
+          customFx.push({ special: sp, r: pt.r, c: pt.c });
+          if (sp === 'H') {
+            for (let cc = 0; cc < COLS; cc++) if (!holeGrid[pt.r][cc]) coords.push({ r: pt.r, c: cc });
+          } else {
+            for (let rr = 0; rr < ROWS; rr++) if (!holeGrid[rr][pt.c]) coords.push({ r: rr, c: pt.c });
+          }
+        } else if (otherItem.special === 'W') {
+          customFx.push({ special: 'W', r: pt.r, c: pt.c });
+          for (let dr = -1; dr <= 1; dr++) {
+            for (let dc = -1; dc <= 1; dc++) {
+              const nr = pt.r + dr, nc = pt.c + dc;
+              if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS && !holeGrid[nr][nc]) {
+                coords.push({ r: nr, c: nc });
+              }
+            }
+          }
+        }
+      }
       return { coords, customFx, isMega };
     }
 
     if (sA === 'F' && sB === 'F') {
-      const fishColor = b.type >= 0 ? b.type : a.type;
-      showToast('🐟🐟 三魚齊飛精準打擊！', 1250);
-      board[r1][c1].special = null;
-      board[r2][c2].special = null;
+      showToast('🐟🐟 雙魚合體！3 隻小魚＋3 顆炸彈出擊！', 1350);
       coords.push({ r: r1, c: c1 }, { r: r2, c: c2 });
-      const targets = pickFishTargets(3, new Set([`${r1},${c1}`, `${r2},${c2}`]));
+      const targets = pickFishTargets(3);
       for (const dst of targets) {
         coords.push(dst);
-        animateFishSwim(r2, c2, dst.r, dst.c, fishColor);
+        animateFishSwim(r2, c2, dst.r, dst.c, b.type, '💥');
+        for (let dr = -1; dr <= 1; dr++) {
+          for (let dc = -1; dc <= 1; dc++) {
+            const nr = dst.r + dr, nc = dst.c + dc;
+            if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS && !holeGrid[nr][nc]) {
+              coords.push({ r: nr, c: nc });
+            }
+          }
+        }
       }
       if (targets.length > 0) await sleep(580);
       return { coords, customFx, isMega: true };
     }
 
-    if ((sA === 'F' && (sB === 'H' || sB === 'V')) || ((sA === 'H' || sA === 'V') && sB === 'F')) {
-      const laserDir = (sA === 'H' || sB === 'H') ? 'H' : 'V';
-      const fishColor = sA === 'F' ? a.type : b.type;
-      showToast('🐟⚡ 小魚叼雷射精準轟炸！', 1300);
-      board[r1][c1].special = null;
-      board[r2][c2].special = null;
-      coords.push({ r: r1, c: c1 }, { r: r2, c: c2 });
+    if (sA === 'F' || sB === 'F') {
+      const fishPos = sA === 'F' ? { r: r1, c: c1 } : { r: r2, c: c2 };
+      const otherItem = sA === 'F' ? b : a;
+      const otherPos = sA === 'F' ? { r: r2, c: c2 } : { r: r1, c: c1 };
+      coords.push(fishPos, otherPos);
 
-      const targets = pickFishTargets(1, new Set([`${r1},${c1}`, `${r2},${c2}`]));
-      const dst = targets[0] || { r: r2, c: c2 };
-      await animateFishSwim(r2, c2, dst.r, dst.c, fishColor, laserDir === 'H' ? '↔' : '↕');
-
-      coords.push(dst);
-      if (laserDir === 'H') {
-        traceLaserLine(dst.r, dst.c, 0, -1, coords);
-        traceLaserLine(dst.r, dst.c, 0, 1, coords);
-        customFx.push({ special: 'H', r: dst.r, c: dst.c });
-      } else {
-        traceLaserLine(dst.r, dst.c, -1, 0, coords);
-        traceLaserLine(dst.r, dst.c, 1, 0, coords);
-        customFx.push({ special: 'V', r: dst.r, c: dst.c });
-      }
-      return { coords, customFx, isMega: true };
-    }
-
-    if ((sA === 'F' && sB === 'W') || (sA === 'W' && sB === 'F')) {
-      const fishColor = sA === 'F' ? a.type : b.type;
-      showToast('🐟💥 小魚空投 3×3 炸彈！', 1300);
-      board[r1][c1].special = null;
-      board[r2][c2].special = null;
-      coords.push({ r: r1, c: c1 }, { r: r2, c: c2 });
-
-      const targets = pickFishTargets(1, new Set([`${r1},${c1}`, `${r2},${c2}`]));
-      const dst = targets[0] || { r: r2, c: c2 };
-      await animateFishSwim(r2, c2, dst.r, dst.c, fishColor, '💥');
-
-      for (let dr = -1; dr <= 1; dr++) {
-        for (let dc = -1; dc <= 1; dc++) {
-          const nr = dst.r + dr;
-          const nc = dst.c + dc;
-          if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS && !holeGrid[nr][nc]) {
-            coords.push({ r: nr, c: nc });
+      const targets = pickFishTargets(2);
+      if (otherItem.special === 'H' || otherItem.special === 'V') {
+        showToast('🐟⚡ 追蹤小魚攜帶雷射十字轟炸！', 1300);
+        for (const dst of targets) {
+          coords.push(dst);
+          animateFishSwim(fishPos.r, fishPos.c, dst.r, dst.c, otherItem.type, '⚡');
+          for (let cc = 0; cc < COLS; cc++) if (!holeGrid[dst.r][cc]) coords.push({ r: dst.r, c: cc });
+          for (let rr = 0; rr < ROWS; rr++) if (!holeGrid[rr][dst.c]) coords.push({ r: rr, c: dst.c });
+          customFx.push({ special: 'H', r: dst.r, c: dst.c });
+          customFx.push({ special: 'V', r: dst.r, c: dst.c });
+        }
+      } else if (otherItem.special === 'W') {
+        showToast('🐟💥 追蹤小魚攜帶巨型炸彈轟炸！', 1300);
+        for (const dst of targets) {
+          coords.push(dst);
+          animateFishSwim(fishPos.r, fishPos.c, dst.r, dst.c, otherItem.type, '💥');
+          customFx.push({ special: 'MW', r: dst.r, c: dst.c });
+          for (let dr = -2; dr <= 2; dr++) {
+            for (let dc = -2; dc <= 2; dc++) {
+              const nr = dst.r + dr, nc = dst.c + dc;
+              if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS && !holeGrid[nr][nc]) {
+                coords.push({ r: nr, c: nc });
+              }
+            }
           }
         }
       }
-      customFx.push({ special: 'W', r: dst.r, c: dst.c });
+      if (targets.length > 0) await sleep(580);
       return { coords, customFx, isMega: true };
     }
 
-    const cr = r2;
-    const cc = c2;
-    board[r1][c1].special = null;
-    board[r2][c2].special = null;
-    coords.push({ r: r1, c: c1 }, { r: r2, c: c2 });
+    const isStripedA = sA === 'H' || sA === 'V';
+    const isStripedB = sB === 'H' || sB === 'V';
+    if (isStripedA && isStripedB) {
+      showToast('⚡ 十字超能雷射！', 1100);
+      coords.push({ r: r1, c: c1 }, { r: r2, c: c2 });
+      customFx.push({ special: 'H', r: r2, c: c2 });
+      customFx.push({ special: 'V', r: r2, c: c2 });
+      for (let cc = 0; cc < COLS; cc++) if (!holeGrid[r2][cc]) coords.push({ r: r2, c: cc });
+      for (let rr = 0; rr < ROWS; rr++) if (!holeGrid[rr][c2]) coords.push({ r: rr, c: c2 });
+      return { coords, customFx, isMega: false };
+    }
 
-    const isLaserA = sA === 'H' || sA === 'V';
-    const isLaserB = sB === 'H' || sB === 'V';
-
-    if (isLaserA && isLaserB) {
-      showToast('⚡ 十字雷射光束！', 1200);
-      traceLaserLine(cr, cc, 0, -1, coords);
-      traceLaserLine(cr, cc, 0, 1, coords);
-      traceLaserLine(cr, cc, -1, 0, coords);
-      traceLaserLine(cr, cc, 1, 0, coords);
-      customFx.push({ special: 'H', r: cr, c: cc }, { special: 'V', r: cr, c: cc });
+    if ((isStripedA && sB === 'W') || (sA === 'W' && isStripedB)) {
+      showToast('💥⚡ 巨型三行三列雷射爆！', 1250);
+      coords.push({ r: r1, c: c1 }, { r: r2, c: c2 });
+      customFx.push({ special: 'GH', r: r2, c: c2 });
+      customFx.push({ special: 'GV', r: r2, c: c2 });
+      for (let dr = -1; dr <= 1; dr++) {
+        const rr = r2 + dr;
+        if (rr >= 0 && rr < ROWS) {
+          for (let cc = 0; cc < COLS; cc++) if (!holeGrid[rr][cc]) coords.push({ r: rr, c: cc });
+        }
+      }
+      for (let dc = -1; dc <= 1; dc++) {
+        const cc = c2 + dc;
+        if (cc >= 0 && cc < COLS) {
+          for (let rr = 0; rr < ROWS; rr++) if (!holeGrid[rr][cc]) coords.push({ r: rr, c: cc });
+        }
+      }
       return { coords, customFx, isMega: true };
     }
 
     if (sA === 'W' && sB === 'W') {
-      showToast('💥 5×5 超級大爆炸！', 1300);
+      showToast('💣 超級 5×5 核彈轟炸！', 1250);
+      coords.push({ r: r1, c: c1 }, { r: r2, c: c2 });
+      customFx.push({ special: 'MW', r: r2, c: c2 });
       for (let dr = -2; dr <= 2; dr++) {
         for (let dc = -2; dc <= 2; dc++) {
-          const nr = cr + dr;
-          const nc = cc + dc;
+          const nr = r2 + dr, nc = c2 + dc;
           if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS && !holeGrid[nr][nc]) {
             coords.push({ r: nr, c: nc });
           }
         }
       }
-      customFx.push({ special: 'MW', r: cr, c: cc });
-      return { coords, customFx, isMega: true };
-    }
-
-    if ((isLaserA && sB === 'W') || (sA === 'W' && isLaserB)) {
-      showToast('⚡💥 巨型十字雷射！', 1300);
-      for (let dr = -1; dr <= 1; dr++) {
-        const rr = cr + dr;
-        if (rr >= 0 && rr < ROWS) {
-          traceLaserLine(rr, cc, 0, -1, coords);
-          traceLaserLine(rr, cc, 0, 1, coords);
-          coords.push({ r: rr, c: cc });
-        }
-      }
-      for (let dc = -1; dc <= 1; dc++) {
-        const cc2 = cc + dc;
-        if (cc2 >= 0 && cc2 < COLS) {
-          traceLaserLine(cr, cc2, -1, 0, coords);
-          traceLaserLine(cr, cc2, 1, 0, coords);
-          coords.push({ r: cr, c: cc2 });
-        }
-      }
-      customFx.push({ special: 'GH', r: cr, c: cc }, { special: 'GV', r: cr, c: cc });
       return { coords, customFx, isMega: true };
     }
 
     return null;
   }
 
-  function expandSpecialTriggers(initialCoords, presetFx = []) {
-    const toDestroy = new Set();
-    const triggeredSpecials = new Set();
-    const queue = [...initialCoords];
-    const fxEvents = [...presetFx];
-    const fishFlights = [];
-    const typesCount = getActiveTypesCount();
-
-    while (queue.length > 0) {
-      const { r, c } = queue.shift();
-      if (r < 0 || r >= ROWS || c < 0 || c >= COLS || holeGrid[r][c]) continue;
-      const key = `${r},${c}`;
-      toDestroy.add(key);
-
-      const item = board[r][c];
-      if (!item || !item.special || triggeredSpecials.has(key)) continue;
-
-      triggeredSpecials.add(key);
-      fxEvents.push({ special: item.special, r, c });
-
-      if (item.special === 'F') {
-        const targets = pickFishTargets(1, new Set(toDestroy));
-        if (targets.length > 0) {
-          queue.push(targets[0]);
-          fishFlights.push({ fromR: r, fromC: c, toR: targets[0].r, toC: targets[0].c, fishType: item.type });
-        }
-      } else if (item.special === 'H') {
-        traceLaserLine(r, c, 0, -1, queue);
-        traceLaserLine(r, c, 0, 1, queue);
-      } else if (item.special === 'V') {
-        traceLaserLine(r, c, -1, 0, queue);
-        traceLaserLine(r, c, 1, 0, queue);
-      } else if (item.special === 'W') {
-        for (let dr = -1; dr <= 1; dr++) {
-          for (let dc = -1; dc <= 1; dc++) {
-            queue.push({ r: r + dr, c: c + dc });
-          }
-        }
-      } else if (item.special === 'B') {
-        const targetType = Math.floor(Math.random() * typesCount);
-        for (let row = 0; row < ROWS; row++) {
-          for (let col = 0; col < COLS; col++) {
-            if (!holeGrid[row][col] && board[row][col]?.type === targetType) queue.push({ r: row, c: col });
-          }
-        }
-      }
-    }
-
-    const damagedFrosting = new Set();
-    const destroyedChoco = new Set();
-    const destroyedSwirl = new Set();
-    const unlockedCoords = new Set();
-    const damagedHoney = new Set();
-    let cakeHitCount = 0;
-    const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
-
-    for (const key of toDestroy) {
-      const [r, c] = key.split(',').map(Number);
-
-      if (frostingGrid[r]?.[c] > 0) damagedFrosting.add(key);
-      if (chocoGrid[r]?.[c]) destroyedChoco.add(key);
-      if (swirlGrid[r]?.[c]) destroyedSwirl.add(key);
-      if (lockGrid[r]?.[c]) unlockedCoords.add(key);
-      if (honeyGrid[r]?.[c] > 0) damagedHoney.add(key);
-      if (isCakeCell(r, c)) cakeHitCount++;
-
-      for (const [dr, dc] of dirs) {
-        const nr = r + dr;
-        const nc = c + dc;
-        if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS && !holeGrid[nr][nc]) {
-          const nKey = `${nr},${nc}`;
-          if (frostingGrid[nr][nc] > 0) damagedFrosting.add(nKey);
-          if (chocoGrid[nr][nc]) destroyedChoco.add(nKey);
-          if (swirlGrid[nr][nc]) destroyedSwirl.add(nKey);
-          if (lockGrid[nr][nc]) unlockedCoords.add(nKey);
-          if (honeyGrid[nr][nc] > 0) damagedHoney.add(nKey);
-          if (isCakeCell(nr, nc)) cakeHitCount++;
-        }
-      }
-    }
-
-    return {
-      finalCells: Array.from(toDestroy).map(k => {
-        const [r, c] = k.split(',').map(Number);
-        return { r, c };
-      }),
-      damagedFrosting,
-      destroyedChoco,
-      destroyedSwirl,
-      unlockedCoords,
-      damagedHoney,
-      cakeHitCount: Math.min(3, cakeHitCount),
-      fxEvents,
-      fishFlights,
-      triggeredSpecialCount: triggeredSpecials.size
-    };
-  }
-
-  function spreadChocolateIfNeeded(clearedAnyChoco) {
-    if (clearedAnyChoco) return false;
-    const candidates = [];
-    const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
-
+  function hasValidMove(grid = board) {
+    const dirs = [[0, 1], [1, 0]];
     for (let r = 0; r < ROWS; r++) {
       for (let c = 0; c < COLS; c++) {
-        if (!chocoGrid[r][c]) continue;
+        if (isUnmovableCell(r, c) || !grid[r][c]) continue;
         for (const [dr, dc] of dirs) {
-          const nr = r + dr;
-          const nc = c + dc;
-          if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS &&
-              !holeGrid[nr][nc] && frostingGrid[nr][nc] === 0 &&
-              !chocoGrid[nr][nc] && !swirlGrid[nr][nc] && !isCakeCell(nr, nc)) {
-            candidates.push({ r: nr, c: nc });
-          }
-        }
-      }
-    }
-
-    if (candidates.length === 0) return false;
-    const chosen = candidates[Math.floor(Math.random() * candidates.length)];
-    chocoGrid[chosen.r][chosen.c] = true;
-    board[chosen.r][chosen.c] = null;
-    lockGrid[chosen.r][chosen.c] = false;
-    honeyGrid[chosen.r][chosen.c] = 0;
-    return true;
-  }
-
-  function applyGravityAndRefill() {
-    const dropOffsets = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
-
-    const isStaticObstacle = (r, c) =>
-      holeGrid[r][c] || frostingGrid[r][c] > 0 || chocoGrid[r][c] || isCakeCell(r, c);
-
-    const isEmptySlot = (r, c) =>
-      !isStaticObstacle(r, c) && !swirlGrid[r][c] && board[r][c] === null;
-
-    const canFall = (r, c) =>
-      !isStaticObstacle(r, c) && !lockGrid[r][c] && honeyGrid[r][c] === 0 &&
-      (swirlGrid[r][c] || board[r][c] !== null);
-
-    let moved = true;
-    while (moved) {
-      moved = false;
-
-      for (let r = ROWS - 2; r >= 0; r--) {
-        for (let c = 0; c < COLS; c++) {
-          if (canFall(r, c) && isEmptySlot(r + 1, c)) {
-            board[r + 1][c] = board[r][c];
-            swirlGrid[r + 1][c] = swirlGrid[r][c];
-            dropOffsets[r + 1][c] = dropOffsets[r][c] + 1;
-
-            board[r][c] = null;
-            swirlGrid[r][c] = false;
-            dropOffsets[r][c] = 0;
-            moved = true;
-          }
-        }
-      }
-
-      for (let c = 0; c < COLS; c++) {
-        for (let r = 0; r < ROWS; r++) {
-          if (holeGrid[r][c]) continue;
-          const isSpawner = (r === 0) || holeGrid[r - 1][c];
-          if (isSpawner && isEmptySlot(r, c)) {
-            board[r][c] = { type: pickCandyType(board, r, c), special: null };
-            dropOffsets[r][c] = Math.max(1, dropOffsets[r][c] + 1);
-            moved = true;
-          }
-          break;
-        }
-      }
-
-      if (moved) continue;
-
-      for (let r = ROWS - 2; r >= 0; r--) {
-        for (let c = 0; c < COLS; c++) {
-          if (!canFall(r, c)) continue;
-          const dirs = Math.random() < 0.5 ? [-1, 1] : [1, -1];
-          for (const dc of dirs) {
-            const nc = c + dc;
-            if (nc >= 0 && nc < COLS && isEmptySlot(r + 1, nc)) {
-              board[r + 1][nc] = board[r][c];
-              swirlGrid[r + 1][nc] = swirlGrid[r][c];
-              dropOffsets[r + 1][nc] = dropOffsets[r][c] + 1;
-
-              board[r][c] = null;
-              swirlGrid[r][c] = false;
-              dropOffsets[r][c] = 0;
-              moved = true;
-              break;
-            }
-          }
-        }
-      }
-    }
-
-    for (let r = 0; r < ROWS; r++) {
-      for (let c = 0; c < COLS; c++) {
-        if (isEmptySlot(r, c)) {
-          board[r][c] = { type: pickCandyType(board, r, c), special: null };
-          dropOffsets[r][c] = 1;
-        }
-      }
-    }
-
-    return dropOffsets;
-  }
-
-  function hasValidMove(grid) {
-    for (let r = 0; r < ROWS; r++) {
-      for (let c = 0; c < COLS; c++) {
-        if (!isUnmovableCell(r, c) && grid[r][c]?.special === 'B') return true;
-      }
-    }
-    const clone = grid.map(row => row.map(cell => cell ? { ...cell } : null));
-    for (let r = 0; r < ROWS; r++) {
-      for (let c = 0; c < COLS; c++) {
-        if (isUnmovableCell(r, c) || !clone[r][c]) continue;
-        if (c + 1 < COLS && !isUnmovableCell(r, c + 1) && clone[r][c + 1]) {
-          if (clone[r][c].special && clone[r][c + 1].special) return true;
-          [clone[r][c], clone[r][c + 1]] = [clone[r][c + 1], clone[r][c]];
-          if (analyzeMatches(clone).matchedCells.length > 0) return true;
-          [clone[r][c], clone[r][c + 1]] = [clone[r][c + 1], clone[r][c]];
-        }
-        if (r + 1 < ROWS && !isUnmovableCell(r + 1, c) && clone[r + 1][c]) {
-          if (clone[r][c].special && clone[r + 1][c].special) return true;
-          [clone[r][c], clone[r + 1][c]] = [clone[r + 1][c], clone[r][c]];
-          if (analyzeMatches(clone).matchedCells.length > 0) return true;
-          [clone[r][c], clone[r + 1][c]] = [clone[r + 1][c], clone[r][c]];
+          const nr = r + dr, nc = c + dc;
+          if (nr >= ROWS || nc >= COLS || isUnmovableCell(nr, nc) || !grid[nr][nc]) continue;
+          const a = grid[r][c], b = grid[nr][nc];
+          if (a.special === 'B' || b.special === 'B' || (a.special && b.special)) return true;
+          [grid[r][c], grid[nr][nc]] = [grid[nr][nc], grid[r][c]];
+          const found = analyzeMatches(grid).matchedCells.length > 0;
+          [grid[r][c], grid[nr][nc]] = [grid[nr][nc], grid[r][c]];
+          if (found) return true;
         }
       }
     }
@@ -4478,884 +4731,1094 @@
   }
 
   async function shuffleBoard() {
-    showToast('無可移動步數，重新洗牌！', 1100);
-    playTone(300, 0.16, 'triangle');
-    vibrate([40, 30, 40]);
-    await sleep(550);
-
-    const movableItems = [];
+    clearHint();
+    showToast('🔄 無可行步數，自動重排盤面！', 1100);
+    playSpawnSound();
+    const typesCount = getActiveTypesCount();
+    const pool = [];
+    const savedBombs = [];
     for (let r = 0; r < ROWS; r++) {
       for (let c = 0; c < COLS; c++) {
         if (!isUnmovableCell(r, c) && board[r][c]) {
-          movableItems.push(board[r][c]);
+          pool.push(board[r][c]);
+          if (timeBombGrid[r][c] > 0) {
+            savedBombs.push(timeBombGrid[r][c]);
+            timeBombGrid[r][c] = 0;
+          }
         }
       }
     }
-
     let attempts = 0;
     do {
-      for (let i = movableItems.length - 1; i > 0; i--) {
+      attempts++;
+      for (let i = pool.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
-        [movableItems[i], movableItems[j]] = [movableItems[j], movableItems[i]];
+        [pool[i], pool[j]] = [pool[j], pool[i]];
       }
       let idx = 0;
       for (let r = 0; r < ROWS; r++) {
         for (let c = 0; c < COLS; c++) {
           if (!isUnmovableCell(r, c) && board[r][c]) {
-            board[r][c] = movableItems[idx++];
+            board[r][c] = pool[idx++] || { type: Math.floor(Math.random() * typesCount), special: null };
           }
         }
       }
-      attempts++;
-      if (attempts > 100) {
-        initBoard(true);
-        break;
+    } while ((!hasValidMove(board) || analyzeMatches(board).matchedCells.length > 0) && attempts < 25);
+
+    // 放回定時炸彈
+    let bIdx = 0;
+    for (let r = 0; r < ROWS && bIdx < savedBombs.length; r++) {
+      for (let c = 0; c < COLS && bIdx < savedBombs.length; c++) {
+        if (!isUnmovableCell(r, c) && board[r][c] && timeBombGrid[r][c] === 0) {
+          timeBombGrid[r][c] = savedBombs[bIdx++];
+        }
       }
-    } while (analyzeMatches(board).matchedCells.length > 0 || !hasValidMove(board));
+    }
 
     renderBoard();
-    saveProgress();
+    await sleep(260);
   }
 
-  function isStageCleared() {
-    const bp = currentBlueprint || getStageBlueprint(stage);
-    if (score < bp.targetScore) return false;
-    if (bp.cakeAnchor && cakeState && cakeState.slices > 0) return false;
-    if (bp.jellyCells.length > 0 && countGridSum(jellyGrid) > 0) return false;
-    if (bp.frostingCells.length > 0 && countGridSum(frostingGrid) > 0) return false;
-    if (bp.swirlCells.length > 0 && countGridSum(swirlGrid) > 0) return false;
-    if (bp.honeyCells.length > 0 && countGridSum(honeyGrid) > 0) return false;
-    if (bp.lockCells.length > 0 && countGridSum(lockGrid) > 0) return false;
-    if (bp.chocoCells.length > 0 && countGridSum(chocoGrid) > 0) return false;
-    return true;
-  }
-
-  function showStageClearModal(baseScore, remainingMoves, bonusScore, totalScore, stars) {
+  // =========================================================
+  // 連鎖消除、定時炸彈、鐵鍊冰晶複合層、奇蹟寶箱與蛋糕炸彈
+  // =========================================================
+  async function resolveMatches(initialMatchData = null, preCombo = 0, preTurnSummary = null) {
+    isBusy = true;
     clearHint();
-    hideInspectCard();
+    let combo = preCombo;
+    let firstPass = initialMatchData;
 
-    const bp = currentBlueprint || getStageBlueprint(stage);
-    clearStageTag.textContent = `第 ${bp.chapter} 大關 • ${bp.chapter}-${bp.subStage} 挑戰成功`;
-    clearStarsDisplay.textContent = '⭐'.repeat(stars) + '☆'.repeat(3 - stars);
-    clearBaseScore.textContent = `${baseScore} 分`;
-    clearBonusLabel.textContent = `剩餘步數獎勵（${remainingMoves} 步 × 60）`;
-    clearBonusScore.textContent = `+${bonusScore} 分`;
-    clearTotalScore.textContent = `${totalScore} 分`;
+    const turnSummary = preTurnSummary || {
+      brokeAnyRock: false,
+      spawnedAnySpecial: false,
+      triggeredSpecialCount: 0,
+      clearedJellyOrHoneyCoords: []
+    };
 
-    const maxStg = getTotalMaxStages();
-    clearNextBtn.textContent = stage >= maxStg ? '🏆 重新挑戰 1-1' : `➡️ 進入下一關`;
-    clearModal.classList.add('open');
+    while (true) {
+      let matchedCells = [];
+      let spawns = [];
+      let customFx = [];
+      let forceMegaShake = false;
 
-    if (aiEnabled) {
-      scheduleAiTurn();
+      if (firstPass) {
+        matchedCells = firstPass.matchedCells || [];
+        spawns = firstPass.spawns || [];
+        customFx = firstPass.customFx || [];
+        forceMegaShake = !!firstPass.isMega;
+        firstPass = null;
+      } else {
+        const analyzed = analyzeMatches(board);
+        matchedCells = analyzed.matchedCells;
+        spawns = analyzed.spawns;
+      }
+
+      if (matchedCells.length === 0 && customFx.length === 0) break;
+
+      combo++;
+      if (spawns.length > 0) turnSummary.spawnedAnySpecial = true;
+      updateHypeGlow(combo);
+
+      const queue = matchedCells.map(pt => ({ r: pt.r, c: pt.c }));
+      const processedSpecial = new Set();
+      const triggeredFx = [...customFx];
+      const fishLaunchQueue = [];
+
+      while (queue.length > 0) {
+        const { r, c } = queue.shift();
+        if (r < 0 || r >= ROWS || c < 0 || c >= COLS || holeGrid[r][c]) continue;
+        const key = `${r},${c}`;
+        const cell = board[r][c];
+        if (!cell || !cell.special || processedSpecial.has(key)) continue;
+
+        processedSpecial.add(key);
+        turnSummary.triggeredSpecialCount++;
+        recordSpecialCollected(cell.special);
+
+        if (cell.special === 'H') {
+          triggeredFx.push({ special: 'H', r, c });
+          traceLaserLine(r, c, 0, -1, queue);
+          traceLaserLine(r, c, 0, 1, queue);
+        } else if (cell.special === 'V') {
+          triggeredFx.push({ special: 'V', r, c });
+          traceLaserLine(r, c, -1, 0, queue);
+          traceLaserLine(r, c, 1, 0, queue);
+        } else if (cell.special === 'W') {
+          triggeredFx.push({ special: 'W', r, c });
+          for (let dr = -1; dr <= 1; dr++) {
+            for (let dc = -1; dc <= 1; dc++) {
+              const nr = r + dr, nc = c + dc;
+              if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS && !holeGrid[nr][nc]) {
+                queue.push({ r: nr, c: nc });
+              }
+            }
+          }
+        } else if (cell.special === 'F') {
+          triggeredFx.push({ special: 'F', r, c });
+          const targets = pickFishTargets(1, new Set([key]));
+          for (const dst of targets) {
+            fishLaunchQueue.push({ fromR: r, fromC: c, toR: dst.r, toC: dst.c, fishType: cell.type });
+            queue.push({ r: dst.r, c: dst.c });
+          }
+        } else if (cell.special === 'B') {
+          triggeredFx.push({ special: 'B', r, c });
+          const targetType = Math.floor(Math.random() * getActiveTypesCount());
+          for (let rr = 0; rr < ROWS; rr++) {
+            for (let cc = 0; cc < COLS; cc++) {
+              if (!holeGrid[rr][cc] && board[rr][cc]?.type === targetType) {
+                queue.push({ r: rr, c: cc });
+              }
+            }
+          }
+        }
+      }
+
+      const finalRemoveSet = new Set();
+      const obstacleHitSet = new Set();
+      const adjacentCheckSet = new Set();
+      let hasLaser = false;
+      let hasBomb = false;
+      let hasRainbow = false;
+
+      for (const pt of matchedCells) {
+        finalRemoveSet.add(`${pt.r},${pt.c}`);
+        adjacentCheckSet.add(`${pt.r},${pt.c}`);
+      }
+      for (const pt of queue) {
+        finalRemoveSet.add(`${pt.r},${pt.c}`);
+        obstacleHitSet.add(`${pt.r},${pt.c}`);
+        adjacentCheckSet.add(`${pt.r},${pt.c}`);
+      }
+      for (const fx of triggeredFx) {
+        if (fx.special === 'H' || fx.special === 'V' || fx.special === 'GH' || fx.special === 'GV') hasLaser = true;
+        if (fx.special === 'W' || fx.special === 'MW') hasBomb = true;
+        if (fx.special === 'B') hasRainbow = true;
+      }
+
+      const isBigEvent = hasRainbow || hasBomb || hasLaser || fishLaunchQueue.length > 0 || finalRemoveSet.size >= 5 || combo >= 3 || forceMegaShake;
+
+      if (hasRainbow) playRainbowSound();
+      else if (hasBomb || forceMegaShake) playBombSound();
+      else if (hasLaser) playLaserSound();
+      else if (fishLaunchQueue.length > 0) playFishSound();
+      else playTone(420 + combo * 95, 0.13, 'triangle');
+
+      if (isBigEvent) {
+        triggerShake(hasRainbow || (hasBomb && hasLaser) || forceMegaShake);
+      } else {
+        vibrate(25);
+      }
+
+      for (const fx of triggeredFx) {
+        if (fx.special !== 'F') spawnFx(fx.special, fx.r, fx.c);
+      }
+
+      for (const fk of fishLaunchQueue) {
+        await animateFishSwim(fk.fromR, fk.fromC, fk.toR, fk.toC, fk.fishType);
+      }
+
+      // 統計指定顏色收集（在清除前讀取 type）
+      for (const k of finalRemoveSet) {
+        const [rr, cc] = k.split(',').map(Number);
+        const item = board[rr]?.[cc];
+        if (item && !item.special && gameMode === 'stage' && currentBlueprint?.goalType === 'collect') {
+          if (item.type === collectColorType) collectedColorCount++;
+        }
+      }
+
+      const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+      const matchedChocoSet = new Set();
+      let anyChocoCleared = false;
+      let anyObstacleBroken = false;
+      const spawnedCratesToSpecials = [];
+
+      // 輔助函式：對單格 (or, oc) 施加一層打擊（支援鐵鍊＋冰晶、定時炸彈、奇蹟寶箱、可可、蛋糕等）
+      const hitCellLayer = (or, oc, isDirectOrBomb = false) => {
+        if (or < 0 || or >= ROWS || oc < 0 || oc >= COLS || holeGrid[or][oc]) return;
+
+        // 1. 若有精鋼鐵鍊，優先敲斷鐵鍊（一層層剝開）
+        if (chainGrid[or][oc] > 0) {
+          chainGrid[or][oc]--;
+          spawnParticles(or, oc, 10);
+          anyObstacleBroken = true;
+          return;
+        }
+
+        // 2. 3D 岩石 / 3D 冰晶塊
+        if (frostingGrid[or][oc] > 0) {
+          frostingGrid[or][oc]--;
+          spawnParticles(or, oc, 12);
+          anyObstacleBroken = true;
+          turnSummary.brokeAnyRock = true;
+          if (frostingGrid[or][oc] === 0) {
+            frostingStyleGrid[or][oc] = 'stone';
+            board[or][oc] = { type: Math.floor(Math.random() * getActiveTypesCount()), special: null };
+          }
+          return;
+        }
+
+        // 3. 3D 奇蹟寶箱（敲破後原地噴出特殊方塊！）
+        if (crateGrid[or][oc]) {
+          crateGrid[or][oc] = false;
+          spawnParticles(or, oc, 16);
+          anyObstacleBroken = true;
+          const specials = ['F', 'H', 'V', 'W'];
+          const pickSp = specials[Math.floor(Math.random() * specials.length)];
+          board[or][oc] = { type: Math.floor(Math.random() * getActiveTypesCount()), special: pickSp };
+          spawnedCratesToSpecials.push({ r: or, c: oc });
+          return;
+        }
+
+        // 4. 3D 可可磚
+        if (chocoGrid[or][oc]) {
+          chocoGrid[or][oc] = false;
+          matchedChocoSet.add(`${or},${oc}`);
+          anyChocoCleared = true;
+          anyObstacleBroken = true;
+          spawnParticles(or, oc, 12);
+          board[or][oc] = { type: Math.floor(Math.random() * getActiveTypesCount()), special: null };
+          return;
+        }
+
+        // 5. 3D 甘草旋渦
+        if (swirlGrid[or][oc]) {
+          swirlGrid[or][oc] = false;
+          spawnParticles(or, oc, 12);
+          anyObstacleBroken = true;
+          board[or][oc] = { type: Math.floor(Math.random() * getActiveTypesCount()), special: null };
+          return;
+        }
+
+        // 6. 甘草鎖
+        if (lockGrid[or][oc]) {
+          lockGrid[or][oc] = false;
+          spawnParticles(or, oc, 10);
+          anyObstacleBroken = true;
+          turnSummary.clearedJellyOrHoneyCoords.push({ r: or, c: oc });
+        }
+
+        // 7. 定時炸彈（被直接消除或炸彈/雷射/小魚波及可直接拆除！）
+        if (isDirectOrBomb && timeBombGrid[or][oc] > 0) {
+          timeBombGrid[or][oc] = 0;
+          spawnParticles(or, oc, 18);
+          anyObstacleBroken = true;
+          showToast('💣 拆彈成功！', 900);
+        }
+
+        // 8. 2x2 蛋糕炸彈
+        if (isCakeCell(or, oc) && cakeState && cakeState.slices > 0) {
+          cakeState.slices = Math.max(0, cakeState.slices - 1);
+          spawnParticles(or, oc, 14);
+          anyObstacleBroken = true;
+          if (cakeState.slices === 0) {
+            showToast('🎂💥 蛋糕炸彈引爆！全場清障！', 1400);
+            triggerShake(true);
+            playBombSound();
+            for (let rr = 0; rr < ROWS; rr++) {
+              for (let cc = 0; cc < COLS; cc++) {
+                if (holeGrid[rr][cc]) continue;
+                spawnParticles(rr, cc, 6);
+                if (chainGrid[rr][cc] > 0) chainGrid[rr][cc] = 0;
+                if (frostingGrid[rr][cc] > 0) {
+                  frostingGrid[rr][cc] = 0;
+                  frostingStyleGrid[rr][cc] = 'stone';
+                  if (!board[rr][cc]) board[rr][cc] = { type: Math.floor(Math.random() * getActiveTypesCount()), special: null };
+                }
+                if (crateGrid[rr][cc]) {
+                  crateGrid[rr][cc] = false;
+                  board[rr][cc] = { type: Math.floor(Math.random() * getActiveTypesCount()), special: 'F' };
+                }
+                if (jellyGrid[rr][cc] > 0) jellyGrid[rr][cc] = 0;
+                if (honeyGrid[rr][cc] > 0) honeyGrid[rr][cc] = 0;
+                if (lockGrid[rr][cc]) lockGrid[rr][cc] = false;
+                if (chocoGrid[rr][cc]) {
+                  chocoGrid[rr][cc] = false;
+                  board[rr][cc] = { type: Math.floor(Math.random() * getActiveTypesCount()), special: null };
+                }
+                if (timeBombGrid[rr][cc] > 0) timeBombGrid[rr][cc] = 0;
+              }
+            }
+          }
+        }
+      };
+
+      // 先處理被炸彈/雷射/小魚直接波及的格子（可拆定時炸彈與敲破寶箱）
+      for (const k of obstacleHitSet) {
+        const [or, oc] = k.split(',').map(Number);
+        hitCellLayer(or, oc, true);
+      }
+
+      // 再處理被消除格子上下左右的相鄰障礙物
+      for (const k of adjacentCheckSet) {
+        const [r, c] = k.split(',').map(Number);
+        for (const [dr, dc] of dirs) {
+          const nr = r + dr;
+          const nc = c + dc;
+          if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS) {
+            hitCellLayer(nr, nc, false);
+          }
+        }
+      }
+
+      // 清除被消除糖果本體、定時炸彈、蜂蜜與地板果凍
+      for (const k of finalRemoveSet) {
+        const [r, c] = k.split(',').map(Number);
+        if (holeGrid[r][c] || isCakeCell(r, c) || frostingGrid[r][c] > 0 || crateGrid[r][c] || chocoGrid[r][c] || swirlGrid[r][c]) {
+          continue;
+        }
+        // 若該格有鐵鍊，先敲斷鐵鍊，不直接吃掉寶石
+        if (chainGrid[r][c] > 0) {
+          chainGrid[r][c]--;
+          spawnParticles(r, c, 10);
+          anyObstacleBroken = true;
+          continue;
+        }
+        if (timeBombGrid[r][c] > 0) {
+          timeBombGrid[r][c] = 0;
+          anyObstacleBroken = true;
+          showToast('💣 拆彈成功！', 900);
+        }
+        if (honeyGrid[r][c] > 0) {
+          honeyGrid[r][c]--;
+          anyObstacleBroken = true;
+          turnSummary.clearedJellyOrHoneyCoords.push({ r, c });
+        }
+        if (jellyGrid[r][c] > 0) {
+          jellyGrid[r][c]--;
+          anyObstacleBroken = true;
+          turnSummary.clearedJellyOrHoneyCoords.push({ r, c });
+        }
+        spawnParticles(r, c, isBigEvent ? 15 : 9);
+        const candyEl = boardEl.children[r * COLS + c]?.querySelector('.candy');
+        if (candyEl) candyEl.classList.add('matched');
+        board[r][c] = null;
+      }
+
+      if (anyObstacleBroken) playObstacleBreakSound();
+
+      const spawnSet = new Set();
+      for (const sp of spawns) {
+        if (!holeGrid[sp.r][sp.c] && !isCakeCell(sp.r, sp.c) && frostingGrid[sp.r][sp.c] === 0 &&
+            !crateGrid[sp.r][sp.c] && !chocoGrid[sp.r][sp.c] && !swirlGrid[sp.r][sp.c] && chainGrid[sp.r][sp.c] === 0) {
+          board[sp.r][sp.c] = { type: sp.type, special: sp.special };
+          spawnSet.add(`${sp.r},${sp.c}`);
+        }
+      }
+      for (const cs of spawnedCratesToSpecials) {
+        spawnSet.add(`${cs.r},${cs.c}`);
+      }
+
+      if (spawnSet.size > 0) {
+        playSpawnSound();
+        const names = spawns.map(s =>
+          s.special === 'B' ? '🌈彩虹球' :
+          s.special === 'W' ? '💥包裝炸彈' :
+          s.special === 'F' ? '🐟追蹤小魚' : '⚡雷射條紋糖'
+        );
+        if (names.length > 0) {
+          showToast(`✨ 合成 ${names.join(' + ')}！`, 1100);
+        } else if (spawnedCratesToSpecials.length > 0) {
+          showToast('🎁 寶箱噴出特殊方塊！', 1000);
+        }
+      }
+
+      const chefMult = (gameMode === 'stage' && currentBlueprint?.theme.mechanic === 'chef') ? 1.3 : 1.0;
+      const gained = Math.round(finalRemoveSet.size * 50 * combo * chefMult);
+      score += gained;
+      if (combo > 1) {
+        showToast(`🔥 Combo x${combo} (+${gained})`, 950);
+      }
+
+      if (gameMode === 'free' && freeGrowth === 'progressive') {
+        const nextTier = Math.floor(score / 800) + 1;
+        if (nextTier > freeTier) {
+          freeTier = nextTier;
+          showToast(`📈 難度提升至 Lv.${freeTier}！`, 1100);
+        }
+      }
+
+      updateHUD();
+      await sleep(isBigEvent ? 460 : 280);
+
+      // 可可磚擴散
+      if (!anyChocoCleared) {
+        const chocoList = [];
+        for (let r = 0; r < ROWS; r++) {
+          for (let c = 0; c < COLS; c++) {
+            if (chocoGrid[r][c]) chocoList.push({ r, c });
+          }
+        }
+        if (chocoList.length > 0) {
+          const candidates = [];
+          for (const ch of chocoList) {
+            for (const [dr, dc] of dirs) {
+              const nr = ch.r + dr, nc = ch.c + dc;
+              if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS &&
+                  !holeGrid[nr][nc] && !isCakeCell(nr, nc) && frostingGrid[nr][nc] === 0 &&
+                  chainGrid[nr][nc] === 0 && !crateGrid[nr][nc] && !chocoGrid[nr][nc] &&
+                  !swirlGrid[nr][nc] && !lockGrid[nr][nc] && honeyGrid[nr][nc] === 0 &&
+                  timeBombGrid[nr][nc] === 0 && board[nr][nc] && !board[nr][nc].special) {
+                candidates.push({ r: nr, c: nc });
+              }
+            }
+          }
+          if (candidates.length > 0) {
+            const pick = candidates[Math.floor(Math.random() * candidates.length)];
+            chocoGrid[pick.r][pick.c] = true;
+            board[pick.r][pick.c] = null;
+          }
+        }
+      }
+
+      // 重力掉落（連同定時炸彈與甘草旋渦一起往下掉）
+      const dropOffsets = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
+      for (let c = 0; c < COLS; c++) {
+        let writeR = ROWS - 1;
+        for (let r = ROWS - 1; r >= 0; r--) {
+          if (holeGrid[r][c] || frostingGrid[r][c] > 0 || chainGrid[r][c] > 0 ||
+              crateGrid[r][c] || chocoGrid[r][c] || isCakeCell(r, c) ||
+              lockGrid[r][c] || honeyGrid[r][c] > 0) {
+            if (writeR > r && !holeGrid[writeR][c] && !isUnmovableCell(writeR, c)) {
+              // 保留下方可移動空間
+            }
+            writeR = r - 1;
+            continue;
+          }
+          while (writeR >= 0 && (holeGrid[writeR][c] || isUnmovableCell(writeR, c))) {
+            writeR--;
+          }
+          if (writeR < r && writeR >= 0) {
+            if (swirlGrid[r][c]) {
+              swirlGrid[writeR][c] = true;
+              swirlGrid[r][c] = false;
+              board[writeR][c] = null;
+            } else if (board[r][c]) {
+              board[writeR][c] = board[r][c];
+              board[r][c] = null;
+              timeBombGrid[writeR][c] = timeBombGrid[r][c];
+              timeBombGrid[r][c] = 0;
+            }
+            dropOffsets[writeR][c] = r - writeR;
+            writeR--;
+          } else {
+            writeR = r - 1;
+          }
+        }
+
+        let emptyCount = 0;
+        for (let r = ROWS - 1; r >= 0; r--) {
+          if (holeGrid[r][c] || isUnmovableCell(r, c)) continue;
+          if (!board[r][c] && !swirlGrid[r][c]) {
+            emptyCount++;
+            board[r][c] = { type: pickCandyType(board, r, c), special: null };
+            dropOffsets[r][c] = emptyCount + 1;
+          }
+        }
+      }
+
+      renderBoard(dropOffsets, spawnSet, matchedChocoSet);
+      await sleep(320);
     }
-  }
 
-  clearReplayBtn.addEventListener('click', () => {
-    clearModal.classList.remove('open');
-    resetCurrentBoard(true);
-  });
+    updateHypeGlow(0);
+    noMatchStreak = combo > 0 ? 0 : noMatchStreak + 1;
 
-  clearNextBtn.addEventListener('click', () => {
-    clearModal.classList.remove('open');
-    const maxStg = getTotalMaxStages();
-    if (stage >= maxStg) {
-      stage = 1;
-    } else {
-      stage++;
+    // 回合結束：定時炸彈倒數 -1 並檢查是否引爆！
+    let explodedBomb = false;
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        if (timeBombGrid[r][c] > 0) {
+          timeBombGrid[r][c]--;
+          if (timeBombGrid[r][c] <= 0) {
+            explodedBomb = true;
+            spawnFx('MW', r, c);
+            spawnParticles(r, c, 24);
+          }
+        }
+      }
     }
-    score = 0;
-    noMatchStreak = 0;
-    selected = null;
-    initBoard(false);
-    updateHUD();
+
+    if (explodedBomb) {
+      triggerShake(true);
+      playBombSound();
+      renderBoard();
+      updateHUD();
+      saveProgress();
+      isBusy = false;
+      showToast('💣 定時炸彈倒數歸零引爆！挑戰失敗', 1500);
+      await sleep(900);
+      initBoard(false);
+      renderBoard();
+      updateHUD();
+      saveProgress();
+      showLevelBriefing();
+      return;
+    }
+
+    const mechChanged = await applyThemeEndOfTurnMechanic(turnSummary);
+    if (mechChanged) {
+      renderBoard();
+      await sleep(240);
+      if (analyzeMatches(board).matchedCells.length > 0) {
+        await resolveMatches(null, combo, turnSummary);
+        return;
+      }
+    }
+
+    if (!hasValidMove(board)) {
+      await shuffleBoard();
+    }
+
     renderBoard();
+    updateHUD();
     saveProgress();
-    showLevelBriefing();
-  });
+    isBusy = false;
 
-  async function checkProgressionAfterTurn() {
-    if (gameMode === 'stage') {
-      const bp = currentBlueprint || getStageBlueprint(stage);
-      const maxStg = getTotalMaxStages();
+    if (gameMode === 'stage' && currentBlueprint) {
+      const bp = currentBlueprint;
+      const scoreOk = score >= bp.targetScore;
+      const collectOk = bp.goalType !== 'collect' || collectedColorCount >= collectColorTarget;
+      const specialOk = bp.goalType !== 'special' || collectedSpecialCount >= collectSpecialTarget;
+      const cakeOk = !bp.cakeAnchor || (cakeState && cakeState.slices === 0);
+      const chainOk = bp.chainCells.length === 0 || countGridSum(chainGrid) === 0;
+      const crateOk = bp.crateCells.length === 0 || countGridSum(crateGrid) === 0;
+      const jellyOk = bp.jellyCells.length === 0 || countGridSum(jellyGrid) === 0;
+      const frostOk = bp.frostingCells.length === 0 || countGridSum(frostingGrid) === 0;
+      const swirlOk = bp.swirlCells.length === 0 || countGridSum(swirlGrid) === 0;
+      const honeyOk = bp.honeyCells.length === 0 || countGridSum(honeyGrid) === 0;
+      const lockOk = bp.lockCells.length === 0 || countGridSum(lockGrid) === 0;
+      const chocoOk = bp.chocoCells.length === 0 || countGridSum(chocoGrid) === 0;
 
-      if (isStageCleared()) {
-        const baseScore = score;
-        const remainingMoves = movesLeft;
-        const bonusScore = remainingMoves * 60;
-        const finalStageScore = baseScore + bonusScore;
-        score = finalStageScore;
-        updateHUD();
+      const allCleared = scoreOk && collectOk && specialOk && cakeOk && chainOk && crateOk &&
+                         jellyOk && frostOk && swirlOk && honeyOk && lockOk && chocoOk;
 
-        const stars = finalStageScore >= bp.star3Score ? 3
-          : finalStageScore >= bp.star2Score ? 2 : 1;
+      if (allCleared) {
+        playUnlockSound();
+        const savedMoves = Math.max(0, movesLeft);
+        const bonusPerMove = 60;
+        const moveBonus = savedMoves * bonusPerMove;
+        const totalFinalScore = score + moveBonus;
+
+        let earnedStars = 1;
+        if (totalFinalScore >= bp.star3Score) earnedStars = 3;
+        else if (totalFinalScore >= bp.star2Score) earnedStars = 2;
+
         const prevStars = stageStars[stage] || 0;
-        if (stars > prevStars) stageStars[stage] = stars;
+        if (earnedStars > prevStars) stageStars[stage] = earnedStars;
 
+        const maxStg = getTotalMaxStages();
         if (stage < maxStg && stage + 1 > unlockedStage) {
           unlockedStage = stage + 1;
         }
         saveProgress();
 
-        triggerShake(true);
-        playSpawnSound();
-        await sleep(360);
+        clearStageTag.textContent = `${bp.chapter}-${bp.subStage} ${bp.theme.icon} ${bp.theme.name} • 過關`;
+        clearStarsDisplay.textContent = '⭐'.repeat(earnedStars) + '☆'.repeat(3 - earnedStars);
+        clearBaseScore.textContent = `${score} 分`;
+        clearBonusLabel.textContent = `剩餘步數獎勵（${savedMoves} 步 × ${bonusPerMove}）`;
+        clearBonusScore.textContent = `+${moveBonus} 分`;
+        clearTotalScore.textContent = `${totalFinalScore} 分`;
 
-        showStageClearModal(baseScore, remainingMoves, bonusScore, finalStageScore, stars);
+        if (stage >= maxStg) {
+          clearNextBtn.textContent = '🏆 恭喜全破！重選大關';
+        } else {
+          clearNextBtn.textContent = '➡️ 進入下一關';
+        }
+
+        clearModal.classList.add('open');
+        if (aiEnabled) scheduleAiTurn();
         return;
       }
 
       if (movesLeft <= 0) {
-        showToast('步數用盡！重新挑戰本關', 1200);
-        playTone(190, 0.35, 'sawtooth');
-        vibrate([120, 60, 120]);
-        await sleep(900);
-        resetCurrentBoard(true);
-      }
-    } else {
-      if (freeGrowth === 'progressive') {
-        const nextTier = Math.floor(score / 2500) + 1;
-        if (nextTier > freeTier) {
-          freeTier = nextTier;
-          playSpawnSound();
-          showToast(`⚡ 自由難度提升至 Lv.${freeTier}！`, 1200);
-          updateHUD();
-          saveProgress();
-        }
-      }
-
-      if (movesLeft <= 0) {
-        movesLeft = 34 + DIFF_CONFIG[difficulty].moveBonus;
-        showToast('🔄 步數已補滿，繼續刷分！', 1100);
+        showToast('步數用盡，本關挑戰失敗！重新挑戰', 1300);
+        await sleep(850);
+        initBoard(false);
+        renderBoard();
         updateHUD();
         saveProgress();
+        showLevelBriefing();
+        return;
       }
+    } else if (gameMode === 'free' && movesLeft <= 0) {
+      if (score > bestFreeScore) bestFreeScore = score;
+      showToast(`本輪結束！得分 ${score}，開新的一局`, 1300);
+      await sleep(850);
+      score = 0;
+      freeTier = 1;
+      initBoard(false);
+      renderBoard();
+      updateHUD();
+      saveProgress();
     }
+
+    scheduleHint();
   }
 
-  function resetCurrentBoard(showBrief = true) {
+  clearReplayBtn.addEventListener('click', () => {
+    clearModal.classList.remove('open');
     score = 0;
-    if (gameMode === 'free') freeTier = 1;
-    noMatchStreak = 0;
-    selected = null;
-    hideInspectCard();
-    updateHypeGlow(0);
     initBoard(false);
-    updateHUD();
     renderBoard();
+    updateHUD();
     saveProgress();
-    if (gameMode === 'stage' && showBrief) {
+    showLevelBriefing();
+  });
+
+  clearNextBtn.addEventListener('click', () => {
+    clearModal.classList.remove('open');
+    const maxStg = getTotalMaxStages();
+    if (stage < maxStg) {
+      stage++;
+      score = 0;
+      initBoard(false);
+      renderBoard();
+      updateHUD();
+      saveProgress();
       showLevelBriefing();
     } else {
-      scheduleHint();
+      startModal.classList.add('open');
     }
-  }
+  });
 
-  // =========================================================
-  // 雙層大關選關地圖（大關分頁 + 1~30 小關）
-  // =========================================================
-  function selectStageFromMap(targetStg) {
-    if (targetStg > unlockedStage) return;
-    gameMode = 'stage';
-    stage = targetStg;
-    score = 0;
-    noMatchStreak = 0;
+  async function trySwap(r1, c1, r2, c2) {
+    if (isBusy) return;
+    if (Math.abs(r1 - r2) + Math.abs(c1 - c2) !== 1) return;
+    if (isUnmovableCell(r1, c1) || isUnmovableCell(r2, c2)) return;
+    if (!board[r1][c1] || !board[r2][c2]) return;
+
+    clearHint();
+    hideInspectCard();
+    isBusy = true;
+
+    [board[r1][c1], board[r2][c2]] = [board[r2][c2], board[r1][c1]];
+    [timeBombGrid[r1][c1], timeBombGrid[r2][c2]] = [timeBombGrid[r2][c2], timeBombGrid[r1][c1]];
     selected = null;
-    initBoard(false);
-    updateHUD();
     renderBoard();
-    saveProgress();
-    mapModal.classList.remove('open');
-    showLevelBriefing();
+    await sleep(170);
+
+    const comboRes = await resolveSpecialCombo(r1, c1, r2, c2);
+    if (comboRes) {
+      movesLeft--;
+      turnsTakenInStage++;
+      updateHUD();
+      await resolveMatches(comboRes, 0, {
+        brokeAnyRock: false,
+        spawnedAnySpecial: false,
+        triggeredSpecialCount: 1,
+        clearedJellyOrHoneyCoords: []
+      });
+      return;
+    }
+
+    const swapDir = r1 === r2 ? 'H' : 'V';
+    const matchData = analyzeMatches(board, [{ r: r1, c: c1 }, { r: r2, c: c2 }], swapDir);
+    if (matchData.matchedCells.length === 0) {
+      [board[r1][c1], board[r2][c2]] = [board[r2][c2], board[r1][c1]];
+      [timeBombGrid[r1][c1], timeBombGrid[r2][c2]] = [timeBombGrid[r2][c2], timeBombGrid[r1][c1]];
+      playTone(210, 0.1, 'sine');
+      renderBoard();
+      await sleep(170);
+      isBusy = false;
+      scheduleHint();
+      return;
+    }
+
+    movesLeft--;
+    turnsTakenInStage++;
+    updateHUD();
+    await resolveMatches(matchData);
   }
 
-  function renderMapForChapter(ch) {
-    mapViewingChapter = ch;
-    const theme = getChapterTheme(ch);
-    const startStg = (ch - 1) * STAGES_PER_CHAPTER + 1;
-    const endStg = ch * STAGES_PER_CHAPTER;
-
-    // 更新大關頁籤高亮
-    chapterTabs.querySelectorAll('.chap-tab').forEach((btn, idx) => {
-      btn.classList.toggle('active', idx + 1 === ch);
-    });
-
-    let chapStars = 0;
-    for (let s = startStg; s <= endStg; s++) {
-      chapStars += (stageStars[s] || 0);
+  // =========================================================
+  // 觸控滑動交換 ＋ 長按說明
+  // =========================================================
+  boardEl.addEventListener('pointerdown', (e) => {
+    hideInspectCard();
+    if (aiEnabled) {
+      showToast('目前為 AI 觀測模式，可先點擊「🤖 AI: 開」切回手動', 1100);
+      return;
     }
+    if (isBusy) return;
+    const cell = e.target.closest('.cell');
+    if (!cell || cell.classList.contains('hole')) return;
+    const r = Number(cell.dataset.r);
+    const c = Number(cell.dataset.c);
+
+    clearHint();
+    pointerStart = { r, c, x: e.clientX, y: e.clientY, triggeredSwipe: false, longPressed: false };
+
+    longPressTimer = setTimeout(() => {
+      if (!pointerStart || pointerStart.triggeredSwipe) return;
+      pointerStart.longPressed = true;
+      showInspectCard(r, c);
+    }, 420);
+  });
+
+  boardEl.addEventListener('pointermove', (e) => {
+    if (!pointerStart || isBusy || pointerStart.triggeredSwipe || pointerStart.longPressed || aiEnabled) return;
+    const dx = e.clientX - pointerStart.x;
+    const dy = e.clientY - pointerStart.y;
+    const threshold = 22;
+    if (Math.abs(dx) < threshold && Math.abs(dy) < threshold) return;
+
+    if (longPressTimer) { clearTimeout(longPressTimer); longPressTimer = null; }
+    pointerStart.triggeredSwipe = true;
+    let tr = pointerStart.r;
+    let tc = pointerStart.c;
+    if (Math.abs(dx) > Math.abs(dy)) tc += dx > 0 ? 1 : -1;
+    else tr += dy > 0 ? 1 : -1;
+
+    if (tr >= 0 && tr < ROWS && tc >= 0 && tc < COLS) {
+      trySwap(pointerStart.r, pointerStart.c, tr, tc);
+    }
+    pointerStart = null;
+  });
+
+  const endPointer = () => {
+    if (longPressTimer) { clearTimeout(longPressTimer); longPressTimer = null; }
+    if (!pointerStart || aiEnabled) return;
+    if (pointerStart.longPressed) {
+      pointerStart = null;
+      return;
+    }
+    const { r, c } = pointerStart;
+    pointerStart = null;
+    if (isBusy || isUnmovableCell(r, c)) return;
+
+    if (!selected) {
+      selected = { r, c };
+      renderBoard();
+    } else if (selected.r === r && selected.c === c) {
+      selected = null;
+      renderBoard();
+    } else if (Math.abs(selected.r - r) + Math.abs(selected.c - c) === 1) {
+      trySwap(selected.r, selected.c, r, c);
+    } else {
+      selected = { r, c };
+      renderBoard();
+    }
+  };
+
+  boardEl.addEventListener('pointerup', endPointer);
+  boardEl.addEventListener('pointercancel', () => {
+    if (longPressTimer) { clearTimeout(longPressTimer); longPressTimer = null; }
+    pointerStart = null;
+  });
+
+  restartBtn.addEventListener('click', () => {
+    if (isBusy) return;
+    score = 0;
+    initBoard(false);
+    renderBoard();
+    updateHUD();
+    saveProgress();
+    if (gameMode === 'stage') showLevelBriefing();
+    else scheduleHint();
+  });
+
+  // =========================================================
+  // 產生器與選單互動
+  // =========================================================
+  function updateChapterPreview() {
+    const ch = Math.min(50, Math.max(1, parseInt(chapterCountInput.value, 10) || 5));
+    chapterCountInput.value = ch;
+    totalStagesPreview.textContent = `共 ${ch * STAGES_PER_CHAPTER} 小關`;
+    document.querySelectorAll('#chapPresets .chap-preset-btn').forEach(btn => {
+      btn.classList.toggle('active', Number(btn.dataset.ch) === ch);
+    });
+  }
+
+  document.querySelectorAll('#chapPresets .chap-preset-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      chapterCountInput.value = btn.dataset.ch;
+      updateChapterPreview();
+    });
+  });
+
+  chapterCountInput.addEventListener('input', updateChapterPreview);
+
+  document.getElementById('randomSeedBtn').addEventListener('click', () => {
+    worldSeedInput.value = Math.floor(100000 + Math.random() * 899999);
+  });
+
+  document.querySelectorAll('#startDiffGroup .seg-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#startDiffGroup .seg-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      difficulty = btn.dataset.val;
+    });
+  });
+
+  document.querySelectorAll('#startSkinGroup .seg-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#startSkinGroup .seg-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      skin = btn.dataset.val;
+      applySkinClass();
+    });
+  });
+
+  document.getElementById('generateWorldBtn').addEventListener('click', () => {
+    totalChapters = Math.min(50, Math.max(1, parseInt(chapterCountInput.value, 10) || 5));
+    worldSeed = Math.max(1, parseInt(worldSeedInput.value, 10) || 202612);
+    gameMode = 'stage';
+    stage = 1;
+    unlockedStage = 1;
+    stageStars = {};
+    score = 0;
+    startModal.classList.remove('open');
+    initBoard(false);
+    renderBoard();
+    updateHUD();
+    saveProgress();
+    showLevelBriefing();
+  });
+
+  document.getElementById('chooseFreeFixedBtn').addEventListener('click', () => {
+    gameMode = 'free';
+    freeGrowth = 'fixed';
+    freeTier = 1;
+    score = 0;
+    startModal.classList.remove('open');
+    initBoard(false);
+    renderBoard();
+    updateHUD();
+    saveProgress();
+    scheduleHint();
+  });
+
+  document.getElementById('chooseFreeProgBtn').addEventListener('click', () => {
+    gameMode = 'free';
+    freeGrowth = 'progressive';
+    freeTier = 1;
+    score = 0;
+    startModal.classList.remove('open');
+    initBoard(false);
+    renderBoard();
+    updateHUD();
+    saveProgress();
+    scheduleHint();
+  });
+
+  resumeSaveBtn.addEventListener('click', () => {
+    if (loadProgress()) {
+      startModal.classList.remove('open');
+      renderBoard();
+      updateHUD();
+      if (gameMode === 'stage') showLevelBriefing();
+      else scheduleHint();
+    }
+  });
+
+  openStartBtn.addEventListener('click', () => {
+    stopAiLoop();
+    clearHint();
+    hideInspectCard();
+    chapterCountInput.value = totalChapters;
+    worldSeedInput.value = worldSeed;
+    updateChapterPreview();
+    resumeSaveBtn.style.display = hasSavedGame ? 'block' : 'none';
+    startModal.classList.add('open');
+  });
+
+  function renderMapChapter(chIdx) {
+    mapViewingChapter = chIdx;
+    const theme = getChapterTheme(chIdx);
+    const startGlobal = (chIdx - 1) * STAGES_PER_CHAPTER + 1;
+    const endGlobal = chIdx * STAGES_PER_CHAPTER;
+
+    chapterTabs.innerHTML = '';
+    for (let c = 1; c <= totalChapters; c++) {
+      const cStart = (c - 1) * STAGES_PER_CHAPTER + 1;
+      const isLocked = cStart > unlockedStage;
+      const t = getChapterTheme(c);
+      const tab = document.createElement('button');
+      tab.className = `chap-tab ${c === chIdx ? 'active' : ''} ${isLocked ? 'locked' : ''}`;
+      tab.textContent = `${isLocked ? '🔒' : t.icon} 大關${c}`;
+      tab.addEventListener('click', () => {
+        if (isLocked) {
+          showToast('尚未解鎖此大關！', 900);
+          return;
+        }
+        renderMapChapter(c);
+      });
+      chapterTabs.appendChild(tab);
+    }
+
+    let chStars = 0;
+    for (let g = startGlobal; g <= endGlobal; g++) chStars += (stageStars[g] || 0);
 
     chapterBanner.innerHTML = `
       <div class="chap-banner-info">
-        <span class="chap-banner-title">第 ${ch} 大關 • ${theme.icon} ${theme.name}</span>
-        <span class="chap-banner-sub">${theme.mechText}</span>
+        <div class="chap-banner-title">${theme.icon} 第 ${chIdx} 大關：${theme.name}</div>
+        <div class="chap-banner-sub">${theme.mechText}</div>
       </div>
-      <span style="font-size:12px;font-weight:900;color:#f9e2af;white-space:nowrap;">${chapStars} / 90 ⭐</span>
+      <div style="text-align:right;flex-shrink:0;">
+        <div style="font-size:12px;font-weight:900;color:#f9e2af;">⭐ ${chStars} / ${STAGES_PER_CHAPTER * 3}</div>
+        <div style="font-size:10px;color:#94a3b8;">種子 #${worldSeed}</div>
+      </div>
     `;
 
     stageGrid.innerHTML = '';
-    const goalIcons = {
-      score: '🎯', jelly: '💧', stone: '🪨', swirl: '🌀',
-      honey: '🍯', lock: '🔒', choco: '🍫', cake: '🍰', hybrid: '🏆'
-    };
+    for (let s = 1; s <= STAGES_PER_CHAPTER; s++) {
+      const gStage = startGlobal + s - 1;
+      const isLocked = gStage > unlockedStage;
+      const isCurrent = gStage === stage;
+      const stCount = stageStars[gStage] || 0;
+      const bp = getStageBlueprint(gStage);
 
-    for (let sub = 1; sub <= STAGES_PER_CHAPTER; sub++) {
-      const globalStg = startStg + sub - 1;
-      const btn = document.createElement('button');
-      const locked = globalStg > unlockedStage;
-      btn.className = 'stage-tile';
-      if (globalStg === stage) btn.classList.add('current');
-      if (sub === 15 || sub === 30) btn.classList.add('boss-tile');
-      if (locked) btn.classList.add('locked');
+      const tile = document.createElement('button');
+      tile.className = `stage-tile ${isCurrent ? 'current' : ''} ${bp.isChapterBoss || bp.isMiniBoss ? 'boss-tile' : ''} ${isLocked ? 'locked' : ''}`;
 
-      const bp = getStageBlueprint(globalStg);
-      const st = stageStars[globalStg] || 0;
-      const starStr = locked ? '🔒' : (st > 0 ? '⭐'.repeat(st) : '☆☆☆');
-      const iconTag = sub === 30 ? '👑' : sub === 15 ? '👹' : (goalIcons[bp.goalType] || '🎯');
+      const goalIcon = bp.goalType === 'cake' ? '🍰'
+        : bp.goalType === 'bomb' ? '💣'
+        : bp.goalType === 'chain_ice' ? '⛓️'
+        : bp.goalType === 'crate' ? '🎁'
+        : bp.goalType === 'collect' ? SKINS[skin].icons[bp.targetColor % SKINS[skin].icons.length]
+        : bp.goalType === 'special' ? '⚡'
+        : bp.goalType === 'score' ? '🎯'
+        : '💧';
 
-      btn.innerHTML = `
-        <span class="stage-num">${ch}-${sub}</span>
-        <span class="stage-stars">${starStr}</span>
-        <span class="stage-goal-tag">${iconTag}</span>
+      tile.innerHTML = `
+        <span class="stage-num">${isLocked ? '🔒' : `${chIdx}-${s}`}</span>
+        <span class="stage-stars">${isLocked ? '未解鎖' : '★'.repeat(stCount) + '☆'.repeat(3 - stCount)}</span>
+        <span class="stage-goal-tag">${isLocked ? '' : `${goalIcon} ${bp.rows}×${bp.cols}`}</span>
       `;
-      if (!locked) {
-        btn.addEventListener('click', () => selectStageFromMap(globalStg));
+
+      if (!isLocked) {
+        tile.addEventListener('click', () => {
+          stage = gStage;
+          score = 0;
+          mapModal.classList.remove('open');
+          initBoard(false);
+          renderBoard();
+          updateHUD();
+          saveProgress();
+          showLevelBriefing();
+        });
       }
-      stageGrid.appendChild(btn);
+      stageGrid.appendChild(tile);
     }
   }
 
   function openMapModal() {
-    if (isBusy) return;
+    if (gameMode !== 'stage') return;
+    stopAiLoop();
     clearHint();
     hideInspectCard();
-
-    const maxStg = getTotalMaxStages();
-    let totalStars = 0;
-    for (let i = 1; i <= maxStg; i++) {
-      totalStars += (stageStars[i] || 0);
-    }
-    mapHeaderTitle.textContent = `🗺️ 共 ${totalChapters} 大關（總星數 ${totalStars}/${maxStg * 3} ⭐）`;
-
-    chapterTabs.innerHTML = '';
-    const unlockedChap = Math.ceil(unlockedStage / STAGES_PER_CHAPTER);
-    for (let c = 1; c <= totalChapters; c++) {
-      const th = getChapterTheme(c);
-      const tab = document.createElement('button');
-      tab.className = 'chap-tab';
-      if (c > unlockedChap) tab.classList.add('locked');
-      tab.textContent = `${th.icon} 第${c}大關`;
-      tab.addEventListener('click', () => renderMapForChapter(c));
-      chapterTabs.appendChild(tab);
-    }
-
-    const curChap = Math.ceil(stage / STAGES_PER_CHAPTER);
-    renderMapForChapter(curChap);
+    const curCh = Math.ceil(stage / STAGES_PER_CHAPTER);
+    mapHeaderTitle.textContent = `🗺️ ${totalChapters} 大關地圖（種子 #${worldSeed}）`;
+    renderMapChapter(curCh);
     mapModal.classList.add('open');
   }
 
   openMapBtn.addEventListener('click', openMapModal);
   closeMapX.addEventListener('click', () => {
     mapModal.classList.remove('open');
-    scheduleHint();
-  });
-  mapModal.addEventListener('click', (e) => {
-    if (e.target === mapModal) {
-      mapModal.classList.remove('open');
-      scheduleHint();
-    }
+    if (aiEnabled) scheduleAiTurn();
+    else scheduleHint();
   });
 
-  // =========================================================
-  // 消除、連鎖與環境物理機關執行管線
-  // =========================================================
-  async function triggerCakeBombExplosion(cr, cc) {
-    showToast('🍰💥 蛋糕炸彈引爆！全場一層障礙清除！', 1450);
-    triggerShake(true);
-    playRainbowSound();
-    playBombSound();
-    spawnFx('B', cr, cc);
-    spawnFx('MW', cr, cc);
+  function syncSettingsUI() {
+    document.querySelectorAll('#modeGroup .seg-btn').forEach(b =>
+      b.classList.toggle('active', b.dataset.val === draftSettings.gameMode)
+    );
+    document.querySelectorAll('#growthGroup .seg-btn').forEach(b =>
+      b.classList.toggle('active', b.dataset.val === draftSettings.freeGrowth)
+    );
+    document.querySelectorAll('#diffGroup .seg-btn').forEach(b =>
+      b.classList.toggle('active', b.dataset.val === draftSettings.difficulty)
+    );
+    document.querySelectorAll('#skinGroup .seg-btn').forEach(b =>
+      b.classList.toggle('active', b.dataset.val === draftSettings.skin)
+    );
 
-    for (let r = 0; r < ROWS; r++) {
-      for (let c = 0; c < COLS; c++) {
-        if (holeGrid[r][c]) continue;
-        if (frostingGrid[r][c] > 0) frostingGrid[r][c]--;
-        if (jellyGrid[r][c] > 0) jellyGrid[r][c]--;
-        if (honeyGrid[r][c] > 0) honeyGrid[r][c]--;
-        if (lockGrid[r][c]) lockGrid[r][c] = false;
-        if (chocoGrid[r][c]) chocoGrid[r][c] = false;
-        if (swirlGrid[r][c]) swirlGrid[r][c] = false;
-        if (board[r][c]) board[r][c] = null;
-      }
-    }
-    score += 450;
-    updateHUD();
-    renderBoard();
-    await sleep(450);
-  }
-
-  async function trySwap(r1, c1, r2, c2) {
-    if (isBusy) return;
-    hideInspectCard();
-    if (isUnmovableCell(r1, c1) || isUnmovableCell(r2, c2)) {
-      playTone(180, 0.08, 'sawtooth');
-      vibrate(15);
-      return;
-    }
-
-    clearHint();
-    isBusy = true;
-    selected = null;
-
-    const cell1 = boardEl.children[r1 * COLS + c1].querySelector('.candy');
-    const cell2 = boardEl.children[r2 * COLS + c2].querySelector('.candy');
-    if (!cell1 || !cell2) {
-      isBusy = false;
-      return;
-    }
-
-    const dx = c2 - c1;
-    const dy = r2 - r1;
-    cell1.style.transform = `translate(calc(${dx} * (var(--cell-size) + var(--gap))), calc(${dy} * (var(--cell-size) + var(--gap))))`;
-    cell2.style.transform = `translate(calc(${-dx} * (var(--cell-size) + var(--gap))), calc(${-dy} * (var(--cell-size) + var(--gap))))`;
-
-    playTone(420, 0.08, 'sine');
-    await sleep(230);
-
-    [board[r1][c1], board[r2][c2]] = [board[r2][c2], board[r1][c1]];
-
-    const comboResult = await resolveSpecialCombo(r1, c1, r2, c2);
-    const swapDir = dx !== 0 ? 'H' : 'V';
-    const matchInfo = comboResult ? null : analyzeMatches(board, [{ r: r1, c: c1 }, { r: r2, c: c2 }], swapDir);
-
-    if (!comboResult && matchInfo.matchedCells.length === 0) {
-      [board[r1][c1], board[r2][c2]] = [board[r2][c2], board[r1][c1]];
-      cell1.style.transform = '';
-      cell2.style.transform = '';
-      playTone(190, 0.14, 'sawtooth');
-      vibrate(25);
-      await sleep(220);
-      renderBoard();
-      isBusy = false;
-      scheduleHint();
-      return;
-    }
-
-    movesLeft = Math.max(0, movesLeft - 1);
-    turnsTakenInStage++;
-    noMatchStreak = 0;
-
-    let combo = 0;
-    let currentAnalysis = matchInfo;
-    let pendingCombo = comboResult;
-    let clearedAnyChocoThisTurn = false;
-
-    const turnSummary = {
-      brokeAnyRock: false,
-      spawnedAnySpecial: false,
-      clearedJellyOrHoneyCoords: [],
-      triggeredSpecialCount: 0
-    };
-
-    while (pendingCombo || (currentAnalysis && currentAnalysis.matchedCells.length > 0)) {
-      combo++;
-      updateHypeGlow(combo);
-
-      const baseCoords = pendingCombo ? pendingCombo.coords : currentAnalysis.matchedCells;
-      const presetFx = pendingCombo ? pendingCombo.customFx : [];
-      const spawns = pendingCombo ? [] : currentAnalysis.spawns;
-      const forceMega = pendingCombo ? pendingCombo.isMega : false;
-      pendingCombo = null;
-
-      if (spawns.length > 0) turnSummary.spawnedAnySpecial = true;
-
-      const {
-        finalCells, damagedFrosting, destroyedChoco, destroyedSwirl,
-        unlockedCoords, damagedHoney, cakeHitCount, fxEvents, fishFlights,
-        triggeredSpecialCount
-      } = expandSpecialTriggers(baseCoords, presetFx);
-
-      turnSummary.triggeredSpecialCount += triggeredSpecialCount;
-
-      if (fishFlights.length > 0) {
-        for (const fl of fishFlights) {
-          animateFishSwim(fl.fromR, fl.fromC, fl.toR, fl.toC, fl.fishType);
-        }
-        await sleep(580);
-      }
-
-      const spawnMap = new Map(spawns.map(s => [`${s.r},${s.c}`, s]));
-
-      const isChefTheme = (gameMode === 'stage' && currentBlueprint?.theme.mechanic === 'chef');
-      const comboFactor = combo * (isChefTheme ? 1.3 : 1.0);
-      const pts = Math.round((finalCells.length * 10 + damagedFrosting.size * 20 +
-        destroyedChoco.size * 25 + destroyedSwirl.size * 18 + unlockedCoords.size * 18 +
-        damagedHoney.size * 20 + cakeHitCount * 40 + (forceMega ? 150 : 0)) * comboFactor);
-      score += pts;
-      updateHUD();
-
-      if (forceMega || fxEvents.length >= 2 || combo >= 3) {
-        triggerShake(forceMega || combo >= 4);
-      } else if (fxEvents.length === 1 || damagedFrosting.size > 0 || destroyedChoco.size > 0 || cakeHitCount > 0) {
-        triggerShake(false);
-      } else {
-        vibrate(15);
-      }
-
-      if (fxEvents.some(e => e.special === 'B')) playRainbowSound();
-      if (fxEvents.some(e => e.special === 'W' || e.special === 'MW')) playBombSound();
-      if (fxEvents.some(e => e.special === 'H' || e.special === 'V' || e.special === 'GH' || e.special === 'GV')) playLaserSound();
-      if (spawns.length > 0) playSpawnSound();
-      else if (unlockedCoords.size > 0) playUnlockSound();
-      else if (damagedFrosting.size > 0 || destroyedChoco.size > 0 || destroyedSwirl.size > 0 || damagedHoney.size > 0 || cakeHitCount > 0) playObstacleBreakSound();
-      else {
-        playTone(460 + combo * 95, 0.14, 'triangle');
-      }
-
-      fxEvents.forEach(ev => spawnFx(ev.special, ev.r, ev.c));
-
-      if (!forceMega) {
-        if (combo >= 2) {
-          showToast(`🔥 Combo x${combo}! +${pts}`);
-        } else if (spawns.some(s => s.special === 'B')) {
-          showToast('🌈 5連誕生彩虹球！');
-        } else if (spawns.some(s => s.special === 'W')) {
-          showToast('💥 L/T型誕生包裝炸彈！');
-        } else if (spawns.some(s => s.special === 'F')) {
-          showToast('🐟 2×2 誕生追蹤小魚！');
-        } else if (spawns.length > 0) {
-          showToast('⚡ 4連誕生雷射條紋糖！');
-        }
-      }
-
-      for (const { r, c } of finalCells) {
-        if (!spawnMap.has(`${r},${c}`) && !holeGrid[r][c]) {
-          const domCell = boardEl.children[r * COLS + c];
-          const cEl = domCell?.querySelector('.candy, .svg-tile-wrap');
-          if (cEl) cEl.classList.add('matched');
-        }
-      }
-
-      await sleep(230);
-
-      for (const key of unlockedCoords) {
-        const [ur, uc] = key.split(',').map(Number);
-        lockGrid[ur][uc] = false;
-        spawnParticles(ur, uc, 10);
-      }
-
-      for (const key of damagedHoney) {
-        const [hr, hc] = key.split(',').map(Number);
-        if (honeyGrid[hr][hc] > 0) {
-          honeyGrid[hr][hc]--;
-          turnSummary.clearedJellyOrHoneyCoords.push({ r: hr, c: hc });
-          spawnParticles(hr, hc, 10);
-        }
-      }
-
-      for (const { r, c } of finalCells) {
-        if (holeGrid[r][c]) continue;
-        if (jellyGrid[r][c] > 0) {
-          jellyGrid[r][c]--;
-          turnSummary.clearedJellyOrHoneyCoords.push({ r, c });
-          spawnParticles(r, c, 8);
-        }
-
-        if (unlockedCoords.has(`${r},${c}`) || damagedHoney.has(`${r},${c}`)) {
-          continue;
-        }
-
-        const key = `${r},${c}`;
-        if (spawnMap.has(key)) {
-          const sp = spawnMap.get(key);
-          board[r][c] = { type: sp.type, special: sp.special };
-        } else {
-          board[r][c] = null;
-        }
-      }
-
-      for (const key of damagedFrosting) {
-        const [fr, fc] = key.split(',').map(Number);
-        if (frostingGrid[fr][fc] > 0) {
-          frostingGrid[fr][fc]--;
-          turnSummary.brokeAnyRock = true;
-          spawnParticles(fr, fc, 14);
-        }
-      }
-
-      for (const key of destroyedChoco) {
-        const [cr, cc] = key.split(',').map(Number);
-        if (chocoGrid[cr][cc]) {
-          chocoGrid[cr][cc] = false;
-          clearedAnyChocoThisTurn = true;
-          spawnParticles(cr, cc, 14);
-        }
-      }
-
-      for (const key of destroyedSwirl) {
-        const [sr, sc] = key.split(',').map(Number);
-        if (swirlGrid[sr][sc]) {
-          swirlGrid[sr][sc] = false;
-          spawnParticles(sr, sc, 12);
-        }
-      }
-
-      let cakeExplodedNow = false;
-      if (cakeState && cakeState.slices > 0 && cakeHitCount > 0) {
-        cakeState.slices = Math.max(0, cakeState.slices - cakeHitCount);
-        spawnParticles(cakeState.r + 0.5, cakeState.c + 0.5, 16);
-        if (cakeState.slices === 0) {
-          cakeExplodedNow = true;
-        }
-      }
-
-      if (cakeExplodedNow) {
-        await triggerCakeBombExplosion(cakeState.r + 0.5, cakeState.c + 0.5);
-      }
-
-      const spawnedSet = new Set(spawns.map(s => `${s.r},${s.c}`));
-      const dropOffsets = applyGravityAndRefill();
-      renderBoard(dropOffsets, spawnedSet, destroyedChoco);
-      await sleep(310);
-
-      currentAnalysis = analyzeMatches(board);
-    }
-
-    // 執行 24 大主題專屬環境物理機關（潮汐、瀑布、流水、漩渦、結霜、火山、螢火蟲、海綿、超頻）
-    const envChanged = await applyThemeEndOfTurnMechanic(turnSummary);
-    if (envChanged) {
-      const envOffsets = applyGravityAndRefill();
-      renderBoard(envOffsets);
-      await sleep(300);
-      let extraAnalysis = analyzeMatches(board);
-      while (extraAnalysis.matchedCells.length > 0) {
-        const { finalCells, damagedFrosting, destroyedChoco, destroyedSwirl, unlockedCoords, damagedHoney } =
-          expandSpecialTriggers(extraAnalysis.matchedCells);
-        score += finalCells.length * 12;
-        updateHUD();
-        for (const { r, c } of finalCells) {
-          if (jellyGrid[r][c] > 0) jellyGrid[r][c]--;
-          board[r][c] = null;
-        }
-        for (const k of damagedFrosting) { const [r, c] = k.split(',').map(Number); if (frostingGrid[r][c] > 0) frostingGrid[r][c]--; }
-        for (const k of destroyedChoco) { const [r, c] = k.split(',').map(Number); chocoGrid[r][c] = false; }
-        for (const k of destroyedSwirl) { const [r, c] = k.split(',').map(Number); swirlGrid[r][c] = false; }
-        for (const k of unlockedCoords) { const [r, c] = k.split(',').map(Number); lockGrid[r][c] = false; }
-        for (const k of damagedHoney) { const [r, c] = k.split(',').map(Number); if (honeyGrid[r][c] > 0) honeyGrid[r][c]--; }
-        const off2 = applyGravityAndRefill();
-        renderBoard(off2);
-        await sleep(280);
-        extraAnalysis = analyzeMatches(board);
-      }
-    }
-
-    if (spreadChocolateIfNeeded(clearedAnyChocoThisTurn)) {
-      showToast('🍫 巧克力蔓延了一格！', 950);
-      playTone(150, 0.16, 'sawtooth');
-      renderBoard();
-      await sleep(260);
-    }
-
-    updateHypeGlow(0);
-    if (combo === 1) noMatchStreak++;
-
-    if (!hasValidMove(board)) {
-      await shuffleBoard();
-    }
-
-    updateHUD();
-    saveProgress();
-    await checkProgressionAfterTurn();
-
-    isBusy = false;
-    if (aiEnabled) {
-      scheduleAiTurn();
-    } else {
-      scheduleHint();
-    }
-  }
-
-  function handleCellSelect(r, c) {
-    if (isBusy || aiEnabled) return;
-    if (isUnmovableCell(r, c)) {
-      showInspectCard(r, c);
-      return;
-    }
-    if (!selected) {
-      selected = { r, c };
-      renderBoard();
-      return;
-    }
-    const dr = Math.abs(selected.r - r);
-    const dc = Math.abs(selected.c - c);
-    if (dr + dc === 1) {
-      trySwap(selected.r, selected.c, r, c);
-    } else if (dr === 0 && dc === 0) {
-      selected = null;
-      renderBoard();
-    } else {
-      selected = { r, c };
-      renderBoard();
-    }
-  }
-
-  function clearLongPressTimer() {
-    if (longPressTimer) {
-      clearTimeout(longPressTimer);
-      longPressTimer = null;
-    }
-  }
-
-  boardEl.addEventListener('pointerdown', (e) => {
-    hideInspectCard();
-    if (isBusy || aiEnabled) return;
-    const cell = e.target.closest('.cell');
-    if (!cell) return;
-    const r = Number(cell.dataset.r);
-    const c = Number(cell.dataset.c);
-    if (holeGrid[r]?.[c]) return;
-
-    pointerStart = { r, c, x: e.clientX, y: e.clientY, inspected: false };
-    clearLongPressTimer();
-    longPressTimer = setTimeout(() => {
-      if (pointerStart && pointerStart.r === r && pointerStart.c === c) {
-        pointerStart.inspected = true;
-        showInspectCard(r, c);
-      }
-    }, 360);
-  });
-
-  boardEl.addEventListener('pointermove', (e) => {
-    if (!pointerStart || isBusy || aiEnabled) return;
-    const dx = e.clientX - pointerStart.x;
-    const dy = e.clientY - pointerStart.y;
-    const threshold = 22;
-    if (Math.abs(dx) < threshold && Math.abs(dy) < threshold) return;
-
-    clearLongPressTimer();
-    if (pointerStart.inspected) {
-      pointerStart = null;
-      return;
-    }
-
-    const { r, c } = pointerStart;
-    pointerStart = null;
-    if (isUnmovableCell(r, c)) return;
-
-    let nr = r;
-    let nc = c;
-    if (Math.abs(dx) > Math.abs(dy)) nc += dx > 0 ? 1 : -1;
-    else nr += dy > 0 ? 1 : -1;
-
-    if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS && !isUnmovableCell(nr, nc)) {
-      selected = null;
-      trySwap(r, c, nr, nc);
-    }
-  });
-
-  boardEl.addEventListener('pointerup', () => {
-    clearLongPressTimer();
-    if (!pointerStart || isBusy || aiEnabled) return;
-    const { r, c, inspected } = pointerStart;
-    pointerStart = null;
-    if (!inspected) {
-      handleCellSelect(r, c);
-    }
-  });
-
-  boardEl.addEventListener('pointercancel', () => {
-    clearLongPressTimer();
-    pointerStart = null;
-  });
-
-  // =========================================================
-  // 開始畫面（亂數大關產生器）與設定面板事件綁定
-  // =========================================================
-  function bindSegGroup(groupId, onSelect) {
-    const group = document.getElementById(groupId);
-    group.addEventListener('click', (e) => {
-      const btn = e.target.closest('.seg-btn');
-      if (!btn) return;
-      group.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      onSelect(btn.dataset.val);
-    });
-  }
-
-  function syncSegGroupUI(groupId, activeVal) {
-    const group = document.getElementById(groupId);
-    group.querySelectorAll('.seg-btn').forEach(b => {
-      b.classList.toggle('active', b.dataset.val === activeVal);
-    });
-  }
-
-  function updateTotalStagesPreview() {
-    const val = Math.min(50, Math.max(1, parseInt(chapterCountInput.value, 10) || 5));
-    totalStagesPreview.textContent = `共 ${val * STAGES_PER_CHAPTER} 小關`;
-    document.querySelectorAll('#chapPresets .chap-preset-btn').forEach(b => {
-      b.classList.toggle('active', Number(b.dataset.ch) === val);
-    });
-  }
-
-  document.getElementById('chapPresets').addEventListener('click', (e) => {
-    const btn = e.target.closest('.chap-preset-btn');
-    if (!btn) return;
-    chapterCountInput.value = btn.dataset.ch;
-    updateTotalStagesPreview();
-  });
-
-  chapterCountInput.addEventListener('input', updateTotalStagesPreview);
-
-  document.getElementById('randomSeedBtn').addEventListener('click', () => {
-    worldSeedInput.value = Math.floor(100000 + Math.random() * 899999);
-    playTone(540, 0.08, 'triangle');
-  });
-
-  bindSegGroup('startDiffGroup', (val) => { difficulty = val; });
-  bindSegGroup('startSkinGroup', (val) => { skin = val; applySkinClass(); });
-
-  function launchGameFromStart(mode, growth = 'fixed') {
-    gameMode = mode;
-    freeGrowth = growth;
-    score = 0;
-    if (mode === 'stage') {
-      totalChapters = Math.min(50, Math.max(1, parseInt(chapterCountInput.value, 10) || 5));
-      worldSeed = Math.max(1, parseInt(worldSeedInput.value, 10) || 202612);
-      stage = 1;
-      unlockedStage = 1;
-      stageStars = {};
-    } else {
-      freeTier = 1;
-    }
-    noMatchStreak = 0;
-    selected = null;
-    initBoard(false);
-    updateHUD();
-    renderBoard();
-    saveProgress();
-    startModal.classList.remove('open');
-    if (mode === 'stage') {
-      showLevelBriefing();
-    } else {
-      scheduleHint();
-    }
-  }
-
-  document.getElementById('generateWorldBtn').addEventListener('click', () => {
-    launchGameFromStart('stage');
-  });
-  document.getElementById('chooseFreeFixedBtn').addEventListener('click', () => launchGameFromStart('free', 'fixed'));
-  document.getElementById('chooseFreeProgBtn').addEventListener('click', () => launchGameFromStart('free', 'progressive'));
-
-  resumeSaveBtn.addEventListener('click', () => {
-    startModal.classList.remove('open');
-    updateHUD();
-    renderBoard();
-    scheduleHint();
-  });
-
-  openStartBtn.addEventListener('click', () => {
-    if (isBusy) return;
-    clearHint();
-    hideInspectCard();
-    chapterCountInput.value = totalChapters;
-    worldSeedInput.value = worldSeed;
-    updateTotalStagesPreview();
-    syncSegGroupUI('startDiffGroup', difficulty);
-    syncSegGroupUI('startSkinGroup', skin);
-    resumeSaveBtn.style.display = hasSavedGame ? 'block' : 'none';
-    startModal.classList.add('open');
-  });
-
-  function updateSettingsModalVisibility() {
     freeGrowthGroup.style.display = draftSettings.gameMode === 'free' ? 'block' : 'none';
     growthNote.textContent = draftSettings.freeGrowth === 'progressive'
-      ? '逐步增加難度：每累積 2,500 分自動提升難度階梯並逐步加入新顏色。'
+      ? '逐步增加難度：隨分數提升難度階梯，逐步加入新顏色。'
       : '單一難度：維持選定難度，手感穩定。';
+
     modalSoundBtn.textContent = `音效: ${draftSettings.soundEnabled ? '開' : '關'}`;
     modalVibBtn.textContent = `震動: ${draftSettings.vibEnabled ? '開' : '關'}`;
   }
 
   openSettingsBtn.addEventListener('click', () => {
-    if (isBusy) return;
+    stopAiLoop();
     clearHint();
     hideInspectCard();
     draftSettings = { gameMode, freeGrowth, difficulty, skin, soundEnabled, vibEnabled };
-    syncSegGroupUI('modeGroup', draftSettings.gameMode);
-    syncSegGroupUI('growthGroup', draftSettings.freeGrowth);
-    syncSegGroupUI('diffGroup', draftSettings.difficulty);
-    syncSegGroupUI('skinGroup', draftSettings.skin);
-    updateSettingsModalVisibility();
+    syncSettingsUI();
     settingsModal.classList.add('open');
   });
 
-  bindSegGroup('modeGroup', (val) => { draftSettings.gameMode = val; updateSettingsModalVisibility(); });
-  bindSegGroup('growthGroup', (val) => { draftSettings.freeGrowth = val; updateSettingsModalVisibility(); });
-  bindSegGroup('diffGroup', (val) => { draftSettings.difficulty = val; });
-  bindSegGroup('skinGroup', (val) => { draftSettings.skin = val; });
+  closeModalX.addEventListener('click', () => {
+    settingsModal.classList.remove('open');
+    if (aiEnabled) scheduleAiTurn();
+    else scheduleHint();
+  });
+
+  document.querySelectorAll('#modeGroup .seg-btn').forEach(btn => {
+    btn.addEventListener('click', () => { draftSettings.gameMode = btn.dataset.val; syncSettingsUI(); });
+  });
+  document.querySelectorAll('#growthGroup .seg-btn').forEach(btn => {
+    btn.addEventListener('click', () => { draftSettings.freeGrowth = btn.dataset.val; syncSettingsUI(); });
+  });
+  document.querySelectorAll('#diffGroup .seg-btn').forEach(btn => {
+    btn.addEventListener('click', () => { draftSettings.difficulty = btn.dataset.val; syncSettingsUI(); });
+  });
+  document.querySelectorAll('#skinGroup .seg-btn').forEach(btn => {
+    btn.addEventListener('click', () => { draftSettings.skin = btn.dataset.val; syncSettingsUI(); });
+  });
 
   modalSoundBtn.addEventListener('click', () => {
     draftSettings.soundEnabled = !draftSettings.soundEnabled;
-    updateSettingsModalVisibility();
+    syncSettingsUI();
   });
-
   modalVibBtn.addEventListener('click', () => {
     draftSettings.vibEnabled = !draftSettings.vibEnabled;
-    updateSettingsModalVisibility();
+    syncSettingsUI();
   });
 
-  function commitSettings(restartBoard) {
+  function commitDraftSettings(resetBoard) {
+    const modeChanged = draftSettings.gameMode !== gameMode;
+    const diffChanged = draftSettings.difficulty !== difficulty;
+
     gameMode = draftSettings.gameMode;
     freeGrowth = draftSettings.freeGrowth;
     difficulty = draftSettings.difficulty;
     skin = draftSettings.skin;
     soundEnabled = draftSettings.soundEnabled;
     vibEnabled = draftSettings.vibEnabled;
-    settingsModal.classList.remove('open');
+    selected = null;
 
-    if (restartBoard) {
-      resetCurrentBoard(gameMode === 'stage');
+    if (resetBoard || modeChanged || diffChanged) {
+      score = 0;
+      freeTier = 1;
+      initBoard(false);
+    }
+    renderBoard();
+    updateHUD();
+    saveProgress();
+    settingsModal.classList.remove('open');
+    if (gameMode === 'stage' && (resetBoard || modeChanged || diffChanged)) {
+      showLevelBriefing();
+    } else if (aiEnabled) {
+      scheduleAiTurn();
     } else {
-      updateHUD();
-      renderBoard();
-      saveProgress();
       scheduleHint();
     }
   }
 
-  applyNewBoardBtn.addEventListener('click', () => commitSettings(true));
-  saveOnlyBtn.addEventListener('click', () => commitSettings(false));
-  closeModalX.addEventListener('click', () => {
-    settingsModal.classList.remove('open');
-    scheduleHint();
-  });
-  settingsModal.addEventListener('click', (e) => {
-    if (e.target === settingsModal) {
-      settingsModal.classList.remove('open');
-      scheduleHint();
-    }
-  });
+  applyNewBoardBtn.addEventListener('click', () => commitDraftSettings(true));
+  saveOnlyBtn.addEventListener('click', () => commitDraftSettings(false));
 
-  restartBtn.addEventListener('click', () => {
-    if (isBusy) return;
-    resetCurrentBoard(gameMode === 'stage');
-  });
-
-  // 初始化載入
-  const loaded = loadProgress();
-  if (!loaded) {
-    initBoard(false);
-  }
-  chapterCountInput.value = totalChapters;
-  worldSeedInput.value = worldSeed;
-  updateTotalStagesPreview();
-  syncSegGroupUI('startDiffGroup', difficulty);
-  syncSegGroupUI('startSkinGroup', skin);
-  resumeSaveBtn.style.display = loaded ? 'block' : 'none';
-  updateHUD();
+  // 初始化
+  initBoard(false);
   renderBoard();
-  scheduleMultiResize();
+  updateHUD();
+  updateFullscreenBtnUI();
+  updateAiUI();
 })();
 </script>
 </body>
