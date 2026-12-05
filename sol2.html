@@ -329,6 +329,15 @@
     display: block;
   }
 
+    .court-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    border-radius: 3px;
+  }
+
+
   @media (min-width: 640px) {
     .card-header {
       flex-direction: column;
@@ -1864,8 +1873,13 @@
     el.className = `card ${suitInfo.color} ${card.faceUp ? 'face-up' : 'face-down'} ${isCourt ? 'face-court' : ''}`;
 
     if (card.faceUp) {
-      const rankStr = RANKS[card.rank];
-      const centerHTML = isCourt ? getCourtSVG(card.suit, card.rank) : suitInfo.symbol;
+            const rankStr = RANKS[card.rank];
+      const courtImgSrc = isCourt && typeof COURT_IMAGES !== 'undefined' ? COURT_IMAGES[card.id] : null;
+      const centerHTML = isCourt
+        ? (courtImgSrc
+            ? `<img class="court-img" src="${courtImgSrc}" alt="${rankStr}" draggable="false" />`
+            : getCourtSVG(card.suit, card.rank))
+        : suitInfo.symbol;
 
       el.innerHTML = `
         <div class="card-header">
