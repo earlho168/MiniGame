@@ -237,7 +237,6 @@
     overflow: visible;
   }
 
-  /* 鏤空地形格 */
   .cell.hole {
     background: transparent;
     box-shadow: none;
@@ -245,7 +244,7 @@
     pointer-events: none;
   }
 
-  /* 1. 果凍底層（Jelly） */
+  /* 1. 果凍底層（鋪在格子地板上，上方糖果可自由移動） */
   .cell.jelly-1 {
     background: radial-gradient(circle at 30% 25%, rgba(255, 194, 226, 0.52), rgba(236, 64, 122, 0.34));
     box-shadow: inset 0 0 0 2px #f48fb1, inset 0 2px 6px rgba(255, 255, 255, 0.45);
@@ -266,11 +265,11 @@
     background: rgba(136, 14, 79, 0.88);
     color: #ffd1e3;
     border: 1px solid rgba(255, 180, 210, 0.7);
-    z-index: 6;
+    z-index: 2;
     pointer-events: none;
   }
 
-  /* 2. 糖霜障礙（Frosting - 1~2層固定障礙） */
+  /* 2. 糖霜障礙（佔據整格的固定障礙） */
   .frosting-block {
     width: 92%;
     height: 92%;
@@ -303,7 +302,7 @@
     margin-top: -2px;
   }
 
-  /* 3. 巧克力方塊（Chocolate - 可擴散） */
+  /* 3. 巧克力方塊（佔據整格，可擴散） */
   .choco-block {
     width: 92%;
     height: 92%;
@@ -327,7 +326,7 @@
     opacity: 0;
   }
 
-  /* 4. 甘草旋渦（Licorice Swirl - 可掉落且阻擋雷射） */
+  /* 4. 甘草旋渦（無色障礙，會掉落且阻擋雷射） */
   .swirl-block {
     width: 86%;
     height: 86%;
@@ -347,7 +346,7 @@
     filter: drop-shadow(0 1px 2px #000);
   }
 
-  /* 5. 2x2 蛋糕炸彈（Cake Bomb - 8切片） */
+  /* 5. 2x2 蛋糕炸彈 */
   .cake-quad {
     width: 96%;
     height: 96%;
@@ -407,7 +406,7 @@
     box-shadow: 0 0 10px rgba(114, 239, 221, 0.45), inset 0 0 8px rgba(255, 255, 255, 0.35);
   }
 
-  /* 6. 蜂蜜陷阱外殼（Honey - 不可移動但可直接配對消除） */
+  /* 6. 蜂蜜外殼（直接覆蓋在該顆糖果外層，困住糖果不可移動） */
   .cell.honey-1::after,
   .cell.honey-2::after {
     content: '';
@@ -441,7 +440,7 @@
     pointer-events: none;
   }
 
-  /* 7. 甘草鎖（Licorice Lock） */
+  /* 7. 甘草鎖（直接覆蓋在該顆糖果上的鐵鍊鎖頭） */
   .candy.locked {
     box-shadow: 0 0 0 3px #fbbf24, inset 0 0 0 2px #451a03, 0 4px 10px rgba(0,0,0,0.6);
   }
@@ -766,7 +765,7 @@
     display: none;
   }
 
-  /* Modal 樣式 */
+  /* Modal 共用樣式 */
   .modal-backdrop {
     position: fixed;
     inset: 0;
@@ -808,6 +807,101 @@
     font-size: 12px;
     color: #a6adc8;
     margin: 0 0 14px;
+  }
+
+  /* 關卡目標簡報 & 過關星星結算卡片 */
+  .brief-card {
+    text-align: center;
+    border: 2px solid rgba(114, 239, 221, 0.45);
+  }
+
+  .brief-stage-tag {
+    display: inline-block;
+    background: rgba(114, 239, 221, 0.15);
+    color: #72efdd;
+    border: 1px solid rgba(114, 239, 221, 0.4);
+    border-radius: 999px;
+    padding: 3px 12px;
+    font-size: 12px;
+    font-weight: 800;
+    margin-bottom: 6px;
+  }
+
+  .brief-title {
+    font-size: 22px;
+    font-weight: 900;
+    color: #f9e2af;
+    margin: 4px 0 12px;
+  }
+
+  .brief-goal-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    background: rgba(0, 0, 0, 0.28);
+    border-radius: 14px;
+    padding: 12px;
+    margin-bottom: 12px;
+    text-align: left;
+  }
+
+  .brief-goal-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #f4f4f8;
+    padding-bottom: 6px;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+  }
+  .brief-goal-item:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+  }
+
+  .brief-stars-bar {
+    display: flex;
+    justify-content: space-around;
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 10px;
+    padding: 8px 6px;
+    font-size: 11.5px;
+    color: #cdd6f4;
+    margin-bottom: 14px;
+  }
+
+  .clear-stars-display {
+    font-size: 40px;
+    letter-spacing: 6px;
+    margin: 8px 0 12px;
+    filter: drop-shadow(0 4px 12px rgba(249, 226, 175, 0.55));
+  }
+
+  .clear-score-box {
+    background: rgba(0, 0, 0, 0.3);
+    border-radius: 12px;
+    padding: 12px;
+    margin-bottom: 14px;
+    font-size: 13px;
+    color: #cdd6f4;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .clear-score-row {
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .clear-score-total {
+    font-size: 17px;
+    font-weight: 900;
+    color: #f9e2af;
+    border-top: 1px solid rgba(255,255,255,0.12);
+    padding-top: 6px;
+    margin-top: 2px;
   }
 
   .mode-card-btn {
@@ -917,8 +1011,8 @@
 
   .modal-footer button {
     flex: 1;
-    padding: 10px;
-    font-size: 13px;
+    padding: 11px;
+    font-size: 13.5px;
   }
 
   .sub-note {
@@ -1042,7 +1136,7 @@
   </div>
 
   <div class="footer-info" id="footerInfo">
-    7種經典障礙物 • 特殊糖果合體技 • 長按任一圖塊查看消除規則
+    果凍鋪底可滑動 • 蜂蜜與鎖頭覆蓋寶石不可動 • 長按任一格看說明
   </div>
 
   <!-- 進入遊戲前的模式選擇畫面 -->
@@ -1053,7 +1147,7 @@
 
       <button class="mode-card-btn" id="chooseStageBtn">
         <span class="mode-card-title">🏆 200 關固定關卡挑戰</span>
-        <span class="mode-card-desc">10 種經典地形、7 種 Candy Crush 特色障礙物、三星評價與選關地圖</span>
+        <span class="mode-card-desc">開局目標簡報、7 種 Candy Crush 障礙機制、過關三星評比與選關地圖</span>
       </button>
 
       <button class="mode-card-btn" id="chooseFreeFixedBtn">
@@ -1081,6 +1175,47 @@
       </div>
 
       <button class="resume-btn" id="resumeSaveBtn" style="display:none;">▶️ 繼續上次進度</button>
+    </div>
+  </div>
+
+  <!-- 進入關卡前的過關目標簡報 Modal -->
+  <div class="modal-backdrop" id="briefModal">
+    <div class="modal-card brief-card">
+      <span class="brief-stage-tag" id="briefShapeTag">經典全盤 • 限時 32 步</span>
+      <h2 class="brief-title" id="briefTitle">第 1 關 過關目標</h2>
+      <div class="brief-goal-list" id="briefGoalList"></div>
+      <div class="brief-stars-bar" id="briefStarsBar"></div>
+      <div class="modal-footer">
+        <button id="briefMapBtn">🗺️ 選關</button>
+        <button id="briefStartBtn" class="primary">🚀 開始挑戰</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 過關星星評比結算 Modal -->
+  <div class="modal-backdrop" id="clearModal">
+    <div class="modal-card brief-card">
+      <span class="brief-stage-tag" id="clearStageTag">第 1 關 挑戰成功</span>
+      <h2 class="brief-title">🎉 恭喜過關！</h2>
+      <div class="clear-stars-display" id="clearStarsDisplay">⭐⭐⭐</div>
+      <div class="clear-score-box">
+        <div class="clear-score-row">
+          <span>消除累積得分</span>
+          <span id="clearBaseScore">0</span>
+        </div>
+        <div class="clear-score-row">
+          <span id="clearBonusLabel">剩餘步數獎勵（0 步 × 60）</span>
+          <span id="clearBonusScore">+0</span>
+        </div>
+        <div class="clear-score-row clear-score-total">
+          <span>本關總結算分數</span>
+          <span id="clearTotalScore">0</span>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="clearReplayBtn">🔄 重玩本關</button>
+        <button id="clearNextBtn" class="primary">➡️ 進入下一關</button>
+      </div>
     </div>
   </div>
 
@@ -1163,7 +1298,7 @@
   const COLS = 8;
   const MAX_STAGE = 200;
   const PARTICLE_COLORS = ['#ff595e', '#ffca3a', '#8ac926', '#1982c4', '#e0aaff', '#72efdd'];
-  const STORAGE_KEY = 'match3_200_candy_obstacles_v2';
+  const STORAGE_KEY = 'match3_200_candy_obstacles_v3';
 
   const SKINS = {
     fruit: { bodyClass: 'skin-fruit', icons: ['🍓', '🍊', '🍋', '🍏', '🫐', '🍇', '🍒'] },
@@ -1177,7 +1312,6 @@
     hard:   { label: '挑戰', moveBonus: -3, scoreScale: 1.2,  baseTypes: 6, ddaBoost: 0.42 }
   };
 
-  // 10 種經典 Candy Crush 地形藍圖（0 = 一般可玩格，1 = 鏤空無底盤格）
   const BOARD_SHAPES = [
     {
       name: '經典全盤',
@@ -1262,13 +1396,11 @@
     };
   }
 
-  // 產生第 N 關（1 ~ 200）的固定關卡藍圖（含 7 種 Candy Crush 障礙）
   function getStageBlueprint(stg) {
     const rng = createSeededRng(stg * 97531 + 20261205);
     const diffCfg = DIFF_CONFIG[difficulty];
 
     const isCakeBoss = (stg >= 15 && stg % 15 === 0);
-    // 蛋糕炸彈關優先使用中央寬敞地形（經典全盤或八角寶盒）
     const shapeIdx = isCakeBoss ? (stg % 2)
       : (stg <= 5 ? 0 : ((stg * 3 + Math.floor(stg / 7)) % BOARD_SHAPES.length));
     const shape = BOARD_SHAPES[shapeIdx];
@@ -1286,7 +1418,6 @@
       [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
     }
 
-    // 關卡主題：score / jelly / frosting / swirl / honey / choco / cake / hybrid
     let goalType = 'score';
     if (isCakeBoss) {
       goalType = 'cake';
@@ -1298,11 +1429,10 @@
       if (stg < 10 && (goalType === 'choco' || goalType === 'honey')) goalType = 'frosting';
     }
 
-    let cakeAnchor = null; // { r, c } 2x2 左上角
+    let cakeAnchor = null;
     const occupiedSet = new Set();
 
     if (isCakeBoss) {
-      // 尋找一個 2x2 皆非鏤空的區域放置蛋糕炸彈
       const anchors = [
         { r: 3, c: 3 }, { r: 2, c: 3 }, { r: 3, c: 2 }, { r: 2, c: 2 }, { r: 4, c: 3 }
       ];
@@ -1365,14 +1495,12 @@
       } else {
         honeyCells = takeCells(Math.min(8, 3 + Math.floor(stg / 28))).map(p => ({ ...p, layers: 1 }));
       }
-      // 複合關也可在糖果底下疊加果凍
       const jellyPool = availablePool.slice(frostingCells.length + chocoCells.length + swirlCells.length);
       const jCnt = Math.min(10, 4 + Math.floor(stg / 22));
       for (let i = 0; i < jCnt && i < jellyPool.length; i++) {
         jellyCells.push({ r: jellyPool[i].r, c: jellyPool[i].c, layers: 1 });
       }
     } else {
-      // score 關：偶爾放 2~4 塊糖霜增添變化
       if (stg >= 12) {
         frostingCells = takeCells(Math.min(5, Math.floor(stg / 35))).map(p => ({ ...p, layers: 1 }));
       }
@@ -1392,6 +1520,8 @@
       goalType,
       moves: baseMoves,
       targetScore,
+      star2Score: Math.round((targetScore * 1.18) / 10) * 10,
+      star3Score: Math.round((targetScore * 1.45) / 10) * 10,
       typesCount,
       cakeAnchor,
       frostingCells,
@@ -1419,16 +1549,15 @@
   let bestFreeScore = 0;
   let movesLeft = 32;
 
-  // 棋盤狀態陣列
-  let board = [];       // { type, special } | null
-  let holeGrid = [];    // 0 | 1（鏤空無底盤）
-  let jellyGrid = [];   // 0 | 1 | 2（果凍底層）
-  let frostingGrid = [];// 0 | 1 | 2（糖霜固定障礙）
-  let chocoGrid = [];   // boolean（巧克力可擴散障礙）
-  let swirlGrid = [];   // boolean（甘草旋渦：隨重力掉落且阻擋雷射）
-  let honeyGrid = [];   // 0 | 1 | 2（蜂蜜覆蓋層：不可交換但可配對）
-  let lockGrid = [];    // boolean（甘草鎖：不可交換也不會掉落）
-  let cakeState = null; // null | { r, c, slices: 8 }（2x2 蛋糕炸彈）
+  let board = [];
+  let holeGrid = [];
+  let jellyGrid = [];
+  let frostingGrid = [];
+  let chocoGrid = [];
+  let swirlGrid = [];
+  let honeyGrid = [];
+  let lockGrid = [];
+  let cakeState = null;
 
   let selected = null;
   let isBusy = false;
@@ -1474,6 +1603,26 @@
   const openStartBtn = document.getElementById('openStartBtn');
   const resumeSaveBtn = document.getElementById('resumeSaveBtn');
 
+  // 關卡目標簡報 Modal
+  const briefModal = document.getElementById('briefModal');
+  const briefShapeTag = document.getElementById('briefShapeTag');
+  const briefTitle = document.getElementById('briefTitle');
+  const briefGoalList = document.getElementById('briefGoalList');
+  const briefStarsBar = document.getElementById('briefStarsBar');
+  const briefStartBtn = document.getElementById('briefStartBtn');
+  const briefMapBtn = document.getElementById('briefMapBtn');
+
+  // 過關星星評比 Modal
+  const clearModal = document.getElementById('clearModal');
+  const clearStageTag = document.getElementById('clearStageTag');
+  const clearStarsDisplay = document.getElementById('clearStarsDisplay');
+  const clearBaseScore = document.getElementById('clearBaseScore');
+  const clearBonusLabel = document.getElementById('clearBonusLabel');
+  const clearBonusScore = document.getElementById('clearBonusScore');
+  const clearTotalScore = document.getElementById('clearTotalScore');
+  const clearReplayBtn = document.getElementById('clearReplayBtn');
+  const clearNextBtn = document.getElementById('clearNextBtn');
+
   const mapModal = document.getElementById('mapModal');
   const closeMapX = document.getElementById('closeMapX');
   const stageGrid = document.getElementById('stageGrid');
@@ -1490,13 +1639,12 @@
   const applyNewBoardBtn = document.getElementById('applyNewBoardBtn');
   const saveOnlyBtn = document.getElementById('saveOnlyBtn');
 
-  // --- 蛋糕炸彈座標判斷 ---
   function getCakeQuadIndex(r, c) {
     if (!cakeState || cakeState.slices <= 0) return -1;
     const dr = r - cakeState.r;
     const dc = c - cakeState.c;
     if (dr >= 0 && dr <= 1 && dc >= 0 && dc <= 1) {
-      return dr * 2 + dc; // 0, 1, 2, 3
+      return dr * 2 + dc;
     }
     return -1;
   }
@@ -1505,7 +1653,6 @@
     return getCakeQuadIndex(r, c) !== -1;
   }
 
-  // --- 自動滿版縮放計算 ---
   function updateResponsiveBoardSize() {
     const vw = window.visualViewport ? window.visualViewport.width : window.innerWidth;
     const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
@@ -1533,7 +1680,6 @@
     setTimeout(updateResponsiveBoardSize, 260);
   }
 
-  // --- 全螢幕切換 ---
   function isNativeFullscreen() {
     return !!(
       document.fullscreenElement ||
@@ -1703,7 +1849,6 @@
     playTone(390, 0.12, 'triangle', 0.05, 0.14);
   }
 
-  // --- 特效 ---
   function triggerShake(mega = false) {
     boardWrapper.classList.remove('shake', 'mega-shake');
     void boardWrapper.offsetWidth;
@@ -1779,6 +1924,69 @@
 
   const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 
+  // --- 進入關卡前：目標簡報彈窗 ---
+  function showLevelBriefing() {
+    if (gameMode !== 'stage') return;
+    clearHint();
+    hideInspectCard();
+
+    const bp = currentBlueprint || getStageBlueprint(stage);
+    briefShapeTag.textContent = `${bp.shapeName} • 限定 ${bp.moves} 步`;
+    briefTitle.textContent = `第 ${stage} 關 過關目標`;
+
+    const goals = [
+      { icon: '🎯', name: '達成目標分數', val: `${bp.targetScore} 分` }
+    ];
+
+    if (bp.cakeAnchor) goals.push({ icon: '🍰', name: '吃光蛋糕炸彈', val: '8 切片' });
+    if (bp.jellyCells.length > 0) {
+      const totalJ = bp.jellyCells.reduce((s, x) => s + x.layers, 0);
+      goals.push({ icon: '💧', name: '清除地板果凍', val: `${totalJ} 層` });
+    }
+    if (bp.frostingCells.length > 0) {
+      const totalF = bp.frostingCells.reduce((s, x) => s + x.layers, 0);
+      goals.push({ icon: '🧊', name: '擊碎糖霜方塊', val: `${totalF} 層` });
+    }
+    if (bp.swirlCells.length > 0) {
+      goals.push({ icon: '🌀', name: '消滅甘草旋渦', val: `${bp.swirlCells.length} 個` });
+    }
+    if (bp.honeyCells.length > 0) {
+      const totalH = bp.honeyCells.reduce((s, x) => s + x.layers, 0);
+      goals.push({ icon: '🍯', name: '剝除蜂蜜外殼', val: `${totalH} 層` });
+    }
+    if (bp.lockCells.length > 0) {
+      goals.push({ icon: '🔒', name: '解開甘草鎖頭', val: `${bp.lockCells.length} 個` });
+    }
+    if (bp.chocoCells.length > 0) {
+      goals.push({ icon: '🍫', name: '消滅擴散巧克力', val: `${bp.chocoCells.length} 塊` });
+    }
+
+    briefGoalList.innerHTML = goals.map(g => `
+      <div class="brief-goal-item">
+        <span>${g.icon} ${g.name}</span>
+        <span style="color:#72efdd;">${g.val}</span>
+      </div>
+    `).join('');
+
+    briefStarsBar.innerHTML = `
+      <span>⭐ ${bp.targetScore}</span>
+      <span>⭐⭐ ${bp.star2Score}</span>
+      <span>⭐⭐⭐ ${bp.star3Score}</span>
+    `;
+
+    briefModal.classList.add('open');
+  }
+
+  briefStartBtn.addEventListener('click', () => {
+    briefModal.classList.remove('open');
+    scheduleHint();
+  });
+
+  briefMapBtn.addEventListener('click', () => {
+    briefModal.classList.remove('open');
+    openMapModal();
+  });
+
   // --- 長按 300ms 規則說明浮動卡 ---
   function getCellInspectInfo(r, c) {
     if (holeGrid[r]?.[c]) return null;
@@ -1795,7 +2003,7 @@
       const lv = frostingGrid[r][c];
       return {
         title: `🧊 糖霜障礙（剩 ${lv} 層）`,
-        badge: '固定阻擋方塊',
+        badge: '佔格固定障礙',
         body: '糖霜會占據格子並阻擋上方糖果掉落。在它相鄰的格子消除糖果，或用雷射／炸彈波及即可削薄一層直到清除。'
       };
     }
@@ -1812,13 +2020,13 @@
       return {
         title: '🌀 甘草旋渦',
         badge: '會掉落＋擋雷射',
-        body: '會跟著重力一起往下掉落！需在它相鄰進行配對或用炸彈引爆來消除；它對直線雷射有抗性，會硬生生把雷射光束擋下來。'
+        body: '無色旋渦障礙物，會跟著重力一起往下掉落！需在它相鄰進行配對或用炸彈引爆來消除；它會把直線雷射光束擋下來。'
       };
     }
 
     const parts = [];
     let title = '🍬 普通糖果';
-    let badge = '基礎方塊';
+    let badge = '自由可移動';
 
     const item = board[r][c];
     const jLv = jellyGrid[r][c];
@@ -1842,25 +2050,25 @@
     }
 
     if (hLv > 0) {
-      title = `🍯 蜂蜜陷阱（剩 ${hLv} 層）`;
-      badge = '黏住無法滑動';
-      parts.push('被蜂蜜困住的糖果不能移動或交換，但可以直接參與同色三消，或靠相鄰消除／炸彈剝除蜂蜜外殼。');
+      title = `🍯 蜂蜜外殼（剩 ${hLv} 層）`;
+      badge = '覆蓋寶石不可動';
+      parts.push('直接覆蓋在該顆寶石上的黏稠蜂蜜！被困住的寶石無法滑動或掉落，但可以直接參與同色三消，或靠相鄰消除／炸彈剝除蜂蜜。');
     }
 
     if (locked) {
       title = '🔒 甘草鎖封印';
-      badge = '鎖定狀態';
-      parts.push('套在糖果上的鎖鏈，無法掉落或被交換。消除它上下左右相鄰的糖果，或用炸彈波及即可解鎖。');
+      badge = '覆蓋寶石不可動';
+      parts.push('直接鎖在該顆寶石上的鐵鍊！無法滑動交換也不會往下掉落，消除它上下左右相鄰的寶石或用炸彈波及即可解鎖。');
     }
 
     if (jLv > 0) {
       if (!locked && hLv === 0 && (!item || !item.special)) {
-        title = jLv >= 2 ? '🍮 雙層果凍（剩 2 層）' : '💧 單層果凍（剩 1 層）';
-        badge = '果凍底層';
+        title = jLv >= 2 ? '🍮 雙層地板果凍（剩 2 層）' : '💧 單層地板果凍（剩 1 層）';
+        badge = '地板底層（糖果可移動）';
       } else {
-        parts.push(`格子底層附帶「${jLv} 層果凍」。`);
+        parts.push(`格子地板附帶「${jLv} 層果凍」。`);
       }
-      parts.push('在該格上方完成消除或以炸彈波及即可削去 1 層果凍。');
+      parts.push('果凍鋪在格子地板上，上方的寶石可以自由滑動交換；只要在該格上方完成消除或炸彈波及即可震碎一層果凍。');
     }
 
     if (parts.length === 0) {
@@ -1997,7 +2205,7 @@
 
       progressWrap.style.display = 'block';
       progressBar.style.width = `${Math.min(100, Math.round((score / target) * 100))}%`;
-      footerInfo.textContent = `第 ${stage} 關（${bp.shapeName}）• 長按任意圖塊查看官方規則`;
+      footerInfo.textContent = `果凍鋪在地板（上方糖果可滑動）• 蜂蜜與鎖頭覆蓋寶石（不可動）`;
     } else {
       const growthText = freeGrowth === 'progressive' ? `Lv.${freeTier}` : '單一難度';
       modeBadge.textContent = `自由 • ${diffLabel} • ${growthText}`;
@@ -2033,7 +2241,13 @@
 
   function scheduleHint() {
     clearHint();
-    if (isBusy || startModal.classList.contains('open') || settingsModal.classList.contains('open') || mapModal.classList.contains('open')) return;
+    if (isBusy ||
+        startModal.classList.contains('open') ||
+        briefModal.classList.contains('open') ||
+        clearModal.classList.contains('open') ||
+        settingsModal.classList.contains('open') ||
+        mapModal.classList.contains('open')) return;
+
     hintTimer = setTimeout(() => {
       if (isBusy) return;
       const move = findBestHintMove(board);
@@ -2047,7 +2261,7 @@
     }, 4200);
   }
 
-  // 是否無法被主動滑動交換（鏤空、糖霜、巧克力、旋渦、蛋糕、鎖頭、蜂蜜）
+  // 果凍地板上的糖果可自由移動；只有鏤空、佔格障礙、或直接覆蓋在糖果上的鎖頭/蜂蜜不可移動
   function isUnmovableCell(r, c) {
     return holeGrid[r]?.[c] ||
            frostingGrid[r]?.[c] > 0 ||
@@ -2227,7 +2441,7 @@
           continue;
         }
 
-        // 果凍底層
+        // 1. 地板果凍底層（上方糖果可自由移動）
         const jLv = jellyGrid[r][c];
         if (jLv === 1) {
           cell.classList.add('jelly-1');
@@ -2243,7 +2457,7 @@
           cell.appendChild(tag);
         }
 
-        // 蜂蜜覆蓋層
+        // 2. 蜂蜜外殼（直接覆蓋在該顆糖果外層，困住糖果不可移動）
         const hLv = honeyGrid[r][c];
         if (hLv > 0) {
           cell.classList.add(hLv >= 2 ? 'honey-2' : 'honey-1');
@@ -2257,7 +2471,6 @@
           cell.classList.add('selected');
         }
 
-        // 2x2 蛋糕炸彈
         const cakeQuad = getCakeQuadIndex(r, c);
         if (cakeQuad !== -1) {
           const cakeEl = document.createElement('div');
@@ -2274,7 +2487,6 @@
           continue;
         }
 
-        // 糖霜固定障礙
         const fLv = frostingGrid[r][c];
         if (fLv > 0) {
           const frost = document.createElement('div');
@@ -2285,7 +2497,6 @@
           continue;
         }
 
-        // 巧克力方塊
         if (chocoGrid[r][c]) {
           const choco = document.createElement('div');
           choco.className = 'choco-block';
@@ -2296,7 +2507,6 @@
           continue;
         }
 
-        // 甘草旋渦（會跟著掉落）
         if (swirlGrid[r][c]) {
           const swirl = document.createElement('div');
           swirl.className = 'swirl-block';
@@ -2451,7 +2661,6 @@
     return { matchedCells: Array.from(allMatchedMap.values()), spawns };
   }
 
-  // 發射直線雷射時，若遇到「甘草旋渦（Licorice Swirl）」會摧毀該旋渦並停止穿透
   function traceLaserLine(r, c, dr, dc, queue) {
     let nr = r + dr;
     let nc = c + dc;
@@ -2463,14 +2672,13 @@
       }
       queue.push({ r: nr, c: nc });
       if (swirlGrid[nr][nc]) {
-        break; // 官方規則：甘草旋渦會阻擋爆破光束繼續穿透
+        break;
       }
       nr += dr;
       nc += dc;
     }
   }
 
-  // 解析 6 種特殊糖果合體技
   async function resolveSpecialCombo(r1, c1, r2, c2) {
     const a = board[r1][c1];
     const b = board[r2][c2];
@@ -2640,7 +2848,6 @@
       }
     }
 
-    // 計算波及到的相鄰障礙物（糖霜、巧克力、甘草旋渦、鎖頭、蜂蜜、蛋糕炸彈）
     const damagedFrosting = new Set();
     const destroyedChoco = new Set();
     const destroyedSwirl = new Set();
@@ -2718,7 +2925,6 @@
     return true;
   }
 
-  // 重力下落：糖果與「甘草旋渦」皆會掉落，鎖頭、蜂蜜、糖霜、巧克力、蛋糕炸彈固定不掉落
   function applyGravityAndRefill() {
     const dropOffsets = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
 
@@ -2728,7 +2934,6 @@
     const isEmptySlot = (r, c) =>
       !isStaticObstacle(r, c) && !swirlGrid[r][c] && board[r][c] === null;
 
-    // 鎖頭與蜂蜜會把該格固定在原地不往下掉
     const canFall = (r, c) =>
       !isStaticObstacle(r, c) && !lockGrid[r][c] && honeyGrid[r][c] === 0 &&
       (swirlGrid[r][c] || board[r][c] !== null);
@@ -2737,7 +2942,6 @@
     while (moved) {
       moved = false;
 
-      // 1. 垂直正下方掉落（糖果與甘草旋渦一起落）
       for (let r = ROWS - 2; r >= 0; r--) {
         for (let c = 0; c < COLS; c++) {
           if (canFall(r, c) && isEmptySlot(r + 1, c)) {
@@ -2753,7 +2957,6 @@
         }
       }
 
-      // 2. 從頂部或鏤空下方生成入口補入新糖果
       for (let c = 0; c < COLS; c++) {
         for (let r = 0; r < ROWS; r++) {
           if (holeGrid[r][c]) continue;
@@ -2769,7 +2972,6 @@
 
       if (moved) continue;
 
-      // 3. 斜向滑落填補被糖霜／鏤空／巧克力遮擋的下方空區
       for (let r = ROWS - 2; r >= 0; r--) {
         for (let c = 0; c < COLS; c++) {
           if (!canFall(r, c)) continue;
@@ -2792,7 +2994,6 @@
       }
     }
 
-    // 保底補滿所有非障礙空格
     for (let r = 0; r < ROWS; r++) {
       for (let c = 0; c < COLS; c++) {
         if (isEmptySlot(r, c)) {
@@ -2885,49 +3086,71 @@
     return true;
   }
 
+  // --- 過關星星評比結算彈窗 ---
+  function showStageClearModal(baseScore, remainingMoves, bonusScore, totalScore, stars) {
+    clearHint();
+    hideInspectCard();
+
+    clearStageTag.textContent = `第 ${stage} 關 挑戰成功`;
+    clearStarsDisplay.textContent = '⭐'.repeat(stars) + '☆'.repeat(3 - stars);
+    clearBaseScore.textContent = `${baseScore} 分`;
+    clearBonusLabel.textContent = `剩餘步數獎勵（${remainingMoves} 步 × 60）`;
+    clearBonusScore.textContent = `+${bonusScore} 分`;
+    clearTotalScore.textContent = `${totalScore} 分`;
+
+    clearNextBtn.textContent = stage >= MAX_STAGE ? '🏆 重新挑戰第 1 關' : `➡️ 進入第 ${stage + 1} 關`;
+    clearModal.classList.add('open');
+  }
+
+  clearReplayBtn.addEventListener('click', () => {
+    clearModal.classList.remove('open');
+    resetCurrentBoard(true);
+  });
+
+  clearNextBtn.addEventListener('click', () => {
+    clearModal.classList.remove('open');
+    if (stage >= MAX_STAGE) {
+      stage = 1;
+    } else {
+      stage++;
+    }
+    score = 0;
+    noMatchStreak = 0;
+    selected = null;
+    initBoard(false);
+    updateHUD();
+    renderBoard();
+    saveProgress();
+    showLevelBriefing();
+  });
+
   async function checkProgressionAfterTurn() {
     if (gameMode === 'stage') {
       const bp = currentBlueprint || getStageBlueprint(stage);
 
       if (isStageCleared()) {
-        const bonusScore = movesLeft * 60;
-        const finalStageScore = score + bonusScore;
+        const baseScore = score;
+        const remainingMoves = movesLeft;
+        const bonusScore = remainingMoves * 60;
+        const finalStageScore = baseScore + bonusScore;
         score = finalStageScore;
         updateHUD();
 
-        const stars = finalStageScore >= bp.targetScore * 1.45 ? 3
-          : finalStageScore >= bp.targetScore * 1.18 ? 2 : 1;
+        const stars = finalStageScore >= bp.star3Score ? 3
+          : finalStageScore >= bp.star2Score ? 2 : 1;
         const prevStars = stageStars[stage] || 0;
         if (stars > prevStars) stageStars[stage] = stars;
 
+        if (stage < MAX_STAGE && stage + 1 > unlockedStage) {
+          unlockedStage = stage + 1;
+        }
+        saveProgress();
+
         triggerShake(true);
         playSpawnSound();
+        await sleep(350);
 
-        if (stage >= MAX_STAGE) {
-          unlockedStage = MAX_STAGE;
-          saveProgress();
-          showToast(`🏆 恭喜全破全部 ${MAX_STAGE} 關！（${'⭐'.repeat(stars)}）`, 2000);
-          await sleep(1400);
-          score = 0;
-          initBoard(false);
-          updateHUD();
-          saveProgress();
-          renderBoard();
-          return;
-        }
-
-        const nextStg = stage + 1;
-        if (nextStg > unlockedStage) unlockedStage = nextStg;
-        showToast(`🎉 第 ${stage} 關過關！獲得 ${'⭐'.repeat(stars)}`, 1400);
-        await sleep(950);
-
-        stage = nextStg;
-        score = 0;
-        noMatchStreak = 0;
-        initBoard(false);
-        updateHUD();
-        saveProgress();
-        renderBoard();
+        showStageClearModal(baseScore, remainingMoves, bonusScore, finalStageScore, stars);
         return;
       }
 
@@ -2936,7 +3159,7 @@
         playTone(190, 0.35, 'sawtooth');
         vibrate([120, 60, 120]);
         await sleep(1000);
-        resetCurrentBoard();
+        resetCurrentBoard(true);
       }
     } else {
       if (freeGrowth === 'progressive') {
@@ -2959,7 +3182,7 @@
     }
   }
 
-  function resetCurrentBoard() {
+  function resetCurrentBoard(showBrief = true) {
     score = 0;
     if (gameMode === 'free') freeTier = 1;
     noMatchStreak = 0;
@@ -2970,7 +3193,11 @@
     updateHUD();
     renderBoard();
     saveProgress();
-    scheduleHint();
+    if (gameMode === 'stage' && showBrief) {
+      showLevelBriefing();
+    } else {
+      scheduleHint();
+    }
   }
 
   function selectStageFromMap(targetStg) {
@@ -2985,7 +3212,7 @@
     renderBoard();
     saveProgress();
     mapModal.classList.remove('open');
-    scheduleHint();
+    showLevelBriefing();
   }
 
   function openMapModal() {
@@ -3048,7 +3275,6 @@
     }
   });
 
-  // 蛋糕炸彈 8 切片清空時觸發全場大爆炸
   async function triggerCakeBombExplosion(cr, cc) {
     showToast('🍰💥 蛋糕炸彈引爆！全場一層障礙清除！', 1400);
     triggerShake(true);
@@ -3190,7 +3416,6 @@
       updateHUD();
       await sleep(240);
 
-      // 更新各類障礙層數
       unlockedCoords.forEach(k => {
         const [ur, uc] = k.split(',').map(Number);
         lockGrid[ur][uc] = false;
@@ -3231,7 +3456,6 @@
         }
       });
 
-      // 蛋糕炸彈扣減切片
       let triggerCakeBlast = false;
       let cakeBlastPos = null;
       if (cakeHitCount > 0 && cakeState && cakeState.slices > 0) {
@@ -3287,7 +3511,7 @@
 
     await checkProgressionAfterTurn();
 
-    if (!hasValidMove(board)) {
+    if (!clearModal.classList.contains('open') && !briefModal.classList.contains('open') && !hasValidMove(board)) {
       await shuffleBoard();
     }
 
@@ -3307,7 +3531,7 @@
 
     if (!selected) {
       if (lockGrid[r][c] || honeyGrid[r][c] > 0) {
-        showToast(honeyGrid[r][c] > 0 ? '🍯 被蜂蜜黏住無法移動，可直接同色配對消除' : '🔒 甘草鎖鎖定中，消旁邊或炸彈即可解鎖', 1100);
+        showToast(honeyGrid[r][c] > 0 ? '🍯 蜂蜜覆蓋寶石不可移動，可直接同色配對消除' : '🔒 甘草鎖鎖定寶石不可移動，消旁邊或炸彈即可解鎖', 1100);
         return;
       }
       selected = { r, c };
@@ -3328,7 +3552,7 @@
     } else {
       if (lockGrid[r][c] || honeyGrid[r][c] > 0) {
         selected = null;
-        showToast(honeyGrid[r][c] > 0 ? '🍯 被蜂蜜黏住無法移動，可直接同色配對消除' : '🔒 甘草鎖鎖定中，消旁邊或炸彈即可解鎖', 1100);
+        showToast(honeyGrid[r][c] > 0 ? '🍯 蜂蜜覆蓋寶石不可移動，可直接同色配對消除' : '🔒 甘草鎖鎖定寶石不可移動，消旁邊或炸彈即可解鎖', 1100);
         renderBoard();
         return;
       }
@@ -3381,7 +3605,11 @@
     renderBoard();
     saveProgress();
     startModal.classList.remove('open');
-    scheduleHint();
+    if (mode === 'stage') {
+      showLevelBriefing();
+    } else {
+      scheduleHint();
+    }
   }
 
   document.getElementById('chooseStageBtn').addEventListener('click', () => startSelectedMode('stage', 'fixed'));
@@ -3464,7 +3692,8 @@
     soundEnabled = draftSettings.soundEnabled;
     vibEnabled = draftSettings.vibEnabled;
 
-    if (restartBoard || modeChanged || growthChanged || diffChanged) {
+    const shouldRestart = restartBoard || modeChanged || growthChanged || diffChanged;
+    if (shouldRestart) {
       freeTier = 1;
       score = 0;
       noMatchStreak = 0;
@@ -3476,6 +3705,9 @@
     renderBoard();
     saveProgress();
     closeModal();
+    if (shouldRestart && gameMode === 'stage') {
+      showLevelBriefing();
+    }
   }
 
   openSettingsBtn.addEventListener('click', openModal);
@@ -3611,7 +3843,7 @@
 
   restartBtn.addEventListener('click', () => {
     if (isBusy) return;
-    resetCurrentBoard();
+    resetCurrentBoard(true);
   });
 
   if (!loadProgress()) {
