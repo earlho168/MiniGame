@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>ARKANOID 1986 街機完全版 (含 DOH 頭目戰)</title>
+  <title>ARKANOID 1986 街機完全版</title>
   <style>
     * {
       box-sizing: border-box;
@@ -66,7 +66,7 @@
       color: #00e5ff;
       border: 1px solid #3a4b70;
       border-radius: 4px;
-      padding: 5px 7px;
+      padding: 5px 8px;
       font-size: 12px;
       font-weight: bold;
       cursor: pointer;
@@ -114,6 +114,25 @@
 
 <script>
 // ==========================================
+// 0. 瀏覽器相容性 Polyfill (防止部分手機 WebView 不支援 roundRect 導致卡死)
+// ==========================================
+if (window.CanvasRenderingContext2D && !CanvasRenderingContext2D.prototype.roundRect) {
+  CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, radii) {
+    let r = 0;
+    if (typeof radii === 'number') r = radii;
+    else if (Array.isArray(radii) && radii.length > 0) r = radii[0];
+    r = Math.min(r, w / 2, h / 2);
+    this.moveTo(x + r, y);
+    this.arcTo(x + w, y, x + w, y + h, r);
+    this.arcTo(x + w, y + h, x, y + h, r);
+    this.arcTo(x, y + h, x, y, r);
+    this.arcTo(x, y, x + w, y, r);
+    this.closePath();
+    return this;
+  };
+}
+
+// ==========================================
 // 1. 8-BIT 街機音效合成引擎 (Web Audio API)
 // ==========================================
 class RetroAudio {
@@ -122,50 +141,58 @@ class RetroAudio {
     this.muted = false;
   }
   init() {
-    if (!this.ctx) {
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      this.ctx = new AudioCtx();
-    }
-    if (this.ctx.state === 'suspended') this.ctx.resume();
+    try {
+      if (!this.ctx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) this.ctx = new AudioCtx();
+      }
+      if (this.ctx && this.ctx.state === 'suspended') {
+        this.ctx.resume();
+      }
+    } catch (e) {}
   }
   playTone(freq, type, duration, delay = 0, vol = 0.14, slideFreq = null) {
     if (this.muted || !this.ctx) return;
-    const t = this.ctx.currentTime + delay;
-    const osc = this.ctx.createOscillator();
-    const gain = this.ctx.createGain();
-    osc.type = type;
-    osc.frequency.setValueAtTime(freq, t);
-    if (slideFreq) osc.frequency.exponentialRampToValueAtTime(slideFreq, t + duration);
-    gain.gain.setValueAtTime(vol, t);
-    gain.gain.exponentialRampToValueAtTime(0.001, t + duration);
-    osc.connect(gain);
-    gain.connect(this.ctx.destination);
-    osc.start(t);
-    osc.stop(t + duration);
+    try {
+      const t = this.ctx.currentTime + delay;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, t);
+      if (slideFreq) osc.frequency.exponentialRampToValueAtTime(slideFreq, t + duration);
+      gain.gain.setValueAtTime(vol, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + duration);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(t);
+      osc.stop(t + duration);
+    } catch (e) {}
   }
   playNoise(duration, vol = 0.22) {
     if (this.muted || !this.ctx) return;
-    const bufferSize = this.ctx.sampleRate * duration;
-    const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+    try {
+      const bufferSize = Math.floor(this.ctx.sampleRate * duration);
+      const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
 
-    const noise = this.ctx.createBufferSource();
-    noise.buffer = buffer;
+      const noise = this.ctx.createBufferSource();
+      noise.buffer = buffer;
 
-    const filter = this.ctx.createBiquadFilter();
-    filter.type = 'bandpass';
-    filter.frequency.setValueAtTime(420, this.ctx.currentTime);
-    filter.frequency.exponentialRampToValueAtTime(75, this.ctx.currentTime + duration);
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(420, this.ctx.currentTime);
+      filter.frequency.exponentialRampToValueAtTime(75, this.ctx.currentTime + duration);
 
-    const gain = this.ctx.createGain();
-    gain.gain.setValueAtTime(vol, this.ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + duration);
+      const gain = this.ctx.createGain();
+      gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + duration);
 
-    noise.connect(filter);
-    filter.connect(gain);
-    gain.connect(this.ctx.destination);
-    noise.start();
+      noise.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.ctx.destination);
+      noise.start();
+    } catch (e) {}
   }
   paddleHit() { this.playTone(490, 'square', 0.055, 0, 0.14); }
   wallHit()   { this.playTone(310, 'square', 0.045, 0, 0.11); }
@@ -178,9 +205,7 @@ class RetroAudio {
     this.playTone(180, 'sawtooth', 0.16, 0, 0.22, 90);
     this.playTone(620, 'square', 0.10, 0.03, 0.14);
   }
-  bossShoot() {
-    this.playTone(340, 'sawtooth', 0.18, 0, 0.14, 140);
-  }
+  bossShoot() { this.playTone(340, 'sawtooth', 0.18, 0, 0.14, 140); }
   laserFire() { this.playTone(1250, 'square', 0.085, 0, 0.12, 240); }
   powerup()   {
     [523, 659, 784, 1046].forEach((f, i) => this.playTone(f, 'square', 0.075, i * 0.045, 0.14));
@@ -231,8 +256,8 @@ const prevStageBtn = document.getElementById('prevStageBtn');
 const nextStageBtn = document.getElementById('nextStageBtn');
 
 function resizeCanvas() {
-  const cw = container.clientWidth;
-  const ch = container.clientHeight;
+  const cw = container.clientWidth || window.innerWidth;
+  const ch = container.clientHeight || (window.innerHeight - 42);
   const targetRatio = canvas.width / canvas.height;
   let drawW = cw;
   let drawH = cw / targetRatio;
@@ -270,11 +295,11 @@ soundBtn.addEventListener('click', () => {
 // ==========================================
 function createBgPattern(themeIndex) {
   const themes = [
-    { bg: '#040c38', fill: '#0b1d6e', hi: '#1b3cc4', lo: '#02051a' }, // 深藍
-    { bg: '#052414', fill: '#0c4a2b', hi: '#177a48', lo: '#02120a' }, // 翠綠
-    { bg: '#260814', fill: '#52112b', hi: '#851c46', lo: '#120309' }, // 暗紅
-    { bg: '#081b2e', fill: '#123c66', hi: '#1f61a3', lo: '#030c14' }, // 鋼青
-    { bg: '#160624', fill: '#2e0d4a', hi: '#4e177d', lo: '#090210' }  // 暗紫 (BOSS)
+    { bg: '#040c38', fill: '#0b1d6e', hi: '#1b3cc4', lo: '#02051a' },
+    { bg: '#052414', fill: '#0c4a2b', hi: '#177a48', lo: '#02120a' },
+    { bg: '#260814', fill: '#52112b', hi: '#851c46', lo: '#120309' },
+    { bg: '#081b2e', fill: '#123c66', hi: '#1f61a3', lo: '#030c14' },
+    { bg: '#160624', fill: '#2e0d4a', hi: '#4e177d', lo: '#090210' }
   ];
   const th = themes[themeIndex % themes.length];
   const pCanvas = document.createElement('canvas');
@@ -312,11 +337,15 @@ let currentBgPattern = createBgPattern(0);
 // ==========================================
 const WALL = 22;
 const PLAY_LEFT = WALL;
-const PLAY_RIGHT = canvas.width - WALL; // 462
-const PLAY_TOP = WALL + 10;             // 32
+const PLAY_RIGHT = canvas.width - WALL;
+const PLAY_TOP = WALL + 10;
 
 let score = 0;
-let hiScore = Number(localStorage.getItem('arkanoid_hi') || 50000);
+let hiScore = 50000;
+try {
+  hiScore = Number(localStorage.getItem('arkanoid_hi') || 50000);
+} catch (e) {}
+
 let lives = 3;
 let stage = 1;
 let gameState = 'TITLE'; // TITLE, READY, PLAYING, STAGE_CLEAR, GAME_OVER, VICTORY
@@ -346,12 +375,10 @@ let lasers = [];
 let enemies = [];
 let bossBullets = [];
 let particles = [];
-let boss = null; // ROUND 10 DOH 頭目
+let boss = null;
 
-// 10 關設計
 const ARCADE_ROUNDS = [
   {
-    // ROUND 1: 經典 6 排整齊陣
     enemyType: 'HARMONI',
     firstSpawnSec: 9.0,
     spawnIntervalSec: 8.5,
@@ -367,7 +394,6 @@ const ARCADE_ROUNDS = [
     ]
   },
   {
-    // ROUND 2: 階梯大三角陣
     enemyType: 'PYRAD',
     firstSpawnSec: 8.0,
     spawnIntervalSec: 7.5,
@@ -387,7 +413,6 @@ const ARCADE_ROUNDS = [
     ]
   },
   {
-    // ROUND 3: 雙層金磚通道關
     enemyType: 'TRISPHERE',
     firstSpawnSec: 7.5,
     spawnIntervalSec: 7.0,
@@ -406,7 +431,6 @@ const ARCADE_ROUNDS = [
     ]
   },
   {
-    // ROUND 4: 雙柱垂直對稱陣
     enemyType: 'PYRAD',
     firstSpawnSec: 7.0,
     spawnIntervalSec: 6.5,
@@ -424,7 +448,6 @@ const ARCADE_ROUNDS = [
     ]
   },
   {
-    // ROUND 5: 雙金磚盾牌護衛陣
     enemyType: 'TRISPHERE',
     firstSpawnSec: 6.5,
     spawnIntervalSec: 6.5,
@@ -440,7 +463,6 @@ const ARCADE_ROUNDS = [
     ]
   },
   {
-    // ROUND 6: 雙門堡壘陣
     enemyType: 'HARMONI',
     firstSpawnSec: 6.5,
     spawnIntervalSec: 6.0,
@@ -456,7 +478,6 @@ const ARCADE_ROUNDS = [
     ]
   },
   {
-    // ROUND 7: 交錯棋盤迷宮
     enemyType: 'PYRAD',
     firstSpawnSec: 6.0,
     spawnIntervalSec: 6.0,
@@ -472,7 +493,6 @@ const ARCADE_ROUNDS = [
     ]
   },
   {
-    // ROUND 8: 太空侵略者致敬陣 (Taito Space Invader)
     enemyType: 'TRISPHERE',
     firstSpawnSec: 6.0,
     spawnIntervalSec: 5.8,
@@ -490,7 +510,6 @@ const ARCADE_ROUNDS = [
     ]
   },
   {
-    // ROUND 9: 終極金磚要塞
     enemyType: 'PYRAD',
     firstSpawnSec: 5.5,
     spawnIntervalSec: 5.5,
@@ -506,7 +525,6 @@ const ARCADE_ROUNDS = [
     ]
   },
   {
-    // ROUND 10: FINAL BOSS - DOH 摩艾石像決戰
     isBoss: true,
     enemyType: 'NONE',
     firstSpawnSec: 999,
@@ -520,15 +538,15 @@ const ARCADE_ROUNDS = [
 const TOTAL_STAGES = ARCADE_ROUNDS.length;
 
 const BRICK_STYLES = {
-  1: { main: '#e62e25', light: '#ff8a80', dark: '#800d07', pts: 90 },  // 紅
-  2: { main: '#ff8800', light: '#ffd180', dark: '#8f4400', pts: 60 },  // 橘
-  3: { main: '#ffd500', light: '#ffff99', dark: '#8c7000', pts: 120 }, // 黃
-  4: { main: '#32cd32', light: '#a6ff9e', dark: '#116611', pts: 80 },  // 綠
-  5: { main: '#1e78ff', light: '#8cbaff', dark: '#083580', pts: 100 }, // 藍
-  6: { main: '#ff55aa', light: '#ffb3d9', dark: '#801349', pts: 110 }, // 粉紅
-  7: { main: '#f0f4f8', light: '#ffffff', dark: '#788896', pts: 50 },  // 白
-  8: { main: '#a8b2bd', light: '#ffffff', dark: '#4b5259', pts: 150 }, // 銀磚
-  9: { main: '#d4af37', light: '#fff6b3', dark: '#6e5608', pts: 0 }    // 金磚
+  1: { main: '#e62e25', light: '#ff8a80', dark: '#800d07', pts: 90 },
+  2: { main: '#ff8800', light: '#ffd180', dark: '#8f4400', pts: 60 },
+  3: { main: '#ffd500', light: '#ffff99', dark: '#8c7000', pts: 120 },
+  4: { main: '#32cd32', light: '#a6ff9e', dark: '#116611', pts: 80 },
+  5: { main: '#1e78ff', light: '#8cbaff', dark: '#083580', pts: 100 },
+  6: { main: '#ff55aa', light: '#ffb3d9', dark: '#801349', pts: 110 },
+  7: { main: '#f0f4f8', light: '#ffffff', dark: '#788896', pts: 50 },
+  8: { main: '#a8b2bd', light: '#ffffff', dark: '#4b5259', pts: 150 },
+  9: { main: '#d4af37', light: '#fff6b3', dark: '#6e5608', pts: 0 }
 };
 
 const CAPSULE_POOL = [
@@ -544,7 +562,7 @@ function addScore(pts) {
   score += pts;
   if (score > hiScore) {
     hiScore = score;
-    localStorage.setItem('arkanoid_hi', hiScore);
+    try { localStorage.setItem('arkanoid_hi', hiScore); } catch (e) {}
     document.getElementById('hiScoreDisplay').textContent = hiScore;
   }
   document.getElementById('scoreDisplay').textContent = score;
@@ -565,7 +583,7 @@ function getRoundConfig(stageNum) {
   return ARCADE_ROUNDS[(stageNum - 1) % TOTAL_STAGES];
 }
 
-function initStage(stageNum) {
+function initStage(stageNum, silent = false) {
   bricks = [];
   capsules = [];
   lasers = [];
@@ -580,7 +598,6 @@ function initStage(stageNum) {
   currentBgPattern = createBgPattern(cfg.isBoss ? 4 : (stageNum - 1));
 
   if (cfg.isBoss) {
-    // 建立最終頭目 DOH (摩艾石像)
     boss = {
       x: canvas.width / 2 - 58,
       y: PLAY_TOP + 68,
@@ -616,7 +633,7 @@ function initStage(stageNum) {
       }
     }
   }
-  resetVaus(true);
+  resetVaus(!silent);
 }
 
 function resetVaus(playIntro = false) {
@@ -642,18 +659,15 @@ function resetVaus(playIntro = false) {
   }
 }
 
-// 選關測試按鈕
 prevStageBtn.addEventListener('click', () => {
   sfx.init();
   stage = stage > 1 ? stage - 1 : TOTAL_STAGES;
-  initStage(stage);
-  if (gameState === 'TITLE') gameState = 'TITLE';
+  initStage(stage, gameState === 'TITLE');
 });
 nextStageBtn.addEventListener('click', () => {
   sfx.init();
   stage = stage < TOTAL_STAGES ? stage + 1 : 1;
-  initStage(stage);
-  if (gameState === 'TITLE') gameState = 'TITLE';
+  initStage(stage, gameState === 'TITLE');
 });
 
 // ==========================================
@@ -670,12 +684,12 @@ function releaseOrFire() {
     lives = 3;
     addScore(0);
     if (gameState !== 'TITLE') stage = 1;
-    initStage(stage);
+    initStage(stage, false);
     return;
   }
   if (gameState === 'STAGE_CLEAR') {
     stage++;
-    initStage(stage);
+    initStage(stage, false);
     return;
   }
   if (gameState !== 'PLAYING') return;
@@ -898,7 +912,6 @@ function updateBoss() {
     boss.mouthOpen = 35;
     sfx.bossShoot();
 
-    // 從 DOH 嘴部發射 3 發能量火球瞄準玩家方向
     const mouthX = boss.x + boss.w / 2;
     const mouthY = boss.y + boss.h * 0.72;
     const targetX = paddle.x + paddle.width / 2;
@@ -918,13 +931,11 @@ function updateBoss() {
     });
   }
 
-  // 更新 DOH 能量彈
   for (let i = bossBullets.length - 1; i >= 0; i--) {
     const b = bossBullets[i];
     b.x += b.vx;
     b.y += b.vy;
 
-    // 擊中球拍 -> 損失一條命
     if (b.x + b.r > paddle.x && b.x - b.r < paddle.x + paddle.width &&
         b.y + b.r > paddle.y && b.y - b.r < paddle.y + paddle.height) {
       lives--;
@@ -966,4 +977,579 @@ function update() {
   if (keys.ArrowLeft) clampPaddleX(paddle.x - paddle.speed);
   if (keys.ArrowRight) clampPaddleX(paddle.x + paddle.speed);
 
-  if (breakDoorOpen && paddle.x + paddle.width >= PLAY_RIGHT +
+  if (breakDoorOpen && paddle.x + paddle.width >= PLAY_RIGHT + 14) {
+    addScore(10000);
+    sfx.warpBreak();
+    gameState = 'STAGE_CLEAR';
+    return;
+  }
+
+  bricks.forEach(b => { if (b.flash > 0) b.flash--; });
+
+  const cfg = getRoundConfig(stage);
+  updateEnemies(cfg);
+  updateBoss();
+
+  for (let i = lasers.length - 1; i >= 0; i--) {
+    const l = lasers[i];
+    l.y += l.vy;
+    let hit = false;
+
+    for (let k = enemies.length - 1; k >= 0; k--) {
+      const en = enemies[k];
+      if (l.x < en.x + en.w && l.x + l.w > en.x && l.y < en.y + en.h && l.y + l.h > en.y) {
+        addScore(100);
+        sfx.explosion();
+        spawnParticles(en.x + 13, en.y + 13, '#00e5ff', 14);
+        enemies.splice(k, 1);
+        hit = true;
+        break;
+      }
+    }
+    if (!hit) {
+      for (let j = bricks.length - 1; j >= 0; j--) {
+        const b = bricks[j];
+        if (l.x < b.x + b.w && l.x + l.w > b.x && l.y < b.y + b.h && l.y + l.h > b.y) {
+          if (hitBrick(b)) bricks.splice(j, 1);
+          hit = true;
+          break;
+        }
+      }
+    }
+    if (hit || l.y < PLAY_TOP) lasers.splice(i, 1);
+  }
+
+  const SUB_STEPS = 4;
+  for (let i = balls.length - 1; i >= 0; i--) {
+    const ball = balls[i];
+    if (ball.stuck) {
+      ball.x = paddle.x + paddle.width / 2 + ball.stuckOffset;
+      ball.y = paddle.y - ball.radius - 1;
+      continue;
+    }
+
+    for (let step = 0; step < SUB_STEPS; step++) {
+      ball.x += ball.vx / SUB_STEPS;
+      ball.y += ball.vy / SUB_STEPS;
+
+      if (ball.x - ball.radius < PLAY_LEFT) {
+        ball.x = PLAY_LEFT + ball.radius;
+        ball.vx = Math.abs(ball.vx);
+        ball.bounceCount++;
+        if (step === 0) sfx.wallHit();
+      } else if (ball.x + ball.radius > PLAY_RIGHT) {
+        ball.x = PLAY_RIGHT - ball.radius;
+        ball.vx = -Math.abs(ball.vx);
+        ball.bounceCount++;
+        if (step === 0) sfx.wallHit();
+      }
+      if (ball.y - ball.radius < PLAY_TOP) {
+        ball.y = PLAY_TOP + ball.radius;
+        ball.vy = Math.abs(ball.vy);
+        ball.bounceCount++;
+        if (step === 0) sfx.wallHit();
+      }
+
+      if (Math.abs(ball.vy) < 1.1 && ball.bounceCount > 6) {
+        ball.vy += (ball.vy >= 0 ? 0.9 : -0.9);
+        const norm = Math.hypot(ball.vx, ball.vy);
+        ball.vx = (ball.vx / norm) * ball.speed;
+        ball.vy = (ball.vy / norm) * ball.speed;
+        ball.bounceCount = 0;
+      }
+
+      if (
+        ball.vy > 0 &&
+        ball.y + ball.radius >= paddle.y &&
+        ball.y - ball.radius <= paddle.y + paddle.height &&
+        ball.x >= paddle.x - ball.radius &&
+        ball.x <= paddle.x + paddle.width + ball.radius
+      ) {
+        ball.y = paddle.y - ball.radius;
+        ball.bounceCount = 0;
+        sfx.paddleHit();
+
+        const center = paddle.x + paddle.width / 2;
+        let hitFactor = Math.max(-1, Math.min(1, (ball.x - center) / (paddle.width / 2)));
+        if (Math.abs(hitFactor) < 0.05) hitFactor = (Math.random() < 0.5 ? -0.08 : 0.08);
+
+        const maxAng = (66 * Math.PI) / 180;
+        const bounceAng = hitFactor * maxAng;
+        ball.speed = Math.min(9.8, ball.speed + 0.045);
+        ball.vx = ball.speed * Math.sin(bounceAng);
+        ball.vy = -ball.speed * Math.cos(bounceAng);
+
+        if (paddle.state === 'CATCH') {
+          ball.stuck = true;
+          ball.stuckOffset = ball.x - center;
+          break;
+        }
+      }
+
+      if (boss) {
+        const cx = Math.max(boss.x, Math.min(ball.x, boss.x + boss.w));
+        const cy = Math.max(boss.y, Math.min(ball.y, boss.y + boss.h));
+        const dx = ball.x - cx;
+        const dy = ball.y - cy;
+        if (dx * dx + dy * dy < ball.radius * ball.radius) {
+          const ox = Math.min((ball.x + ball.radius) - boss.x, (boss.x + boss.w) - (ball.x - ball.radius));
+          const oy = Math.min((ball.y + ball.radius) - boss.y, (boss.y + boss.h) - (ball.y - ball.radius));
+          if (ox < oy) ball.vx = -ball.vx;
+          else ball.vy = -ball.vy;
+
+          boss.hp--;
+          boss.flash = 8;
+          shakeTimer = 6;
+          addScore(1000);
+          sfx.bossHit();
+          spawnParticles(ball.x, ball.y, '#ffd54f', 12);
+
+          if (boss.hp <= 0) {
+            addScore(50000);
+            shakeTimer = 35;
+            sfx.explosion();
+            spawnParticles(boss.x + boss.w / 2, boss.y + boss.h / 2, '#ffeb3b', 45);
+            boss = null;
+            bossBullets = [];
+            gameState = 'VICTORY';
+            sfx.victoryTheme();
+            return;
+          }
+          break;
+        }
+      }
+
+      for (let k = enemies.length - 1; k >= 0; k--) {
+        const en = enemies[k];
+        if (ball.x + ball.radius > en.x && ball.x - ball.radius < en.x + en.w &&
+            ball.y + ball.radius > en.y && ball.y - ball.radius < en.y + en.h) {
+          ball.vy = -ball.vy;
+          addScore(100);
+          sfx.explosion();
+          spawnParticles(en.x + 13, en.y + 13, '#ffea00', 14);
+          enemies.splice(k, 1);
+          break;
+        }
+      }
+
+      for (let j = bricks.length - 1; j >= 0; j--) {
+        const b = bricks[j];
+        const cx = Math.max(b.x, Math.min(ball.x, b.x + b.w));
+        const cy = Math.max(b.y, Math.min(ball.y, b.y + b.h));
+        const dx = ball.x - cx;
+        const dy = ball.y - cy;
+
+        if (dx * dx + dy * dy < ball.radius * ball.radius) {
+          const ox = Math.min((ball.x + ball.radius) - b.x, (b.x + b.w) - (ball.x - ball.radius));
+          const oy = Math.min((ball.y + ball.radius) - b.y, (b.y + b.h) - (ball.y - ball.radius));
+          if (ox < oy) ball.vx = -ball.vx;
+          else ball.vy = -ball.vy;
+
+          if (hitBrick(b)) bricks.splice(j, 1);
+          break;
+        }
+      }
+    }
+
+    if (ball.y - ball.radius > canvas.height) balls.splice(i, 1);
+  }
+
+  if (balls.length === 0) {
+    lives--;
+    shakeTimer = 18;
+    sfx.explosion();
+    spawnParticles(paddle.x + paddle.width / 2, paddle.y + 8, '#ff5252', 24);
+    if (lives <= 0) {
+      gameState = 'GAME_OVER';
+      sfx.gameOver();
+    } else {
+      resetVaus(true);
+    }
+  }
+
+  for (let i = capsules.length - 1; i >= 0; i--) {
+    const c = capsules[i];
+    c.y += c.vy;
+    if (c.x < paddle.x + paddle.width && c.x + c.w > paddle.x &&
+        c.y < paddle.y + paddle.height && c.y + c.h > paddle.y) {
+      applyPowerup(c.type);
+      capsules.splice(i, 1);
+      continue;
+    }
+    if (c.y > canvas.height) capsules.splice(i, 1);
+  }
+
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.x += p.vx; p.y += p.vy; p.life--;
+    if (p.life <= 0) particles.splice(i, 1);
+  }
+
+  if (!cfg.isBoss && !bricks.some(b => b.type !== 9)) {
+    gameState = 'STAGE_CLEAR';
+    sfx.roundStart();
+  }
+}
+
+// ==========================================
+// 7. 街機視覺渲染
+// ==========================================
+function drawPipeBorder() {
+  ctx.fillStyle = '#8e99a4';
+  ctx.fillRect(0, 10, WALL, canvas.height);
+  ctx.fillRect(PLAY_RIGHT, 10, WALL, canvas.height);
+  ctx.fillRect(0, 10, canvas.width, WALL);
+
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(4, 14, 4, canvas.height);
+  ctx.fillRect(PLAY_RIGHT + 4, 14, 4, canvas.height);
+  ctx.fillRect(4, 14, canvas.width - 8, 4);
+
+  ctx.fillStyle = '#2c353d';
+  for (let y = 30; y < canvas.height; y += 36) {
+    ctx.fillRect(0, y, WALL, 4);
+    ctx.fillRect(PLAY_RIGHT, y, WALL, 4);
+  }
+  for (let x = 36; x < canvas.width - 20; x += 44) {
+    ctx.fillRect(x, 10, 4, WALL);
+  }
+
+  if (!getRoundConfig(stage).isBoss) {
+    [114, canvas.width - 154].forEach(gx => {
+      ctx.fillStyle = gateOpenTimer > 0 ? '#000' : '#455a64';
+      ctx.fillRect(gx, 10, 40, WALL);
+      ctx.strokeStyle = '#cfd8dc';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(gx, 10, 40, WALL);
+    });
+  }
+
+  if (breakDoorOpen) {
+    const blink = Math.floor(Date.now() / 100) % 2 === 0;
+    ctx.fillStyle = blink ? '#ff00ff' : '#000';
+    ctx.fillRect(PLAY_RIGHT, paddle.y - 10, WALL, 36);
+  }
+}
+
+function drawBossDOH() {
+  if (!boss) return;
+  const { x, y, w, h, flash, mouthOpen, hp, maxHp } = boss;
+
+  ctx.save();
+  ctx.fillStyle = flash > 0 ? '#ffffff' : '#8d6e63';
+  ctx.strokeStyle = '#3e2723';
+  ctx.lineWidth = 3;
+
+  ctx.beginPath();
+  ctx.moveTo(x + 22, y);
+  ctx.lineTo(x + w - 22, y);
+  ctx.lineTo(x + w, y + 40);
+  ctx.lineTo(x + w - 8, y + h);
+  ctx.lineTo(x + 8, y + h);
+  ctx.lineTo(x, y + 40);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  if (flash === 0) {
+    ctx.fillStyle = '#5d4037';
+    ctx.fillRect(x + 16, y + 36, w - 32, 16);
+
+    ctx.fillStyle = mouthOpen > 0 ? '#ff1744' : '#212121';
+    ctx.fillRect(x + 24, y + 52, 22, 14);
+    ctx.fillRect(x + w - 46, y + 52, 22, 14);
+
+    ctx.fillStyle = '#bcaaa4';
+    ctx.beginPath();
+    ctx.moveTo(x + w / 2, y + 48);
+    ctx.lineTo(x + w / 2 + 16, y + 108);
+    ctx.lineTo(x + w / 2 - 16, y + 108);
+    ctx.closePath();
+    ctx.fill();
+
+    if (mouthOpen > 0) {
+      ctx.fillStyle = '#000';
+      ctx.fillRect(x + 34, y + 122, w - 68, 28);
+      ctx.fillStyle = '#ff9100';
+      ctx.fillRect(x + 40, y + 128, w - 80, 16);
+    } else {
+      ctx.fillStyle = '#4e342e';
+      ctx.fillRect(x + 30, y + 130, w - 60, 10);
+    }
+  }
+
+  const barW = 140;
+  const barX = canvas.width / 2 - barW / 2;
+  const barY = PLAY_TOP + 16;
+  ctx.fillStyle = '#222';
+  ctx.fillRect(barX, barY, barW, 10);
+  ctx.fillStyle = '#ff1744';
+  ctx.fillRect(barX, barY, barW * (hp / maxHp), 10);
+  ctx.strokeStyle = '#fff';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(barX, barY, barW, 10);
+
+  ctx.restore();
+}
+
+function drawEnemy(en) {
+  ctx.save();
+  ctx.translate(en.x + en.w / 2, en.y + en.h / 2);
+
+  if (en.type === 'HARMONI') {
+    ctx.rotate(en.timer * 0.06);
+    ctx.fillStyle = '#ff3b30';
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 1.5;
+    [[-6, -6], [6, -6], [0, 7]].forEach(([ox, oy]) => {
+      ctx.beginPath();
+      ctx.arc(ox, oy, 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    });
+  } else if (en.type === 'PYRAD') {
+    const sx = Math.cos(en.timer * 0.1);
+    ctx.scale(Math.abs(sx) < 0.25 ? 0.25 : sx, 1);
+    ctx.fillStyle = '#00e5ff';
+    ctx.beginPath();
+    ctx.moveTo(0, -12);
+    ctx.lineTo(12, 8);
+    ctx.lineTo(0, 13);
+    ctx.lineTo(-12, 8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#003d52';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  } else {
+    ctx.rotate(-en.timer * 0.08);
+    ctx.fillStyle = '#00e676';
+    ctx.strokeStyle = '#004d26';
+    ctx.lineWidth = 1.5;
+    for (let a = 0; a < 3; a++) {
+      const ang = (a * Math.PI * 2) / 3;
+      ctx.beginPath();
+      ctx.arc(Math.cos(ang) * 6, Math.sin(ang) * 6, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
+function drawVausPaddle() {
+  const { x, y, width: w, height: h, state } = paddle;
+  const capW = 14;
+
+  const bodyGrad = ctx.createLinearGradient(x, y, x, y + h);
+  bodyGrad.addColorStop(0, '#ffffff');
+  bodyGrad.addColorStop(0.45, '#b0bec5');
+  bodyGrad.addColorStop(1, '#455a64');
+
+  ctx.fillStyle = bodyGrad;
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, 8);
+  ctx.fill();
+
+  ctx.fillStyle = state === 'LASER' ? '#ffd600' : '#e63900';
+  ctx.beginPath();
+  ctx.roundRect(x, y, capW, h, [8, 0, 0, 8]);
+  ctx.roundRect(x + w - capW, y, capW, h, [0, 8, 8, 0]);
+  ctx.fill();
+
+  ctx.strokeStyle = '#000';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, 8);
+  ctx.stroke();
+
+  ctx.fillStyle = state === 'CATCH' ? '#00e676' : '#00b0ff';
+  ctx.fillRect(x + capW + 6, y + 5, w - (capW + 6) * 2, 4);
+
+  if (state === 'LASER') {
+    ctx.fillStyle = '#ff1744';
+    ctx.fillRect(x + 11, y - 5, 5, 6);
+    ctx.fillRect(x + w - 16, y - 5, 5, 6);
+  }
+}
+
+function draw() {
+  ctx.save();
+  if (shakeTimer > 0) {
+    ctx.translate((Math.random() - 0.5) * 8, (Math.random() - 0.5) * 8);
+  }
+
+  ctx.fillStyle = currentBgPattern;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  bricks.forEach(b => {
+    const st = BRICK_STYLES[b.type];
+    ctx.fillStyle = b.flash > 0 ? '#ffffff' : st.main;
+    ctx.fillRect(b.x, b.y, b.w, b.h);
+
+    if (b.flash === 0) {
+      ctx.fillStyle = st.light;
+      ctx.fillRect(b.x, b.y, b.w, 3);
+      ctx.fillRect(b.x, b.y, 3, b.h);
+      ctx.fillStyle = st.dark;
+      ctx.fillRect(b.x, b.y + b.h - 3, b.w, 3);
+      ctx.fillRect(b.x + b.w - 3, b.y, 3, b.h);
+    }
+    ctx.strokeStyle = '#000';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(b.x + 0.5, b.y + 0.5, b.w - 1, b.h - 1);
+  });
+
+  drawBossDOH();
+  bossBullets.forEach(b => {
+    ctx.fillStyle = '#ff3d00';
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffea00';
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, b.r * 0.5, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  enemies.forEach(drawEnemy);
+
+  capsules.forEach(c => {
+    const g = ctx.createLinearGradient(c.x, c.y, c.x, c.y + c.h);
+    g.addColorStop(0, c.c2);
+    g.addColorStop(0.5, c.c1);
+    g.addColorStop(1, '#111');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.roundRect(c.x, c.y, c.w, c.h, 7);
+    ctx.fill();
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 11px monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(c.label, c.x + c.w / 2, c.y + c.h / 2 + 1);
+  });
+
+  lasers.forEach(l => {
+    ctx.fillStyle = '#ffea00';
+    ctx.fillRect(l.x, l.y, l.w, l.h);
+    ctx.fillStyle = '#ff1744';
+    ctx.fillRect(l.x + 1, l.y + 2, l.w - 2, l.h - 4);
+  });
+
+  drawVausPaddle();
+
+  balls.forEach(ball => {
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(ball.x, ball.y, ball.radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#002266';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  });
+
+  particles.forEach(p => {
+    ctx.fillStyle = p.color;
+    ctx.fillRect(p.x, p.y, 4, 4);
+  });
+
+  drawPipeBorder();
+  for (let i = 0; i < Math.max(0, lives - 1); i++) {
+    const lx = PLAY_LEFT + 8 + i * 34;
+    const ly = canvas.height - 18;
+    ctx.fillStyle = '#cfd8dc';
+    ctx.fillRect(lx, ly, 28, 7);
+    ctx.fillStyle = '#e63900';
+    ctx.fillRect(lx, ly, 6, 7);
+    ctx.fillRect(lx + 22, ly, 6, 7);
+  }
+
+  ctx.textAlign = 'center';
+  if (gameState === 'TITLE') {
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.72)';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    ctx.font = 'bold 46px monospace';
+    ctx.fillStyle = '#5c9eff';
+    ctx.fillText('ARKANOID', canvas.width / 2 + 3, canvas.height / 2 - 55);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText('ARKANOID', canvas.width / 2, canvas.height / 2 - 58);
+
+    ctx.font = 'bold 15px monospace';
+    ctx.fillStyle = '#ff5252';
+    ctx.fillText('10 ROUNDS + FINAL BOSS DOH', canvas.width / 2, canvas.height / 2 - 18);
+
+    ctx.font = 'bold 17px monospace';
+    ctx.fillStyle = '#00e5ff';
+    ctx.fillText(`START FROM ROUND ${stage}`, canvas.width / 2, canvas.height / 2 + 18);
+
+    ctx.font = 'bold 18px sans-serif';
+    ctx.fillStyle = '#ffeb3b';
+    ctx.fillText('點擊螢幕開始遊戲', canvas.width / 2, canvas.height / 2 + 62);
+    ctx.font = '13px sans-serif';
+    ctx.fillStyle = '#b0bec5';
+    ctx.fillText('上方 ◀ ▶ 可切換關卡 ｜ 手指左右滑動控制', canvas.width / 2, canvas.height / 2 + 95);
+  } else if (gameState === 'READY') {
+    ctx.font = 'bold 22px monospace';
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(stage === TOTAL_STAGES ? 'FINAL ROUND - DOH' : `ROUND ${stage}`, canvas.width / 2, canvas.height / 2 + 65);
+    ctx.fillStyle = '#00e5ff';
+    ctx.fillText('READY', canvas.width / 2, canvas.height / 2 + 98);
+  } else if (gameState === 'STAGE_CLEAR') {
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.font = 'bold 30px monospace';
+    ctx.fillStyle = '#00e676';
+    ctx.fillText(`ROUND ${stage} CLEAR`, canvas.width / 2, canvas.height / 2 - 10);
+    ctx.font = '16px sans-serif';
+    ctx.fillStyle = '#fff';
+    ctx.fillText('點擊螢幕進入下一關', canvas.width / 2, canvas.height / 2 + 30);
+  } else if (gameState === 'VICTORY') {
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.78)';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.font = 'bold 34px monospace';
+    ctx.fillStyle = '#ffeb3b';
+    ctx.fillText('CONGRATULATIONS!', canvas.width / 2, canvas.height / 2 - 45);
+    ctx.font = 'bold 18px monospace';
+    ctx.fillStyle = '#00e5ff';
+    ctx.fillText('DIMENSION CONTROLLER DOH DEFEATED', canvas.width / 2, canvas.height / 2 - 5);
+    ctx.font = '20px monospace';
+    ctx.fillStyle = '#fff';
+    ctx.fillText(`FINAL SCORE: ${score}`, canvas.width / 2, canvas.height / 2 + 35);
+    ctx.font = '15px sans-serif';
+    ctx.fillStyle = '#00e676';
+    ctx.fillText('點擊螢幕再次挑戰', canvas.width / 2, canvas.height / 2 + 78);
+  } else if (gameState === 'GAME_OVER') {
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.72)';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.font = 'bold 36px monospace';
+    ctx.fillStyle = '#ff3b30';
+    ctx.fillText('GAME OVER', canvas.width / 2, canvas.height / 2 - 20);
+    ctx.font = '18px monospace';
+    ctx.fillStyle = '#fff';
+    ctx.fillText(`FINAL SCORE: ${score}`, canvas.width / 2, canvas.height / 2 + 20);
+    ctx.font = '15px sans-serif';
+    ctx.fillStyle = '#ffeb3b';
+    ctx.fillText('點擊螢幕重新挑戰', canvas.width / 2, canvas.height / 2 + 60);
+  }
+
+  ctx.restore();
+}
+
+function loop() {
+  update();
+  draw();
+  requestAnimationFrame(loop);
+}
+
+initStage(1, true);
+gameState = 'TITLE';
+loop();
+</script>
+</body>
+</html>
