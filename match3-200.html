@@ -1,0 +1,3325 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<title>三消大冒險 - 200固定關卡完全版</title>
+<style>
+  :root {
+    --bg-color: #141420;
+    --panel-color: #212134;
+    --board-bg: #0e0e18;
+    --cell-size: 48px;
+    --gap: 4px;
+    --board-outer-width: calc(var(--cell-size) * 8 + var(--gap) * 9 + 16px);
+  }
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    height: 100dvh;
+    overflow: hidden;
+    position: fixed;
+    inset: 0;
+  }
+
+  body {
+    background: radial-gradient(circle at top, #23233d, var(--bg-color) 70%);
+    color: #f4f4f8;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: max(6px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+    touch-action: none;
+    transition: box-shadow 0.25s ease;
+  }
+
+  body.hype-glow {
+    box-shadow: inset 0 0 65px rgba(255, 215, 0, 0.35), inset 0 0 120px rgba(255, 89, 94, 0.22);
+  }
+
+  .top-bar {
+    width: 100%;
+    max-width: var(--board-outer-width);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 5px;
+    margin-bottom: 6px;
+    flex-shrink: 0;
+  }
+
+  .mode-badge {
+    background: rgba(114, 239, 221, 0.14);
+    border: 1px solid rgba(114, 239, 221, 0.45);
+    color: #72efdd;
+    padding: 4px 8px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 800;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .controls {
+    display: flex;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+
+  button {
+    background: #3b3d54;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 6px 8px;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.1s;
+    white-space: nowrap;
+  }
+
+  button:hover { background: #505372; }
+  button:active { transform: scale(0.94); }
+  button.primary {
+    background: #72efdd;
+    color: #0e0e18;
+  }
+  button.primary:hover { background: #94f7e8; }
+  button.fs-active {
+    background: #f9e2af;
+    color: #141420;
+  }
+
+  .header {
+    width: 100%;
+    max-width: var(--board-outer-width);
+    background: var(--panel-color);
+    border-radius: 14px;
+    padding: 8px 12px;
+    margin-bottom: 8px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+    flex-shrink: 0;
+  }
+
+  .stats {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .stat-box {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .stat-label {
+    font-size: 10.5px;
+    color: #a6adc8;
+  }
+
+  .stat-value {
+    font-size: clamp(14px, 2.2vw, 19px);
+    font-weight: 800;
+    color: #f9e2af;
+  }
+
+  .goal-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 6px;
+    align-items: center;
+  }
+
+  .goal-pill {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 999px;
+    padding: 2px 9px;
+    font-size: 11.5px;
+    font-weight: 800;
+    color: #f4f4f8;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .goal-pill.done {
+    background: rgba(128, 237, 153, 0.18);
+    border-color: #80ed99;
+    color: #80ed99;
+  }
+
+  .progress-wrap {
+    margin-top: 6px;
+    background: rgba(0, 0, 0, 0.35);
+    height: 6px;
+    border-radius: 999px;
+    overflow: hidden;
+  }
+
+  .progress-bar {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #80ed99, #ffd166, #ff595e);
+    transition: width 0.3s ease;
+  }
+
+  .board-wrapper {
+    position: relative;
+    background: var(--board-bg);
+    padding: 8px;
+    border-radius: 16px;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.6);
+    flex-shrink: 0;
+  }
+
+  .board-wrapper.shake {
+    animation: boardShake 0.34s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+  }
+
+  .board-wrapper.mega-shake {
+    animation: megaShake 0.55s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+  }
+
+  @keyframes boardShake {
+    0%, 100% { transform: translate(0, 0) rotate(0deg); }
+    20% { transform: translate(-5px, 4px) rotate(-0.6deg); }
+    40% { transform: translate(5px, -4px) rotate(0.6deg); }
+    60% { transform: translate(-4px, -2px) rotate(-0.4deg); }
+    80% { transform: translate(4px, 3px) rotate(0.4deg); }
+  }
+
+  @keyframes megaShake {
+    0%, 100% { transform: translate(0, 0) scale(1); }
+    15% { transform: translate(-10px, 7px) scale(1.025); }
+    30% { transform: translate(10px, -7px) scale(1.035); }
+    45% { transform: translate(-8px, -6px) scale(1.025); }
+    60% { transform: translate(8px, 6px) scale(1.02); }
+    75% { transform: translate(-5px, 3px) scale(1.01); }
+  }
+
+  .board {
+    display: grid;
+    grid-template-columns: repeat(8, var(--cell-size));
+    grid-template-rows: repeat(8, var(--cell-size));
+    gap: var(--gap);
+    position: relative;
+  }
+
+  .cell {
+    width: var(--cell-size);
+    height: var(--cell-size);
+    background: rgba(255, 255, 255, 0.045);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    position: relative;
+    overflow: visible;
+  }
+
+  /* 鏤空地形格（無底盤，不可放糖果） */
+  .cell.hole {
+    background: transparent;
+    box-shadow: none;
+    cursor: default;
+    pointer-events: none;
+  }
+
+  /* 高辨識度果凍底層 */
+  .cell.jelly-1 {
+    background: radial-gradient(circle at 30% 25%, rgba(255, 194, 226, 0.52), rgba(236, 64, 122, 0.34));
+    box-shadow: inset 0 0 0 2px #f48fb1, inset 0 2px 6px rgba(255, 255, 255, 0.45);
+  }
+  .cell.jelly-2 {
+    background: radial-gradient(circle at 30% 25%, rgba(255, 128, 171, 0.72), rgba(173, 20, 87, 0.58));
+    box-shadow: inset 0 0 0 2.5px #ff4081, 0 0 8px rgba(255, 64, 129, 0.45);
+  }
+  .jelly-tag {
+    position: absolute;
+    bottom: 1px;
+    left: 2px;
+    font-size: clamp(10px, calc(var(--cell-size) * 0.2), 14px);
+    font-weight: 900;
+    line-height: 1;
+    padding: 1px 3px;
+    border-radius: 5px;
+    background: rgba(136, 14, 79, 0.88);
+    color: #ffd1e3;
+    border: 1px solid rgba(255, 180, 210, 0.7);
+    z-index: 6;
+    pointer-events: none;
+  }
+
+  /* 高辨識度立體巧克力方塊 */
+  .choco-block {
+    width: 92%;
+    height: 92%;
+    border-radius: 10px;
+    background:
+      linear-gradient(135deg, rgba(255, 224, 194, 0.28) 0%, transparent 45%),
+      repeating-linear-gradient(90deg, transparent 0 46%, rgba(35, 15, 5, 0.65) 46% 54%, transparent 54% 100%),
+      repeating-linear-gradient(0deg, transparent 0 46%, rgba(35, 15, 5, 0.65) 46% 54%, transparent 54% 100%),
+      linear-gradient(145deg, #8d5533, #4a2611);
+    border: 2px solid #c68b59;
+    box-shadow: inset 0 2px 4px rgba(255, 232, 205, 0.45), inset 0 -3px 5px rgba(20, 8, 2, 0.7), 0 4px 8px rgba(0, 0, 0, 0.55);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: calc(var(--cell-size) * 0.44);
+    transition: transform 0.22s ease, opacity 0.2s ease;
+    z-index: 4;
+  }
+
+  .choco-block.matched {
+    transform: scale(0.1) rotate(-25deg);
+    opacity: 0;
+  }
+
+  .candy {
+    width: 82%;
+    height: 82%;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: calc(var(--cell-size) * 0.5);
+    box-shadow: inset 0 -4px 6px rgba(0, 0, 0, 0.3), 0 3px 6px rgba(0, 0, 0, 0.35);
+    transition: transform 0.22s cubic-bezier(0.25, 0.9, 0.35, 1.15), opacity 0.18s ease;
+    position: relative;
+    will-change: transform, opacity;
+    z-index: 3;
+  }
+
+  body.skin-gem .candy {
+    border-radius: 24%;
+    box-shadow: inset 0 0 8px rgba(255, 255, 255, 0.55), inset 0 -4px 6px rgba(0, 0, 0, 0.35), 0 4px 8px rgba(0, 0, 0, 0.45);
+  }
+
+  body.skin-neon .candy {
+    border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, 0.85);
+    box-shadow: 0 0 10px rgba(114, 239, 221, 0.45), inset 0 0 8px rgba(255, 255, 255, 0.35);
+  }
+
+  /* 高辨識度鎖頭狀態外觀 */
+  .candy.locked {
+    box-shadow: 0 0 0 3px #fbbf24, inset 0 0 0 2px #451a03, 0 4px 10px rgba(0,0,0,0.6);
+  }
+  .candy.locked::before {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    background:
+      linear-gradient(45deg, transparent 42%, rgba(251, 191, 36, 0.75) 45% 55%, transparent 58%),
+      linear-gradient(-45deg, transparent 42%, rgba(251, 191, 36, 0.75) 45% 55%, transparent 58%);
+    pointer-events: none;
+    z-index: 4;
+  }
+  .candy.locked::after {
+    content: '🔒';
+    position: absolute;
+    top: -7px;
+    left: -7px;
+    font-size: clamp(13px, calc(var(--cell-size) * 0.28), 18px);
+    background: #1e1b2e;
+    border: 1.5px solid #fbbf24;
+    border-radius: 50%;
+    padding: 1px;
+    z-index: 6;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.6);
+  }
+
+  .type-0 { background: radial-gradient(circle at 30% 30%, #ff7b89, #e63946); }
+  .type-1 { background: radial-gradient(circle at 30% 30%, #ffd166, #f77f00); }
+  .type-2 { background: radial-gradient(circle at 30% 30%, #fff3b0, #e9c46a); }
+  .type-3 { background: radial-gradient(circle at 30% 30%, #80ed99, #2a9d8f); }
+  .type-4 { background: radial-gradient(circle at 30% 30%, #72efdd, #0077b6); }
+  .type-5 { background: radial-gradient(circle at 30% 30%, #e0aaff, #7b2cbf); }
+  .type-6 { background: radial-gradient(circle at 30% 30%, #ffafcc, #fb6f92); }
+
+  .candy.hint-pulse {
+    animation: hintPulse 0.95s ease-in-out infinite;
+    z-index: 8;
+  }
+  .candy.hint-pulse::before {
+    content: '';
+    position: absolute;
+    inset: -6px;
+    border-radius: inherit;
+    border: 3px solid #f9e2af;
+    box-shadow: 0 0 16px #f9e2af;
+    pointer-events: none;
+  }
+
+  @keyframes hintPulse {
+    0%, 100% { transform: scale(1); filter: brightness(1); }
+    50% { transform: scale(1.18); filter: brightness(1.35); }
+  }
+
+  .candy.special-H .badge,
+  .candy.special-V .badge {
+    position: absolute;
+    bottom: -4px;
+    right: -4px;
+    background: #ffffff;
+    color: #11111b;
+    font-size: clamp(11px, calc(var(--cell-size) * 0.22), 15px);
+    font-weight: 900;
+    width: clamp(17px, calc(var(--cell-size) * 0.34), 24px);
+    height: clamp(17px, calc(var(--cell-size) * 0.34), 24px);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.5);
+    z-index: 6;
+  }
+
+  .candy.special-W {
+    border-radius: 26%;
+    box-shadow: 0 0 0 2.5px #fff, 0 0 16px rgba(255, 215, 0, 0.95);
+  }
+  .candy.special-W .badge {
+    position: absolute;
+    bottom: -5px;
+    right: -5px;
+    font-size: clamp(13px, calc(var(--cell-size) * 0.26), 18px);
+    z-index: 6;
+  }
+
+  .candy.special-B {
+    background: conic-gradient(from 0deg, #ff595e, #ffca3a, #8ac926, #1982c4, #6a4c93, #ff595e);
+    box-shadow: 0 0 0 2.5px #ffffff, 0 0 18px rgba(255, 255, 255, 0.95);
+    animation: pulseRainbow 1.3s ease-in-out infinite;
+  }
+
+  .candy.spawned {
+    animation: specialSpawn 0.45s cubic-bezier(0.18, 1.4, 0.4, 1);
+  }
+
+  @keyframes specialSpawn {
+    0% { transform: scale(0.2) rotate(-35deg); filter: brightness(2.6); }
+    60% { transform: scale(1.3) rotate(12deg); filter: brightness(1.6); }
+    100% { transform: scale(1) rotate(0deg); filter: brightness(1); }
+  }
+
+  @keyframes pulseRainbow {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.1); }
+  }
+
+  .cell.selected .candy {
+    transform: scale(1.16);
+    box-shadow: 0 0 0 3px #ffffff, 0 6px 14px rgba(255, 255, 255, 0.5);
+  }
+
+  .candy.matched {
+    transform: scale(0.05) rotate(45deg);
+    opacity: 0;
+  }
+
+  /* 特效圖層 */
+  .fx-layer {
+    position: absolute;
+    inset: 8px;
+    pointer-events: none;
+    z-index: 15;
+    overflow: hidden;
+    border-radius: 10px;
+  }
+
+  .beam-h {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: calc(var(--cell-size) * 0.75);
+    background: linear-gradient(90deg, transparent, #ffffff, #72efdd, #ffffff, transparent);
+    box-shadow: 0 0 22px #72efdd, 0 0 38px #ffffff;
+    transform: translateY(-50%) scaleY(0.1);
+    animation: beamHAnim 0.36s ease-out forwards;
+  }
+
+  .beam-h.giant {
+    height: calc(var(--cell-size) * 2.8);
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.95), #ffd166, #72efdd, rgba(255,255,255,0.95), transparent);
+    box-shadow: 0 0 36px #ffd166, 0 0 55px #ffffff;
+  }
+
+  @keyframes beamHAnim {
+    0% { opacity: 0.4; transform: translateY(-50%) scaleY(0.1); }
+    35% { opacity: 1; transform: translateY(-50%) scaleY(1.15); }
+    100% { opacity: 0; transform: translateY(-50%) scaleY(0.1); }
+  }
+
+  .beam-v {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: calc(var(--cell-size) * 0.75);
+    background: linear-gradient(180deg, transparent, #ffffff, #ffd166, #ffffff, transparent);
+    box-shadow: 0 0 22px #ffd166, 0 0 38px #ffffff;
+    transform: translateX(-50%) scaleX(0.1);
+    animation: beamVAnim 0.36s ease-out forwards;
+  }
+
+  .beam-v.giant {
+    width: calc(var(--cell-size) * 2.8);
+    background: linear-gradient(180deg, transparent, rgba(255,255,255,0.95), #72efdd, #ffd166, rgba(255,255,255,0.95), transparent);
+    box-shadow: 0 0 36px #72efdd, 0 0 55px #ffffff;
+  }
+
+  @keyframes beamVAnim {
+    0% { opacity: 0.4; transform: translateX(-50%) scaleX(0.1); }
+    35% { opacity: 1; transform: translateX(-50%) scaleX(1.15); }
+    100% { opacity: 0; transform: translateX(-50%) scaleX(0.1); }
+  }
+
+  .blast-wave {
+    position: absolute;
+    width: calc(var(--cell-size) * 3.2);
+    height: calc(var(--cell-size) * 3.2);
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255,255,255,0.98) 0%, rgba(255,183,3,0.8) 45%, rgba(230,57,70,0) 75%);
+    transform: translate(-50%, -50%) scale(0.2);
+    animation: blastAnim 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+
+  .blast-wave.mega {
+    width: calc(var(--cell-size) * 5.6);
+    height: calc(var(--cell-size) * 5.6);
+    background: radial-gradient(circle, rgba(255,255,255,1) 0%, rgba(255,215,0,0.9) 38%, rgba(255,89,94,0.65) 65%, rgba(230,57,70,0) 80%);
+  }
+
+  @keyframes blastAnim {
+    0% { opacity: 1; transform: translate(-50%, -50%) scale(0.2); }
+    60% { opacity: 0.95; transform: translate(-50%, -50%) scale(1.12); }
+    100% { opacity: 0; transform: translate(-50%, -50%) scale(1.3); }
+  }
+
+  .rainbow-flash {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle, rgba(255,255,255,0.92), rgba(255,202,58,0.45), rgba(25,130,196,0.2), transparent);
+    animation: flashAnim 0.45s ease-out forwards;
+  }
+
+  @keyframes flashAnim {
+    0% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+
+  .particle {
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    animation: particleFly 0.55s cubic-bezier(0.15, 0.85, 0.35, 1) forwards;
+  }
+
+  @keyframes particleFly {
+    0% { opacity: 1; transform: translate(-50%, -50%) scale(1.2); }
+    100% {
+      opacity: 0;
+      transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty))) scale(0.1);
+    }
+  }
+
+  .toast {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) scale(0.75);
+    background: rgba(18, 18, 30, 0.95);
+    border: 2px solid #f9e2af;
+    color: #f9e2af;
+    padding: 10px 20px;
+    border-radius: 999px;
+    font-size: 15px;
+    font-weight: 900;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s, transform 0.2s;
+    z-index: 25;
+    white-space: nowrap;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.05);
+  }
+
+  /* 長按規則說明浮動卡 */
+  .inspect-card {
+    position: fixed;
+    top: 16px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-14px);
+    width: min(92vw, 390px);
+    background: rgba(24, 24, 39, 0.97);
+    border: 2px solid #72efdd;
+    border-radius: 16px;
+    padding: 12px 15px;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.75);
+    z-index: 60;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.16s ease, transform 0.16s ease;
+  }
+
+  .inspect-card.visible {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  .inspect-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 5px;
+  }
+
+  .inspect-title {
+    font-size: 15px;
+    font-weight: 900;
+    color: #72efdd;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .inspect-badge {
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(249, 226, 175, 0.18);
+    color: #f9e2af;
+    font-weight: 800;
+  }
+
+  .inspect-body {
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: #e2e8f0;
+  }
+
+  .inspect-tip {
+    margin-top: 6px;
+    font-size: 11px;
+    color: #94a3b8;
+  }
+
+  .footer-info {
+    margin-top: 6px;
+    font-size: 11px;
+    color: #9399b2;
+    text-align: center;
+    max-width: var(--board-outer-width);
+    flex-shrink: 0;
+  }
+
+  body.pseudo-fullscreen .footer-info {
+    display: none;
+  }
+
+  /* Modal 樣式 */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(8, 8, 15, 0.86);
+    backdrop-filter: blur(6px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+    z-index: 50;
+  }
+
+  .modal-backdrop.open {
+    display: flex;
+  }
+
+  .modal-card {
+    width: 100%;
+    max-width: 440px;
+    background: #1e1e30;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 18px;
+    padding: 18px;
+    box-shadow: 0 20px 48px rgba(0, 0, 0, 0.7);
+    max-height: 90dvh;
+    overflow-y: auto;
+  }
+
+  .start-title {
+    text-align: center;
+    font-size: 21px;
+    font-weight: 900;
+    margin: 0 0 6px;
+    color: #f9e2af;
+  }
+
+  .start-sub {
+    text-align: center;
+    font-size: 12px;
+    color: #a6adc8;
+    margin: 0 0 14px;
+  }
+
+  .mode-card-btn {
+    width: 100%;
+    text-align: left;
+    background: #292a40;
+    border: 1.5px solid rgba(255, 255, 255, 0.12);
+    border-radius: 14px;
+    padding: 13px;
+    margin-bottom: 9px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    white-space: normal;
+  }
+
+  .mode-card-btn:hover {
+    border-color: #72efdd;
+    background: #31334d;
+  }
+
+  .mode-card-title {
+    font-size: 14.5px;
+    font-weight: 800;
+    color: #72efdd;
+  }
+
+  .mode-card-desc {
+    font-size: 11.5px;
+    color: #bac2de;
+    font-weight: 400;
+  }
+
+  .resume-btn {
+    width: 100%;
+    padding: 11px;
+    font-size: 13.5px;
+    margin-top: 4px;
+    background: #f9e2af;
+    color: #141420;
+  }
+  .resume-btn:hover {
+    background: #fdecc8;
+  }
+
+  .modal-title {
+    font-size: 17px;
+    font-weight: 800;
+    margin: 0 0 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .setting-group {
+    margin-bottom: 13px;
+  }
+
+  .setting-label {
+    font-size: 12px;
+    color: #a6adc8;
+    margin-bottom: 6px;
+    display: block;
+    font-weight: 700;
+  }
+
+  .seg-row {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+  }
+
+  .seg-row.cols-3 {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .seg-btn {
+    background: #2c2d44;
+    color: #cdd6f4;
+    padding: 8px 6px;
+    font-size: 12px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+  }
+
+  .seg-btn.active {
+    background: rgba(114, 239, 221, 0.18);
+    border-color: #72efdd;
+    color: #72efdd;
+    font-weight: 800;
+  }
+
+  .toggle-row {
+    display: flex;
+    gap: 8px;
+  }
+
+  .toggle-row button {
+    flex: 1;
+  }
+
+  .modal-footer {
+    display: flex;
+    gap: 8px;
+    margin-top: 14px;
+  }
+
+  .modal-footer button {
+    flex: 1;
+    padding: 10px;
+    font-size: 13px;
+  }
+
+  .sub-note {
+    font-size: 11px;
+    color: #9399b2;
+    margin-top: 4px;
+  }
+
+  /* 1~200 關選關地圖 */
+  .stage-summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: rgba(255,255,255,0.06);
+    padding: 8px 12px;
+    border-radius: 10px;
+    font-size: 12px;
+    color: #cdd6f4;
+    margin-bottom: 10px;
+  }
+
+  .stage-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+    max-height: 55dvh;
+    overflow-y: auto;
+    padding-right: 2px;
+  }
+
+  .stage-tile {
+    background: #2b2d42;
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 10px;
+    padding: 7px 4px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    color: #f4f4f8;
+  }
+
+  .stage-tile.current {
+    border-color: #72efdd;
+    background: rgba(114, 239, 221, 0.18);
+  }
+
+  .stage-tile.locked {
+    opacity: 0.42;
+    cursor: not-allowed;
+  }
+
+  .stage-num {
+    font-size: 13px;
+    font-weight: 900;
+  }
+
+  .stage-stars {
+    font-size: 10px;
+    color: #f9e2af;
+    letter-spacing: -1px;
+  }
+
+  .stage-goal-tag {
+    font-size: 10px;
+    color: #a6adc8;
+  }
+</style>
+</head>
+<body class="skin-fruit">
+
+  <!-- 長按規則說明浮動卡 -->
+  <div class="inspect-card" id="inspectCard">
+    <div class="inspect-head">
+      <div class="inspect-title" id="inspectTitle">🍮 單層果凍</div>
+      <span class="inspect-badge" id="inspectBadge">障礙底層</span>
+    </div>
+    <div class="inspect-body" id="inspectBody">在果凍格上方消除寶石，或用炸彈波及即可清除一層。</div>
+    <div class="inspect-tip">放開手指或點擊任意處關閉說明</div>
+  </div>
+
+  <div class="top-bar" id="topBar">
+    <span class="mode-badge" id="modeBadge">第 1 / 200 關</span>
+    <div class="controls">
+      <button id="openMapBtn">🗺️ 選關</button>
+      <button id="fullscreenBtn">⛶ 全螢幕</button>
+      <button id="openStartBtn">🏠 模式</button>
+      <button id="openSettingsBtn" class="primary">⚙️ 設定</button>
+    </div>
+  </div>
+
+  <div class="header" id="headerPanel">
+    <div class="stats">
+      <div class="stat-box">
+        <span class="stat-label" id="levelLabel">關卡進度</span>
+        <span class="stat-value" id="levelVal">1 / 200</span>
+      </div>
+      <div class="stat-box">
+        <span class="stat-label" id="scoreLabel">得分 / 三星門檻</span>
+        <span class="stat-value"><span id="score">0</span><small id="targetWrap" style="font-size:11.5px;color:#a6adc8;"> / <span id="target">400</span></small></span>
+      </div>
+      <div class="stat-box">
+        <span class="stat-label">剩餘步數</span>
+        <span class="stat-value" id="movesLeft">30</span>
+      </div>
+      <div class="stat-box" style="align-items:flex-end;">
+        <button id="restartBtn" style="padding:5px 8px;">🔄 重開本關</button>
+      </div>
+    </div>
+    <div class="goal-pills" id="goalPills"></div>
+    <div class="progress-wrap" id="progressWrap">
+      <div class="progress-bar" id="progressBar"></div>
+    </div>
+  </div>
+
+  <div class="board-wrapper" id="boardWrapper">
+    <div class="board" id="board"></div>
+    <div class="fx-layer" id="fxLayer"></div>
+    <div class="toast" id="toast">Combo x2!</div>
+  </div>
+
+  <div class="footer-info" id="footerInfo">
+    200 關固定關卡 • 特殊糖果互換觸發合體技 • 長按格子看說明
+  </div>
+
+  <!-- 進入遊戲前的模式選擇畫面 -->
+  <div class="modal-backdrop open" id="startModal">
+    <div class="modal-card">
+      <h2 class="start-title">🍬 寶石三消大冒險</h2>
+      <p class="start-sub">200 關固定地形與多樣過關目標 • 手機自動存檔</p>
+
+      <button class="mode-card-btn" id="chooseStageBtn">
+        <span class="mode-card-title">🏆 200 關固定關卡挑戰</span>
+        <span class="mode-card-desc">10 種經典鏤空地形、果凍清除、鎖頭救援與巧克力圍城，支援選關與三星評價</span>
+      </button>
+
+      <button class="mode-card-btn" id="chooseFreeFixedBtn">
+        <span class="mode-card-title">♾️ 自由遊玩（單一難度）</span>
+        <span class="mode-card-desc">標準 8×8 全盤無障礙，專注連消與特殊寶石合體技刷高分</span>
+      </button>
+
+      <button class="mode-card-btn" id="chooseFreeProgBtn">
+        <span class="mode-card-title">📈 自由遊玩（難度逐步增加）</span>
+        <span class="mode-card-desc">隨累積分數溫和提升難度階梯，逐步加入新顏色與挑戰</span>
+      </button>
+
+      <div class="setting-group" style="margin-top:10px;">
+        <span class="setting-label">難度倍率與寶石外觀</span>
+        <div class="seg-row cols-3" id="startDiffGroup" style="margin-bottom:6px;">
+          <button class="seg-btn" data-val="easy">輕鬆（+4步）</button>
+          <button class="seg-btn active" data-val="normal">標準</button>
+          <button class="seg-btn" data-val="hard">挑戰（-3步）</button>
+        </div>
+        <div class="seg-row cols-3" id="startSkinGroup">
+          <button class="seg-btn active" data-val="fruit">🍓 水果</button>
+          <button class="seg-btn" data-val="gem">💎 晶石</button>
+          <button class="seg-btn" data-val="neon">🔮 霓虹</button>
+        </div>
+      </div>
+
+      <button class="resume-btn" id="resumeSaveBtn" style="display:none;">▶️ 繼續上次進度</button>
+    </div>
+  </div>
+
+  <!-- 1~200 關選關地圖 Modal -->
+  <div class="modal-backdrop" id="mapModal">
+    <div class="modal-card">
+      <div class="modal-title">
+        <span>🗺️ 關卡地圖（共 200 關）</span>
+        <button id="closeMapX">✕</button>
+      </div>
+      <div class="stage-summary">
+        <span id="mapUnlockedText">已解鎖：第 1 / 200 關</span>
+        <span id="mapStarsText">總星數：0 / 600 ⭐</span>
+      </div>
+      <div class="stage-grid" id="stageGrid"></div>
+    </div>
+  </div>
+
+  <!-- 遊戲內設定面板 -->
+  <div class="modal-backdrop" id="settingsModal">
+    <div class="modal-card">
+      <div class="modal-title">
+        <span>遊戲設定</span>
+        <button id="closeModalX">✕</button>
+      </div>
+
+      <div class="setting-group">
+        <span class="setting-label">1. 遊玩模式</span>
+        <div class="seg-row" id="modeGroup">
+          <button class="seg-btn active" data-val="stage">200 固定關卡</button>
+          <button class="seg-btn" data-val="free">自由遊玩（刷分）</button>
+        </div>
+      </div>
+
+      <div class="setting-group" id="freeGrowthGroup">
+        <span class="setting-label">2. 自由遊玩難度變化</span>
+        <div class="seg-row" id="growthGroup">
+          <button class="seg-btn active" data-val="fixed">單一難度</button>
+          <button class="seg-btn" data-val="progressive">逐步增加難度</button>
+        </div>
+        <div class="sub-note" id="growthNote">單一難度：維持選定難度，手感穩定。</div>
+      </div>
+
+      <div class="setting-group">
+        <span class="setting-label">3. 難度微調</span>
+        <div class="seg-row cols-3" id="diffGroup">
+          <button class="seg-btn" data-val="easy">輕鬆</button>
+          <button class="seg-btn active" data-val="normal">標準</button>
+          <button class="seg-btn" data-val="hard">挑戰</button>
+        </div>
+      </div>
+
+      <div class="setting-group">
+        <span class="setting-label">4. 寶石外觀</span>
+        <div class="seg-row cols-3" id="skinGroup">
+          <button class="seg-btn active" data-val="fruit">🍓 經典水果</button>
+          <button class="seg-btn" data-val="gem">💎 璀璨晶石</button>
+          <button class="seg-btn" data-val="neon">🔮 霓虹星球</button>
+        </div>
+      </div>
+
+      <div class="setting-group">
+        <span class="setting-label">5. 音效與震動</span>
+        <div class="toggle-row">
+          <button id="modalSoundBtn">音效: 開</button>
+          <button id="modalVibBtn">震動: 開</button>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button id="applyNewBoardBtn" class="primary">套用並重開本局</button>
+        <button id="saveOnlyBtn">僅儲存設定</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  const ROWS = 8;
+  const COLS = 8;
+  const MAX_STAGE = 200;
+  const PARTICLE_COLORS = ['#ff595e', '#ffca3a', '#8ac926', '#1982c4', '#e0aaff', '#72efdd'];
+  const STORAGE_KEY = 'match3_200_campaign_v1';
+
+  const SKINS = {
+    fruit: { bodyClass: 'skin-fruit', icons: ['🍓', '🍊', '🍋', '🍏', '🫐', '🍇', '🍒'] },
+    gem:   { bodyClass: 'skin-gem',   icons: ['♦️', '🔶', '🔸', '❇️', '🔹', '🔮', '💠'] },
+    neon:  { bodyClass: 'skin-neon',  icons: ['🌞', '🔥', '⚡', '🍀', '🪐', '👾', '🌸'] }
+  };
+
+  const DIFF_CONFIG = {
+    easy:   { label: '輕鬆', moveBonus: 4,  scoreScale: 0.85, baseTypes: 5, ddaBoost: 0.65 },
+    normal: { label: '標準', moveBonus: 0,  scoreScale: 1.0,  baseTypes: 5, ddaBoost: 0.55 },
+    hard:   { label: '挑戰', moveBonus: -3, scoreScale: 1.2,  baseTypes: 6, ddaBoost: 0.42 }
+  };
+
+  // 10 種經典 Candy Crush 地形藍圖（0 = 一般可玩格，1 = 鏤空無底盤格）
+  const BOARD_SHAPES = [
+    // 0: 完整 8x8 經典盤
+    {
+      name: '經典全盤',
+      holes: [
+        [0,0,0,0,0,0,0,0],
+        [0,0,0,0,0,0,0,0],
+        [0,0,0,0,0,0,0,0],
+        [0,0,0,0,0,0,0,0],
+        [0,0,0,0,0,0,0,0],
+        [0,0,0,0,0,0,0,0],
+        [0,0,0,0,0,0,0,0],
+        [0,0,0,0,0,0,0,0]
+      ]
+    },
+    // 1: 四角切角八角盤
+    {
+      name: '八角寶盒',
+      holes: [
+        [1,1,0,0,0,0,1,1],
+        [1,0,0,0,0,0,0,1],
+        [0,0,0,0,0,0,0,0],
+        [0,0,0,0,0,0,0,0],
+        [0,0,0,0,0,0,0,0],
+        [0,0,0,0,0,0,0,0],
+        [1,0,0,0,0,0,0,1],
+        [1,1,0,0,0,0,1,1]
+      ]
+    },
+    // 2: 中央島嶼鏤空
+    {
+      name: '中央環島',
+      holes: [
+        [0,0,0,0,0,0,0,0],
+        [0,0,0,0,0,0,0,0],
+        [0,0,0,0,0,0,0,0],
+        [0,0,0,1,1,0,0,0],
+        [0,0,0,1,1,0,0,0],
+        [0,0,0,0,0,0,0,0],
+        [0,0,0,0,0,0,0,0],
+        [0,0,0,0,0,0,0,0]
+      ]
+    },
+    // 3: 沙漏漏斗盤
+    {
+      name: '時光沙漏',
+      holes: [
+        [0,0,0,0,0,0,0,0],
+        [0,0,0,0,0,0,0,0],
+        [1,0,0,0,0,0,0,1],
+        [1,1,0,0,0,0,1,1],
+        [1,1,0,0,0,0,1,1],
+        [1,0,0,0,0,0,0,1],
+        [0,0,0,0,0,0,0,0],
+        [0,0,0,0,0,0,0,0]
+      ]
+    },
+    // 4: H 型雙塔橋樑
+    {
+      name: '雙塔天橋',
+      holes: [
+        [0,0,0,1,1,0,0,0],
+        [0,0,0,1,1,0,0,0],
+        [0,0,0,0,0,0,0,0],
+        [0,0,0,0,0,0,0,0],
+        [0,0,0,0,0,0,0,0],
+        [0,0,0,0,0,0,0,0],
+        [0,0,0,1,1,0,0,0],
+        [0,0,0,1,1,0,0,0]
+      ]
+    },
+    // 5: 菱形鑽石盤
+    {
+      name: '璀璨菱鑽',
+      holes: [
+        [1,1,1,0,0,1,1,1],
+        [1,1,0,0,0,0,1,1],
+        [1,0,0,0,0,0,0,1],
+        [0,0,0,0,0,0,0,0],
+        [0,0,0,0,0,0,0,0],
+        [1,0,0,0,0,0,0,1],
+        [1,1,0,0,0,0,1,1],
+        [1,1,1,0,0,1,1,1]
+      ]
+    },
+    // 6: 十字星陣
+    {
+      name: '十字星陣',
+      holes: [
+        [1,1,0,0,0,0,1,1],
+        [1,1,0,0,0,0,1,1],
+        [0,0,0,0,0,0,0,0],
+        [0,0,0,0,0,0,0,0],
+        [0,0,0,0,0,0,0,0],
+        [0,0,0,0,0,0,0,0],
+        [1,1,0,0,0,0,1,1],
+        [1,1,0,0,0,0,1,1]
+      ]
+    },
+    // 7: 雙眼浮島
+    {
+      name: '雙子浮島',
+      holes: [
+        [0,0,0,0,0,0,0,0],
+        [0,0,0,0,0,0,0,0],
+        [0,1,1,0,0,1,1,0],
+        [0,1,1,0,0,1,1,0],
+        [0,0,0,0,0,0,0,0],
+        [0,0,0,0,0,0,0,0],
+        [1,0,0,0,0,0,0,1],
+        [1,1,0,0,0,0,1,1]
+      ]
+    },
+    // 8: 蝴蝶雙翼
+    {
+      name: '蝴蝶雙翼',
+      holes: [
+        [0,0,0,1,1,0,0,0],
+        [0,0,0,0,0,0,0,0],
+        [0,0,0,0,0,0,0,0],
+        [1,0,0,0,0,0,0,1],
+        [1,0,0,0,0,0,0,1],
+        [0,0,0,0,0,0,0,0],
+        [0,0,0,0,0,0,0,0],
+        [0,0,0,1,1,0,0,0]
+      ]
+    },
+    // 9: 皇冠王座
+    {
+      name: '皇冠王座',
+      holes: [
+        [0,1,0,0,0,0,1,0],
+        [0,0,0,0,0,0,0,0],
+        [0,0,0,0,0,0,0,0],
+        [0,0,0,1,1,0,0,0],
+        [0,0,0,0,0,0,0,0],
+        [0,0,0,0,0,0,0,0],
+        [1,0,0,0,0,0,0,1],
+        [1,1,0,0,0,0,1,1]
+      ]
+    }
+  ];
+
+  // 確定性亂數生成器（讓第 1~200 關每次打開都是同一套固定關卡）
+  function createSeededRng(seed) {
+    let a = seed >>> 0;
+    return function() {
+      a |= 0;
+      a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  // 產生第 N 關（1 ~ 200）的固定關卡藍圖
+  function getStageBlueprint(stg) {
+    const rng = createSeededRng(stg * 97531 + 202612);
+    const diffCfg = DIFF_CONFIG[difficulty];
+
+    // 前 5 關固定為經典全盤讓新手熟悉，之後依關卡固定輪換 10 種地形
+    const shapeIdx = stg <= 5 ? 0 : ((stg * 3 + Math.floor(stg / 7)) % BOARD_SHAPES.length);
+    const shape = BOARD_SHAPES[shapeIdx];
+
+    const playableCells = [];
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        if (shape.holes[r][c] === 0) playableCells.push({ r, c });
+      }
+    }
+
+    // 確定性洗牌可玩格（產生固定障礙物座標）
+    const shuffled = [...playableCells];
+    for (let i = shuffled.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
+
+    // 依關卡編號決定固定的關卡主題與過關目標
+    let goalType = 'score'; // 'score' | 'jelly' | 'lock' | 'choco' | 'hybrid'
+    if (stg <= 4) {
+      goalType = stg % 2 === 1 ? 'score' : 'jelly';
+    } else {
+      const mod = stg % 5;
+      if (mod === 1) goalType = 'score';
+      else if (mod === 2) goalType = 'jelly';
+      else if (mod === 3) goalType = 'lock';
+      else if (mod === 4) goalType = stg >= 14 ? 'choco' : 'jelly';
+      else goalType = stg >= 20 ? 'hybrid' : 'jelly';
+    }
+
+    let jellyCount = 0;
+    let doubleJellyRatio = 0;
+    let lockCount = 0;
+    let chocoCount = 0;
+
+    if (goalType === 'score') {
+      // 純分數關（中後期偶爾帶少量果凍增加變化但不強制）
+      jellyCount = stg >= 35 ? Math.min(6, Math.floor(stg / 35)) : 0;
+    } else if (goalType === 'jelly') {
+      jellyCount = Math.min(24, 5 + Math.floor(stg / 9));
+      doubleJellyRatio = stg >= 25 ? Math.min(0.6, (stg - 20) / 220) : 0;
+    } else if (goalType === 'lock') {
+      lockCount = Math.min(12, 3 + Math.floor(stg / 18));
+      jellyCount = stg >= 40 ? 4 : 0;
+    } else if (goalType === 'choco') {
+      chocoCount = Math.min(7, 2 + Math.floor(stg / 30));
+    } else if (goalType === 'hybrid') {
+      jellyCount = Math.min(14, 5 + Math.floor(stg / 16));
+      doubleJellyRatio = stg >= 60 ? 0.35 : 0;
+      if (stg % 10 === 0) {
+        chocoCount = Math.min(5, 2 + Math.floor(stg / 45));
+      } else {
+        lockCount = Math.min(8, 3 + Math.floor(stg / 28));
+      }
+    }
+
+    const jellyCells = [];
+    const lockCells = [];
+    const chocoCells = [];
+
+    let cursor = 0;
+    for (let i = 0; i < chocoCount && cursor < shuffled.length; i++, cursor++) {
+      chocoCells.push(shuffled[cursor]);
+    }
+    for (let i = 0; i < lockCount && cursor < shuffled.length; i++, cursor++) {
+      lockCells.push(shuffled[cursor]);
+    }
+    // 果凍可與鎖頭重疊，不能與巧克力重疊
+    const nonChocoPool = shuffled.slice(chocoCount);
+    for (let i = 0; i < jellyCount && i < nonChocoPool.length; i++) {
+      const layers = (doubleJellyRatio > 0 && rng() < doubleJellyRatio) ? 2 : 1;
+      jellyCells.push({ r: nonChocoPool[i].r, c: nonChocoPool[i].c, layers });
+    }
+
+    const baseMoves = Math.max(20, 32 - Math.floor(stg / 25) + diffCfg.moveBonus);
+    const rawTarget = (420 + stg * 24 + (jellyCount + lockCount + chocoCount) * 28) * diffCfg.scoreScale;
+    const targetScore = Math.round(rawTarget / 10) * 10;
+    const typesCount = Math.min(7, diffCfg.baseTypes + (stg >= 30 ? 1 : 0) + (stg >= 110 ? 1 : 0));
+
+    return {
+      stage: stg,
+      shapeName: shape.name,
+      holes: shape.holes,
+      goalType,
+      moves: baseMoves,
+      targetScore,
+      typesCount,
+      jellyCells,
+      lockCells,
+      chocoCells,
+      rng
+    };
+  }
+
+  let gameMode = 'stage';
+  let freeGrowth = 'fixed';
+  let difficulty = 'normal';
+  let skin = 'fruit';
+
+  let stage = 1;
+  let unlockedStage = 1;
+  let stageStars = {}; // { "1": 3, "2": 2, ... }
+  let currentBlueprint = null;
+
+  let freeTier = 1;
+  let score = 0;
+  let bestFreeScore = 0;
+  let movesLeft = 32;
+
+  let board = [];
+  let holeGrid = [];
+  let jellyGrid = [];
+  let lockGrid = [];
+  let chocoGrid = [];
+
+  let selected = null;
+  let isBusy = false;
+  let soundEnabled = true;
+  let vibEnabled = true;
+  let noMatchStreak = 0;
+  let hintTimer = null;
+  let currentHint = null;
+  let pointerStart = null;
+  let longPressTimer = null;
+  let draftSettings = null;
+  let hasSavedGame = false;
+  let isPseudoFullscreen = false;
+
+  const topBar = document.getElementById('topBar');
+  const headerPanel = document.getElementById('headerPanel');
+  const boardWrapper = document.getElementById('boardWrapper');
+  const boardEl = document.getElementById('board');
+  const fxLayer = document.getElementById('fxLayer');
+  const modeBadge = document.getElementById('modeBadge');
+  const levelLabel = document.getElementById('levelLabel');
+  const levelVal = document.getElementById('levelVal');
+  const scoreLabel = document.getElementById('scoreLabel');
+  const scoreEl = document.getElementById('score');
+  const targetWrap = document.getElementById('targetWrap');
+  const targetEl = document.getElementById('target');
+  const movesLeftEl = document.getElementById('movesLeft');
+  const goalPills = document.getElementById('goalPills');
+  const progressWrap = document.getElementById('progressWrap');
+  const progressBar = document.getElementById('progressBar');
+  const footerInfo = document.getElementById('footerInfo');
+  const toastEl = document.getElementById('toast');
+  const restartBtn = document.getElementById('restartBtn');
+  const fullscreenBtn = document.getElementById('fullscreenBtn');
+  const openMapBtn = document.getElementById('openMapBtn');
+
+  const inspectCard = document.getElementById('inspectCard');
+  const inspectTitle = document.getElementById('inspectTitle');
+  const inspectBadge = document.getElementById('inspectBadge');
+  const inspectBody = document.getElementById('inspectBody');
+
+  const startModal = document.getElementById('startModal');
+  const openStartBtn = document.getElementById('openStartBtn');
+  const resumeSaveBtn = document.getElementById('resumeSaveBtn');
+
+  const mapModal = document.getElementById('mapModal');
+  const closeMapX = document.getElementById('closeMapX');
+  const stageGrid = document.getElementById('stageGrid');
+  const mapUnlockedText = document.getElementById('mapUnlockedText');
+  const mapStarsText = document.getElementById('mapStarsText');
+
+  const settingsModal = document.getElementById('settingsModal');
+  const openSettingsBtn = document.getElementById('openSettingsBtn');
+  const closeModalX = document.getElementById('closeModalX');
+  const freeGrowthGroup = document.getElementById('freeGrowthGroup');
+  const growthNote = document.getElementById('growthNote');
+  const modalSoundBtn = document.getElementById('modalSoundBtn');
+  const modalVibBtn = document.getElementById('modalVibBtn');
+  const applyNewBoardBtn = document.getElementById('applyNewBoardBtn');
+  const saveOnlyBtn = document.getElementById('saveOnlyBtn');
+
+  // --- 平板 / 手機 / 桌面 自動滿版縮放計算（含多階段防縮水重算） ---
+  function updateResponsiveBoardSize() {
+    const vw = window.visualViewport ? window.visualViewport.width : window.innerWidth;
+    const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+
+    const topH = topBar.offsetHeight || 34;
+    const headerH = headerPanel.offsetHeight || 82;
+    const footerH = isPseudoFullscreen ? 0 : (footerInfo.offsetHeight || 18);
+    const verticalReserve = topH + headerH + footerH + 38;
+    const horizontalReserve = 32;
+
+    const availW = Math.max(240, vw - horizontalReserve);
+    const availH = Math.max(240, vh - verticalReserve);
+    const maxBoardBox = Math.min(availW, availH, 760);
+
+    const gap = maxBoardBox >= 520 ? 6 : 4;
+    const cellSize = Math.floor((maxBoardBox - gap * (COLS - 1)) / COLS);
+
+    document.documentElement.style.setProperty('--gap', `${gap}px`);
+    document.documentElement.style.setProperty('--cell-size', `${cellSize}px`);
+  }
+
+  function scheduleMultiResize() {
+    updateResponsiveBoardSize();
+    setTimeout(updateResponsiveBoardSize, 80);
+    setTimeout(updateResponsiveBoardSize, 260);
+  }
+
+  // --- 全螢幕切換功能 ---
+  function isNativeFullscreen() {
+    return !!(
+      document.fullscreenElement ||
+      document.webkitFullscreenElement ||
+      document.mozFullScreenElement ||
+      document.msFullscreenElement
+    );
+  }
+
+  function updateFullscreenBtnUI() {
+    const active = isNativeFullscreen() || isPseudoFullscreen;
+    fullscreenBtn.textContent = active ? '⛶ 退出' : '⛶ 全螢幕';
+    fullscreenBtn.classList.toggle('fs-active', active);
+    document.body.classList.toggle('pseudo-fullscreen', active);
+    scheduleMultiResize();
+  }
+
+  async function toggleFullscreen() {
+    const docEl = document.documentElement;
+    if (isNativeFullscreen()) {
+      try {
+        if (document.exitFullscreen) await document.exitFullscreen();
+        else if (document.webkitExitFullscreen) await document.webkitExitFullscreen();
+      } catch (_) {}
+      isPseudoFullscreen = false;
+      updateFullscreenBtnUI();
+      return;
+    }
+    if (isPseudoFullscreen) {
+      isPseudoFullscreen = false;
+      updateFullscreenBtnUI();
+      return;
+    }
+    try {
+      if (docEl.requestFullscreen) await docEl.requestFullscreen();
+      else if (docEl.webkitRequestFullscreen) await docEl.webkitRequestFullscreen();
+      else throw new Error('Fallback');
+      isPseudoFullscreen = true;
+    } catch (_) {
+      isPseudoFullscreen = true;
+      showToast('已切換為滿版模式', 900);
+    }
+    updateFullscreenBtnUI();
+  }
+
+  fullscreenBtn.addEventListener('click', toggleFullscreen);
+  document.addEventListener('fullscreenchange', updateFullscreenBtnUI);
+  document.addEventListener('webkitfullscreenchange', updateFullscreenBtnUI);
+  window.addEventListener('resize', scheduleMultiResize);
+  window.addEventListener('orientationchange', scheduleMultiResize);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) scheduleMultiResize();
+  });
+  window.addEventListener('pageshow', scheduleMultiResize);
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', scheduleMultiResize);
+  }
+
+  function getActiveTypesCount() {
+    if (gameMode === 'stage' && currentBlueprint) {
+      return currentBlueprint.typesCount;
+    }
+    const base = DIFF_CONFIG[difficulty].baseTypes;
+    if (freeGrowth === 'progressive') {
+      const extra = freeTier <= 3 ? 0 : Math.floor((freeTier - 1) / 4);
+      return Math.min(7, base + extra);
+    }
+    return base;
+  }
+
+  function countRemainingJelly() {
+    let sum = 0;
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        if (!holeGrid[r]?.[c]) sum += (jellyGrid[r]?.[c] || 0);
+      }
+    }
+    return sum;
+  }
+
+  function countRemainingLocks() {
+    let sum = 0;
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        if (!holeGrid[r]?.[c] && lockGrid[r]?.[c]) sum++;
+      }
+    }
+    return sum;
+  }
+
+  function countRemainingChoco() {
+    let sum = 0;
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        if (!holeGrid[r]?.[c] && chocoGrid[r]?.[c]) sum++;
+      }
+    }
+    return sum;
+  }
+
+  // --- 震動與音效 ---
+  function vibrate(pattern) {
+    if (!vibEnabled) return;
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      try { navigator.vibrate(pattern); } catch (_) {}
+    }
+  }
+
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  let audioCtx = null;
+
+  function ensureAudio() {
+    if (!soundEnabled) return false;
+    if (!audioCtx) audioCtx = new AudioCtx();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    return true;
+  }
+
+  function playTone(freq, duration = 0.1, type = 'sine', delay = 0, vol = 0.12) {
+    if (!ensureAudio()) return;
+    const now = audioCtx.currentTime + delay;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    gain.gain.setValueAtTime(vol, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + duration);
+  }
+
+  function playSpawnSound() {
+    if (!ensureAudio()) return;
+    [587.33, 880, 1174.66, 1567.98].forEach((f, idx) =>
+      playTone(f, 0.16, 'triangle', idx * 0.045, 0.13)
+    );
+  }
+
+  function playLaserSound() {
+    if (!ensureAudio()) return;
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(1500, now);
+    osc.frequency.exponentialRampToValueAtTime(150, now + 0.3);
+    gain.gain.setValueAtTime(0.16, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + 0.3);
+  }
+
+  function playBombSound() {
+    if (!ensureAudio()) return;
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(180, now);
+    osc.frequency.exponentialRampToValueAtTime(28, now + 0.42);
+    gain.gain.setValueAtTime(0.32, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + 0.42);
+  }
+
+  function playRainbowSound() {
+    if (!ensureAudio()) return;
+    for (let i = 0; i < 8; i++) {
+      playTone(460 + i * 190, 0.2, 'square', i * 0.038, 0.09);
+    }
+  }
+
+  function playUnlockSound() {
+    playTone(660, 0.08, 'triangle', 0, 0.14);
+    playTone(990, 0.11, 'triangle', 0.06, 0.14);
+  }
+
+  function playObstacleBreakSound() {
+    playTone(260, 0.12, 'triangle', 0, 0.15);
+    playTone(390, 0.12, 'triangle', 0.05, 0.14);
+  }
+
+  // --- 特效 ---
+  function triggerShake(mega = false) {
+    boardWrapper.classList.remove('shake', 'mega-shake');
+    void boardWrapper.offsetWidth;
+    boardWrapper.classList.add(mega ? 'mega-shake' : 'shake');
+    vibrate(mega ? [65, 30, 95, 30, 130] : [35, 20, 45]);
+  }
+
+  function spawnParticles(r, c, count = 10) {
+    const step = 100 / COLS;
+    const cx = (c + 0.5) * step;
+    const cy = (r + 0.5) * step;
+
+    for (let i = 0; i < count; i++) {
+      const p = document.createElement('div');
+      p.className = 'particle';
+      const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.5;
+      const dist = 28 + Math.random() * 46;
+      p.style.left = `${cx}%`;
+      p.style.top = `${cy}%`;
+      p.style.background = PARTICLE_COLORS[Math.floor(Math.random() * PARTICLE_COLORS.length)];
+      p.style.setProperty('--tx', `${Math.cos(angle) * dist}px`);
+      p.style.setProperty('--ty', `${Math.sin(angle) * dist}px`);
+      fxLayer.appendChild(p);
+      setTimeout(() => p.remove(), 580);
+    }
+  }
+
+  function spawnFx(type, r, c) {
+    const step = 100 / COLS;
+    const x = (c + 0.5) * step;
+    const y = (r + 0.5) * step;
+
+    if (type === 'H' || type === 'GH') {
+      const beam = document.createElement('div');
+      beam.className = type === 'GH' ? 'beam-h giant' : 'beam-h';
+      beam.style.top = `${y}%`;
+      fxLayer.appendChild(beam);
+      setTimeout(() => beam.remove(), 380);
+      spawnParticles(r, c, type === 'GH' ? 20 : 12);
+    } else if (type === 'V' || type === 'GV') {
+      const beam = document.createElement('div');
+      beam.className = type === 'GV' ? 'beam-v giant' : 'beam-v';
+      beam.style.left = `${x}%`;
+      fxLayer.appendChild(beam);
+      setTimeout(() => beam.remove(), 380);
+      spawnParticles(r, c, type === 'GV' ? 20 : 12);
+    } else if (type === 'W' || type === 'MW') {
+      const wave = document.createElement('div');
+      wave.className = type === 'MW' ? 'blast-wave mega' : 'blast-wave';
+      wave.style.left = `${x}%`;
+      wave.style.top = `${y}%`;
+      fxLayer.appendChild(wave);
+      setTimeout(() => wave.remove(), 420);
+      spawnParticles(r, c, type === 'MW' ? 28 : 18);
+    } else if (type === 'B') {
+      const flash = document.createElement('div');
+      flash.className = 'rainbow-flash';
+      fxLayer.appendChild(flash);
+      setTimeout(() => flash.remove(), 460);
+      spawnParticles(r, c, 24);
+    }
+  }
+
+  function updateHypeGlow(combo) {
+    document.body.classList.toggle('hype-glow', combo >= 2);
+  }
+
+  function showToast(text, duration = 950) {
+    toastEl.textContent = text;
+    toastEl.classList.add('show');
+    setTimeout(() => toastEl.classList.remove('show'), duration);
+  }
+
+  const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+
+  // --- 長按規則說明邏輯 ---
+  function getCellInspectInfo(r, c) {
+    if (holeGrid[r]?.[c]) return null;
+    const parts = [];
+    let title = '🍬 普通糖果';
+    let badge = '基礎方塊';
+
+    if (chocoGrid[r][c]) {
+      return {
+        title: '🍫 巧克力塊',
+        badge: '可擴散障礙',
+        body: '阻擋糖果移動與掉落。消除相鄰糖果或用炸彈波及可將其破壞；若本回合未消除任何巧克力，它會向相鄰空格擴散 1 格。'
+      };
+    }
+
+    const item = board[r][c];
+    const jLv = jellyGrid[r][c];
+    const locked = lockGrid[r][c];
+
+    if (item) {
+      if (item.special === 'H' || item.special === 'V') {
+        title = item.special === 'H' ? '⚡ 水平雷射糖果' : '⚡ 垂直雷射糖果';
+        badge = '特殊道具';
+        parts.push('單獨消除清除整列/整行；與另一顆雷射交換發射「十字光束」，與炸彈交換觸發「3×3 巨型十字雷射」。');
+      } else if (item.special === 'W') {
+        title = '💥 3×3 範圍炸彈';
+        badge = '特殊道具';
+        parts.push('單獨引爆周圍 3×3 範圍；兩顆炸彈交換升級為「5×5 超級大爆炸」，與雷射交換觸發「3×3 巨型十字光束」。');
+      } else if (item.special === 'B') {
+        title = '🌈 彩虹萬能球';
+        badge = '終極道具';
+        parts.push('與普通糖果交換清除全場同色；與雷射/炸彈交換會將全場該色糖果全部變成雷射或炸彈並引爆！雙彩虹交換則全場大清場。');
+      }
+    }
+
+    if (locked) {
+      title = '🔒 鎖頭封印';
+      badge = '鎖定狀態';
+      parts.push('目前無法點擊移動或交換。只要消除它上下左右相鄰的糖果，或用炸彈波及即可解鎖。');
+    }
+
+    if (jLv > 0) {
+      if (!locked && (!item || !item.special)) {
+        title = jLv >= 2 ? '🍮 雙層果凍（剩 2 層）' : '💧 單層果凍（剩 1 層）';
+        badge = '果凍底層';
+      } else {
+        parts.push(`格子底層附帶「${jLv} 層果凍」。`);
+      }
+      parts.push('在該格上方完成消除或以炸彈波及即可削去 1 層果凍。');
+    }
+
+    if (parts.length === 0) {
+      parts.push('滑動與相鄰糖果交換，湊齊 3 顆同色即可消除；4 連產生雷射、L/T 型產生炸彈、5 連產生彩虹球。特殊糖果彼此交換還能觸發合體技！');
+    }
+
+    return {
+      title,
+      badge,
+      body: parts.join(' ')
+    };
+  }
+
+  function showInspectCard(r, c) {
+    const info = getCellInspectInfo(r, c);
+    if (!info) return;
+    inspectTitle.textContent = info.title;
+    inspectBadge.textContent = info.badge;
+    inspectBody.textContent = info.body;
+    inspectCard.classList.add('visible');
+    playTone(620, 0.07, 'sine');
+    vibrate(25);
+  }
+
+  function hideInspectCard() {
+    inspectCard.classList.remove('visible');
+  }
+
+  inspectCard.addEventListener('pointerdown', (e) => {
+    e.stopPropagation();
+    hideInspectCard();
+  });
+
+  // --- 自動存檔 ---
+  function saveProgress() {
+    if (gameMode === 'free' && score > bestFreeScore) {
+      bestFreeScore = score;
+    }
+    const data = {
+      gameMode,
+      freeGrowth,
+      difficulty,
+      skin,
+      stage,
+      unlockedStage,
+      stageStars,
+      freeTier,
+      score,
+      bestFreeScore,
+      movesLeft,
+      noMatchStreak,
+      soundEnabled,
+      vibEnabled,
+      board,
+      holeGrid,
+      jellyGrid,
+      lockGrid,
+      chocoGrid
+    };
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      hasSavedGame = true;
+    } catch (_) {}
+  }
+
+  function loadProgress() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return false;
+      const data = JSON.parse(raw);
+      if (!data || !Array.isArray(data.board) || data.board.length !== ROWS) return false;
+
+      gameMode = data.gameMode === 'free' ? 'free' : 'stage';
+      freeGrowth = data.freeGrowth === 'progressive' ? 'progressive' : 'fixed';
+      difficulty = DIFF_CONFIG[data.difficulty] ? data.difficulty : 'normal';
+      skin = SKINS[data.skin] ? data.skin : 'fruit';
+      stage = Math.min(MAX_STAGE, Math.max(1, data.stage || 1));
+      unlockedStage = Math.min(MAX_STAGE, Math.max(stage, data.unlockedStage || 1));
+      stageStars = data.stageStars && typeof data.stageStars === 'object' ? data.stageStars : {};
+      freeTier = data.freeTier || 1;
+      score = data.score || 0;
+      bestFreeScore = data.bestFreeScore || 0;
+      movesLeft = typeof data.movesLeft === 'number' ? data.movesLeft : 30;
+      noMatchStreak = data.noMatchStreak || 0;
+      soundEnabled = data.soundEnabled !== false;
+      vibEnabled = data.vibEnabled !== false;
+
+      currentBlueprint = getStageBlueprint(stage);
+      board = data.board;
+      holeGrid = Array.isArray(data.holeGrid) ? data.holeGrid : currentBlueprint.holes.map(r => [...r]);
+      jellyGrid = Array.isArray(data.jellyGrid) ? data.jellyGrid : Array.from({ length: ROWS }, () => Array(COLS).fill(0));
+      lockGrid = Array.isArray(data.lockGrid) ? data.lockGrid : Array.from({ length: ROWS }, () => Array(COLS).fill(false));
+      chocoGrid = Array.isArray(data.chocoGrid) ? data.chocoGrid : Array.from({ length: ROWS }, () => Array(COLS).fill(false));
+      hasSavedGame = true;
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function applySkinClass() {
+    document.body.classList.remove('skin-fruit', 'skin-gem', 'skin-neon');
+    document.body.classList.add(SKINS[skin].bodyClass);
+  }
+
+  function updateHUD() {
+    applySkinClass();
+    const diffLabel = DIFF_CONFIG[difficulty].label;
+    const jellyLeft = countRemainingJelly();
+    const locksLeft = countRemainingLocks();
+    const chocoLeft = countRemainingChoco();
+
+    goalPills.innerHTML = '';
+
+    if (gameMode === 'stage') {
+      const bp = currentBlueprint || getStageBlueprint(stage);
+      const target = bp.targetScore;
+      modeBadge.textContent = `第 ${stage} 關 • ${bp.shapeName}`;
+      levelLabel.textContent = `關卡進度`;
+      levelVal.textContent = `${stage} / ${MAX_STAGE}`;
+      scoreLabel.textContent = '目前得分 / 目標';
+      scoreEl.textContent = score;
+      targetWrap.style.display = 'inline';
+      targetEl.textContent = target;
+      openMapBtn.style.display = 'inline-block';
+
+      // 顯示本關固定過關條件膠囊
+      const scoreDone = score >= target;
+      const pScore = document.createElement('span');
+      pScore.className = `goal-pill ${scoreDone ? 'done' : ''}`;
+      pScore.textContent = `${scoreDone ? '✅' : '🎯'} 分數 ${score}/${target}`;
+      goalPills.appendChild(pScore);
+
+      if (bp.jellyCells.length > 0) {
+        const jDone = jellyLeft === 0;
+        const pJ = document.createElement('span');
+        pJ.className = `goal-pill ${jDone ? 'done' : ''}`;
+        pJ.textContent = `${jDone ? '✅' : '💧'} 果凍剩 ${jellyLeft}`;
+        goalPills.appendChild(pJ);
+      }
+
+      if (bp.lockCells.length > 0) {
+        const lDone = locksLeft === 0;
+        const pL = document.createElement('span');
+        pL.className = `goal-pill ${lDone ? 'done' : ''}`;
+        pL.textContent = `${lDone ? '✅' : '🔒'} 鎖頭剩 ${locksLeft}`;
+        goalPills.appendChild(pL);
+      }
+
+      if (bp.chocoCells.length > 0) {
+        const cDone = chocoLeft === 0;
+        const pC = document.createElement('span');
+        pC.className = `goal-pill ${cDone ? 'done' : ''}`;
+        pC.textContent = `${cDone ? '✅' : '🍫'} 巧克力剩 ${chocoLeft}`;
+        goalPills.appendChild(pC);
+      }
+
+      progressWrap.style.display = 'block';
+      progressBar.style.width = `${Math.min(100, Math.round((score / target) * 100))}%`;
+      footerInfo.textContent = `第 ${stage} 關（${bp.shapeName}）• 完成上方所有目標即可解鎖下一關`;
+    } else {
+      const growthText = freeGrowth === 'progressive' ? `Lv.${freeTier}` : '單一難度';
+      modeBadge.textContent = `自由 • ${diffLabel} • ${growthText}`;
+      levelLabel.textContent = freeGrowth === 'progressive' ? '難度階梯' : '最高紀錄';
+      levelVal.textContent = freeGrowth === 'progressive' ? `Lv.${freeTier}` : bestFreeScore;
+      scoreLabel.textContent = '目前得分';
+      scoreEl.textContent = score;
+      targetWrap.style.display = 'none';
+      progressWrap.style.display = 'none';
+      openMapBtn.style.display = 'none';
+
+      const pFree = document.createElement('span');
+      pFree.className = 'goal-pill';
+      pFree.textContent = `♾️ 無限連消刷分模式 • 最高紀錄 ${bestFreeScore}`;
+      goalPills.appendChild(pFree);
+
+      footerInfo.textContent = `自由遊玩 • 特殊糖果互換觸發合體技 • 最高紀錄 ${bestFreeScore}`;
+    }
+
+    movesLeftEl.textContent = movesLeft;
+    scheduleMultiResize();
+  }
+
+  // --- 自動提醒 ---
+  function clearHint() {
+    currentHint = null;
+    if (hintTimer) {
+      clearTimeout(hintTimer);
+      hintTimer = null;
+    }
+    boardEl.querySelectorAll('.hint-pulse').forEach(el => el.classList.remove('hint-pulse'));
+  }
+
+  function scheduleHint() {
+    clearHint();
+    if (isBusy || startModal.classList.contains('open') || settingsModal.classList.contains('open') || mapModal.classList.contains('open')) return;
+    hintTimer = setTimeout(() => {
+      if (isBusy) return;
+      const move = findBestHintMove(board);
+      if (move) {
+        currentHint = move;
+        move.forEach(({ r, c }) => {
+          const candy = boardEl.children[r * COLS + c]?.querySelector('.candy');
+          if (candy) candy.classList.add('hint-pulse');
+        });
+      }
+    }, 4200);
+  }
+
+  function isCellBlocked(r, c) {
+    return holeGrid[r]?.[c] || chocoGrid[r]?.[c] || lockGrid[r]?.[c];
+  }
+
+  function findBestHintMove(grid) {
+    let fallbackMove = null;
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        if (isCellBlocked(r, c)) continue;
+        const cur = grid[r][c];
+        if (!cur) continue;
+
+        const neighbors = [];
+        if (c + 1 < COLS && !isCellBlocked(r, c + 1) && grid[r][c + 1]) {
+          neighbors.push({ r, c: c + 1 });
+        }
+        if (r + 1 < ROWS && !isCellBlocked(r + 1, c) && grid[r + 1][c]) {
+          neighbors.push({ r: r + 1, c });
+        }
+
+        for (const nb of neighbors) {
+          const other = grid[nb.r][nb.c];
+          if (cur.special && other.special) {
+            return [{ r, c }, { r: nb.r, c: nb.c }];
+          }
+          if (cur.special === 'B' || other.special === 'B') {
+            return [{ r, c }, { r: nb.r, c: nb.c }];
+          }
+          [grid[r][c], grid[nb.r][nb.c]] = [grid[nb.r][nb.c], grid[r][c]];
+          const res = analyzeMatches(grid, [{ r, c }, { r: nb.r, c: nb.c }]);
+          [grid[r][c], grid[nb.r][nb.c]] = [grid[nb.r][nb.c], grid[r][c]];
+
+          if (res.matchedCells.length > 0) {
+            if (res.spawns.length > 0) return [{ r, c }, { r: nb.r, c: nb.c }];
+            if (!fallbackMove) fallbackMove = [{ r, c }, { r: nb.r, c: nb.c }];
+          }
+        }
+      }
+    }
+    return fallbackMove;
+  }
+
+  function pickCandyType(preferGrid = null, r = -1, c = -1) {
+    const typesCount = getActiveTypesCount();
+    const boostChance = DIFF_CONFIG[difficulty].ddaBoost;
+
+    if (preferGrid && (noMatchStreak >= 1 || Math.random() < 0.25) && Math.random() < boostChance) {
+      const nearbyTypes = [];
+      for (let dr = -1; dr <= 1; dr++) {
+        for (let dc = -1; dc <= 1; dc++) {
+          const nr = r + dr;
+          const nc = c + dc;
+          if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS && !holeGrid[nr][nc]) {
+            const cell = preferGrid[nr][nc];
+            if (cell && cell.type >= 0 && cell.type < typesCount) {
+              nearbyTypes.push(cell.type);
+            }
+          }
+        }
+      }
+      if (nearbyTypes.length > 0) {
+        return nearbyTypes[Math.floor(Math.random() * nearbyTypes.length)];
+      }
+    }
+    return Math.floor(Math.random() * typesCount);
+  }
+
+  function initBoard(keepMoves = false) {
+    if (gameMode === 'stage') {
+      const bp = getStageBlueprint(stage);
+      currentBlueprint = bp;
+      const rng = bp.rng;
+      const typesCount = bp.typesCount;
+
+      do {
+        board = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
+        holeGrid = bp.holes.map(row => [...row]);
+        jellyGrid = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
+        lockGrid = Array.from({ length: ROWS }, () => Array(COLS).fill(false));
+        chocoGrid = Array.from({ length: ROWS }, () => Array(COLS).fill(false));
+
+        for (const j of bp.jellyCells) jellyGrid[j.r][j.c] = j.layers;
+        for (const l of bp.lockCells) lockGrid[l.r][l.c] = true;
+        for (const ch of bp.chocoCells) chocoGrid[ch.r][ch.c] = true;
+
+        for (let r = 0; r < ROWS; r++) {
+          for (let c = 0; c < COLS; c++) {
+            if (holeGrid[r][c] || chocoGrid[r][c]) continue;
+            const forbidden = new Set();
+            if (c >= 2 && !holeGrid[r][c - 1] && !holeGrid[r][c - 2] &&
+                board[r][c - 1]?.type === board[r][c - 2]?.type) {
+              forbidden.add(board[r][c - 1].type);
+            }
+            if (r >= 2 && !holeGrid[r - 1][c] && !holeGrid[r - 2][c] &&
+                board[r - 1][c]?.type === board[r - 2][c]?.type) {
+              forbidden.add(board[r - 1][c].type);
+            }
+            const candidates = [];
+            for (let t = 0; t < typesCount; t++) {
+              if (!forbidden.has(t)) candidates.push(t);
+            }
+            const chosen = candidates[Math.floor(rng() * candidates.length)];
+            board[r][c] = { type: chosen, special: null };
+          }
+        }
+      } while (!hasValidMove(board));
+
+      if (!keepMoves) {
+        movesLeft = bp.moves;
+      }
+    } else {
+      // 自由遊玩模式
+      currentBlueprint = null;
+      const typesCount = getActiveTypesCount();
+      do {
+        board = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
+        holeGrid = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
+        jellyGrid = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
+        lockGrid = Array.from({ length: ROWS }, () => Array(COLS).fill(false));
+        chocoGrid = Array.from({ length: ROWS }, () => Array(COLS).fill(false));
+
+        for (let r = 0; r < ROWS; r++) {
+          for (let c = 0; c < COLS; c++) {
+            const forbidden = new Set();
+            if (c >= 2 && board[r][c - 1]?.type === board[r][c - 2]?.type) {
+              forbidden.add(board[r][c - 1].type);
+            }
+            if (r >= 2 && board[r - 1][c]?.type === board[r - 2][c]?.type) {
+              forbidden.add(board[r - 1][c].type);
+            }
+            const candidates = [];
+            for (let t = 0; t < typesCount; t++) {
+              if (!forbidden.has(t)) candidates.push(t);
+            }
+            const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+            board[r][c] = { type: chosen, special: null };
+          }
+        }
+      } while (!hasValidMove(board));
+
+      if (!keepMoves) {
+        movesLeft = 34 + DIFF_CONFIG[difficulty].moveBonus;
+      }
+    }
+  }
+
+  function renderBoard(dropOffsets = null, spawnedCoords = new Set(), matchedChocoSet = new Set()) {
+    const icons = SKINS[skin].icons;
+    boardEl.innerHTML = '';
+
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const cell = document.createElement('div');
+        cell.className = 'cell';
+        cell.dataset.r = r;
+        cell.dataset.c = c;
+
+        if (holeGrid[r]?.[c]) {
+          cell.classList.add('hole');
+          boardEl.appendChild(cell);
+          continue;
+        }
+
+        const jLv = jellyGrid[r][c];
+        if (jLv === 1) {
+          cell.classList.add('jelly-1');
+          const tag = document.createElement('span');
+          tag.className = 'jelly-tag';
+          tag.textContent = '💧';
+          cell.appendChild(tag);
+        } else if (jLv >= 2) {
+          cell.classList.add('jelly-2');
+          const tag = document.createElement('span');
+          tag.className = 'jelly-tag';
+          tag.textContent = `💧x${jLv}`;
+          cell.appendChild(tag);
+        }
+
+        if (selected && selected.r === r && selected.c === c) {
+          cell.classList.add('selected');
+        }
+
+        if (chocoGrid[r][c]) {
+          const choco = document.createElement('div');
+          choco.className = 'choco-block';
+          if (matchedChocoSet.has(`${r},${c}`)) choco.classList.add('matched');
+          choco.textContent = '🍫';
+          cell.appendChild(choco);
+          boardEl.appendChild(cell);
+          continue;
+        }
+
+        const item = board[r][c];
+        if (item) {
+          const candy = document.createElement('div');
+          candy.className = `candy type-${item.type}`;
+          if (item.special) candy.classList.add(`special-${item.special}`);
+          if (lockGrid[r][c]) candy.classList.add('locked');
+          if (spawnedCoords.has(`${r},${c}`)) candy.classList.add('spawned');
+          if (currentHint && currentHint.some(h => h.r === r && h.c === c)) {
+            candy.classList.add('hint-pulse');
+          }
+
+          candy.textContent = item.special === 'B' ? '🌈' : icons[item.type % icons.length];
+
+          if (item.special && item.special !== 'B') {
+            const badge = document.createElement('span');
+            badge.className = 'badge';
+            badge.textContent = item.special === 'H' ? '↔' : item.special === 'V' ? '↕' : '💥';
+            candy.appendChild(badge);
+          }
+
+          if (dropOffsets && dropOffsets[r][c] > 0) {
+            const offsetCells = dropOffsets[r][c];
+            candy.style.transition = 'none';
+            candy.style.transform = `translateY(calc(-${offsetCells} * (var(--cell-size) + var(--gap))))`;
+            requestAnimationFrame(() => {
+              requestAnimationFrame(() => {
+                candy.style.transition = 'transform 0.28s cubic-bezier(0.22, 1, 0.36, 1)';
+                candy.style.transform = 'translateY(0)';
+              });
+            });
+          }
+          cell.appendChild(candy);
+        }
+        boardEl.appendChild(cell);
+      }
+    }
+  }
+
+  function isMatchableCell(grid, r, c) {
+    return !holeGrid[r]?.[c] && !chocoGrid[r]?.[c] && grid[r]?.[c] && grid[r][c].type !== -1;
+  }
+
+  function analyzeMatches(grid = board, swapTargets = [], swapDir = null) {
+    const hRuns = [];
+    const vRuns = [];
+
+    for (let r = 0; r < ROWS; r++) {
+      let c = 0;
+      while (c < COLS) {
+        if (!isMatchableCell(grid, r, c)) { c++; continue; }
+        const item = grid[r][c];
+        let end = c + 1;
+        while (end < COLS && isMatchableCell(grid, r, end) && grid[r][end].type === item.type) end++;
+        if (end - c >= 3) {
+          const cells = [];
+          for (let k = c; k < end; k++) cells.push({ r, c: k });
+          hRuns.push({ type: item.type, cells, used: false });
+        }
+        c = end;
+      }
+    }
+
+    for (let c = 0; c < COLS; c++) {
+      let r = 0;
+      while (r < ROWS) {
+        if (!isMatchableCell(grid, r, c)) { r++; continue; }
+        const item = grid[r][c];
+        let end = r + 1;
+        while (end < ROWS && isMatchableCell(grid, end, c) && grid[end][c].type === item.type) end++;
+        if (end - r >= 3) {
+          const cells = [];
+          for (let k = r; k < end; k++) cells.push({ r: k, c });
+          vRuns.push({ type: item.type, cells, used: false });
+        }
+        r = end;
+      }
+    }
+
+    const groups = [];
+    for (const h of hRuns) {
+      for (const v of vRuns) {
+        if (h.used || v.used || h.type !== v.type) continue;
+        const intersect = h.cells.find(hc => v.cells.some(vc => vc.r === hc.r && vc.c === hc.c));
+        if (intersect) {
+          h.used = true;
+          v.used = true;
+          const map = new Map();
+          [...h.cells, ...v.cells].forEach(pt => map.set(`${pt.r},${pt.c}`, pt));
+          const special = (h.cells.length >= 5 || v.cells.length >= 5) ? 'B' : 'W';
+          groups.push({ type: h.type, cells: Array.from(map.values()), special, preferredPos: intersect });
+        }
+      }
+    }
+
+    for (const h of hRuns) {
+      if (h.used) continue;
+      let special = null;
+      if (h.cells.length >= 5) special = 'B';
+      else if (h.cells.length === 4) special = swapDir === 'V' ? 'V' : 'H';
+      groups.push({ type: h.type, cells: h.cells, special, preferredPos: null });
+    }
+
+    for (const v of vRuns) {
+      if (v.used) continue;
+      let special = null;
+      if (v.cells.length >= 5) special = 'B';
+      else if (v.cells.length === 4) special = swapDir === 'H' ? 'H' : 'V';
+      groups.push({ type: v.type, cells: v.cells, special, preferredPos: null });
+    }
+
+    const spawns = [];
+    const allMatchedMap = new Map();
+    for (const g of groups) {
+      g.cells.forEach(pt => allMatchedMap.set(`${pt.r},${pt.c}`, pt));
+      if (g.special) {
+        let spawnPt = g.cells.find(pt => swapTargets.some(st => st.r === pt.r && st.c === pt.c));
+        if (!spawnPt) spawnPt = g.preferredPos || g.cells[Math.floor(g.cells.length / 2)];
+        spawns.push({
+          r: spawnPt.r,
+          c: spawnPt.c,
+          type: g.special === 'B' ? -1 : g.type,
+          special: g.special
+        });
+      }
+    }
+
+    return { matchedCells: Array.from(allMatchedMap.values()), spawns };
+  }
+
+  // 解析 6 種特殊糖果合體技
+  async function resolveSpecialCombo(r1, c1, r2, c2) {
+    const a = board[r1][c1];
+    const b = board[r2][c2];
+    if (!a || !b) return null;
+
+    const sA = a.special;
+    const sB = b.special;
+    if (!sA && !sB) return null;
+    if (sA !== 'B' && sB !== 'B' && !(sA && sB)) return null;
+
+    const coords = [];
+    const customFx = [];
+    let isMega = true;
+
+    // 1. 🌈 彩虹 + 🌈 彩虹：宇宙大清場
+    if (sA === 'B' && sB === 'B') {
+      showToast('🌌 雙彩虹宇宙大清場！', 1200);
+      customFx.push({ special: 'B', r: r2, c: c2 });
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          if (!holeGrid[r][c]) coords.push({ r, c });
+        }
+      }
+      return { coords, customFx, isMega };
+    }
+
+    // 2. 🌈 彩虹 + 其他（普通 / 雷射 / 炸彈）
+    if (sA === 'B' || sB === 'B') {
+      const rainbowPos = sA === 'B' ? { r: r1, c: c1 } : { r: r2, c: c2 };
+      const otherItem = sA === 'B' ? b : a;
+      const otherPos = sA === 'B' ? { r: r2, c: c2 } : { r: r1, c: c1 };
+      const targetColor = otherItem.type;
+      const targetSpecial = otherItem.special;
+
+      coords.push(rainbowPos, otherPos);
+      customFx.push({ special: 'B', r: rainbowPos.r, c: rainbowPos.c });
+
+      const transformedCoords = new Set();
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const cell = board[r][c];
+          if (cell && !holeGrid[r][c] && !chocoGrid[r][c] && cell.type === targetColor) {
+            coords.push({ r, c });
+            if (targetSpecial === 'H' || targetSpecial === 'V') {
+              cell.special = Math.random() < 0.5 ? 'H' : 'V';
+              transformedCoords.add(`${r},${c}`);
+            } else if (targetSpecial === 'W') {
+              cell.special = 'W';
+              transformedCoords.add(`${r},${c}`);
+            }
+          }
+        }
+      }
+
+      if (targetSpecial === 'H' || targetSpecial === 'V') {
+        showToast('🌈⚡ 全場雷射風暴！', 1200);
+        playSpawnSound();
+        renderBoard(null, transformedCoords);
+        await sleep(360);
+      } else if (targetSpecial === 'W') {
+        showToast('🌈💥 全場炸彈雨！', 1200);
+        playSpawnSound();
+        renderBoard(null, transformedCoords);
+        await sleep(360);
+      } else {
+        showToast('🌈 彩虹同色消除！', 950);
+      }
+
+      return { coords, customFx, isMega };
+    }
+
+    const cr = r2;
+    const cc = c2;
+    board[r1][c1].special = null;
+    board[r2][c2].special = null;
+    coords.push({ r: r1, c: c1 }, { r: r2, c: c2 });
+
+    const isLaserA = sA === 'H' || sA === 'V';
+    const isLaserB = sB === 'H' || sB === 'V';
+
+    // 3. ⚡ 雷射 + ⚡ 雷射：十字光束
+    if (isLaserA && isLaserB) {
+      showToast('⚡ 十字雷射光束！', 1100);
+      for (let col = 0; col < COLS; col++) if (!holeGrid[cr][col]) coords.push({ r: cr, c: col });
+      for (let row = 0; row < ROWS; row++) if (!holeGrid[row][cc]) coords.push({ r: row, c: cc });
+      customFx.push({ special: 'H', r: cr, c: cc }, { special: 'V', r: cr, c: cc });
+      return { coords, customFx, isMega: true };
+    }
+
+    // 4. 💥 炸彈 + 💥 炸彈：5×5 超級大爆炸
+    if (sA === 'W' && sB === 'W') {
+      showToast('💥 5×5 超級大爆炸！', 1200);
+      for (let dr = -2; dr <= 2; dr++) {
+        for (let dc = -2; dc <= 2; dc++) {
+          const nr = cr + dr;
+          const nc = cc + dc;
+          if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS && !holeGrid[nr][nc]) {
+            coords.push({ r: nr, c: nc });
+          }
+        }
+      }
+      customFx.push({ special: 'MW', r: cr, c: cc });
+      return { coords, customFx, isMega: true };
+    }
+
+    // 5. ⚡ 雷射 + 💥 炸彈：巨型十字雷射
+    if ((isLaserA && sB === 'W') || (sA === 'W' && isLaserB)) {
+      showToast('⚡💥 巨型十字雷射！', 1200);
+      for (let dr = -1; dr <= 1; dr++) {
+        const rr = cr + dr;
+        if (rr >= 0 && rr < ROWS) {
+          for (let col = 0; col < COLS; col++) if (!holeGrid[rr][col]) coords.push({ r: rr, c: col });
+        }
+      }
+      for (let dc = -1; dc <= 1; dc++) {
+        const cc2 = cc + dc;
+        if (cc2 >= 0 && cc2 < COLS) {
+          for (let row = 0; row < ROWS; row++) if (!holeGrid[row][cc2]) coords.push({ r: row, c: cc2 });
+        }
+      }
+      customFx.push({ special: 'GH', r: cr, c: cc }, { special: 'GV', r: cr, c: cc });
+      return { coords, customFx, isMega: true };
+    }
+
+    return null;
+  }
+
+  function expandSpecialTriggers(initialCoords, presetFx = []) {
+    const toDestroy = new Set();
+    const triggeredSpecials = new Set();
+    const queue = [...initialCoords];
+    const fxEvents = [...presetFx];
+    const typesCount = getActiveTypesCount();
+
+    while (queue.length > 0) {
+      const { r, c } = queue.shift();
+      if (r < 0 || r >= ROWS || c < 0 || c >= COLS || holeGrid[r][c]) continue;
+      const key = `${r},${c}`;
+      toDestroy.add(key);
+
+      const item = board[r][c];
+      if (!item || !item.special || triggeredSpecials.has(key)) continue;
+
+      triggeredSpecials.add(key);
+      fxEvents.push({ special: item.special, r, c });
+
+      if (item.special === 'H') {
+        for (let col = 0; col < COLS; col++) queue.push({ r, c: col });
+      } else if (item.special === 'V') {
+        for (let row = 0; row < ROWS; row++) queue.push({ r: row, c });
+      } else if (item.special === 'W') {
+        for (let dr = -1; dr <= 1; dr++) {
+          for (let dc = -1; dc <= 1; dc++) {
+            queue.push({ r: r + dr, c: c + dc });
+          }
+        }
+      } else if (item.special === 'B') {
+        const targetType = Math.floor(Math.random() * typesCount);
+        for (let row = 0; row < ROWS; row++) {
+          for (let col = 0; col < COLS; col++) {
+            if (!holeGrid[row][col] && board[row][col]?.type === targetType) queue.push({ r: row, c: col });
+          }
+        }
+      }
+    }
+
+    const unlockedCoords = new Set();
+    const destroyedChoco = new Set();
+    const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+
+    for (const key of toDestroy) {
+      const [r, c] = key.split(',').map(Number);
+      if (lockGrid[r]?.[c]) unlockedCoords.add(key);
+      if (chocoGrid[r]?.[c]) destroyedChoco.add(key);
+
+      for (const [dr, dc] of dirs) {
+        const nr = r + dr;
+        const nc = c + dc;
+        if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS && !holeGrid[nr][nc]) {
+          const nKey = `${nr},${nc}`;
+          if (lockGrid[nr][nc]) unlockedCoords.add(nKey);
+          if (chocoGrid[nr][nc]) destroyedChoco.add(nKey);
+        }
+      }
+    }
+
+    return {
+      finalCells: Array.from(toDestroy).map(k => {
+        const [r, c] = k.split(',').map(Number);
+        return { r, c };
+      }),
+      unlockedCoords,
+      destroyedChoco,
+      fxEvents
+    };
+  }
+
+  function spreadChocolateIfNeeded(clearedAnyChoco) {
+    if (clearedAnyChoco) return false;
+    const candidates = [];
+    const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        if (!chocoGrid[r][c]) continue;
+        for (const [dr, dc] of dirs) {
+          const nr = r + dr;
+          const nc = c + dc;
+          if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS && !holeGrid[nr][nc] && !chocoGrid[nr][nc]) {
+            candidates.push({ r: nr, c: nc });
+          }
+        }
+      }
+    }
+
+    if (candidates.length === 0) return false;
+    const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+    chocoGrid[chosen.r][chosen.c] = true;
+    board[chosen.r][chosen.c] = null;
+    lockGrid[chosen.r][chosen.c] = false;
+    return true;
+  }
+
+  // 支援鏤空地形與巧克力阻擋的重力下落（含斜向滑落填補空區）
+  function applyGravityAndRefill() {
+    const dropOffsets = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
+    const isEmptySlot = (r, c) => !holeGrid[r][c] && !chocoGrid[r][c] && board[r][c] === null;
+    const isMovableCandy = (r, c) => !holeGrid[r][c] && !chocoGrid[r][c] && board[r][c] !== null;
+
+    let moved = true;
+    while (moved) {
+      moved = false;
+
+      // 1. 先處理垂直正下方掉落
+      for (let r = ROWS - 2; r >= 0; r--) {
+        for (let c = 0; c < COLS; c++) {
+          if (isMovableCandy(r, c) && isEmptySlot(r + 1, c)) {
+            board[r + 1][c] = board[r][c];
+            lockGrid[r + 1][c] = lockGrid[r][c];
+            dropOffsets[r + 1][c] = dropOffsets[r][c] + 1;
+            board[r][c] = null;
+            lockGrid[r][c] = false;
+            dropOffsets[r][c] = 0;
+            moved = true;
+          }
+        }
+      }
+
+      // 2. 從頂部可生成入口（非鏤空且上方為頂端或鏤空）補入新糖果
+      for (let c = 0; c < COLS; c++) {
+        for (let r = 0; r < ROWS; r++) {
+          if (holeGrid[r][c]) continue;
+          const isSpawner = (r === 0) || holeGrid[r - 1][c];
+          if (isSpawner && isEmptySlot(r, c)) {
+            board[r][c] = { type: pickCandyType(board, r, c), special: null };
+            lockGrid[r][c] = false;
+            dropOffsets[r][c] = Math.max(1, dropOffsets[r][c] + 1);
+            moved = true;
+          }
+          break; // 每行只看最上方第一個實體格
+        }
+      }
+
+      if (moved) continue;
+
+      // 3. 若垂直掉落已停滯但仍有空位（被鏤空或巧克力遮擋），啟用斜向滑落
+      for (let r = ROWS - 2; r >= 0; r--) {
+        for (let c = 0; c < COLS; c++) {
+          if (!isMovableCandy(r, c)) continue;
+          const dirs = Math.random() < 0.5 ? [-1, 1] : [1, -1];
+          for (const dc of dirs) {
+            const nc = c + dc;
+            if (nc >= 0 && nc < COLS && isEmptySlot(r + 1, nc)) {
+              board[r + 1][nc] = board[r][c];
+              lockGrid[r + 1][nc] = lockGrid[r][c];
+              dropOffsets[r + 1][nc] = dropOffsets[r][c] + 1;
+              board[r][c] = null;
+              lockGrid[r][c] = false;
+              dropOffsets[r][c] = 0;
+              moved = true;
+              break;
+            }
+          }
+        }
+      }
+    }
+
+    // 保底：確保任何非鏤空非巧克力格都不會空著
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        if (isEmptySlot(r, c)) {
+          board[r][c] = { type: pickCandyType(board, r, c), special: null };
+          lockGrid[r][c] = false;
+          dropOffsets[r][c] = 1;
+        }
+      }
+    }
+
+    return dropOffsets;
+  }
+
+  function hasValidMove(grid) {
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        if (!isCellBlocked(r, c) && grid[r][c]?.special === 'B') return true;
+      }
+    }
+    const clone = grid.map(row => row.map(cell => cell ? { ...cell } : null));
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        if (isCellBlocked(r, c) || !clone[r][c]) continue;
+        if (c + 1 < COLS && !isCellBlocked(r, c + 1) && clone[r][c + 1]) {
+          if (clone[r][c].special && clone[r][c + 1].special) return true;
+          [clone[r][c], clone[r][c + 1]] = [clone[r][c + 1], clone[r][c]];
+          if (analyzeMatches(clone).matchedCells.length > 0) return true;
+          [clone[r][c], clone[r][c + 1]] = [clone[r][c + 1], clone[r][c]];
+        }
+        if (r + 1 < ROWS && !isCellBlocked(r + 1, c) && clone[r + 1][c]) {
+          if (clone[r][c].special && clone[r + 1][c].special) return true;
+          [clone[r][c], clone[r + 1][c]] = [clone[r + 1][c], clone[r][c]];
+          if (analyzeMatches(clone).matchedCells.length > 0) return true;
+          [clone[r][c], clone[r + 1][c]] = [clone[r + 1][c], clone[r][c]];
+        }
+      }
+    }
+    return false;
+  }
+
+  async function shuffleBoard() {
+    showToast('無可移動步數，重新洗牌！', 1100);
+    playTone(300, 0.16, 'triangle');
+    vibrate([40, 30, 40]);
+    await sleep(600);
+
+    const movableItems = [];
+    const movableLocks = [];
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        if (!holeGrid[r][c] && !chocoGrid[r][c] && board[r][c]) {
+          movableItems.push(board[r][c]);
+          movableLocks.push(lockGrid[r][c]);
+        }
+      }
+    }
+
+    let attempts = 0;
+    do {
+      for (let i = movableItems.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [movableItems[i], movableItems[j]] = [movableItems[j], movableItems[i]];
+        [movableLocks[i], movableLocks[j]] = [movableLocks[j], movableLocks[i]];
+      }
+      let idx = 0;
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          if (!holeGrid[r][c] && !chocoGrid[r][c]) {
+            board[r][c] = movableItems[idx];
+            lockGrid[r][c] = movableLocks[idx];
+            idx++;
+          }
+        }
+      }
+      attempts++;
+      if (attempts > 100) {
+        initBoard(true);
+        break;
+      }
+    } while (analyzeMatches(board).matchedCells.length > 0 || !hasValidMove(board));
+
+    renderBoard();
+    saveProgress();
+  }
+
+  function isStageCleared() {
+    const bp = currentBlueprint || getStageBlueprint(stage);
+    if (score < bp.targetScore) return false;
+    if (bp.jellyCells.length > 0 && countRemainingJelly() > 0) return false;
+    if (bp.lockCells.length > 0 && countRemainingLocks() > 0) return false;
+    if (bp.chocoCells.length > 0 && countRemainingChoco() > 0) return false;
+    return true;
+  }
+
+  async function checkProgressionAfterTurn() {
+    if (gameMode === 'stage') {
+      const bp = currentBlueprint || getStageBlueprint(stage);
+
+      if (isStageCleared()) {
+        // 結算剩餘步數加分與星等（1~3星）
+        const bonusScore = movesLeft * 60;
+        const finalStageScore = score + bonusScore;
+        score = finalStageScore;
+        updateHUD();
+
+        const stars = finalStageScore >= bp.targetScore * 1.45 ? 3
+          : finalStageScore >= bp.targetScore * 1.18 ? 2 : 1;
+        const prevStars = stageStars[stage] || 0;
+        if (stars > prevStars) stageStars[stage] = stars;
+
+        triggerShake(true);
+        playSpawnSound();
+
+        if (stage >= MAX_STAGE) {
+          unlockedStage = MAX_STAGE;
+          saveProgress();
+          showToast(`🏆 恭喜全破全部 ${MAX_STAGE} 關！（${'⭐'.repeat(stars)}）`, 2000);
+          await sleep(1400);
+          score = 0;
+          initBoard(false);
+          updateHUD();
+          saveProgress();
+          renderBoard();
+          return;
+        }
+
+        const nextStg = stage + 1;
+        if (nextStg > unlockedStage) unlockedStage = nextStg;
+        showToast(`🎉 第 ${stage} 關過關！獲得 ${'⭐'.repeat(stars)}`, 1400);
+        await sleep(950);
+
+        stage = nextStg;
+        score = 0;
+        noMatchStreak = 0;
+        initBoard(false);
+        updateHUD();
+        saveProgress();
+        renderBoard();
+        return;
+      }
+
+      if (movesLeft <= 0) {
+        showToast('步數用盡！重新挑戰本關', 1300);
+        playTone(190, 0.35, 'sawtooth');
+        vibrate([120, 60, 120]);
+        await sleep(1000);
+        resetCurrentBoard();
+      }
+    } else {
+      if (freeGrowth === 'progressive') {
+        const nextTier = Math.floor(score / 2500) + 1;
+        if (nextTier > freeTier) {
+          freeTier = nextTier;
+          playSpawnSound();
+          showToast(`⚡ 自由難度提升至 Lv.${freeTier}！`, 1200);
+          updateHUD();
+          saveProgress();
+        }
+      }
+
+      if (movesLeft <= 0) {
+        movesLeft = 34 + DIFF_CONFIG[difficulty].moveBonus;
+        showToast('🔄 步數已補滿，繼續刷分！', 1100);
+        updateHUD();
+        saveProgress();
+      }
+    }
+  }
+
+  function resetCurrentBoard() {
+    score = 0;
+    if (gameMode === 'free') freeTier = 1;
+    noMatchStreak = 0;
+    selected = null;
+    hideInspectCard();
+    updateHypeGlow(0);
+    initBoard(false);
+    updateHUD();
+    renderBoard();
+    saveProgress();
+    scheduleHint();
+  }
+
+  function selectStageFromMap(targetStg) {
+    if (targetStg > unlockedStage) return;
+    gameMode = 'stage';
+    stage = targetStg;
+    score = 0;
+    noMatchStreak = 0;
+    selected = null;
+    initBoard(false);
+    updateHUD();
+    renderBoard();
+    saveProgress();
+    mapModal.classList.remove('open');
+    scheduleHint();
+  }
+
+  function openMapModal() {
+    if (isBusy) return;
+    clearHint();
+    hideInspectCard();
+
+    let totalStars = 0;
+    for (let i = 1; i <= MAX_STAGE; i++) {
+      totalStars += (stageStars[i] || 0);
+    }
+    mapUnlockedText.textContent = `已解鎖：第 ${unlockedStage} / ${MAX_STAGE} 關`;
+    mapStarsText.textContent = `總星數：${totalStars} / ${MAX_STAGE * 3} ⭐`;
+
+    stageGrid.innerHTML = '';
+    const goalIcons = { score: '🎯', jelly: '💧', lock: '🔒', choco: '🍫', hybrid: '🏆' };
+
+    for (let i = 1; i <= MAX_STAGE; i++) {
+      const btn = document.createElement('button');
+      const locked = i > unlockedStage;
+      btn.className = 'stage-tile';
+      if (i === stage) btn.classList.add('current');
+      if (locked) btn.classList.add('locked');
+
+      const bp = getStageBlueprint(i);
+      const st = stageStars[i] || 0;
+      const starStr = locked ? '🔒' : (st > 0 ? '⭐'.repeat(st) : '☆☆☆');
+
+      btn.innerHTML = `
+        <span class="stage-num">${i}</span>
+        <span class="stage-stars">${starStr}</span>
+        <span class="stage-goal-tag">${goalIcons[bp.goalType] || '🎯'}</span>
+      `;
+      if (!locked) {
+        btn.addEventListener('click', () => selectStageFromMap(i));
+      }
+      stageGrid.appendChild(btn);
+    }
+
+    mapModal.classList.add('open');
+
+    // 自動捲動到目前正在玩的關卡
+    requestAnimationFrame(() => {
+      const curTile = stageGrid.children[stage - 1];
+      if (curTile) curTile.scrollIntoView({ block: 'center', behavior: 'instant' });
+    });
+  }
+
+  openMapBtn.addEventListener('click', openMapModal);
+  closeMapX.addEventListener('click', () => {
+    mapModal.classList.remove('open');
+    scheduleHint();
+  });
+  mapModal.addEventListener('click', (e) => {
+    if (e.target === mapModal) {
+      mapModal.classList.remove('open');
+      scheduleHint();
+    }
+  });
+
+  async function trySwap(r1, c1, r2, c2) {
+    if (isBusy) return;
+    hideInspectCard();
+    if (isCellBlocked(r1, c1) || isCellBlocked(r2, c2)) {
+      playTone(180, 0.08, 'sawtooth');
+      vibrate(15);
+      return;
+    }
+
+    clearHint();
+    isBusy = true;
+    selected = null;
+
+    const cell1 = boardEl.children[r1 * COLS + c1].querySelector('.candy');
+    const cell2 = boardEl.children[r2 * COLS + c2].querySelector('.candy');
+    if (!cell1 || !cell2) { isBusy = false; return; }
+
+    const dx = c2 - c1;
+    const dy = r2 - r1;
+    const swapDir = Math.abs(dx) > 0 ? 'H' : 'V';
+
+    cell1.style.transform = `translate(calc(${dx} * (var(--cell-size) + var(--gap))), calc(${dy} * (var(--cell-size) + var(--gap))))`;
+    cell2.style.transform = `translate(calc(${-dx} * (var(--cell-size) + var(--gap))), calc(${-dy} * (var(--cell-size) + var(--gap))))`;
+    playTone(420, 0.08);
+    await sleep(220);
+
+    [board[r1][c1], board[r2][c2]] = [board[r2][c2], board[r1][c1]];
+
+    const comboResult = await resolveSpecialCombo(r1, c1, r2, c2);
+    let analysis = analyzeMatches(board, [{ r: r1, c: c1 }, { r: r2, c: c2 }], swapDir);
+
+    if (analysis.matchedCells.length === 0 && !comboResult) {
+      [board[r1][c1], board[r2][c2]] = [board[r2][c2], board[r1][c1]];
+      cell1.style.transform = 'translate(0, 0)';
+      cell2.style.transform = 'translate(0, 0)';
+      playTone(220, 0.12, 'sawtooth');
+      vibrate(25);
+      noMatchStreak++;
+      saveProgress();
+      await sleep(220);
+      renderBoard();
+      isBusy = false;
+      scheduleHint();
+      return;
+    }
+
+    noMatchStreak = 0;
+    movesLeft = Math.max(0, movesLeft - 1);
+    updateHUD();
+    renderBoard();
+
+    let combo = 0;
+    let firstPass = true;
+    let clearedAnyChocoThisTurn = false;
+
+    while (analysis.matchedCells.length > 0 || (firstPass && comboResult)) {
+      combo++;
+      updateHypeGlow(combo);
+      if (combo > 1) showToast(`🔥 Combo x${combo}!`, 850);
+
+      const baseCoords = firstPass && comboResult
+        ? [...analysis.matchedCells, ...comboResult.coords]
+        : analysis.matchedCells;
+      const presetFx = firstPass && comboResult ? comboResult.customFx : [];
+      const forceMega = firstPass && comboResult ? comboResult.isMega : false;
+      firstPass = false;
+
+      const { finalCells, unlockedCoords, destroyedChoco, fxEvents } = expandSpecialTriggers(baseCoords, presetFx);
+
+      if (unlockedCoords.size > 0) {
+        playUnlockSound();
+        unlockedCoords.forEach(k => {
+          const [ur, uc] = k.split(',').map(Number);
+          spawnParticles(ur, uc, 8);
+        });
+      }
+
+      if (destroyedChoco.size > 0) {
+        clearedAnyChocoThisTurn = true;
+        playObstacleBreakSound();
+      }
+
+      if (fxEvents.length > 0 || forceMega || combo >= 3) {
+        const isMega = forceMega || fxEvents.some(e => e.special === 'B' || e.special === 'W' || e.special === 'MW' || e.special === 'GH') || combo >= 3;
+        triggerShake(isMega);
+        if (fxEvents.some(e => e.special === 'B')) playRainbowSound();
+        if (fxEvents.some(e => e.special === 'W' || e.special === 'MW')) playBombSound();
+        if (fxEvents.some(e => e.special === 'H' || e.special === 'V' || e.special === 'GH' || e.special === 'GV')) playLaserSound();
+        fxEvents.forEach(ev => spawnFx(ev.special, ev.r, ev.c));
+      } else {
+        playTone(480 + combo * 95, 0.14, 'sine');
+        vibrate(18);
+      }
+
+      if (destroyedChoco.size > 0) {
+        renderBoard(null, new Set(), destroyedChoco);
+      }
+
+      finalCells.forEach(({ r, c }) => {
+        const candyEl = boardEl.children[r * COLS + c]?.querySelector('.candy');
+        if (candyEl) candyEl.classList.add('matched');
+        if (Math.random() < 0.55) spawnParticles(r, c, 6);
+      });
+
+      score += finalCells.length * 18 * combo + destroyedChoco.size * 45 + unlockedCoords.size * 25;
+      updateHUD();
+      await sleep(240);
+
+      unlockedCoords.forEach(k => {
+        const [ur, uc] = k.split(',').map(Number);
+        lockGrid[ur][uc] = false;
+      });
+
+      finalCells.forEach(({ r, c }) => {
+        if (!chocoGrid[r][c]) board[r][c] = null;
+        lockGrid[r][c] = false;
+        if (jellyGrid[r][c] > 0) {
+          jellyGrid[r][c] = Math.max(0, jellyGrid[r][c] - 1);
+          score += 30;
+        }
+      });
+
+      destroyedChoco.forEach(key => {
+        const [cr, cc] = key.split(',').map(Number);
+        chocoGrid[cr][cc] = false;
+        board[cr][cc] = null;
+      });
+
+      updateHUD();
+
+      const spawnedCoords = new Set();
+      if (analysis.spawns.length > 0) {
+        playSpawnSound();
+        vibrate([25, 15, 45]);
+        analysis.spawns.forEach(sp => {
+          if (!holeGrid[sp.r][sp.c] && !chocoGrid[sp.r][sp.c]) {
+            board[sp.r][sp.c] = { type: sp.type, special: sp.special };
+            lockGrid[sp.r][sp.c] = false;
+            spawnedCoords.add(`${sp.r},${sp.c}`);
+          }
+        });
+      }
+
+      if (spawnedCoords.size > 0) {
+        renderBoard(null, spawnedCoords);
+        await sleep(220);
+      }
+
+      const dropOffsets = applyGravityAndRefill();
+      renderBoard(dropOffsets);
+      await sleep(300);
+
+      analysis = analyzeMatches(board);
+    }
+
+    if (spreadChocolateIfNeeded(clearedAnyChocoThisTurn)) {
+      showToast('🍫 巧克力擴散了！', 850);
+      renderBoard();
+      await sleep(200);
+    }
+
+    updateHypeGlow(0);
+    saveProgress();
+
+    await checkProgressionAfterTurn();
+
+    if (!hasValidMove(board)) {
+      await shuffleBoard();
+    }
+
+    isBusy = false;
+    scheduleHint();
+  }
+
+  function handleSelect(r, c) {
+    if (isBusy || holeGrid[r]?.[c]) return;
+    scheduleHint();
+
+    if (chocoGrid[r][c]) {
+      playTone(180, 0.08, 'sawtooth');
+      showToast('🍫 巧克力塊（長按可看消除規則）', 1000);
+      return;
+    }
+
+    if (!selected) {
+      if (lockGrid[r][c]) {
+        showToast('🔒 鎖頭鎖定中，消旁邊或炸彈即可解鎖', 1000);
+        return;
+      }
+      selected = { r, c };
+      playTone(520, 0.05);
+      renderBoard();
+      return;
+    }
+
+    if (selected.r === r && selected.c === c) {
+      selected = null;
+      renderBoard();
+      return;
+    }
+
+    const dist = Math.abs(selected.r - r) + Math.abs(selected.c - c);
+    if (dist === 1) {
+      trySwap(selected.r, selected.c, r, c);
+    } else {
+      if (lockGrid[r][c]) {
+        selected = null;
+        showToast('🔒 鎖頭鎖定中，消旁邊或炸彈即可解鎖', 1000);
+        renderBoard();
+        return;
+      }
+      selected = { r, c };
+      playTone(520, 0.05);
+      renderBoard();
+    }
+  }
+
+  // --- 開局模式選擇畫面 ---
+  function syncStartModalUI() {
+    document.querySelectorAll('#startDiffGroup .seg-btn').forEach(b =>
+      b.classList.toggle('active', b.dataset.val === difficulty)
+    );
+    document.querySelectorAll('#startSkinGroup .seg-btn').forEach(b =>
+      b.classList.toggle('active', b.dataset.val === skin)
+    );
+    if (hasSavedGame) {
+      resumeSaveBtn.style.display = 'block';
+      const label = gameMode === 'stage'
+        ? `▶️ 繼續上次進度（目前第 ${stage} 關 / 已解鎖至第 ${unlockedStage} 關）`
+        : `▶️ 繼續上次進度（自由遊玩 ${score} 分）`;
+      resumeSaveBtn.textContent = label;
+    } else {
+      resumeSaveBtn.style.display = 'none';
+    }
+  }
+
+  function openStartScreen() {
+    if (isBusy) return;
+    clearHint();
+    hideInspectCard();
+    syncStartModalUI();
+    startModal.classList.add('open');
+  }
+
+  function startSelectedMode(mode, growth = 'fixed') {
+    gameMode = mode;
+    freeGrowth = growth;
+    if (mode === 'stage') {
+      // 保留已解鎖進度，從目前關卡開始
+      stage = Math.min(MAX_STAGE, Math.max(1, stage));
+    } else {
+      freeTier = 1;
+    }
+    score = 0;
+    noMatchStreak = 0;
+    selected = null;
+    initBoard(false);
+    updateHUD();
+    renderBoard();
+    saveProgress();
+    startModal.classList.remove('open');
+    scheduleHint();
+  }
+
+  document.getElementById('chooseStageBtn').addEventListener('click', () => startSelectedMode('stage', 'fixed'));
+  document.getElementById('chooseFreeFixedBtn').addEventListener('click', () => startSelectedMode('free', 'fixed'));
+  document.getElementById('chooseFreeProgBtn').addEventListener('click', () => startSelectedMode('free', 'progressive'));
+
+  document.getElementById('startDiffGroup').addEventListener('click', (e) => {
+    const btn = e.target.closest('.seg-btn');
+    if (!btn) return;
+    difficulty = btn.dataset.val;
+    syncStartModalUI();
+  });
+
+  document.getElementById('startSkinGroup').addEventListener('click', (e) => {
+    const btn = e.target.closest('.seg-btn');
+    if (!btn) return;
+    skin = btn.dataset.val;
+    applySkinClass();
+    syncStartModalUI();
+  });
+
+  resumeSaveBtn.addEventListener('click', () => {
+    updateHUD();
+    renderBoard();
+    startModal.classList.remove('open');
+    scheduleHint();
+  });
+
+  openStartBtn.addEventListener('click', openStartScreen);
+
+  // --- 設定面板 ---
+  function syncModalUI() {
+    document.querySelectorAll('#modeGroup .seg-btn').forEach(b =>
+      b.classList.toggle('active', b.dataset.val === draftSettings.gameMode)
+    );
+    document.querySelectorAll('#growthGroup .seg-btn').forEach(b =>
+      b.classList.toggle('active', b.dataset.val === draftSettings.freeGrowth)
+    );
+    document.querySelectorAll('#diffGroup .seg-btn').forEach(b =>
+      b.classList.toggle('active', b.dataset.val === draftSettings.difficulty)
+    );
+    document.querySelectorAll('#skinGroup .seg-btn').forEach(b =>
+      b.classList.toggle('active', b.dataset.val === draftSettings.skin)
+    );
+
+    freeGrowthGroup.style.display = draftSettings.gameMode === 'free' ? 'block' : 'none';
+    growthNote.textContent = draftSettings.freeGrowth === 'progressive'
+      ? '逐步增加難度：每 2,500 分提升一階，逐步增加顏色。'
+      : '單一難度：維持選定難度，手感穩定。';
+
+    modalSoundBtn.textContent = `音效: ${draftSettings.soundEnabled ? '開' : '關'}`;
+    modalVibBtn.textContent = `震動: ${draftSettings.vibEnabled ? '開' : '關'}`;
+  }
+
+  function openModal() {
+    if (isBusy) return;
+    clearHint();
+    hideInspectCard();
+    draftSettings = {
+      gameMode,
+      freeGrowth,
+      difficulty,
+      skin,
+      soundEnabled,
+      vibEnabled
+    };
+    syncModalUI();
+    settingsModal.classList.add('open');
+  }
+
+  function closeModal() {
+    settingsModal.classList.remove('open');
+    scheduleHint();
+  }
+
+  function commitDraftSettings(restartBoard) {
+    const modeChanged = draftSettings.gameMode !== gameMode;
+    const growthChanged = draftSettings.freeGrowth !== freeGrowth;
+    const diffChanged = draftSettings.difficulty !== difficulty;
+
+    gameMode = draftSettings.gameMode;
+    freeGrowth = draftSettings.freeGrowth;
+    difficulty = draftSettings.difficulty;
+    skin = draftSettings.skin;
+    soundEnabled = draftSettings.soundEnabled;
+    vibEnabled = draftSettings.vibEnabled;
+
+    if (restartBoard || modeChanged || growthChanged || diffChanged) {
+      freeTier = 1;
+      score = 0;
+      noMatchStreak = 0;
+      selected = null;
+      initBoard(false);
+    }
+
+    updateHUD();
+    renderBoard();
+    saveProgress();
+    closeModal();
+  }
+
+  openSettingsBtn.addEventListener('click', openModal);
+  closeModalX.addEventListener('click', closeModal);
+  settingsModal.addEventListener('click', (e) => {
+    if (e.target === settingsModal) closeModal();
+  });
+
+  document.getElementById('modeGroup').addEventListener('click', (e) => {
+    const btn = e.target.closest('.seg-btn');
+    if (!btn) return;
+    draftSettings.gameMode = btn.dataset.val;
+    syncModalUI();
+  });
+
+  document.getElementById('growthGroup').addEventListener('click', (e) => {
+    const btn = e.target.closest('.seg-btn');
+    if (!btn) return;
+    draftSettings.freeGrowth = btn.dataset.val;
+    syncModalUI();
+  });
+
+  document.getElementById('diffGroup').addEventListener('click', (e) => {
+    const btn = e.target.closest('.seg-btn');
+    if (!btn) return;
+    draftSettings.difficulty = btn.dataset.val;
+    syncModalUI();
+  });
+
+  document.getElementById('skinGroup').addEventListener('click', (e) => {
+    const btn = e.target.closest('.seg-btn');
+    if (!btn) return;
+    draftSettings.skin = btn.dataset.val;
+    syncModalUI();
+  });
+
+  modalSoundBtn.addEventListener('click', () => {
+    draftSettings.soundEnabled = !draftSettings.soundEnabled;
+    syncModalUI();
+  });
+
+  modalVibBtn.addEventListener('click', () => {
+    draftSettings.vibEnabled = !draftSettings.vibEnabled;
+    if (draftSettings.vibEnabled) vibrate(35);
+    syncModalUI();
+  });
+
+  applyNewBoardBtn.addEventListener('click', () => commitDraftSettings(true));
+  saveOnlyBtn.addEventListener('click', () => commitDraftSettings(false));
+
+  // --- 棋盤觸控 / 滑動 / 長按 300ms 說明 ---
+  function clearLongPressTimer() {
+    if (longPressTimer) {
+      clearTimeout(longPressTimer);
+      longPressTimer = null;
+    }
+  }
+
+  boardEl.addEventListener('pointerdown', (e) => {
+    if (isBusy) return;
+    const cell = e.target.closest('.cell');
+    if (!cell || cell.classList.contains('hole')) return;
+
+    hideInspectCard();
+    clearLongPressTimer();
+
+    const r = Number(cell.dataset.r);
+    const c = Number(cell.dataset.c);
+
+    pointerStart = {
+      r,
+      c,
+      x: e.clientX,
+      y: e.clientY,
+      swiped: false,
+      longPressed: false
+    };
+
+    longPressTimer = setTimeout(() => {
+      if (pointerStart && !pointerStart.swiped && !isBusy) {
+        pointerStart.longPressed = true;
+        showInspectCard(r, c);
+      }
+    }, 300);
+  });
+
+  boardEl.addEventListener('pointermove', (e) => {
+    if (!pointerStart || pointerStart.swiped || isBusy) return;
+    const dx = e.clientX - pointerStart.x;
+    const dy = e.clientY - pointerStart.y;
+
+    if (Math.hypot(dx, dy) > 14) {
+      clearLongPressTimer();
+    }
+
+    if (pointerStart.longPressed) return;
+
+    const threshold = 22;
+    if (Math.abs(dx) > threshold || Math.abs(dy) > threshold) {
+      pointerStart.swiped = true;
+      let targetR = pointerStart.r;
+      let targetC = pointerStart.c;
+
+      if (Math.abs(dx) > Math.abs(dy)) {
+        targetC += dx > 0 ? 1 : -1;
+      } else {
+        targetR += dy > 0 ? 1 : -1;
+      }
+
+      if (targetR >= 0 && targetR < ROWS && targetC >= 0 && targetC < COLS && !holeGrid[targetR][targetC]) {
+        trySwap(pointerStart.r, pointerStart.c, targetR, targetC);
+      }
+    }
+  });
+
+  boardEl.addEventListener('pointerup', () => {
+    clearLongPressTimer();
+    if (!pointerStart) return;
+    if (pointerStart.longPressed) {
+      setTimeout(hideInspectCard, 120);
+      pointerStart = null;
+      return;
+    }
+    if (!pointerStart.swiped) {
+      handleSelect(pointerStart.r, pointerStart.c);
+    }
+    pointerStart = null;
+  });
+
+  boardEl.addEventListener('pointercancel', () => {
+    clearLongPressTimer();
+    pointerStart = null;
+  });
+
+  restartBtn.addEventListener('click', () => {
+    if (isBusy) return;
+    resetCurrentBoard();
+  });
+
+  if (!loadProgress()) {
+    initBoard(false);
+  }
+  updateHUD();
+  renderBoard();
+  syncStartModalUI();
+  scheduleMultiResize();
+})();
+</script>
+</body>
+</html>
