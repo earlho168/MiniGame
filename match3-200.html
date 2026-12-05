@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="mobile-web-app-capable" content="yes" />
-<title>三消大冒險 - Candy Crush 經典障礙200關完全版</title>
+<title>三消大冒險 - 3D障礙圖示與AI觀測完全版</title>
 <style>
   :root {
     --bg-color: #141420;
@@ -42,7 +42,7 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    padding: max(6px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+    padding: max(6px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
     touch-action: none;
     transition: box-shadow 0.25s ease;
   }
@@ -57,7 +57,7 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 5px;
+    gap: 4px;
     margin-bottom: 6px;
     flex-shrink: 0;
   }
@@ -66,9 +66,9 @@
     background: rgba(114, 239, 221, 0.14);
     border: 1px solid rgba(114, 239, 221, 0.45);
     color: #72efdd;
-    padding: 4px 8px;
+    padding: 4px 7px;
     border-radius: 999px;
-    font-size: 11.5px;
+    font-size: 11px;
     font-weight: 800;
     white-space: nowrap;
     overflow: hidden;
@@ -77,8 +77,9 @@
 
   .controls {
     display: flex;
-    gap: 4px;
+    gap: 3px;
     flex-shrink: 0;
+    align-items: center;
   }
 
   button {
@@ -86,8 +87,8 @@
     color: #fff;
     border: none;
     border-radius: 8px;
-    padding: 6px 8px;
-    font-size: 11.5px;
+    padding: 5px 7px;
+    font-size: 11px;
     font-weight: 700;
     cursor: pointer;
     transition: background 0.15s, transform 0.1s;
@@ -105,13 +106,18 @@
     background: #f9e2af;
     color: #141420;
   }
+  button.ai-active {
+    background: linear-gradient(135deg, #f472b6, #a855f7);
+    color: #fff;
+    box-shadow: 0 0 12px rgba(244, 114, 182, 0.55);
+  }
 
   .header {
     width: 100%;
     max-width: var(--board-outer-width);
     background: var(--panel-color);
     border-radius: 14px;
-    padding: 8px 12px;
+    padding: 8px 11px;
     margin-bottom: 8px;
     box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
     flex-shrink: 0;
@@ -130,12 +136,12 @@
   }
 
   .stat-label {
-    font-size: 10.5px;
+    font-size: 10px;
     color: #a6adc8;
   }
 
   .stat-value {
-    font-size: clamp(14px, 2.2vw, 19px);
+    font-size: clamp(14px, 2.2vw, 18px);
     font-weight: 800;
     color: #f9e2af;
   }
@@ -143,7 +149,7 @@
   .goal-pills {
     display: flex;
     flex-wrap: wrap;
-    gap: 5px;
+    gap: 4px;
     margin-top: 6px;
     align-items: center;
   }
@@ -152,8 +158,8 @@
     background: rgba(255, 255, 255, 0.08);
     border: 1px solid rgba(255, 255, 255, 0.14);
     border-radius: 999px;
-    padding: 2px 8px;
-    font-size: 11px;
+    padding: 2px 7px;
+    font-size: 10.5px;
     font-weight: 800;
     color: #f4f4f8;
     display: inline-flex;
@@ -244,140 +250,112 @@
     pointer-events: none;
   }
 
-  /* 1. 果凍底層（鋪在格子地板上，上方糖果可自由移動） */
-  .cell.jelly-1 {
-    background: radial-gradient(circle at 30% 25%, rgba(255, 194, 226, 0.52), rgba(236, 64, 122, 0.34));
-    box-shadow: inset 0 0 0 2px #f48fb1, inset 0 2px 6px rgba(255, 255, 255, 0.45);
+  /* =========================================================
+     1. 地板果凍（圖7：粉紫到冰藍漸層立體果凍墊，鋪在最底層）
+     ========================================================= */
+  .jelly-pad {
+    position: absolute;
+    inset: 1px;
+    border-radius: 10px;
+    background:
+      radial-gradient(ellipse 68% 36% at 45% 22%, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.05) 75%),
+      linear-gradient(165deg, #f472b6 0%, #a5f3fc 42%, #38bdf8 82%, #2563eb 100%);
+    box-shadow:
+      inset 0 2px 4px rgba(255, 255, 255, 0.9),
+      inset 0 -3px 5px rgba(30, 64, 175, 0.55),
+      0 2px 6px rgba(56, 189, 248, 0.45);
+    border: 1.5px solid rgba(255, 255, 255, 0.75);
+    z-index: 1;
+    pointer-events: none;
   }
-  .cell.jelly-2 {
-    background: radial-gradient(circle at 30% 25%, rgba(255, 128, 171, 0.72), rgba(173, 20, 87, 0.58));
-    box-shadow: inset 0 0 0 2.5px #ff4081, 0 0 8px rgba(255, 64, 129, 0.45);
+  .jelly-pad.layer-2 {
+    inset: 0px;
+    box-shadow:
+      inset 0 0 0 2px #f472b6,
+      inset 0 3px 6px rgba(255, 255, 255, 0.95),
+      0 0 10px rgba(244, 114, 182, 0.7);
   }
   .jelly-tag {
     position: absolute;
     bottom: 1px;
     left: 2px;
-    font-size: clamp(9px, calc(var(--cell-size) * 0.19), 13px);
+    font-size: clamp(8.5px, calc(var(--cell-size) * 0.18), 11px);
     font-weight: 900;
     line-height: 1;
     padding: 1px 3px;
-    border-radius: 5px;
-    background: rgba(136, 14, 79, 0.88);
-    color: #ffd1e3;
-    border: 1px solid rgba(255, 180, 210, 0.7);
+    border-radius: 4px;
+    background: rgba(15, 23, 42, 0.82);
+    color: #bae6fd;
+    border: 1px solid rgba(186, 230, 253, 0.65);
     z-index: 2;
     pointer-events: none;
   }
 
-  /* 2. 糖霜障礙（佔據整格的固定障礙） */
-  .frosting-block {
-    width: 92%;
-    height: 92%;
-    border-radius: 10px;
-    background: linear-gradient(145deg, #ffffff, #dbeafe 65%, #93c5fd);
-    border: 2px solid #f8fafc;
-    box-shadow: inset 0 3px 6px rgba(255,255,255,0.95), inset 0 -3px 6px rgba(59, 130, 246, 0.35), 0 4px 8px rgba(0,0,0,0.45);
+  /* =========================================================
+     2. 糖霜方塊（圖1：深炭黑立體方塊＋發光粉紫三旋渦裂縫）
+     ========================================================= */
+  .svg-tile-wrap {
+    width: 94%;
+    height: 94%;
     display: flex;
-    flex-direction: column;
     align-items: center;
     justify-content: center;
-    color: #1e3a8a;
-    font-weight: 900;
-    font-size: calc(var(--cell-size) * 0.38);
     position: relative;
     z-index: 4;
-    transition: transform 0.2s ease, opacity 0.2s ease;
+    transition: transform 0.22s ease, opacity 0.2s ease;
   }
-  .frosting-block.layer-2 {
-    background: linear-gradient(145deg, #f0f9ff, #bae6fd 50%, #38bdf8);
-    border: 2.5px solid #e0f2fe;
-    box-shadow: inset 0 0 0 2px #0284c7, 0 4px 10px rgba(14, 165, 233, 0.45);
+  .svg-tile-wrap svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+    filter: drop-shadow(0 3px 5px rgba(0,0,0,0.65));
   }
   .frosting-lv {
-    font-size: clamp(9px, calc(var(--cell-size) * 0.2), 12px);
-    background: #1e3a8a;
-    color: #fff;
+    position: absolute;
+    bottom: 1px;
+    right: 2px;
+    font-size: clamp(9px, calc(var(--cell-size) * 0.2), 11.5px);
+    background: #be185d;
+    color: #fdf2f8;
+    border: 1px solid #f9a8d4;
     padding: 0 4px;
     border-radius: 999px;
-    margin-top: -2px;
+    font-weight: 900;
+    line-height: 1.2;
   }
 
-  /* 3. 巧克力方塊（佔據整格，可擴散） */
-  .choco-block {
-    width: 92%;
-    height: 92%;
-    border-radius: 10px;
-    background:
-      linear-gradient(135deg, rgba(255, 224, 194, 0.28) 0%, transparent 45%),
-      repeating-linear-gradient(90deg, transparent 0 46%, rgba(35, 15, 5, 0.65) 46% 54%, transparent 54% 100%),
-      repeating-linear-gradient(0deg, transparent 0 46%, rgba(35, 15, 5, 0.65) 46% 54%, transparent 54% 100%),
-      linear-gradient(145deg, #8d5533, #4a2611);
-    border: 2px solid #c68b59;
-    box-shadow: inset 0 2px 4px rgba(255, 232, 205, 0.45), inset 0 -3px 5px rgba(20, 8, 2, 0.7), 0 4px 8px rgba(0, 0, 0, 0.55);
+  /* =========================================================
+     5. 2x2 蛋糕炸彈（圖2：完整橫跨 2x2 的 8 切片圓形星形蛋糕）
+     ========================================================= */
+  .cake-2x2-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: calc(var(--cell-size) * 2 + var(--gap));
+    height: calc(var(--cell-size) * 2 + var(--gap));
+    z-index: 6;
+    pointer-events: none;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: calc(var(--cell-size) * 0.44);
-    transition: transform 0.22s ease, opacity 0.2s ease;
-    z-index: 4;
   }
-  .choco-block.matched {
-    transform: scale(0.1) rotate(-25deg);
-    opacity: 0;
+  .cake-2x2-overlay svg {
+    width: 98%;
+    height: 98%;
+    filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.7));
   }
-
-  /* 4. 甘草旋渦（無色障礙，會掉落且阻擋雷射） */
-  .swirl-block {
-    width: 86%;
-    height: 86%;
-    border-radius: 50%;
-    background: repeating-conic-gradient(from 0deg, #18181b 0deg 30deg, #dc2626 30deg 60deg);
-    border: 2.5px solid #fca5a5;
-    box-shadow: inset 0 0 8px rgba(0,0,0,0.85), 0 4px 8px rgba(0,0,0,0.6);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: calc(var(--cell-size) * 0.36);
-    z-index: 4;
-    transition: transform 0.25s ease, opacity 0.2s ease;
-  }
-  .swirl-block::after {
-    content: '🌀';
-    filter: drop-shadow(0 1px 2px #000);
-  }
-
-  /* 5. 2x2 蛋糕炸彈 */
-  .cake-quad {
-    width: 96%;
-    height: 96%;
-    background: linear-gradient(145deg, #fbcfe8, #f472b6 60%, #db2777);
-    border: 2px solid #fdf2f8;
-    box-shadow: inset 0 2px 5px rgba(255,255,255,0.7), 0 4px 8px rgba(0,0,0,0.5);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: calc(var(--cell-size) * 0.44);
-    position: relative;
-    z-index: 4;
-  }
-  .cake-quad.q0 { border-radius: 18px 4px 4px 4px; }
-  .cake-quad.q1 { border-radius: 4px 18px 4px 4px; }
-  .cake-quad.q2 { border-radius: 4px 4px 4px 18px; }
-  .cake-quad.q3 { border-radius: 4px 4px 18px 4px; }
-
   .cake-badge {
     position: absolute;
-    bottom: -4px;
-    right: -4px;
+    bottom: 2px;
+    right: 2px;
     background: #831843;
     color: #fbcfe8;
     border: 1.5px solid #f9a8d4;
     border-radius: 999px;
-    padding: 1px 5px;
-    font-size: clamp(9px, calc(var(--cell-size) * 0.2), 12px);
+    padding: 1px 6px;
+    font-size: clamp(10px, calc(var(--cell-size) * 0.22), 13px);
     font-weight: 900;
-    z-index: 7;
-    pointer-events: none;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.6);
   }
 
   .candy {
@@ -387,7 +365,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: calc(var(--cell-size) * 0.5);
+    font-size: calc(var(--cell-size) * 0.48);
     box-shadow: inset 0 -4px 6px rgba(0, 0, 0, 0.3), 0 3px 6px rgba(0, 0, 0, 0.35);
     transition: transform 0.22s cubic-bezier(0.25, 0.9, 0.35, 1.15), opacity 0.18s ease;
     position: relative;
@@ -406,67 +384,66 @@
     box-shadow: 0 0 10px rgba(114, 239, 221, 0.45), inset 0 0 8px rgba(255, 255, 255, 0.35);
   }
 
-  /* 6. 蜂蜜外殼（直接覆蓋在該顆糖果外層，困住糖果不可移動） */
-  .cell.honey-1::after,
-  .cell.honey-2::after {
-    content: '';
+  /* =========================================================
+     6. 蜂蜜外殼（圖5：半透明金黃琥珀蜜糖罩，直接覆蓋在固定寶石外層）
+     ========================================================= */
+  .honey-overlay {
     position: absolute;
     inset: 2px;
     border-radius: 12px;
-    background: radial-gradient(circle at 30% 25%, rgba(254, 240, 138, 0.48), rgba(217, 119, 6, 0.52));
-    border: 2.5px solid #f59e0b;
-    box-shadow: inset 0 0 8px rgba(253, 224, 71, 0.75);
-    pointer-events: none;
+    background:
+      radial-gradient(ellipse 72% 32% at 48% 18%, rgba(255, 255, 255, 0.88), rgba(255, 255, 255, 0.05) 75%),
+      radial-gradient(circle at 22% 72%, rgba(255, 255, 255, 0.45) 0 4%, transparent 6%),
+      radial-gradient(circle at 78% 68%, rgba(255, 255, 255, 0.4) 0 3%, transparent 5%),
+      linear-gradient(155deg, rgba(251, 191, 36, 0.68) 0%, rgba(245, 158, 11, 0.56) 55%, rgba(217, 119, 6, 0.78) 100%);
+    border: 2px solid rgba(254, 240, 138, 0.85);
+    box-shadow:
+      inset 0 2px 5px rgba(255, 255, 255, 0.85),
+      inset 0 -3px 6px rgba(146, 64, 14, 0.65),
+      0 3px 7px rgba(0, 0, 0, 0.45);
     z-index: 5;
+    pointer-events: none;
   }
-  .cell.honey-2::after {
-    border-width: 3.5px;
-    border-color: #d97706;
-    background: radial-gradient(circle at 30% 25%, rgba(253, 224, 71, 0.62), rgba(180, 83, 9, 0.68));
+  .honey-overlay.layer-2 {
+    inset: 1px;
+    border-width: 2.5px;
+    border-color: #fde047;
+    background:
+      radial-gradient(ellipse 72% 32% at 48% 18%, rgba(255, 255, 255, 0.92), rgba(255, 255, 255, 0.08) 75%),
+      linear-gradient(155deg, rgba(245, 158, 11, 0.8) 0%, rgba(217, 119, 6, 0.72) 55%, rgba(180, 83, 9, 0.88) 100%);
   }
   .honey-tag {
     position: absolute;
     top: 1px;
     right: 2px;
-    font-size: clamp(9px, calc(var(--cell-size) * 0.19), 13px);
+    font-size: clamp(8.5px, calc(var(--cell-size) * 0.18), 11px);
     font-weight: 900;
     line-height: 1;
     padding: 1px 3px;
-    border-radius: 5px;
-    background: #92400e;
+    border-radius: 4px;
+    background: #78350f;
     color: #fef08a;
     border: 1px solid #f59e0b;
     z-index: 7;
     pointer-events: none;
   }
 
-  /* 7. 甘草鎖（直接覆蓋在該顆糖果上的鐵鍊鎖頭） */
-  .candy.locked {
-    box-shadow: 0 0 0 3px #fbbf24, inset 0 0 0 2px #451a03, 0 4px 10px rgba(0,0,0,0.6);
-  }
-  .candy.locked::before {
-    content: '';
+  /* =========================================================
+     7. 甘草鎖（圖6：立體黑紫甘草粗繩外框＋對角交叉繩結覆蓋在寶石上）
+     ========================================================= */
+  .lock-overlay {
     position: absolute;
-    inset: -1px;
-    border-radius: inherit;
-    background:
-      linear-gradient(45deg, transparent 42%, rgba(251, 191, 36, 0.75) 45% 55%, transparent 58%),
-      linear-gradient(-45deg, transparent 42%, rgba(251, 191, 36, 0.75) 45% 55%, transparent 58%);
+    inset: 1px;
+    z-index: 5;
     pointer-events: none;
-    z-index: 4;
+    display: flex;
+    align-items: center;
+    justify-content: center;
   }
-  .candy.locked::after {
-    content: '🔒';
-    position: absolute;
-    top: -7px;
-    left: -7px;
-    font-size: clamp(13px, calc(var(--cell-size) * 0.28), 18px);
-    background: #1e1b2e;
-    border: 1.5px solid #fbbf24;
-    border-radius: 50%;
-    padding: 1px;
-    z-index: 6;
-    box-shadow: 0 2px 4px rgba(0,0,0,0.6);
+  .lock-overlay svg {
+    width: 100%;
+    height: 100%;
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.85));
   }
 
   .type-0 { background: radial-gradient(circle at 30% 30%, #ff7b89, #e63946); }
@@ -553,8 +530,9 @@
     box-shadow: 0 0 0 3px #ffffff, 0 6px 14px rgba(255, 255, 255, 0.5);
   }
 
-  .candy.matched {
-    transform: scale(0.05) rotate(45deg);
+  .candy.matched,
+  .svg-tile-wrap.matched {
+    transform: scale(0.05) rotate(35deg);
     opacity: 0;
   }
 
@@ -673,9 +651,9 @@
     background: rgba(18, 18, 30, 0.95);
     border: 2px solid #f9e2af;
     color: #f9e2af;
-    padding: 10px 20px;
+    padding: 9px 18px;
     border-radius: 999px;
-    font-size: 15px;
+    font-size: 14px;
     font-weight: 900;
     pointer-events: none;
     opacity: 0;
@@ -809,7 +787,6 @@
     margin: 0 0 14px;
   }
 
-  /* 關卡目標簡報 & 過關星星結算卡片 */
   .brief-card {
     text-align: center;
     border: 2px solid rgba(114, 239, 221, 0.45);
@@ -1021,7 +998,6 @@
     margin-top: 4px;
   }
 
-  /* 1~200 關選關地圖 */
   .stage-summary {
     display: flex;
     justify-content: space-between;
@@ -1098,6 +1074,8 @@
   <div class="top-bar" id="topBar">
     <span class="mode-badge" id="modeBadge">第 1 / 200 關</span>
     <div class="controls">
+      <button id="aiToggleBtn">🤖 AI: 關</button>
+      <button id="aiSpeedBtn" style="display:none;">⚡ 1x</button>
       <button id="openMapBtn">🗺️ 選關</button>
       <button id="fullscreenBtn">⛶ 全螢幕</button>
       <button id="openStartBtn">🏠 模式</button>
@@ -1136,18 +1114,18 @@
   </div>
 
   <div class="footer-info" id="footerInfo">
-    果凍鋪底可滑動 • 蜂蜜與鎖頭覆蓋寶石不可動 • 長按任一格看說明
+    點擊「🤖 AI: 關」可開啟自動代打觀測 • 長按任一圖塊查看消除規則
   </div>
 
   <!-- 進入遊戲前的模式選擇畫面 -->
   <div class="modal-backdrop open" id="startModal">
     <div class="modal-card">
       <h2 class="start-title">🍬 寶石三消大冒險</h2>
-      <p class="start-sub">完整收錄果凍、糖霜、甘草旋渦、蜂蜜、蛋糕炸彈與巧克力 200 關</p>
+      <p class="start-sub">3D立體障礙圖示（甘草鎖／蜂蜜／糖霜／旋渦／蛋糕炸彈／巧克力）與 AI 觀測版</p>
 
       <button class="mode-card-btn" id="chooseStageBtn">
         <span class="mode-card-title">🏆 200 關固定關卡挑戰</span>
-        <span class="mode-card-desc">開局目標簡報、7 種 Candy Crush 障礙機制、過關三星評比與選關地圖</span>
+        <span class="mode-card-desc">開局目標簡報、7 種 3D 立體障礙機制、過關三星評比與 AI 觀測</span>
       </button>
 
       <button class="mode-card-btn" id="chooseFreeFixedBtn">
@@ -1298,7 +1276,7 @@
   const COLS = 8;
   const MAX_STAGE = 200;
   const PARTICLE_COLORS = ['#ff595e', '#ffca3a', '#8ac926', '#1982c4', '#e0aaff', '#72efdd'];
-  const STORAGE_KEY = 'match3_200_candy_obstacles_v3';
+  const STORAGE_KEY = 'match3_200_3d_ai_v4';
 
   const SKINS = {
     fruit: { bodyClass: 'skin-fruit', icons: ['🍓', '🍊', '🍋', '🍏', '🫐', '🍇', '🍒'] },
@@ -1310,6 +1288,136 @@
     easy:   { label: '輕鬆', moveBonus: 4,  scoreScale: 0.85, baseTypes: 5, ddaBoost: 0.65 },
     normal: { label: '標準', moveBonus: 0,  scoreScale: 1.0,  baseTypes: 5, ddaBoost: 0.55 },
     hard:   { label: '挑戰', moveBonus: -3, scoreScale: 1.2,  baseTypes: 6, ddaBoost: 0.42 }
+  };
+
+  // =========================================================
+  // 高精度 3D 向量圖示產生器（還原使用者提供的 7 張圖示質感）
+  // =========================================================
+  const SVG_ICONS = {
+    // 圖1：糖霜方塊（深炭黑立體方塊＋發光粉紫三旋渦裂縫）
+    frosting: (layers) => `
+      <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <radialGradient id="frostBg" cx="35%" cy="30%" r="75%">
+            <stop offset="0%" stop-color="#3f3f52"/>
+            <stop offset="55%" stop-color="#22222e"/>
+            <stop offset="100%" stop-color="#111118"/>
+          </radialGradient>
+          <filter id="pinkGlow" x="-25%" y="-25%" width="150%" height="150%">
+            <feGaussianBlur stdDeviation="2.5" result="blur"/>
+            <feMerge>
+              <feMergeNode in="blur"/>
+              <feMergeNode in="SourceGraphic"/>
+            </feMerge>
+          </filter>
+        </defs>
+        <rect x="4" y="4" width="92" height="92" rx="18" fill="url(#frostBg)" stroke="${layers >= 2 ? '#f472b6' : '#4b4b63'}" stroke-width="${layers >= 2 ? '3.5' : '2'}"/>
+        <ellipse cx="32" cy="24" rx="18" ry="8" fill="rgba(255,255,255,0.16)" transform="rotate(-18 32 24)"/>
+        <g filter="url(#pinkGlow)" fill="none" stroke-linecap="round">
+          <path d="M50 50 C 66 47, 75 26, 54 6" stroke="#db2777" stroke-width="6.5"/>
+          <path d="M50 50 C 44 66, 62 84, 88 78" stroke="#db2777" stroke-width="6.5"/>
+          <path d="M50 50 C 36 42, 16 54, 10 82" stroke="#db2777" stroke-width="6.5"/>
+          <path d="M50 50 C 66 47, 75 26, 54 6" stroke="#f9a8d4" stroke-width="2.4"/>
+          <path d="M50 50 C 44 66, 62 84, 88 78" stroke="#f9a8d4" stroke-width="2.4"/>
+          <path d="M50 50 C 36 42, 16 54, 10 82" stroke="#f9a8d4" stroke-width="2.4"/>
+        </g>
+        <circle cx="50" cy="50" r="3" fill="#fdf2f8"/>
+      </svg>
+    `,
+
+    // 圖3：甘草旋渦（深紫黑螺旋圈＋中央珍珠白糖珠）
+    swirl: () => `
+      <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <radialGradient id="pearlGrad" cx="35%" cy="30%" r="70%">
+            <stop offset="0%" stop-color="#ffffff"/>
+            <stop offset="55%" stop-color="#bae6fd"/>
+            <stop offset="100%" stop-color="#64748b"/>
+          </radialGradient>
+        </defs>
+        <rect x="6" y="6" width="88" height="88" rx="28" fill="#1e1b29" stroke="#4c4663" stroke-width="5"/>
+        <rect x="14" y="14" width="72" height="72" rx="23" fill="none" stroke="#312c42" stroke-width="5"/>
+        <rect x="22" y="22" width="56" height="56" rx="18" fill="none" stroke="#47405e" stroke-width="4.5"/>
+        <rect x="30" y="30" width="40" height="40" rx="13" fill="none" stroke="#282336" stroke-width="4.5"/>
+        <rect x="37" y="37" width="26" height="26" rx="9" fill="none" stroke="#524a6e" stroke-width="3.5"/>
+        <circle cx="50" cy="50" r="11.5" fill="url(#pearlGrad)" stroke="#1e293b" stroke-width="1.5"/>
+      </svg>
+    `,
+
+    // 圖4：巧克力方塊（立體斜面牛奶巧克力＋愛心浮雕紋理）
+    choco: () => `
+      <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="chocoFace" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#a16236"/>
+            <stop offset="50%" stop-color="#7c441e"/>
+            <stop offset="100%" stop-color="#4e270e"/>
+          </linearGradient>
+        </defs>
+        <rect x="4" y="4" width="92" height="92" rx="12" fill="#5c3014" stroke="#3d1d09" stroke-width="2"/>
+        <polygon points="6,6 94,6 80,20 20,20" fill="#b47244"/>
+        <polygon points="6,6 20,20 20,80 6,94" fill="#94562c"/>
+        <polygon points="94,6 94,94 80,80 80,20" fill="#4f270d"/>
+        <polygon points="6,94 20,80 80,80 94,94" fill="#3b1b07"/>
+        <rect x="20" y="20" width="60" height="60" rx="4" fill="url(#chocoFace)" stroke="#b47244" stroke-width="1.2"/>
+        <path d="M50 64 C34 52, 30 38, 41 34 C46 32, 50 37, 50 40 C50 37, 54 32, 59 34 C70 38, 66 52, 50 64 Z"
+              fill="none" stroke="#c28356" stroke-width="3.5" opacity="0.75"/>
+        <path d="M32 71 Q50 67 68 71" fill="none" stroke="#c28356" stroke-width="2.5" stroke-linecap="round" opacity="0.7"/>
+      </svg>
+    `,
+
+    // 圖6：甘草鎖（立體黑紫甘草粗繩外框＋對角交叉繩結覆蓋在寶石上）
+    lock: () => `
+      <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <g stroke-linecap="round" stroke-linejoin="round" fill="none">
+          <line x1="12" y1="12" x2="88" y2="88" stroke="#181524" stroke-width="11"/>
+          <line x1="12" y1="12" x2="88" y2="88" stroke="#47415e" stroke-width="6"/>
+          <line x1="88" y1="12" x2="12" y2="88" stroke="#181524" stroke-width="11"/>
+          <line x1="88" y1="12" x2="12" y2="88" stroke="#524b6b" stroke-width="6"/>
+          <rect x="8" y="8" width="84" height="84" rx="16" stroke="#181524" stroke-width="10"/>
+          <rect x="8" y="8" width="84" height="84" rx="16" stroke="#494361" stroke-width="5"/>
+          <ellipse cx="50" cy="50" rx="13" ry="11" fill="#3b354f" stroke="#181524" stroke-width="3.5"/>
+          <path d="M43 46 Q50 42 57 46" stroke="#7c7499" stroke-width="2.5"/>
+        </g>
+      </svg>
+    `,
+
+    // 圖2：2x2 蛋糕炸彈（8切片粉紅糖霜圓蛋糕＋花邊紙墊＋五角星＋巧克力淋醬與糖豆）
+    cakeBomb: (slices) => {
+      const cx = 100, cy = 100, r = 74;
+      let slicePaths = '';
+      for (let i = 0; i < 8; i++) {
+        if (i >= slices) continue;
+        const a1 = (i * 45 - 90) * Math.PI / 180;
+        const a2 = ((i + 1) * 45 - 90) * Math.PI / 180;
+        const x1 = cx + r * Math.cos(a1);
+        const y1 = cy + r * Math.sin(a1);
+        const x2 = cx + r * Math.cos(a2);
+        const y2 = cy + r * Math.sin(a2);
+        const mx = cx + (r * 0.68) * Math.cos((a1 + a2) / 2);
+        const my = cy + (r * 0.68) * Math.sin((a1 + a2) / 2);
+        const dotColors = ['#3b82f6', '#22c55e', '#facc15', '#c084fc'];
+        const dotColor = dotColors[i % dotColors.length];
+        slicePaths += `
+          <path d="M${cx},${cy} L${x1.toFixed(1)},${y1.toFixed(1)} A${r},${r} 0 0,1 ${x2.toFixed(1)},${y2.toFixed(1)} Z"
+                fill="#f43f8e" stroke="#be185d" stroke-width="2.5"/>
+          <path d="M${(cx + (x1-cx)*0.45).toFixed(1)},${(cy + (y1-cy)*0.45).toFixed(1)} Q${mx.toFixed(1)},${my.toFixed(1)} ${(cx + (x2-cx)*0.82).toFixed(1)},${(cy + (y2-cy)*0.82).toFixed(1)}"
+                fill="none" stroke="#78350f" stroke-width="4" stroke-linecap="round"/>
+          <circle cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" r="4.8" fill="${dotColor}" stroke="#fff" stroke-width="1"/>
+        `;
+      }
+      return `
+        <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+          <rect x="8" y="8" width="184" height="184" rx="34" fill="#dbeafe" stroke="#93c5fd" stroke-width="4" stroke-dasharray="10 6"/>
+          <circle cx="100" cy="100" r="78" fill="#1e1b2e" opacity="0.45"/>
+          ${slicePaths}
+          ${slices > 0 ? `
+            <polygon points="100,56 112,84 142,87 119,107 126,136 100,120 74,136 81,107 58,87 88,84"
+                     fill="#f9a8d4" stroke="#ffffff" stroke-width="3.5" stroke-linejoin="round"/>
+          ` : ''}
+        </svg>
+      `;
+    }
   };
 
   const BOARD_SHAPES = [
@@ -1572,6 +1680,16 @@
   let hasSavedGame = false;
   let isPseudoFullscreen = false;
 
+  // --- AI 代理觀測模式狀態 ---
+  let aiEnabled = false;
+  let aiSpeedIndex = 0; // 0: 1x (650ms), 1: 2x (300ms), 2: 4x (100ms)
+  const AI_SPEEDS = [
+    { label: '⚡ 1x', delay: 650 },
+    { label: '⚡ 2x', delay: 300 },
+    { label: '⚡ 4x', delay: 110 }
+  ];
+  let aiLoopTimer = null;
+
   const topBar = document.getElementById('topBar');
   const headerPanel = document.getElementById('headerPanel');
   const boardWrapper = document.getElementById('boardWrapper');
@@ -1594,6 +1712,9 @@
   const fullscreenBtn = document.getElementById('fullscreenBtn');
   const openMapBtn = document.getElementById('openMapBtn');
 
+  const aiToggleBtn = document.getElementById('aiToggleBtn');
+  const aiSpeedBtn = document.getElementById('aiSpeedBtn');
+
   const inspectCard = document.getElementById('inspectCard');
   const inspectTitle = document.getElementById('inspectTitle');
   const inspectBadge = document.getElementById('inspectBadge');
@@ -1603,7 +1724,6 @@
   const openStartBtn = document.getElementById('openStartBtn');
   const resumeSaveBtn = document.getElementById('resumeSaveBtn');
 
-  // 關卡目標簡報 Modal
   const briefModal = document.getElementById('briefModal');
   const briefShapeTag = document.getElementById('briefShapeTag');
   const briefTitle = document.getElementById('briefTitle');
@@ -1612,7 +1732,6 @@
   const briefStartBtn = document.getElementById('briefStartBtn');
   const briefMapBtn = document.getElementById('briefMapBtn');
 
-  // 過關星星評比 Modal
   const clearModal = document.getElementById('clearModal');
   const clearStageTag = document.getElementById('clearStageTag');
   const clearStarsDisplay = document.getElementById('clearStarsDisplay');
@@ -1661,7 +1780,7 @@
     const headerH = headerPanel.offsetHeight || 82;
     const footerH = isPseudoFullscreen ? 0 : (footerInfo.offsetHeight || 18);
     const verticalReserve = topH + headerH + footerH + 38;
-    const horizontalReserve = 32;
+    const horizontalReserve = 28;
 
     const availW = Math.max(240, vw - horizontalReserve);
     const availH = Math.max(240, vh - verticalReserve);
@@ -1762,7 +1881,7 @@
 
   // --- 震動與音效 ---
   function vibrate(pattern) {
-    if (!vibEnabled) return;
+    if (!vibEnabled || aiEnabled) return;
     if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
       try { navigator.vibrate(pattern); } catch (_) {}
     }
@@ -1778,7 +1897,7 @@
     return true;
   }
 
-  function playTone(freq, duration = 0.1, type = 'sine', delay = 0, vol = 0.12) {
+  function playTone(freq, duration = 0.1, type = 'sine', delay = 0, vol = 0.11) {
     if (!ensureAudio()) return;
     const now = audioCtx.currentTime + delay;
     const osc = audioCtx.createOscillator();
@@ -1796,7 +1915,7 @@
   function playSpawnSound() {
     if (!ensureAudio()) return;
     [587.33, 880, 1174.66, 1567.98].forEach((f, idx) =>
-      playTone(f, 0.16, 'triangle', idx * 0.045, 0.13)
+      playTone(f, 0.16, 'triangle', idx * 0.045, 0.12)
     );
   }
 
@@ -1808,7 +1927,7 @@
     osc.type = 'sawtooth';
     osc.frequency.setValueAtTime(1500, now);
     osc.frequency.exponentialRampToValueAtTime(150, now + 0.3);
-    gain.gain.setValueAtTime(0.16, now);
+    gain.gain.setValueAtTime(0.15, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
     osc.connect(gain);
     gain.connect(audioCtx.destination);
@@ -1824,7 +1943,7 @@
     osc.type = 'sine';
     osc.frequency.setValueAtTime(180, now);
     osc.frequency.exponentialRampToValueAtTime(28, now + 0.42);
-    gain.gain.setValueAtTime(0.32, now);
+    gain.gain.setValueAtTime(0.3, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
     osc.connect(gain);
     gain.connect(audioCtx.destination);
@@ -1835,18 +1954,18 @@
   function playRainbowSound() {
     if (!ensureAudio()) return;
     for (let i = 0; i < 8; i++) {
-      playTone(460 + i * 190, 0.2, 'square', i * 0.038, 0.09);
+      playTone(460 + i * 190, 0.2, 'square', i * 0.038, 0.08);
     }
   }
 
   function playUnlockSound() {
-    playTone(660, 0.08, 'triangle', 0, 0.14);
-    playTone(990, 0.11, 'triangle', 0.06, 0.14);
+    playTone(660, 0.08, 'triangle', 0, 0.13);
+    playTone(990, 0.11, 'triangle', 0.06, 0.13);
   }
 
   function playObstacleBreakSound() {
-    playTone(260, 0.12, 'triangle', 0, 0.15);
-    playTone(390, 0.12, 'triangle', 0.05, 0.14);
+    playTone(260, 0.12, 'triangle', 0, 0.14);
+    playTone(390, 0.12, 'triangle', 0.05, 0.13);
   }
 
   function triggerShake(mega = false) {
@@ -1916,13 +2035,181 @@
     document.body.classList.toggle('hype-glow', combo >= 2);
   }
 
-  function showToast(text, duration = 950) {
+  function showToast(text, duration = 900) {
     toastEl.textContent = text;
     toastEl.classList.add('show');
     setTimeout(() => toastEl.classList.remove('show'), duration);
   }
 
   const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+
+  // =========================================================
+  // AI 代理觀測模式核心邏輯（目標導向評估 + 自動決策執行）
+  // =========================================================
+  function stopAiLoop() {
+    if (aiLoopTimer) {
+      clearTimeout(aiLoopTimer);
+      aiLoopTimer = null;
+    }
+  }
+
+  function scheduleAiTurn() {
+    stopAiLoop();
+    if (!aiEnabled) return;
+    if (startModal.classList.contains('open') ||
+        settingsModal.classList.contains('open') ||
+        mapModal.classList.contains('open')) {
+      return;
+    }
+
+    const delay = AI_SPEEDS[aiSpeedIndex].delay;
+    aiLoopTimer = setTimeout(() => {
+      if (!aiEnabled) return;
+
+      // 若在關卡簡報彈窗，AI 自動點擊開始挑戰
+      if (briefModal.classList.contains('open')) {
+        briefModal.classList.remove('open');
+        scheduleAiTurn();
+        return;
+      }
+
+      // 若在過關結算彈窗，AI 自動進入下一關繼續觀測
+      if (clearModal.classList.contains('open')) {
+        clearNextBtn.click();
+        return;
+      }
+
+      if (isBusy) {
+        scheduleAiTurn();
+        return;
+      }
+
+      const best = evaluateBestAiMove();
+      if (best) {
+        currentHint = [best.from, best.to];
+        renderBoard();
+        setTimeout(() => {
+          if (!aiEnabled || isBusy) return;
+          trySwap(best.from.r, best.from.c, best.to.r, best.to.c);
+        }, Math.min(180, delay * 0.45));
+      }
+    }, delay);
+  }
+
+  function evaluateBestAiMove() {
+    const dirs = [[0, 1], [1, 0]];
+    const obstacleDirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+    let bestMove = null;
+    let bestScore = -Infinity;
+
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        if (isUnmovableCell(r, c) || !board[r][c]) continue;
+
+        for (const [dr, dc] of dirs) {
+          const nr = r + dr;
+          const nc = c + dc;
+          if (nr >= ROWS || nc >= COLS || isUnmovableCell(nr, nc) || !board[nr][nc]) continue;
+
+          const itemA = board[r][c];
+          const itemB = board[nr][nc];
+          let moveScore = 0;
+
+          // 1. 特殊糖果合體技加權
+          if (itemA.special && itemB.special) {
+            moveScore += 900;
+            if (itemA.special === 'B' || itemB.special === 'B') moveScore += 600;
+          } else if (itemA.special === 'B' || itemB.special === 'B') {
+            const targetColor = itemA.special === 'B' ? itemB.type : itemA.type;
+            let colorHits = 0;
+            for (let rr = 0; rr < ROWS; rr++) {
+              for (let cc = 0; cc < COLS; cc++) {
+                if (board[rr][cc]?.type === targetColor) {
+                  colorHits++;
+                  if (jellyGrid[rr][cc] > 0 || honeyGrid[rr][cc] > 0 || lockGrid[rr][cc]) moveScore += 45;
+                }
+              }
+            }
+            moveScore += 500 + colorHits * 25;
+          }
+
+          // 2. 模擬交換後的三消與目標障礙打擊
+          [board[r][c], board[nr][nc]] = [board[nr][nc], board[r][c]];
+          const swapDir = dr === 0 ? 'H' : 'V';
+          const res = analyzeMatches(board, [{ r, c }, { r: nr, c: nc }], swapDir);
+          [board[r][c], board[nr][nc]] = [board[nr][nc], board[r][c]];
+
+          if (res.matchedCells.length === 0 && moveScore === 0) continue;
+
+          moveScore += res.matchedCells.length * 35;
+          // 越靠下方消除越容易引發連鎖
+          for (const pt of res.matchedCells) {
+            moveScore += pt.r * 5;
+            if (jellyGrid[pt.r][pt.c] > 0) moveScore += 130;
+            if (honeyGrid[pt.r][pt.c] > 0) moveScore += 140;
+            if (lockGrid[pt.r][pt.c]) moveScore += 140;
+            if (board[pt.r][pt.c]?.special) moveScore += 180;
+
+            for (const [odr, odc] of obstacleDirs) {
+              const or = pt.r + odr;
+              const oc = pt.c + odc;
+              if (or >= 0 && or < ROWS && oc >= 0 && oc < COLS) {
+                if (chocoGrid[or][oc]) moveScore += 190;
+                if (frostingGrid[or][oc] > 0) moveScore += 140;
+                if (swirlGrid[or][oc]) moveScore += 145;
+                if (lockGrid[or][oc]) moveScore += 130;
+                if (honeyGrid[or][oc] > 0) moveScore += 130;
+                if (isCakeCell(or, oc)) moveScore += 210;
+              }
+            }
+          }
+
+          // 產生特殊糖果加分
+          for (const sp of res.spawns) {
+            if (sp.special === 'B') moveScore += 420;
+            else if (sp.special === 'W') moveScore += 260;
+            else moveScore += 190;
+          }
+
+          if (moveScore > bestScore) {
+            bestScore = moveScore;
+            bestMove = { from: { r, c }, to: { r: nr, c: nc } };
+          }
+        }
+      }
+    }
+    return bestMove;
+  }
+
+  function updateAiUI() {
+    aiToggleBtn.textContent = aiEnabled ? '🤖 AI: 開' : '🤖 AI: 關';
+    aiToggleBtn.classList.toggle('ai-active', aiEnabled);
+    aiSpeedBtn.style.display = aiEnabled ? 'inline-block' : 'none';
+    aiSpeedBtn.textContent = AI_SPEEDS[aiSpeedIndex].label;
+    scheduleMultiResize();
+  }
+
+  aiToggleBtn.addEventListener('click', () => {
+    aiEnabled = !aiEnabled;
+    updateAiUI();
+    if (aiEnabled) {
+      clearHint();
+      showToast('🤖 AI 代理觀測模式已啟動', 950);
+      scheduleAiTurn();
+    } else {
+      stopAiLoop();
+      clearHint();
+      renderBoard();
+      showToast('已切回手動操作', 850);
+      scheduleHint();
+    }
+  });
+
+  aiSpeedBtn.addEventListener('click', () => {
+    aiSpeedIndex = (aiSpeedIndex + 1) % AI_SPEEDS.length;
+    updateAiUI();
+    if (aiEnabled) scheduleAiTurn();
+  });
 
   // --- 進入關卡前：目標簡報彈窗 ---
   function showLevelBriefing() {
@@ -1975,11 +2262,13 @@
     `;
 
     briefModal.classList.add('open');
+    if (aiEnabled) scheduleAiTurn();
   }
 
   briefStartBtn.addEventListener('click', () => {
     briefModal.classList.remove('open');
-    scheduleHint();
+    if (aiEnabled) scheduleAiTurn();
+    else scheduleHint();
   });
 
   briefMapBtn.addEventListener('click', () => {
@@ -1995,22 +2284,22 @@
       return {
         title: `🍰 蛋糕炸彈（剩 ${cakeState.slices} / 8 片）`,
         badge: '2×2 巨型Boss',
-        body: '佔據 4 格的巨型蛋糕！在它旁邊進行消除或用炸彈波及可削去切片；當全部 8 片清空時會觸發全場大爆炸，幫你清光全盤一層障礙物！'
+        body: '佔據 4 格的巨型八切片蛋糕！在它旁邊進行消除或用炸彈波及可削去切片；當全部 8 片清空時會觸發全場大爆炸，清光全盤一層障礙物！'
       };
     }
 
     if (frostingGrid[r][c] > 0) {
       const lv = frostingGrid[r][c];
       return {
-        title: `🧊 糖霜障礙（剩 ${lv} 層）`,
+        title: `🧊 糖霜方塊（剩 ${lv} 層）`,
         badge: '佔格固定障礙',
-        body: '糖霜會占據格子並阻擋上方糖果掉落。在它相鄰的格子消除糖果，或用雷射／炸彈波及即可削薄一層直到清除。'
+        body: '深炭黑粉紫裂縫糖霜方塊，占據格子並阻擋上方糖果掉落。在它相鄰的格子消除糖果，或用雷射／炸彈波及即可削薄一層直到清除。'
       };
     }
 
     if (chocoGrid[r][c]) {
       return {
-        title: '🍫 巧克力塊',
+        title: '🍫 巧克力方塊',
         badge: '會增生擴散',
         body: '阻擋糖果移動與掉落。消除相鄰糖果或用炸彈波及可將其破壞；若本回合未消除任何巧克力，它會吞掉相鄰一格繼續擴散！'
       };
@@ -2020,7 +2309,7 @@
       return {
         title: '🌀 甘草旋渦',
         badge: '會掉落＋擋雷射',
-        body: '無色旋渦障礙物，會跟著重力一起往下掉落！需在它相鄰進行配對或用炸彈引爆來消除；它會把直線雷射光束擋下來。'
+        body: '無色螺旋障礙物，會跟著重力一起往下掉落！需在它相鄰進行配對或用炸彈引爆來消除；它會把直線雷射光束擋下來。'
       };
     }
 
@@ -2052,13 +2341,13 @@
     if (hLv > 0) {
       title = `🍯 蜂蜜外殼（剩 ${hLv} 層）`;
       badge = '覆蓋寶石不可動';
-      parts.push('直接覆蓋在該顆寶石上的黏稠蜂蜜！被困住的寶石無法滑動或掉落，但可以直接參與同色三消，或靠相鄰消除／炸彈剝除蜂蜜。');
+      parts.push('直接覆蓋在該顆寶石外層的金黃蜜糖罩！被困住的寶石無法滑動或掉落，但可以直接參與同色三消，或靠相鄰消除／炸彈剝除蜂蜜。');
     }
 
     if (locked) {
       title = '🔒 甘草鎖封印';
       badge = '覆蓋寶石不可動';
-      parts.push('直接鎖在該顆寶石上的鐵鍊！無法滑動交換也不會往下掉落，消除它上下左右相鄰的寶石或用炸彈波及即可解鎖。');
+      parts.push('直接綁在該顆寶石表面的黑紫甘草繩結！無法滑動交換也不會往下掉落，消除它上下左右相鄰的寶石或用炸彈波及即可解鎖。');
     }
 
     if (jLv > 0) {
@@ -2205,7 +2494,9 @@
 
       progressWrap.style.display = 'block';
       progressBar.style.width = `${Math.min(100, Math.round((score / target) * 100))}%`;
-      footerInfo.textContent = `果凍鋪在地板（上方糖果可滑動）• 蜂蜜與鎖頭覆蓋寶石（不可動）`;
+      footerInfo.textContent = aiEnabled
+        ? `🤖 AI 代理觀測中（自動評估障礙物與合體技）• 隨時可點擊「AI: 開」接管`
+        : `點擊「🤖 AI: 關」可開啟自動代打觀測 • 長按任一圖塊查看規則`;
     } else {
       const growthText = freeGrowth === 'progressive' ? `Lv.${freeTier}` : '單一難度';
       modeBadge.textContent = `自由 • ${diffLabel} • ${growthText}`;
@@ -2222,14 +2513,15 @@
       pFree.textContent = `♾️ 無限連消刷分模式 • 最高紀錄 ${bestFreeScore}`;
       goalPills.appendChild(pFree);
 
-      footerInfo.textContent = `自由遊玩 • 特殊糖果互換觸發合體技 • 最高紀錄 ${bestFreeScore}`;
+      footerInfo.textContent = aiEnabled
+        ? `🤖 AI 代理觀測中（自動尋找連消與特殊合體技）`
+        : `自由遊玩 • 點擊「🤖 AI: 關」可觀測 AI 自動操作 • 最高紀錄 ${bestFreeScore}`;
     }
 
     movesLeftEl.textContent = movesLeft;
     scheduleMultiResize();
   }
 
-  // --- 自動提醒 ---
   function clearHint() {
     currentHint = null;
     if (hintTimer) {
@@ -2241,6 +2533,10 @@
 
   function scheduleHint() {
     clearHint();
+    if (aiEnabled) {
+      scheduleAiTurn();
+      return;
+    }
     if (isBusy ||
         startModal.classList.contains('open') ||
         briefModal.classList.contains('open') ||
@@ -2249,11 +2545,11 @@
         mapModal.classList.contains('open')) return;
 
     hintTimer = setTimeout(() => {
-      if (isBusy) return;
-      const move = findBestHintMove(board);
+      if (isBusy || aiEnabled) return;
+      const move = evaluateBestAiMove();
       if (move) {
-        currentHint = move;
-        move.forEach(({ r, c }) => {
+        currentHint = [move.from, move.to];
+        currentHint.forEach(({ r, c }) => {
           const candy = boardEl.children[r * COLS + c]?.querySelector('.candy');
           if (candy) candy.classList.add('hint-pulse');
         });
@@ -2261,7 +2557,6 @@
     }, 4200);
   }
 
-  // 果凍地板上的糖果可自由移動；只有鏤空、佔格障礙、或直接覆蓋在糖果上的鎖頭/蜂蜜不可移動
   function isUnmovableCell(r, c) {
     return holeGrid[r]?.[c] ||
            frostingGrid[r]?.[c] > 0 ||
@@ -2270,44 +2565,6 @@
            isCakeCell(r, c) ||
            lockGrid[r]?.[c] ||
            honeyGrid[r]?.[c] > 0;
-  }
-
-  function findBestHintMove(grid) {
-    let fallbackMove = null;
-    for (let r = 0; r < ROWS; r++) {
-      for (let c = 0; c < COLS; c++) {
-        if (isUnmovableCell(r, c)) continue;
-        const cur = grid[r][c];
-        if (!cur) continue;
-
-        const neighbors = [];
-        if (c + 1 < COLS && !isUnmovableCell(r, c + 1) && grid[r][c + 1]) {
-          neighbors.push({ r, c: c + 1 });
-        }
-        if (r + 1 < ROWS && !isUnmovableCell(r + 1, c) && grid[r + 1][c]) {
-          neighbors.push({ r: r + 1, c });
-        }
-
-        for (const nb of neighbors) {
-          const other = grid[nb.r][nb.c];
-          if (cur.special && other.special) {
-            return [{ r, c }, { r: nb.r, c: nb.c }];
-          }
-          if (cur.special === 'B' || other.special === 'B') {
-            return [{ r, c }, { r: nb.r, c: nb.c }];
-          }
-          [grid[r][c], grid[nb.r][nb.c]] = [grid[nb.r][nb.c], grid[r][c]];
-          const res = analyzeMatches(grid, [{ r, c }, { r: nb.r, c: nb.c }]);
-          [grid[r][c], grid[nb.r][nb.c]] = [grid[nb.r][nb.c], grid[r][c]];
-
-          if (res.matchedCells.length > 0) {
-            if (res.spawns.length > 0) return [{ r, c }, { r: nb.r, c: nb.c }];
-            if (!fallbackMove) fallbackMove = [{ r, c }, { r: nb.r, c: nb.c }];
-          }
-        }
-      }
-    }
-    return fallbackMove;
   }
 
   function pickCandyType(preferGrid = null, r = -1, c = -1) {
@@ -2441,75 +2698,66 @@
           continue;
         }
 
-        // 1. 地板果凍底層（上方糖果可自由移動）
+        // 1. 地板果凍底層（圖7：粉紫冰藍果凍墊，上方寶石可自由滑動）
         const jLv = jellyGrid[r][c];
-        if (jLv === 1) {
-          cell.classList.add('jelly-1');
-          const tag = document.createElement('span');
-          tag.className = 'jelly-tag';
-          tag.textContent = '💧';
-          cell.appendChild(tag);
-        } else if (jLv >= 2) {
-          cell.classList.add('jelly-2');
-          const tag = document.createElement('span');
-          tag.className = 'jelly-tag';
-          tag.textContent = `💧x${jLv}`;
-          cell.appendChild(tag);
-        }
-
-        // 2. 蜂蜜外殼（直接覆蓋在該顆糖果外層，困住糖果不可移動）
-        const hLv = honeyGrid[r][c];
-        if (hLv > 0) {
-          cell.classList.add(hLv >= 2 ? 'honey-2' : 'honey-1');
-          const hTag = document.createElement('span');
-          hTag.className = 'honey-tag';
-          hTag.textContent = hLv >= 2 ? '🍯x2' : '🍯';
-          cell.appendChild(hTag);
+        if (jLv > 0) {
+          const jPad = document.createElement('div');
+          jPad.className = `jelly-pad ${jLv >= 2 ? 'layer-2' : ''}`;
+          cell.appendChild(jPad);
+          if (jLv >= 2) {
+            const tag = document.createElement('span');
+            tag.className = 'jelly-tag';
+            tag.textContent = `x${jLv}`;
+            cell.appendChild(tag);
+          }
         }
 
         if (selected && selected.r === r && selected.c === c) {
           cell.classList.add('selected');
         }
 
+        // 5. 2x2 蛋糕炸彈（圖2：由左上角格渲染完整橫跨 2x2 的八切片蛋糕）
         const cakeQuad = getCakeQuadIndex(r, c);
         if (cakeQuad !== -1) {
-          const cakeEl = document.createElement('div');
-          cakeEl.className = `cake-quad q${cakeQuad}`;
-          cakeEl.textContent = '🍰';
-          if (cakeQuad === 3) {
-            const b = document.createElement('span');
-            b.className = 'cake-badge';
-            b.textContent = `${cakeState.slices}/8`;
-            cakeEl.appendChild(b);
+          if (cakeQuad === 0) {
+            const cakeWrap = document.createElement('div');
+            cakeWrap.className = 'cake-2x2-overlay';
+            cakeWrap.innerHTML = SVG_ICONS.cakeBomb(cakeState.slices) +
+              `<span class="cake-badge">${cakeState.slices}/8</span>`;
+            cell.appendChild(cakeWrap);
           }
-          cell.appendChild(cakeEl);
           boardEl.appendChild(cell);
           continue;
         }
 
+        // 2. 糖霜方塊（圖1：深炭黑立體方塊＋發光粉紫裂縫）
         const fLv = frostingGrid[r][c];
         if (fLv > 0) {
           const frost = document.createElement('div');
-          frost.className = `frosting-block ${fLv >= 2 ? 'layer-2' : ''}`;
-          frost.innerHTML = `<span>🧊</span>${fLv >= 2 ? `<span class="frosting-lv">x${fLv}</span>` : ''}`;
+          frost.className = 'svg-tile-wrap';
+          frost.innerHTML = SVG_ICONS.frosting(fLv) +
+            (fLv >= 2 ? `<span class="frosting-lv">x${fLv}</span>` : '');
           cell.appendChild(frost);
           boardEl.appendChild(cell);
           continue;
         }
 
+        // 3. 巧克力方塊（圖4：立體斜面牛奶巧克力浮雕塊）
         if (chocoGrid[r][c]) {
           const choco = document.createElement('div');
-          choco.className = 'choco-block';
+          choco.className = 'svg-tile-wrap';
           if (matchedChocoSet.has(`${r},${c}`)) choco.classList.add('matched');
-          choco.textContent = '🍫';
+          choco.innerHTML = SVG_ICONS.choco();
           cell.appendChild(choco);
           boardEl.appendChild(cell);
           continue;
         }
 
+        // 4. 甘草旋渦（圖3：深紫黑螺旋圈＋中央珍珠白糖珠）
         if (swirlGrid[r][c]) {
           const swirl = document.createElement('div');
-          swirl.className = 'swirl-block';
+          swirl.className = 'svg-tile-wrap';
+          swirl.innerHTML = SVG_ICONS.swirl();
           if (dropOffsets && dropOffsets[r][c] > 0) {
             const offsetCells = dropOffsets[r][c];
             swirl.style.transition = 'none';
@@ -2526,12 +2774,12 @@
           continue;
         }
 
+        // 寶石本體
         const item = board[r][c];
         if (item) {
           const candy = document.createElement('div');
           candy.className = `candy type-${item.type}`;
           if (item.special) candy.classList.add(`special-${item.special}`);
-          if (lockGrid[r][c]) candy.classList.add('locked');
           if (spawnedCoords.has(`${r},${c}`)) candy.classList.add('spawned');
           if (currentHint && currentHint.some(h => h.r === r && h.c === c)) {
             candy.classList.add('hint-pulse');
@@ -2559,6 +2807,29 @@
           }
           cell.appendChild(candy);
         }
+
+        // 6. 蜂蜜外殼（圖5：半透明金黃琥珀蜜糖罩，直接覆蓋在該顆固定寶石外層）
+        const hLv = honeyGrid[r][c];
+        if (hLv > 0) {
+          const honey = document.createElement('div');
+          honey.className = `honey-overlay ${hLv >= 2 ? 'layer-2' : ''}`;
+          cell.appendChild(honey);
+          if (hLv >= 2) {
+            const hTag = document.createElement('span');
+            hTag.className = 'honey-tag';
+            hTag.textContent = `x${hLv}`;
+            cell.appendChild(hTag);
+          }
+        }
+
+        // 7. 甘草鎖（圖6：立體黑紫甘草粗繩外框＋對角交叉繩結，直接綁在寶石表面）
+        if (lockGrid[r][c]) {
+          const lock = document.createElement('div');
+          lock.className = 'lock-overlay';
+          lock.innerHTML = SVG_ICONS.lock();
+          cell.appendChild(lock);
+        }
+
         boardEl.appendChild(cell);
       }
     }
@@ -2735,12 +3006,12 @@
         showToast('🌈⚡ 全場雷射風暴！', 1200);
         playSpawnSound();
         renderBoard(null, transformedCoords);
-        await sleep(360);
+        await sleep(340);
       } else if (targetSpecial === 'W') {
         showToast('🌈💥 全場炸彈雨！', 1200);
         playSpawnSound();
         renderBoard(null, transformedCoords);
-        await sleep(360);
+        await sleep(340);
       } else {
         showToast('🌈 彩虹同色消除！', 950);
       }
@@ -3037,7 +3308,7 @@
     showToast('無可移動步數，重新洗牌！', 1100);
     playTone(300, 0.16, 'triangle');
     vibrate([40, 30, 40]);
-    await sleep(600);
+    await sleep(550);
 
     const movableItems = [];
     for (let r = 0; r < ROWS; r++) {
@@ -3086,7 +3357,6 @@
     return true;
   }
 
-  // --- 過關星星評比結算彈窗 ---
   function showStageClearModal(baseScore, remainingMoves, bonusScore, totalScore, stars) {
     clearHint();
     hideInspectCard();
@@ -3100,6 +3370,10 @@
 
     clearNextBtn.textContent = stage >= MAX_STAGE ? '🏆 重新挑戰第 1 關' : `➡️ 進入第 ${stage + 1} 關`;
     clearModal.classList.add('open');
+
+    if (aiEnabled) {
+      scheduleAiTurn();
+    }
   }
 
   clearReplayBtn.addEventListener('click', () => {
@@ -3148,17 +3422,17 @@
 
         triggerShake(true);
         playSpawnSound();
-        await sleep(350);
+        await sleep(340);
 
         showStageClearModal(baseScore, remainingMoves, bonusScore, finalStageScore, stars);
         return;
       }
 
       if (movesLeft <= 0) {
-        showToast('步數用盡！重新挑戰本關', 1300);
+        showToast('步數用盡！重新挑戰本關', 1200);
         playTone(190, 0.35, 'sawtooth');
         vibrate([120, 60, 120]);
-        await sleep(1000);
+        await sleep(900);
         resetCurrentBoard(true);
       }
     } else {
@@ -3298,7 +3572,7 @@
     score += 450;
     updateHUD();
     renderBoard();
-    await sleep(320);
+    await sleep(300);
   }
 
   async function trySwap(r1, c1, r2, c2) {
@@ -3325,7 +3599,7 @@
     cell1.style.transform = `translate(calc(${dx} * (var(--cell-size) + var(--gap))), calc(${dy} * (var(--cell-size) + var(--gap))))`;
     cell2.style.transform = `translate(calc(${-dx} * (var(--cell-size) + var(--gap))), calc(${-dy} * (var(--cell-size) + var(--gap))))`;
     playTone(420, 0.08);
-    await sleep(220);
+    await sleep(200);
 
     [board[r1][c1], board[r2][c2]] = [board[r2][c2], board[r1][c1]];
 
@@ -3340,7 +3614,7 @@
       vibrate(25);
       noMatchStreak++;
       saveProgress();
-      await sleep(220);
+      await sleep(200);
       renderBoard();
       isBusy = false;
       scheduleHint();
@@ -3359,7 +3633,7 @@
     while (analysis.matchedCells.length > 0 || (firstPass && comboResult)) {
       combo++;
       updateHypeGlow(combo);
-      if (combo > 1) showToast(`🔥 Combo x${combo}!`, 850);
+      if (combo > 1) showToast(`🔥 Combo x${combo}!`, 800);
 
       const baseCoords = firstPass && comboResult
         ? [...analysis.matchedCells, ...comboResult.coords]
@@ -3414,7 +3688,7 @@
         destroyedSwirl.size * 35 +
         (unlockedCoords.size + damagedHoney.size) * 25;
       updateHUD();
-      await sleep(240);
+      await sleep(220);
 
       unlockedCoords.forEach(k => {
         const [ur, uc] = k.split(',').map(Number);
@@ -3490,20 +3764,20 @@
 
       if (spawnedCoords.size > 0) {
         renderBoard(null, spawnedCoords);
-        await sleep(220);
+        await sleep(200);
       }
 
       const dropOffsets = applyGravityAndRefill();
       renderBoard(dropOffsets);
-      await sleep(300);
+      await sleep(280);
 
       analysis = analyzeMatches(board);
     }
 
     if (spreadChocolateIfNeeded(clearedAnyChocoThisTurn)) {
-      showToast('🍫 巧克力擴散了！', 850);
+      showToast('🍫 巧克力擴散了！', 800);
       renderBoard();
-      await sleep(200);
+      await sleep(180);
     }
 
     updateHypeGlow(0);
@@ -3521,6 +3795,10 @@
 
   function handleSelect(r, c) {
     if (isBusy || holeGrid[r]?.[c]) return;
+    if (aiEnabled) {
+      showToast('🤖 AI 觀測中，請先點擊「AI: 開」關閉後再手動操作', 1000);
+      return;
+    }
     scheduleHint();
 
     if (frostingGrid[r][c] > 0 || chocoGrid[r][c] || swirlGrid[r][c] || isCakeCell(r, c)) {
@@ -3583,6 +3861,7 @@
 
   function openStartScreen() {
     if (isBusy) return;
+    stopAiLoop();
     clearHint();
     hideInspectCard();
     syncStartModalUI();
@@ -3666,6 +3945,7 @@
 
   function openModal() {
     if (isBusy) return;
+    stopAiLoop();
     clearHint();
     hideInspectCard();
     draftSettings = {
@@ -3802,7 +4082,7 @@
       clearLongPressTimer();
     }
 
-    if (pointerStart.longPressed) return;
+    if (pointerStart.longPressed || aiEnabled) return;
 
     const threshold = 22;
     if (Math.abs(dx) > threshold || Math.abs(dy) > threshold) {
@@ -3849,6 +4129,7 @@
   if (!loadProgress()) {
     initBoard(false);
   }
+  updateAiUI();
   updateHUD();
   renderBoard();
   syncStartModalUI();
