@@ -2515,7 +2515,21 @@
   let frostingGrid = [];
   let frostingStyleGrid = [];
   let chainGrid = [];
-  let timeBombGrid = [];
+
+  function countActiveBombs() {
+    let cnt = 0;
+    let minTurns = 99;
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const b = board[r]?.[c]?.bomb || 0;
+        if (b > 0) {
+          cnt++;
+          minTurns = Math.min(minTurns, b);
+        }
+      }
+    }
+    return { cnt, minTurns };
+  }
   let crateGrid = [];
   let chocoGrid = [];
   let swirlGrid = [];
@@ -3148,6 +3162,26 @@
       const bedrockSet = new Set(bedrockCells.map(b => `${b.r},${b.c}`));
       jellyCells = jellyCells.filter(j => !bedrockSet.has(`${j.r},${j.c}`));
 
+      // 確保過關條件與盤面生成元素 100% 一致，絕不出現空包彈目標
+      if (goalType === 'bomb' && timeBombCells.length === 0) {
+        const fallbackPt = playableCells.find(pt => !occupiedSet.has(`${pt.r},${pt.c}`));
+        if (fallbackPt) {
+          occupiedSet.add(`${fallbackPt.r},${fallbackPt.c}`);
+          timeBombCells.push({ r: fallbackPt.r, c: fallbackPt.c, timer: 12 });
+        } else {
+          goalType = 'score';
+        }
+      }
+      if (goalType === 'wire_bomb' && (timeBombCells.length === 0 || chainCells.length === 0)) {
+        goalType = timeBombCells.length > 0 ? 'bomb' : 'score';
+      }
+      if (goalType === 'crate' && crateCells.length === 0) goalType = 'score';
+      if (goalType === 'jelly' && jellyCells.length === 0) goalType = 'score';
+      if (goalType === 'stone' && frostingCells.length === 0) goalType = 'score';
+      if (goalType === 'honey' && honeyCells.length === 0) goalType = 'score';
+      if (goalType === 'swirl' && swirlCells.length === 0) goalType = 'score';
+      if (goalType === 'lock' && lockCells.length === 0) goalType = 'score';
+
       return {
         cakeAnchor, iceBlockAnchor, bedrockCells, frostingCells, chainCells, timeBombCells, crateCells,
         chocoCells, swirlCells, lockCells, honeyCells, jellyCells
@@ -3425,7 +3459,7 @@
     if (isSpawnMouthCell(r, c, holeGrid)) return false;
     if (frostingGrid[r][c] > 0 || chainGrid[r][c] > 0 || crateGrid[r][c]) return false;
     if (chocoGrid[r][c] || swirlGrid[r][c] || honeyGrid[r][c] > 0 || lockGrid[r][c]) return false;
-    if (jellyGrid[r][c] > 0 || timeBombGrid[r][c] > 0) return false;
+    if (jellyGrid[r][c] > 0 || (board[r]?.[c]?.bomb || 0) > 0) return false;
     if (isCakeCell(r, c) || isIceBlockCell(r, c)) return false;
     const item = board[r][c];
     return !!(item && !item.special && item.type >= 0);
@@ -3751,7 +3785,7 @@
       for (let c = 0; c < COLS; c++) {
         if (holeGrid[r][c] || bedrockGrid[r][c] || excludeSet.has(`${r},${c}`)) continue;
         let priority = 0;
-        if (timeBombGrid[r][c] > 0) priority = 1200 - timeBombGrid[r][c] * 30;
+        if ((board[r][c]?.bomb || 0) > 0) priority = 1200 - board[r][c].bomb * 30;
         else if (isCakeCell(r, c)) priority = 1000;
         else if (isIceBlockCell(r, c)) priority = 960;
         else if (chainGrid[r][c] > 0) priority = 920 + chainGrid[r][c] * 30;
@@ -3861,15 +3895,12 @@
     const lastIdx = validRing.length - 1;
     const lastB = board[validRing[lastIdx].r][validRing[lastIdx].c];
     const lastS = swirlGrid[validRing[lastIdx].r][validRing[lastIdx].c];
-    const lastT = timeBombGrid[validRing[lastIdx].r][validRing[lastIdx].c];
     for (let i = lastIdx; i > 0; i--) {
       board[validRing[i].r][validRing[i].c] = board[validRing[i - 1].r][validRing[i - 1].c];
       swirlGrid[validRing[i].r][validRing[i].c] = swirlGrid[validRing[i - 1].r][validRing[i - 1].c];
-      timeBombGrid[validRing[i].r][validRing[i].c] = timeBombGrid[validRing[i - 1].r][validRing[i - 1].c];
     }
     board[validRing[0].r][validRing[0].c] = lastB;
     swirlGrid[validRing[0].r][validRing[0].c] = lastS;
-    timeBombGrid[validRing[0].r][validRing[0].c] = lastT;
     return true;
   }
 
@@ -3929,27 +3960,21 @@
           if (lane.dir > 0) {
             const lastB = board[r][movableCols[movableCols.length - 1]];
             const lastS = swirlGrid[r][movableCols[movableCols.length - 1]];
-            const lastT = timeBombGrid[r][movableCols[movableCols.length - 1]];
             for (let i = movableCols.length - 1; i > 0; i--) {
               board[r][movableCols[i]] = board[r][movableCols[i - 1]];
               swirlGrid[r][movableCols[i]] = swirlGrid[r][movableCols[i - 1]];
-              timeBombGrid[r][movableCols[i]] = timeBombGrid[r][movableCols[i - 1]];
             }
             board[r][movableCols[0]] = lastB;
             swirlGrid[r][movableCols[0]] = lastS;
-            timeBombGrid[r][movableCols[0]] = lastT;
           } else {
             const firstB = board[r][movableCols[0]];
             const firstS = swirlGrid[r][movableCols[0]];
-            const firstT = timeBombGrid[r][movableCols[0]];
             for (let i = 0; i < movableCols.length - 1; i++) {
               board[r][movableCols[i]] = board[r][movableCols[i + 1]];
               swirlGrid[r][movableCols[i]] = swirlGrid[r][movableCols[i + 1]];
-              timeBombGrid[r][movableCols[i]] = timeBombGrid[r][movableCols[i + 1]];
             }
             board[r][movableCols[movableCols.length - 1]] = firstB;
             swirlGrid[r][movableCols[movableCols.length - 1]] = firstS;
-            timeBombGrid[r][movableCols[movableCols.length - 1]] = firstT;
           }
           shifted = true;
         }
@@ -3972,8 +3997,8 @@
       if (turnSummary.matchedInVortex) {
         let delayed = 0;
         for (const pt of ring) {
-          if (pt.r >= 0 && pt.r < ROWS && pt.c >= 0 && pt.c < COLS && timeBombGrid[pt.r][pt.c] > 0) {
-            timeBombGrid[pt.r][pt.c]++;
+          if (pt.r >= 0 && pt.r < ROWS && pt.c >= 0 && pt.c < COLS && (board[pt.r][pt.c]?.bomb || 0) > 0) {
+            board[pt.r][pt.c].bomb++;
             delayed++;
           }
         }
@@ -4008,10 +4033,9 @@
       for (const [pA, pB] of bp.portalPairs) {
         if (!isUnmovableCell(pA.r, pA.c) && !isUnmovableCell(pB.r, pB.c) && board[pA.r][pA.c] && board[pB.r][pB.c]) {
           [board[pA.r][pA.c], board[pB.r][pB.c]] = [board[pB.r][pB.c], board[pA.r][pA.c]];
-          [timeBombGrid[pA.r][pA.c], timeBombGrid[pB.r][pB.c]] = [timeBombGrid[pB.r][pB.c], timeBombGrid[pA.r][pA.c]];
           spawnParticles(pA.r, pA.c, 10);
           spawnParticles(pB.r, pB.c, 10);
-          if (!swapped && !board[pA.r][pA.c].special && timeBombGrid[pA.r][pA.c] === 0) {
+          if (!swapped && !board[pA.r][pA.c].special && !(board[pA.r][pA.c].bomb > 0)) {
             board[pA.r][pA.c].special = Math.random() < 0.5 ? 'F' : 'H';
           }
           swapped = true;
@@ -4034,7 +4058,7 @@
           const openCells = [];
           for (let r = 0; r < ROWS; r++) {
             for (let c = 0; c < COLS; c++) {
-              if (!isUnmovableCell(r, c) && board[r][c] && !board[r][c].special && timeBombGrid[r][c] === 0) {
+              if (!isUnmovableCell(r, c) && board[r][c] && !board[r][c].special && !(board[r][c].bomb > 0)) {
                 openCells.push({ r, c });
               }
             }
@@ -4125,7 +4149,7 @@
       const openCells = [];
       for (let r = 0; r < ROWS; r++) {
         for (let c = 0; c < COLS; c++) {
-          if (!isUnmovableCell(r, c) && board[r][c] && !board[r][c].special && timeBombGrid[r][c] === 0) {
+          if (!isUnmovableCell(r, c) && board[r][c] && !board[r][c].special && !(board[r][c].bomb > 0)) {
             openCells.push({ r, c });
           }
         }
@@ -4145,7 +4169,7 @@
       const openCells = [];
       for (let r = 0; r < ROWS; r++) {
         for (let c = 0; c < COLS; c++) {
-          if (!isUnmovableCell(r, c) && board[r][c] && !board[r][c].special && timeBombGrid[r][c] === 0) {
+          if (!isUnmovableCell(r, c) && board[r][c] && !board[r][c].special && !(board[r][c].bomb > 0)) {
             openCells.push({ r, c });
           }
         }
@@ -4184,7 +4208,7 @@
       const openCells = [];
       for (let r = 0; r < ROWS; r++) {
         for (let c = 0; c < COLS; c++) {
-          if (!isUnmovableCell(r, c) && board[r][c] && !board[r][c].special && timeBombGrid[r][c] === 0) {
+          if (!isUnmovableCell(r, c) && board[r][c] && !board[r][c].special && !(board[r][c].bomb > 0)) {
             openCells.push({ r, c });
           }
         }
@@ -4293,7 +4317,7 @@
               for (let cc = 0; cc < COLS; cc++) {
                 if (board[rr][cc]?.type === targetColor) {
                   colorHits++;
-                  if (timeBombGrid[rr][cc] > 0) moveScore += 550;
+                  if ((board[rr][cc]?.bomb || 0) > 0) moveScore += 550;
                   if (jellyGrid[rr][cc] > 0 || honeyGrid[rr][cc] > 0 || lockGrid[rr][cc]) moveScore += 65;
                 }
               }
@@ -4311,7 +4335,7 @@
           moveScore += res.matchedCells.length * 35;
           for (const pt of res.matchedCells) {
             moveScore += pt.r * 5;
-            if (timeBombGrid[pt.r][pt.c] > 0) moveScore += 750 - timeBombGrid[pt.r][pt.c] * 30;
+            if ((board[pt.r][pt.c]?.bomb || 0) > 0) moveScore += 750 - board[pt.r][pt.c].bomb * 30;
             if (gameMode === 'stage' && currentBlueprint?.goalType === 'collect' &&
                 board[pt.r][pt.c]?.type === currentBlueprint.targetColor) {
               moveScore += 200;
@@ -4335,7 +4359,7 @@
               const or = pt.r + odr;
               const oc = pt.c + odc;
               if (or >= 0 && or < ROWS && oc >= 0 && oc < COLS) {
-                if (timeBombGrid[or][oc] > 0) moveScore += 620;
+                if ((board[or][oc]?.bomb || 0) > 0) moveScore += 620;
                 if (chainGrid[or][oc] > 0) moveScore += 245;
                 if (isIceBlockCell(or, oc)) moveScore += 235;
                 if (crateGrid[or][oc]) moveScore += 210;
@@ -4584,7 +4608,7 @@
       };
     }
 
-    const bombTurns = timeBombGrid[r][c];
+    const bombTurns = board[r][c]?.bomb || 0;
     if (bombTurns > 0) {
       return {
         title: `💣 3D 定時炸彈（剩 ${bombTurns} 步）`,
@@ -4698,7 +4722,6 @@
         frostingGrid,
         frostingStyleGrid,
         chainGrid,
-        timeBombGrid,
         crateGrid,
         chocoGrid,
         swirlGrid,
@@ -4757,7 +4780,7 @@
       frostingGrid = data.frostingGrid || makeZeroGrid();
       frostingStyleGrid = data.frostingStyleGrid || Array.from({ length: ROWS }, () => Array(COLS).fill('stone'));
       chainGrid = data.chainGrid || makeZeroGrid();
-      timeBombGrid = data.timeBombGrid || makeZeroGrid();
+      const legacyTimeBombGrid = data.timeBombGrid || makeZeroGrid();
       crateGrid = data.crateGrid || makeFalseGrid();
       chocoGrid = data.chocoGrid || makeFalseGrid();
       swirlGrid = data.swirlGrid || makeFalseGrid();
@@ -4768,14 +4791,17 @@
 
       for (let r = 0; r < ROWS; r++) {
         for (let c = 0; c < COLS; c++) {
+          if (legacyTimeBombGrid[r]?.[c] > 0 && board[r]?.[c] && !(board[r][c].bomb > 0)) {
+            board[r][c].bomb = legacyTimeBombGrid[r][c];
+          }
           if (bedrockGrid[r][c]) {
             jellyGrid[r][c] = 0;
           }
           if (chocoGrid[r][c]) {
-            if (!board[r][c] || board[r][c].special || holeGrid[r][c] || bedrockGrid[r][c] || isSpawnMouthCell(r, c, holeGrid) ||
+            if (!board[r][c] || board[r][c].special || (board[r][c].bomb > 0) || holeGrid[r][c] || bedrockGrid[r][c] || isSpawnMouthCell(r, c, holeGrid) ||
                 frostingGrid[r][c] > 0 || chainGrid[r][c] > 0 || crateGrid[r][c] ||
                 swirlGrid[r][c] || honeyGrid[r][c] > 0 || lockGrid[r][c] ||
-                jellyGrid[r][c] > 0 || timeBombGrid[r][c] > 0 ||
+                jellyGrid[r][c] > 0 ||
                 isCakeCell(r, c) || isIceBlockCell(r, c)) {
               chocoGrid[r][c] = false;
             }
@@ -4850,19 +4876,9 @@
         pills.push(`<span class="goal-pill">🍰 蛋糕 ${cakeState.slices}/8</span>`);
       }
 
-      const bombRem = countGridSum(timeBombGrid);
-      if (bombRem > 0 || bp.timeBombCells.length > 0) {
-        let minTurns = 99;
-        let bombCnt = 0;
-        for (let r = 0; r < ROWS; r++) {
-          for (let c = 0; c < COLS; c++) {
-            if (timeBombGrid[r][c] > 0) {
-              bombCnt++;
-              minTurns = Math.min(minTurns, timeBombGrid[r][c]);
-            }
-          }
-        }
-        pills.push(`<span class="goal-pill ${bombCnt === 0 ? 'done' : ''}">💣 炸彈 ${bombCnt}${bombCnt > 0 ? `(${minTurns}步)` : ''}</span>`);
+      const bombInfo = countActiveBombs();
+      if (bombInfo.cnt > 0 || bp.timeBombCells.length > 0) {
+        pills.push(`<span class="goal-pill ${bombInfo.cnt === 0 ? 'done' : ''}">💣 炸彈 ${bombInfo.cnt}${bombInfo.cnt > 0 ? `(${bombInfo.minTurns}步)` : ''}</span>`);
       }
 
       const chainRem = countGridSum(chainGrid);
@@ -5037,7 +5053,7 @@
     const items = [];
     for (let r = 0; r < ROWS; r++) {
       for (let c = 0; c < COLS; c++) {
-        if (!isSwapBlocked(r, c) && board[r][c] && timeBombGrid[r][c] === 0) {
+        if (!isSwapBlocked(r, c) && board[r][c] && !(board[r][c].bomb > 0)) {
           coords.push({ r, c });
           items.push(board[r][c]);
         }
@@ -5101,7 +5117,6 @@
     frostingGrid = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
     frostingStyleGrid = Array.from({ length: ROWS }, () => Array(COLS).fill('stone'));
     chainGrid = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
-    timeBombGrid = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
     crateGrid = Array.from({ length: ROWS }, () => Array(COLS).fill(false));
     chocoGrid = Array.from({ length: ROWS }, () => Array(COLS).fill(false));
     swirlGrid = Array.from({ length: ROWS }, () => Array(COLS).fill(false));
@@ -5130,7 +5145,6 @@
         frostingStyleGrid[p.r][p.c] = p.style || 'stone';
       });
       bp.chainCells.forEach(p => { chainGrid[p.r][p.c] = p.layers; });
-      bp.timeBombCells.forEach(p => { timeBombGrid[p.r][p.c] = p.timer; });
       bp.crateCells.forEach(p => { crateGrid[p.r][p.c] = true; });
       bp.chocoCells.forEach(p => { chocoGrid[p.r][p.c] = true; });
       bp.swirlCells.forEach(p => { swirlGrid[p.r][p.c] = true; });
@@ -5162,6 +5176,26 @@
         );
         board[r][c] = item;
       }
+    }
+
+    if (gameMode === 'stage' && currentBlueprint && currentBlueprint.timeBombCells.length > 0) {
+      currentBlueprint.timeBombCells.forEach(p => {
+        if (board[p.r]?.[p.c] && !frostingGrid[p.r][p.c] && !crateGrid[p.r][p.c] && !swirlGrid[p.r][p.c]) {
+          board[p.r][p.c].bomb = p.timer;
+        } else {
+          for (let rr = 0; rr < ROWS; rr++) {
+            let placed = false;
+            for (let cc = 0; cc < COLS; cc++) {
+              if (board[rr][cc] && !(board[rr][cc].bomb > 0) && !isUnmovableCell(rr, cc) && !chocoGrid[rr][cc]) {
+                board[rr][cc].bomb = p.timer;
+                placed = true;
+                break;
+              }
+            }
+            if (placed) break;
+          }
+        }
+      });
     }
 
     if (!findPossibleMove()) shuffleBoard(true);
@@ -5294,7 +5328,7 @@
         const cakeQuad = getCakeQuadIndex(r, c);
         const frostLv = frostingGrid[r][c];
         const chainLv = chainGrid[r][c];
-        const bombTurns = timeBombGrid[r][c];
+        const bombTurns = board[r][c]?.bomb || 0;
 
         if (bedrockGrid[r][c]) {
           const wrap = document.createElement('div');
@@ -5667,6 +5701,20 @@
       return !!(board[r][c] || swirlGrid[r][c]);
     };
 
+    // 判斷某格上方是否被「缺口或不可移動障礙」完全封死（無法靠正上方垂直掉落補足）
+    const isBlockedFromAbove = (r, c) => {
+      if (r === 0) return false;
+      for (let ur = r - 1; ur >= 0; ur--) {
+        if (holeGrid[ur][c] || bedrockGrid[ur][c] || isCakeCell(ur, c) || isIceBlockCell(ur, c) ||
+            frostingGrid[ur][c] > 0 || crateGrid[ur][c] || chocoGrid[ur][c] ||
+            chainGrid[ur][c] > 0 || honeyGrid[ur][c] > 0 || lockGrid[ur][c]) {
+          return true;
+        }
+        if (board[ur][c] || swirlGrid[ur][c]) return false;
+      }
+      return false;
+    };
+
     const originMap = Array.from({ length: ROWS }, (_, r) =>
       Array.from({ length: COLS }, (_, c) => ({ origR: r, origC: c }))
     );
@@ -5674,12 +5722,10 @@
     const moveCell = (fromR, fromC, toR, toC) => {
       board[toR][toC] = board[fromR][fromC];
       swirlGrid[toR][toC] = swirlGrid[fromR][fromC];
-      timeBombGrid[toR][toC] = timeBombGrid[fromR][fromC];
       originMap[toR][toC] = originMap[fromR][fromC];
 
       board[fromR][fromC] = null;
       swirlGrid[fromR][fromC] = false;
-      timeBombGrid[fromR][fromC] = 0;
       originMap[fromR][fromC] = { origR: fromR, origC: fromC };
       anyMoved = true;
     };
@@ -5688,10 +5734,11 @@
     let passCount = 0;
     let movedInPass = true;
 
-    while (movedInPass && passCount < ROWS * COLS + 12) {
+    while (movedInPass && passCount < ROWS * COLS * 2 + 16) {
       movedInPass = false;
       passCount++;
 
+      // 1. 優先垂直下落
       for (let r = ROWS - 2; r >= 0; r--) {
         const colOrder = Array.from({ length: COLS }, (_, idx) => idx);
         if (passCount % 2 === 1) colOrder.reverse();
@@ -5703,6 +5750,7 @@
         }
       }
 
+      // 2. 斜向滑落（r -> r+1, c±1）
       if (!movedInPass) {
         for (let r = ROWS - 2; r >= 0; r--) {
           const colOrder = Array.from({ length: COLS }, (_, idx) => idx);
@@ -5722,11 +5770,31 @@
         }
       }
 
+      // 3. 漏斗側向滑入：針對正上方被缺口或不可動障礙遮擋的空格（如 2-1 與 2-8），允許同列相鄰寶石橫向滑入填補
+      if (!movedInPass) {
+        for (let r = 0; r < ROWS; r++) {
+          const colOrder = Array.from({ length: COLS }, (_, idx) => idx);
+          if ((r + passCount) % 2 === 1) colOrder.reverse();
+          for (const c of colOrder) {
+            if (!isCellEmptyAndReceivable(r, c) || !isBlockedFromAbove(r, c)) continue;
+            const sideDirs = ((r + passCount) % 2 === 0) ? [1, -1] : [-1, 1];
+            for (const dc of sideDirs) {
+              const sc = c + dc;
+              if (sc >= 0 && sc < COLS && isCellMovableSource(r, sc)) {
+                moveCell(r, sc, r, c);
+                movedInPass = true;
+                break;
+              }
+            }
+          }
+        }
+      }
+
+      // 4. 頂部 r=0 生成新寶石
       for (let c = 0; c < COLS; c++) {
         if (isCellEmptyAndReceivable(0, c)) {
           board[0][c] = randomCandy();
           swirlGrid[0][c] = false;
-          timeBombGrid[0][c] = 0;
           originMap[0][c] = { origR: nextSpawnRow[c], origC: c };
           nextSpawnRow[c]--;
           movedInPass = true;
@@ -5739,11 +5807,11 @@
       for (let c = 0; c < COLS; c++) {
         const orig = originMap[r][c];
         if ((orig.origR !== r || orig.origC !== c) && (board[r][c] || swirlGrid[r][c])) {
-          const rowDist = Math.max(1, Math.abs(r - orig.origR));
+          const dist = Math.max(1, Math.abs(r - orig.origR), Math.abs(c - orig.origC));
           dropOffsetMap.set(`${r},${c}`, {
             dx: (orig.origC - c) * step,
             dy: (orig.origR - r) * step,
-            dur: Math.min(480, 170 + rowDist * 45)
+            dur: Math.min(480, 170 + dist * 45)
           });
         }
       }
@@ -5866,9 +5934,9 @@
     let bombExploded = false;
     for (let r = 0; r < ROWS; r++) {
       for (let c = 0; c < COLS; c++) {
-        if (timeBombGrid[r][c] > 0) {
-          timeBombGrid[r][c]--;
-          if (timeBombGrid[r][c] <= 0) {
+        if ((board[r][c]?.bomb || 0) > 0) {
+          board[r][c].bomb--;
+          if (board[r][c].bomb <= 0) {
             bombExploded = true;
           }
         }
@@ -5886,7 +5954,7 @@
     if (bp.goalType === 'special' && collectedSpecialCount < collectSpecialTarget) return false;
     if (iceBlockState && iceBlockState.hp > 0) return false;
     if (cakeState && cakeState.slices > 0) return false;
-    if (countGridSum(timeBombGrid) > 0) return false;
+    if (countActiveBombs().cnt > 0) return false;
     if (countGridSum(chainGrid) > 0) return false;
     if (countGridSum(crateGrid) > 0) return false;
     if (countGridSum(jellyGrid) > 0) return false;
@@ -6111,8 +6179,7 @@
 
         recordJellyAndHoneyChange(pt.r, pt.c, oldJelly, jellyGrid[pt.r][pt.c], oldHoney, honeyGrid[pt.r][pt.c], turnSummary);
 
-        if (timeBombGrid[pt.r][pt.c] > 0) {
-          timeBombGrid[pt.r][pt.c] = 0;
+        if ((board[pt.r][pt.c]?.bomb || 0) > 0) {
           spawnParticles(pt.r, pt.c, 12);
           showToast('💣 成功拆除定時炸彈！', 850);
         }
@@ -6135,7 +6202,6 @@
         for (const sp of currentSpawns) {
           if (!holeGrid[sp.r]?.[sp.c] && !bedrockGrid[sp.r]?.[sp.c] && !isCakeCell(sp.r, sp.c) && !isIceBlockCell(sp.r, sp.c) && chainGrid[sp.r][sp.c] === 0 && !chocoGrid[sp.r][sp.c]) {
             board[sp.r][sp.c] = { type: sp.type, special: sp.special };
-            timeBombGrid[sp.r][sp.c] = 0;
             newlySpawnedSet.add(`${sp.r},${sp.c}`);
           }
         }
@@ -6207,8 +6273,6 @@
 
     board[r1][c1] = null;
     board[r2][c2] = null;
-    timeBombGrid[r1][c1] = 0;
-    timeBombGrid[r2][c2] = 0;
     addHit(r1, c1);
     addHit(r2, c2);
 
@@ -6351,7 +6415,6 @@
 
     const targetColor = board[rOther][cOther].type;
     board[rB][cB] = null;
-    timeBombGrid[rB][cB] = 0;
     showToast('🌈 彩虹萬能消除！', 1050);
     playRainbowSound();
     triggerShake(true);
@@ -6456,7 +6519,6 @@
 
     isBusy = true;
     [board[r1][c1], board[r2][c2]] = [board[r2][c2], board[r1][c1]];
-    [timeBombGrid[r1][c1], timeBombGrid[r2][c2]] = [timeBombGrid[r2][c2], timeBombGrid[r1][c1]];
     renderBoard();
     await sleep(145);
 
@@ -6465,7 +6527,6 @@
 
     if (res.matchedCells.length === 0) {
       [board[r1][c1], board[r2][c2]] = [board[r2][c2], board[r1][c1]];
-      [timeBombGrid[r1][c1], timeBombGrid[r2][c2]] = [timeBombGrid[r2][c2], timeBombGrid[r1][c1]];
       playTone(140, 0.09, 'sawtooth', 0, 0.09);
       vibrate(30);
       renderBoard();
