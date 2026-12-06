@@ -1584,6 +1584,151 @@
     font-size: 10px;
     color: #a6adc8;
   }
+
+  /* === 增强道具列 (Boosters) === */
+  .booster-bar {
+    width: 100%;
+    max-width: 760px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    overflow-x: auto;
+    padding: 4px 6px;
+    margin-top: 4px;
+    background: rgba(20, 22, 38, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 12px;
+    scrollbar-width: none;
+    flex-shrink: 0;
+  }
+  .booster-bar::-webkit-scrollbar {
+    display: none;
+  }
+  .booster-btn {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-width: 52px;
+    padding: 4px 6px;
+    border-radius: 10px;
+    background: linear-gradient(160deg, #2b2d42, #1e1f30);
+    border: 1.5px solid rgba(255, 255, 255, 0.16);
+    color: #f4f4f8;
+    font-size: 16px;
+    cursor: pointer;
+    transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+    flex-shrink: 0;
+  }
+  .booster-btn:active {
+    transform: scale(0.93);
+  }
+  .booster-btn.active-booster {
+    border-color: #facc15;
+    background: linear-gradient(160deg, rgba(250, 204, 21, 0.32), rgba(234, 88, 12, 0.25));
+    box-shadow: 0 0 12px rgba(250, 204, 21, 0.55);
+    transform: translateY(-2px);
+  }
+  .booster-btn.empty-booster {
+    opacity: 0.48;
+  }
+  .booster-name {
+    font-size: 9.5px;
+    font-weight: 800;
+    color: #cbd5e1;
+    margin-top: 1px;
+    white-space: nowrap;
+  }
+  .booster-cnt {
+    position: absolute;
+    top: -3px;
+    right: -3px;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background: #0ea5e9;
+    color: #ffffff;
+    font-size: 10px;
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #0f172a;
+  }
+  .booster-btn.empty-booster .booster-cnt {
+    background: #475569;
+  }
+  .booster-hint-banner {
+    width: 100%;
+    max-width: 760px;
+    text-align: center;
+    font-size: 11px;
+    font-weight: 800;
+    color: #fde047;
+    background: rgba(250, 204, 21, 0.14);
+    border: 1px solid rgba(250, 204, 21, 0.4);
+    border-radius: 8px;
+    padding: 3px 8px;
+    margin-top: 3px;
+    display: none;
+    flex-shrink: 0;
+  }
+  .booster-hint-banner.show {
+    display: block;
+  }
+  .pre-booster-section {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 12px;
+    padding: 8px;
+    margin-bottom: 10px;
+  }
+  .pre-booster-title {
+    font-size: 11.5px;
+    font-weight: 800;
+    color: #72efdd;
+    margin-bottom: 6px;
+    text-align: left;
+  }
+  .pre-booster-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 5px;
+  }
+  .pre-booster-card {
+    position: relative;
+    background: #232538;
+    border: 1.5px solid rgba(255, 255, 255, 0.14);
+    border-radius: 9px;
+    padding: 6px 3px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    color: #f4f4f8;
+    cursor: pointer;
+  }
+  .pre-booster-card.selected {
+    border-color: #4ade80;
+    background: rgba(74, 222, 128, 0.18);
+    box-shadow: 0 0 10px rgba(74, 222, 128, 0.35);
+  }
+  .pre-booster-card .pb-icon {
+    font-size: 18px;
+  }
+  .pre-booster-card .pb-name {
+    font-size: 10px;
+    font-weight: 800;
+    color: #e2e8f0;
+  }
+  .pre-booster-card .pb-badge {
+    font-size: 9.5px;
+    font-weight: 900;
+    color: #fde047;
+  }
+
 </style>
 </head>
 <body class="skin-fruit">
@@ -1640,6 +1785,9 @@
     <div class="fx-layer" id="fxLayer"></div>
     <div class="toast" id="toast">Combo x2!</div>
   </div>
+
+  <div class="booster-hint-banner" id="boosterHintBanner">🔨 請點選盤面上的目標（再次點擊道具可取消）</div>
+  <div class="booster-bar" id="boosterBar"></div>
 
   <div class="footer-info" id="footerInfo">
     24 主題棋盤材質 • 平滑斜向重力 • 四大新障礙與高挑戰三星
@@ -1716,6 +1864,10 @@
       <div class="brief-diff-rating" id="briefDiffRating">難度評估：★★☆☆☆（權重 22）</div>
       <div class="brief-mech-note" id="briefMechNote">🌊 環境機關說明</div>
       <div class="brief-goal-list" id="briefGoalList"></div>
+      <div class="pre-booster-section">
+        <div class="pre-booster-title">🎒 局前增強道具（可複選帶入本局）</div>
+        <div class="pre-booster-grid" id="preBoosterGrid"></div>
+      </div>
       <div class="brief-stars-bar" id="briefStarsBar"></div>
       <div class="modal-footer">
         <button id="briefMapBtn">🗺️ 選關</button>
@@ -1823,7 +1975,7 @@
 (() => {
   const STAGES_PER_CHAPTER = 30;
   const PARTICLE_COLORS = ['#ff595e', '#ffca3a', '#8ac926', '#1982c4', '#e0aaff', '#72efdd'];
-  const STORAGE_KEY = 'match3_world_gen_3d_v18';
+  const STORAGE_KEY = 'match3_world_gen_3d_v19_boosters';
 
   const SKINS = {
     fruit: { bodyClass: 'skin-fruit', icons: ['🍓', '🍊', '🍋', '🍏', '🫐', '🍇', '🍒'] },
@@ -3284,6 +3436,37 @@
   const progressWrap = document.getElementById('progressWrap');
   const progressBar = document.getElementById('progressBar');
   const footerInfo = document.getElementById('footerInfo');
+  const boosterBar = document.getElementById('boosterBar');
+  const boosterHintBanner = document.getElementById('boosterHintBanner');
+  const preBoosterGrid = document.getElementById('preBoosterGrid');
+
+  const BOOSTER_DEFS = {
+    pre_fish:    { id: 'pre_fish',    type: 'pre', icon: '🐟', name: '果凍魚',     desc: '開局預置 2 隻軟糖魚，本局小魚消果凍時額外多派 1 隻追擊' },
+    pre_rainbow: { id: 'pre_rainbow', type: 'pre', icon: '🌈', name: '彩糖炸彈',   desc: '開局在棋盤上隨機放置 1 顆彩虹炸彈' },
+    pre_sw:      { id: 'pre_sw',      type: 'pre', icon: '⚡', name: '條紋與包裝', desc: '開局隨機放置 1 顆條紋雷射與 1 顆 3×3 包裝炸彈' },
+    super_color: { id: 'super_color', type: 'pre', icon: '🔮', name: '超級彩糖',   desc: '超級充能器：本局單引爆彩虹炸彈時連續消除 2 種顏色' },
+    hammer:      { id: 'hammer',      type: 'in',  icon: '🔨', name: '棒棒糖錘',   desc: '敲碎棋盤上任意 1 格寶石或削弱 1 層障礙（不扣步數）' },
+    freeswap:    { id: 'freeswap',    type: 'in',  icon: '🖐️', name: '自由切換',   desc: '強制交換相鄰兩顆寶石，不必湊成三消（不扣步數）' },
+    brush_h:     { id: 'brush_h',     type: 'in',  icon: '🖌️', name: '橫向畫筆',   desc: '將任意普通寶石塗成橫向條紋雷射糖果' },
+    brush_v:     { id: 'brush_v',     type: 'in',  icon: '🖍️', name: '縱向畫筆',   desc: '將任意普通寶石塗成縱向條紋雷射糖果' },
+    coconut:     { id: 'coconut',     type: 'in',  icon: '🥥', name: '椰子輪',     desc: '滾過整列寶石，將沿途全變成條紋糖並連續引爆' },
+    lucky:       { id: 'lucky',       type: 'in',  icon: '🍀', name: '幸運糖果',   desc: '變成關卡需收集的顏色並派小魚擊破 2 處任務障礙' },
+    ufo:         { id: 'ufo',         type: 'in',  icon: '🛸', name: '飛碟',       desc: '在棋盤高價值區空投 3 顆 3×3 包裝炸彈並立即引爆' },
+    party:       { id: 'party',       type: 'in',  icon: '🎉', name: '派對拉炮',   desc: '清除棋盤一次，並隨機放置 4 顆特殊糖果' }
+  };
+
+  const DEFAULT_BOOSTER_INV = {
+    pre_fish: 5, pre_rainbow: 5, pre_sw: 5, super_color: 3,
+    hammer: 5, freeswap: 5, brush_h: 5, brush_v: 5,
+    coconut: 4, lucky: 4, ufo: 3, party: 3
+  };
+
+  let boosterInventory = { ...DEFAULT_BOOSTER_INV };
+  let selectedPreBoosters = new Set();
+  let activeRoundBoosters = new Set();
+  let activeInGameBooster = null;
+  let freeSwapFirstCell = null;
+
   const toastEl = document.getElementById('toast');
   const restartBtn = document.getElementById('restartBtn');
   const fullscreenBtn = document.getElementById('fullscreenBtn');
@@ -3472,7 +3655,8 @@
     const topH = topBar.offsetHeight || 34;
     const headerH = headerPanel.offsetHeight || 82;
     const footerH = isPseudoFullscreen ? 0 : (footerInfo.offsetHeight || 18);
-    const verticalReserve = topH + headerH + footerH + 42;
+    const boosterH = (boosterBar ? boosterBar.offsetHeight : 44) + (boosterHintBanner && boosterHintBanner.classList.contains('show') ? 24 : 0);
+    const verticalReserve = topH + headerH + footerH + boosterH + 44;
     const horizontalReserve = 32;
 
     const availW = Math.max(240, vw - horizontalReserve);
@@ -3510,6 +3694,7 @@
     fullscreenBtn.textContent = active ? '⛶ 退出' : '⛶ 全屏';
     fullscreenBtn.classList.toggle('fs-active', active);
     document.body.classList.toggle('pseudo-fullscreen', active);
+    renderBoosterBars();
     scheduleMultiResize();
   }
 
@@ -4524,6 +4709,7 @@
       <span>⭐⭐⭐ ${bp.star3Score}</span>
     `;
 
+    renderPreBoosterGrid();
     briefModal.classList.add('open');
     if (aiEnabled) scheduleAiTurn();
   }
@@ -4728,7 +4914,9 @@
         honeyGrid,
         lockGrid,
         cakeState,
-        iceBlockState
+        iceBlockState,
+        boosterInventory,
+        activeRoundBoosters: Array.from(activeRoundBoosters)
       };
       localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
       hasSavedGame = true;
@@ -4788,6 +4976,8 @@
       lockGrid = data.lockGrid || makeFalseGrid();
       cakeState = data.cakeState || null;
       iceBlockState = data.iceBlockState || null;
+      boosterInventory = { ...DEFAULT_BOOSTER_INV, ...(data.boosterInventory || {}) };
+      activeRoundBoosters = new Set(Array.isArray(data.activeRoundBoosters) ? data.activeRoundBoosters : []);
 
       for (let r = 0; r < ROWS; r++) {
         for (let c = 0; c < COLS; c++) {
@@ -4825,6 +5015,384 @@
   function applySkinClass() {
     document.body.classList.remove('skin-fruit', 'skin-gem', 'skin-neon');
     document.body.classList.add(SKINS[skin].bodyClass);
+  }
+
+
+  function renderBoosterBars() {
+    if (boosterBar) {
+      const inGameIds = ['hammer', 'freeswap', 'brush_h', 'brush_v', 'coconut', 'lucky', 'ufo', 'party'];
+      boosterBar.innerHTML = inGameIds.map(id => {
+        const def = BOOSTER_DEFS[id];
+        const cnt = boosterInventory[id] || 0;
+        const isAct = activeInGameBooster === id;
+        return `
+          <button class="booster-btn ${isAct ? 'active-booster' : ''} ${cnt <= 0 ? 'empty-booster' : ''}"
+                  data-booster="${id}" title="${def.name}：${def.desc}">
+            <span>${def.icon}</span>
+            <span class="booster-name">${def.name}</span>
+            <span class="booster-cnt">${cnt > 0 ? cnt : '+'}</span>
+          </button>
+        `;
+      }).join('');
+
+      boosterBar.querySelectorAll('.booster-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          ensureAudio();
+          const id = btn.dataset.booster;
+          onInGameBoosterClick(id);
+        });
+      });
+    }
+
+    if (boosterHintBanner) {
+      if (activeInGameBooster && BOOSTER_DEFS[activeInGameBooster]) {
+        const def = BOOSTER_DEFS[activeInGameBooster];
+        boosterHintBanner.textContent = `${def.icon} 【${def.name}】啟動中：${def.desc}（再點一次取消）`;
+        boosterHintBanner.classList.add('show');
+      } else {
+        boosterHintBanner.classList.remove('show');
+      }
+    }
+  }
+
+  function renderPreBoosterGrid() {
+    if (!preBoosterGrid) return;
+    const preIds = ['pre_fish', 'pre_rainbow', 'pre_sw', 'super_color'];
+    preBoosterGrid.innerHTML = preIds.map(id => {
+      const def = BOOSTER_DEFS[id];
+      const cnt = boosterInventory[id] || 0;
+      const isSel = selectedPreBoosters.has(id);
+      return `
+        <button type="button" class="pre-booster-card ${isSel ? 'selected' : ''}" data-pre="${id}" title="${def.desc}">
+          <span class="pb-icon">${def.icon}</span>
+          <span class="pb-name">${def.name}</span>
+          <span class="pb-badge">${isSel ? '✔ 已選' : `庫存 ${cnt}`}</span>
+        </button>
+      `;
+    }).join('');
+
+    preBoosterGrid.querySelectorAll('.pre-booster-card').forEach(card => {
+      card.addEventListener('click', () => {
+        ensureAudio();
+        const id = card.dataset.pre;
+        if (selectedPreBoosters.has(id)) {
+          selectedPreBoosters.delete(id);
+          playTone(260, 0.06, 'sine', 0, 0.07);
+        } else {
+          if ((boosterInventory[id] || 0) <= 0) {
+            boosterInventory[id] = 3;
+            showToast(`🎁 已免費補充 3 個「${BOOSTER_DEFS[id].name}」！`, 1100);
+          }
+          selectedPreBoosters.add(id);
+          playTone(520, 0.08, 'triangle', 0, 0.09);
+        }
+        renderPreBoosterGrid();
+      });
+    });
+  }
+
+  function applyPreGameBoostersToBoard() {
+    activeRoundBoosters.clear();
+    selectedPreBoosters.forEach(id => {
+      if ((boosterInventory[id] || 0) > 0) {
+        boosterInventory[id]--;
+        activeRoundBoosters.add(id);
+      }
+    });
+    selectedPreBoosters.clear();
+
+    const pickNormalCells = (count) => {
+      const pool = [];
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          if (board[r][c] && !board[r][c].special && !isUnmovableCell(r, c) && !chocoGrid[r][c]) {
+            pool.push({ r, c });
+          }
+        }
+      }
+      pool.sort(() => Math.random() - 0.5);
+      return pool.slice(0, count);
+    };
+
+    if (activeRoundBoosters.has('pre_fish')) {
+      pickNormalCells(2).forEach(p => { board[p.r][p.c].special = 'F'; });
+    }
+    if (activeRoundBoosters.has('pre_rainbow')) {
+      pickNormalCells(1).forEach(p => { board[p.r][p.c].special = 'B'; });
+    }
+    if (activeRoundBoosters.has('pre_sw')) {
+      const pts = pickNormalCells(2);
+      if (pts[0]) board[pts[0].r][pts[0].c].special = Math.random() < 0.5 ? 'H' : 'V';
+      if (pts[1]) board[pts[1].r][pts[1].c].special = 'W';
+    }
+  }
+
+  async function onInGameBoosterClick(id) {
+    if (isBusy) return;
+    if ((boosterInventory[id] || 0) <= 0) {
+      boosterInventory[id] = 3;
+      playTone(580, 0.1, 'triangle', 0, 0.1);
+      showToast(`🎁 道具補給！已補充 3 個「${BOOSTER_DEFS[id].name}」`, 1200);
+      renderBoosterBars();
+      saveGameState();
+      return;
+    }
+
+    if (id === 'ufo' || id === 'party') {
+      activeInGameBooster = null;
+      freeSwapFirstCell = null;
+      selected = null;
+      await triggerInstantBooster(id);
+      return;
+    }
+
+    if (activeInGameBooster === id) {
+      activeInGameBooster = null;
+      freeSwapFirstCell = null;
+      selected = null;
+      playTone(240, 0.06, 'sine', 0, 0.07);
+    } else {
+      activeInGameBooster = id;
+      freeSwapFirstCell = null;
+      selected = null;
+      playTone(460, 0.08, 'triangle', 0, 0.09);
+    }
+    renderBoosterBars();
+    renderBoard();
+    scheduleMultiResize();
+  }
+
+  async function triggerInstantBooster(id) {
+    if (isBusy || (boosterInventory[id] || 0) <= 0) return;
+    boosterInventory[id]--;
+    activeInGameBooster = null;
+    isBusy = true;
+    clearHint();
+
+    const turnSummary = {
+      matchedInVortex: false, brokeAnyRock: false, spawnedAnySpecial: false,
+      triggeredBombW: false, made4PlusMatch: false,
+      clearedZeroJellyCoords: [], clearedJellyOrHoneyCoords: [], triggeredSpecialCount: 3
+    };
+
+    if (id === 'ufo') {
+      showToast('🛸 飛碟降臨！空投 3 顆包裝炸彈並引爆！', 1300);
+      const targets = pickFishTargets(3);
+      const hits = [];
+      targets.forEach(t => {
+        spawnFx('W', t.r, t.c);
+        for (let dr = -1; dr <= 1; dr++) {
+          for (let dc = -1; dc <= 1; dc++) {
+            const nr = t.r + dr, nc = t.c + dc;
+            if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS && !holeGrid[nr][nc] && !bedrockGrid[nr][nc]) {
+              hits.push({ r: nr, c: nc });
+            }
+          }
+        }
+      });
+      playBombSound();
+      triggerShake(true);
+      await resolveMatchesAndCascade(hits, [], 2, turnSummary);
+    } else if (id === 'party') {
+      showToast('🎉 派對增強道具！全盤清場並放置 4 顆特殊糖果！', 1450);
+      playRainbowSound();
+      triggerShake(true);
+      spawnFx('B', Math.floor(ROWS / 2), Math.floor(COLS / 2));
+      const allHits = [];
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          if (!holeGrid[r][c] && !bedrockGrid[r][c]) allHits.push({ r, c });
+        }
+      }
+      await resolveMatchesAndCascade(allHits, [], 2, turnSummary);
+
+      const specials = ['H', 'V', 'W', 'F'];
+      const pool = [];
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          if (board[r][c] && !board[r][c].special && !isUnmovableCell(r, c) && !chocoGrid[r][c]) {
+            pool.push({ r, c });
+          }
+        }
+      }
+      pool.sort(() => Math.random() - 0.5);
+      pool.slice(0, 4).forEach((p, idx) => {
+        board[p.r][p.c].special = specials[idx % specials.length];
+      });
+    }
+
+    isBusy = false;
+    updateHUD();
+    renderBoard();
+    checkStageProgress();
+    saveGameState();
+    if (aiEnabled && movesLeft > 0) scheduleAiTurn();
+    else scheduleHint();
+  }
+
+  async function executeInGameBoosterAt(r, c) {
+    const id = activeInGameBooster;
+    if (!id || isBusy) return false;
+    if (holeGrid[r]?.[c] || bedrockGrid[r]?.[c]) {
+      showToast('此處為不可破壞地形，請點選其他格子！', 950);
+      return true;
+    }
+
+    const turnSummary = {
+      matchedInVortex: false, brokeAnyRock: false, spawnedAnySpecial: false,
+      triggeredBombW: false, made4PlusMatch: false,
+      clearedZeroJellyCoords: [], clearedJellyOrHoneyCoords: [], triggeredSpecialCount: 1
+    };
+
+    if (id === 'freeswap') {
+      if (isSwapBlocked(r, c) || !board[r][c]) {
+        showToast('此格子被障礙物鎖住，無法進行自由切換！', 950);
+        return true;
+      }
+      if (!freeSwapFirstCell) {
+        freeSwapFirstCell = { r, c };
+        selected = { r, c };
+        playTone(340, 0.06, 'sine', 0, 0.08);
+        renderBoard();
+        showToast('🖐️ 已選定第一顆，請點選相鄰的第二顆寶石互換', 1100);
+        return true;
+      }
+      const dist = Math.abs(freeSwapFirstCell.r - r) + Math.abs(freeSwapFirstCell.c - c);
+      if (dist !== 1) {
+        freeSwapFirstCell = { r, c };
+        selected = { r, c };
+        renderBoard();
+        return true;
+      }
+      const r1 = freeSwapFirstCell.r, c1 = freeSwapFirstCell.c;
+      freeSwapFirstCell = null;
+      selected = null;
+      activeInGameBooster = null;
+      boosterInventory.freeswap--;
+      isBusy = true;
+
+      [board[r1][c1], board[r][c]] = [board[r][c], board[r1][c1]];
+      playTone(540, 0.12, 'triangle', 0, 0.12);
+      renderBoard();
+      await sleep(160);
+
+      const res = analyzeMatches(board, [{ r, c }, { r: r1, c: c1 }], r1 === r ? 'H' : 'V');
+      if (res.matchedCells.length > 0) {
+        await resolveMatchesAndCascade(res.matchedCells, res.spawns, 1, turnSummary);
+      } else {
+        showToast('🖐️ 自由切換完成（不消耗步數）', 950);
+      }
+      isBusy = false;
+      updateHUD();
+      renderBoard();
+      checkStageProgress();
+      saveGameState();
+      return true;
+    }
+
+    if (id === 'hammer') {
+      activeInGameBooster = null;
+      boosterInventory.hammer--;
+      isBusy = true;
+      playBombSound();
+      triggerShake(false);
+      spawnParticles(r, c, 14);
+
+      if (board[r][c] && !isUnmovableCell(r, c) && !chocoGrid[r][c]) {
+        await resolveMatchesAndCascade([{ r, c }], [], 1, turnSummary);
+      } else {
+        if (chainGrid[r][c] > 0) chainGrid[r][c]--;
+        else if (lockGrid[r][c]) lockGrid[r][c] = false;
+        else if (chocoGrid[r][c]) chocoGrid[r][c] = false;
+        else if (frostingGrid[r][c] > 0) frostingGrid[r][c]--;
+        else if (crateGrid[r][c]) crateGrid[r][c] = false;
+        else if (swirlGrid[r][c]) swirlGrid[r][c] = false;
+        else if (honeyGrid[r][c] > 0) honeyGrid[r][c]--;
+        else if (jellyGrid[r][c] > 0) jellyGrid[r][c]--;
+        else if (isCakeCell(r, c) && cakeState && cakeState.slices > 0) {
+          cakeState.slices--;
+          if (cakeState.slices <= 0) {
+            showToast('🍰 蛋糕被棒棒糖錘敲光引爆！', 1200);
+          }
+        } else if (isIceBlockCell(r, c) && iceBlockState && iceBlockState.hp > 0) {
+          iceBlockState.hp--;
+        }
+        await resolveAutoCascadesAndState(1);
+      }
+      isBusy = false;
+      updateHUD();
+      renderBoard();
+      checkStageProgress();
+      saveGameState();
+      return true;
+    }
+
+    if (id === 'brush_h' || id === 'brush_v') {
+      if (!board[r][c] || isUnmovableCell(r, c) || chocoGrid[r][c]) {
+        showToast('請點選一顆可移動的寶石進行塗色！', 950);
+        return true;
+      }
+      activeInGameBooster = null;
+      boosterInventory[id]--;
+      board[r][c].special = id === 'brush_h' ? 'H' : 'V';
+      playLaserSound();
+      spawnParticles(r, c, 12);
+      showToast(id === 'brush_h' ? '🖌️ 已塗成橫向雷射條紋！' : '🖍️ 已塗成縱向雷射條紋！', 950);
+      updateHUD();
+      renderBoard();
+      saveGameState();
+      return true;
+    }
+
+    if (id === 'coconut') {
+      activeInGameBooster = null;
+      boosterInventory.coconut--;
+      isBusy = true;
+      playLaserSound();
+      triggerShake(true);
+      showToast('🥥 椰子輪橫掃整列轉化條紋引爆！', 1100);
+      const hits = [];
+      for (let cc = 0; cc < COLS; cc++) {
+        if (!holeGrid[r][cc] && !bedrockGrid[r][cc]) {
+          if (board[r][cc] && !board[r][cc].special && !isUnmovableCell(r, cc)) {
+            board[r][cc].special = 'V';
+          }
+          hits.push({ r, c: cc });
+        }
+      }
+      await resolveMatchesAndCascade(hits, [], 1, turnSummary);
+      isBusy = false;
+      updateHUD();
+      renderBoard();
+      checkStageProgress();
+      saveGameState();
+      return true;
+    }
+
+    if (id === 'lucky') {
+      activeInGameBooster = null;
+      boosterInventory.lucky--;
+      isBusy = true;
+      showToast('🍀 幸運糖果轉化目標並出擊破障！', 1100);
+      if (board[r][c] && gameMode === 'stage' && currentBlueprint?.goalType === 'collect') {
+        board[r][c].type = collectColorType;
+      }
+      const targets = pickFishTargets(2, new Set([`${r},${c}`]));
+      const hits = [{ r, c }];
+      await Promise.all(targets.map(t => {
+        hits.push({ r: t.r, c: t.c });
+        return animateFishSwim(r, c, t.r, t.c, 2, '🍀');
+      }));
+      await resolveMatchesAndCascade(hits, [], 1, turnSummary);
+      isBusy = false;
+      updateHUD();
+      renderBoard();
+      checkStageProgress();
+      saveGameState();
+      return true;
+    }
+
+    return false;
   }
 
   function updateHUD() {
@@ -5198,6 +5766,13 @@
       });
     }
 
+    activeInGameBooster = null;
+    freeSwapFirstCell = null;
+    if (gameMode === 'stage' && selectedPreBoosters.size > 0) {
+      applyPreGameBoostersToBoard();
+    } else {
+      activeRoundBoosters.clear();
+    }
     if (!findPossibleMove()) shuffleBoard(true);
     updateHUD();
     renderBoard();
@@ -6054,7 +6629,11 @@
 
       if (fishQueue.length > 0) {
         const excludeSet = new Set(toRemove.keys());
-        const targets = pickFishTargets(fishQueue.length, excludeSet);
+        const extraFish = activeRoundBoosters.has('pre_fish') ? 1 : 0;
+        const targets = pickFishTargets(fishQueue.length + extraFish, excludeSet);
+        while (fishQueue.length < targets.length) {
+          fishQueue.push({ ...fishQueue[0] });
+        }
         const swimTasks = [];
         for (let i = 0; i < targets.length; i++) {
           const f = fishQueue[i];
@@ -6426,6 +7005,24 @@
         if (board[r][c]?.type === targetColor) targets.push({ r, c });
       }
     }
+    if (activeRoundBoosters.has('super_color')) {
+      const otherColors = [];
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const t = board[r][c]?.type;
+          if (t !== undefined && t !== targetColor && !otherColors.includes(t)) otherColors.push(t);
+        }
+      }
+      if (otherColors.length > 0) {
+        const secondColor = otherColors[Math.floor(Math.random() * otherColors.length)];
+        showToast('🔮 超級彩糖炸彈・雙色連鎖爆發！', 1250);
+        for (let r = 0; r < ROWS; r++) {
+          for (let c = 0; c < COLS; c++) {
+            if (board[r][c]?.type === secondColor) targets.push({ r, c });
+          }
+        }
+      }
+    }
 
     await resolveMatchesAndCascade(targets, [], 2, turnSummary);
     await finalizePlayerTurn(turnSummary);
@@ -6697,6 +7294,11 @@
     }
     const { r, c } = pointerStart;
     pointerStart = null;
+
+    if (activeInGameBooster) {
+      executeInGameBoosterAt(r, c);
+      return;
+    }
 
     if (isSwapBlocked(r, c)) {
       const info = getCellInspectInfo(r, c);
@@ -7009,6 +7611,7 @@
     ensureAudio();
     ({ gameMode, freeGrowth, difficulty, skin, soundEnabled, vibEnabled } = draftSettings);
     settingsModal.classList.remove('open');
+    startModal.classList.remove('open');
     initBoard(gameMode === 'stage');
   });
 
@@ -7017,6 +7620,7 @@
     const modeChanged = gameMode !== draftSettings.gameMode;
     ({ gameMode, freeGrowth, difficulty, skin, soundEnabled, vibEnabled } = draftSettings);
     settingsModal.classList.remove('open');
+    startModal.classList.remove('open');
     if (modeChanged) {
       initBoard(gameMode === 'stage');
     } else {
