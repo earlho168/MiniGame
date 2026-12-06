@@ -3302,7 +3302,8 @@
   let restartConfirmTimer = null;
   let restartConfirmArmed = false;
 
-  let aiEnabled = false;
+  let aiMode = 'off'; // 'off' | 'single' | 'continuous'
+
   let aiSpeedIndex = 0;
   const AI_SPEEDS = [
     { label: '⚡ 1x', delay: 700 },
@@ -4384,7 +4385,7 @@
     renderBoosterBars();
     renderPreBoosterSelector();
     renderFreePreBoosterSelector();
-    if (aiEnabled) scheduleAiTurn();
+    if (aiMode !== 'off') scheduleAiTurn();
   }
 
   async function spinSlotMachine() {
@@ -4796,7 +4797,7 @@
     saveGameState();
     isBusy = false;
     checkEndConditions();
-    if (aiEnabled && !isBusy) scheduleAiTurn();
+    if (aiMode !== 'off' && !isBusy) scheduleAiTurn();
   }
 
   async function resolveManualBlastSet(affectedSet, bonusScore = 100) {
@@ -4886,7 +4887,7 @@
       saveGameState();
       isBusy = false;
       checkEndConditions();
-      if (aiEnabled && !isBusy) scheduleAiTurn();
+      if (aiMode !== 'off' && !isBusy) scheduleAiTurn();
       return true;
     }
 
@@ -4908,7 +4909,7 @@
       saveGameState();
       isBusy = false;
       checkEndConditions();
-      if (aiEnabled && !isBusy) scheduleAiTurn();
+      if (aiMode !== 'off' && !isBusy) scheduleAiTurn();
       return true;
     }
 
@@ -4953,7 +4954,7 @@
       saveGameState();
       isBusy = false;
       checkEndConditions();
-      if (aiEnabled && !isBusy) scheduleAiTurn();
+      if (aiMode !== 'off' && !isBusy) scheduleAiTurn();
       return true;
     }
 
@@ -4990,7 +4991,7 @@
       saveGameState();
       isBusy = false;
       checkEndConditions();
-      if (aiEnabled && !isBusy) scheduleAiTurn();
+      if (aiMode !== 'off' && !isBusy) scheduleAiTurn();
       return true;
     }
 
@@ -5913,6 +5914,15 @@
     `;
     renderPreBoosterSelector();
     briefModal.classList.add('open');
+
+      if (aiMode === 'continuous') {
+    aiLoopTimer = setTimeout(() => {
+      if (aiMode === 'continuous' && briefModal.classList.contains('open')) {
+        document.getElementById('briefStartBtn').click();
+      }
+    }, 800);
+  }
+
   }
 
   function showStageClearModal(baseScore, bonusMoves, bonusScore, totalScore, stars) {
@@ -5937,6 +5947,19 @@
     }
 
     clearModal.classList.add('open');
+
+      if (aiMode === 'single') {
+    aiMode = 'off';
+    updateAiToggleUI();
+    showToast('✅ 單關代打完成，已自動關閉 AI');
+  } else if (aiMode === 'continuous') {
+    aiLoopTimer = setTimeout(() => {
+      if (aiMode === 'continuous' && clearModal.classList.contains('open')) {
+        document.getElementById('clearNextBtn').click();
+      }
+    }, 1200);
+  }
+
   }
 
   function initBoard(options = { showBrief: true, preserveFreeProgress: false }) {
@@ -6075,15 +6098,15 @@
     updateBoardSizing();
     saveGameState();
 
-    if (gameMode === 'stage' && options.showBrief) {
+    if (gameMode === 'stage' && options.showBrief && aiMode !== 'continuous') {
       showStageBriefModal();
     } else if (gameMode === 'timed') {
       startTimedLoop();
-      if (aiEnabled) scheduleAiTurn();
+      if (aiMode !== 'off') scheduleAiTurn();
     } else if (gameMode === 'endless') {
       startEndlessLoop();
-      if (aiEnabled) scheduleAiTurn();
-    } else if (aiEnabled) {
+      if (aiMode !== 'off') scheduleAiTurn();
+    } else if (aiMode !== 'off') {
       scheduleAiTurn();
     }
   }
@@ -6619,9 +6642,24 @@
       await postTurnEnvironmentStep(prevChocoCount, prevChainCount, prevStoneCount, prevIceBlockHp);
       isBusy = false;
       checkEndConditions();
-      if (aiEnabled && !isBusy) scheduleAiTurn();
+      if (aiMode !== 'off' && !isBusy) scheduleAiTurn();
       return;
     }
+
+    // 🌈 彩虹萬能球 ('B') + 💣 包裝炸彈 ('W')
+    if ((a.special === 'B' && b.special === 'W') || (a.special === 'W' && b.special === 'B')) {
+      consumeOneTurn();
+      updateUI();
+      const rainbowPos = a.special === 'B' ? { r: r1, c: c1 } : { r: r2, c: c2 };
+      const wrapPos = a.special === 'W' ? { r: r1, c: c1 } : { r: r2, c: c2 };
+      await resolveRainbowPlusWrapped(rainbowPos, wrapPos);
+      await postTurnEnvironmentStep(prevChocoCount, prevChainCount, prevStoneCount, prevIceBlockHp);
+      isBusy = false;
+      checkEndConditions();
+      if (aiMode !== 'off' && !isBusy) scheduleAiTurn();
+      return;
+    }
+
 
     if (a.special === 'B' || b.special === 'B') {
       consumeOneTurn();
@@ -6632,7 +6670,7 @@
       await postTurnEnvironmentStep(prevChocoCount, prevChainCount, prevStoneCount, prevIceBlockHp);
       isBusy = false;
       checkEndConditions();
-      if (aiEnabled && !isBusy) scheduleAiTurn();
+      if (aiMode !== 'off' && !isBusy) scheduleAiTurn();
       return;
     }
 
@@ -6652,7 +6690,7 @@
       swapData(r1, c1, r2, c2);
       renderBoard();
       isBusy = false;
-      if (aiEnabled) scheduleAiTurn();
+      if (aiMode !== 'off') scheduleAiTurn();
       return;
     }
 
@@ -6662,7 +6700,7 @@
     await postTurnEnvironmentStep(prevChocoCount, prevChainCount, prevStoneCount, prevIceBlockHp);
     isBusy = false;
     checkEndConditions();
-    if (aiEnabled && !isBusy) scheduleAiTurn();
+    if (aiMode !== 'off' && !isBusy) scheduleAiTurn();
   }
 
   function swapData(r1, c1, r2, c2) {
@@ -6757,8 +6795,45 @@
     await postTurnEnvironmentStep(prevChocoCount, prevChainCount, prevStoneCount, prevIceBlockHp);
     isBusy = false;
     checkEndConditions();
-    if (aiEnabled && !isBusy) scheduleAiTurn();
+    if (aiMode !== 'off' && !isBusy) scheduleAiTurn();
   }
+
+  async function resolveRainbowPlusWrapped(rainbowPos, wrapPos) {
+    const targetColor = board[wrapPos.r][wrapPos.c].color;
+    board[rainbowPos.r][rainbowPos.c] = null;
+    board[wrapPos.r][wrapPos.c] = null;
+    addScore(300);
+
+    const targets = [];
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const cell = board[r][c];
+        if (!cell || cell.blocked || cell.stone > 0 || cell.iceBlock > 0 || cell.swirl || cell.cake) continue;
+        if (cell.color === targetColor && cell.special !== 'B') {
+          cell.special = 'W';
+          targets.push({ r, c });
+        }
+      }
+    }
+
+    renderBoard();
+    if (typeof playSpecialSound === 'function') playSpecialSound();
+    vibrate([35, 30, 50]);
+    await sleep(280);
+
+    // 依序引爆所有轉化後的包裝炸彈（觸發 3x3 爆破與連鎖反應）
+    const toClear = [];
+    for (const pos of targets) {
+      if (board[pos.r][pos.c]) {
+        toClear.push(pos);
+      }
+    }
+    if (toClear.length > 0 && typeof detonateCells === 'function') {
+      await detonateCells(toClear);
+    }
+    await processBoardCascades(1, [], []);
+  }
+
 
   async function resolveRainbowPlusNormal(rainbowPos, targetPos) {
     const targetCell = board[targetPos.r][targetPos.c];
@@ -6896,6 +6971,42 @@
       await executeClearSet(toClear, 1, []);
       return;
     }
+
+    if (pair === 'BW') {
+      const targetGem = a.special === 'W' ? a : b;
+      const targetColor = targetGem.color;
+      board[r1][c1] = null;
+      board[r2][c2] = null;
+      playSpecialSound();
+      triggerMegaShake();
+      vibrate([45, 30, 55]);
+      showToast('🌈💣 彩虹包裝風暴！全場同色變炸彈！');
+
+      const transformed = [];
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          if (!isCellPlayable(r, c) || bedrockGrid[r][c]) continue;
+          if (isCakeCell(r, c) || isIceBlockCell(r, c) || swirlGrid[r][c]) continue;
+          const cell = board[r][c];
+          if (cell && cell.color === targetColor && cell.special !== 'B') {
+            cell.special = 'W';
+            transformed.push({ r, c });
+            spawnParticles(r, c, 4);
+          }
+        }
+      }
+      renderBoard();
+      await sleep(320);
+
+      for (const pos of transformed) {
+        toClear.add(`${pos.r},${pos.c}`);
+      }
+      toClear.add(`${r1},${c1}`);
+      toClear.add(`${r2},${c2}`);
+      await executeClearSet(toClear, 2, []);
+      return;
+    }
+
 
     if (pair === 'WW') {
       playBombSound();
@@ -7555,11 +7666,14 @@
     return board[r][c] === null;
   }
 
-  function isSpawnMouth(r, c) {
+    function isSpawnMouth(r, c) {
     if (!isPassableForFlow(r, c)) return false;
+    // 只有盤面最頂端 (r === 0) 或上方為盤面缺口 (!isCellPlayable) 才是生珠口
+    // 不可破壞岩石 (bedrock) 與石頭下方不會憑空生珠，必須靠左右滑落補位
     if (r === 0) return true;
-    return !isPassableForFlow(r - 1, c);
+    return !isCellPlayable(r - 1, c);
   }
+  
 
   async function applyGravityAndRefill(spawnedKeys = new Set()) {
     const startMap = new Map();
@@ -7571,12 +7685,26 @@
       }
     }
 
+    // 判斷某個空格是否「上方完全被實體障礙/岩石擋死，無法靠垂直掉落獲得新珠」
+    const isTopBlockedEmpty = (r, c) => {
+      if (!isEmptyReceiver(r, c)) return false;
+      for (let rr = r - 1; rr >= 0; rr--) {
+        if (!isCellPlayable(rr, c)) return false; // 上方有缺口生珠口，不算擋死
+        if (!isPassableForFlow(rr, c) || chainGrid[rr][c] > 0 || chocoGrid[rr][c] || honeyGrid[rr][c] > 0 || lockGrid[rr][c]) {
+          return true; // 上方被岩石/鎖死障礙阻斷
+        }
+        if (board[rr][c] !== null) return false; // 上方還有珠子會掉下來
+      }
+      return false; // 一路通到 r=0 生珠口
+    };
+
     let moved = true;
     let safety = 0;
-    while (moved && safety < 48) {
+    while (moved && safety < 64) {
       moved = false;
       safety++;
 
+      // 1. 垂直向下掉落
       for (let r = ROWS - 2; r >= 0; r--) {
         for (let c = 0; c < COLS; c++) {
           if (isMovableCandy(r, c) && isEmptyReceiver(r + 1, c)) {
@@ -7587,6 +7715,7 @@
         }
       }
 
+      // 2. 斜向滑落（補齊岩石或缺口兩側下方）
       if (!moved) {
         const dirOrder = (safety % 2 === 0) ? [-1, 1] : [1, -1];
         for (let r = ROWS - 2; r >= 0; r--) {
@@ -7597,7 +7726,7 @@
               if (nc >= 0 && nc < COLS && isEmptyReceiver(r + 1, nc)) {
                 const blockedDirectly = !isPassableForFlow(r + 1, c) || !isMovableCandy(r + 1, c);
                 const sideHasTopSupply = isPassableForFlow(r, nc) && (isMovableCandy(r, nc) || isEmptyReceiver(r, nc));
-                if (blockedDirectly || !sideHasTopSupply) {
+                if (blockedDirectly || !sideHasTopSupply || isTopBlockedEmpty(r + 1, nc)) {
                   board[r + 1][nc] = board[r][c];
                   board[r][c] = null;
                   moved = true;
@@ -7609,6 +7738,28 @@
         }
       }
 
+      // 3. 死角水平補位（若空洞正上方被岩石/大蛋糕完全擋死且斜向已無珠可滑，讓左右鄰珠橫移填補）
+      if (!moved) {
+        const dirOrder = (safety % 2 === 0) ? [-1, 1] : [1, -1];
+        for (let r = ROWS - 1; r >= 0; r--) {
+          for (let c = 0; c < COLS; c++) {
+            if (!isTopBlockedEmpty(r, c)) continue;
+            for (const dc of dirOrder) {
+              const sc = c + dc;
+              if (sc >= 0 && sc < COLS && isMovableCandy(r, sc)) {
+                board[r][c] = board[r][sc];
+                board[r][sc] = null;
+                moved = true;
+                break;
+              }
+            }
+            if (moved) break;
+          }
+          if (moved) break;
+        }
+      }
+
+      // 4. 頂部與盤面缺口正下方生珠
       for (let r = 0; r < ROWS; r++) {
         for (let c = 0; c < COLS; c++) {
           if (isEmptyReceiver(r, c) && isSpawnMouth(r, c)) {
@@ -7678,6 +7829,7 @@
       }
     }
   }
+
 
   async function postTurnEnvironmentStep(prevChocoCount, prevChainCount, prevStoneCount, prevIceBlockHp) {
     if (gameMode !== 'stage' && gameMode !== 'free') return;
@@ -8119,9 +8271,22 @@
       playSpawnSound();
       vibrate([40, 30, 60]);
 
-      setTimeout(() => {
+            setTimeout(() => {
         showStageClearModal(baseScore, bonusMoves, bonusScore, totalScore, stars);
+        if (aiMode === 'single') {
+          aiMode = 'off';
+          updateAiToggleUI();
+        } else if (aiMode === 'continuous') {
+          setTimeout(() => {
+            if (aiMode !== 'continuous') return;
+            clearModal.classList.remove('open');
+            const maxStage = totalChapters * STAGES_PER_CHAPTER;
+            stage = (stage < maxStage) ? stage + 1 : 1;
+            initBoard({ showBrief: false });
+          }, 1200);
+        }
       }, 220);
+
       return;
     }
 
@@ -8232,9 +8397,9 @@
 
   function resetHintTimer() {
     clearHint();
-    if (isBusy || aiEnabled) return;
+    if (isBusy || aiMode !== 'off') return;
     hintTimer = setTimeout(() => {
-      if (isBusy || aiEnabled) return;
+      if (isBusy || aiMode !== 'off') return;
       const best = evaluateBestMove();
       if (!best) return;
       const cells = best.type === 'tap' ? [{ r: best.r, c: best.c }] : [{ r: best.r1, c: best.c1 }, { r: best.r2, c: best.c2 }];
@@ -8252,13 +8417,13 @@
 
   function scheduleAiTurn() {
     stopAiLoop();
-    if (!aiEnabled || isBusy) return;
+    if (aiMode === 'off' || isBusy) return;
     if (isAnyModalOpen()) return;
     aiLoopTimer = setTimeout(executeAiStep, AI_SPEEDS[aiSpeedIndex].delay);
   }
 
   function executeAiStep() {
-    if (!aiEnabled || isBusy) return;
+    if (aiMode === 'off' || isBusy) return;
     if (isAnyModalOpen()) return;
 
     const best = evaluateBestMove();
@@ -8273,23 +8438,39 @@
     else trySwap(best.r1, best.c1, best.r2, best.c2);
   }
 
-  function toggleAi() {
-    ensureAudio();
-    aiEnabled = !aiEnabled;
-    aiToggleBtn.textContent = aiEnabled ? '🤖 AI: 開' : '🤖 AI: 關';
-    aiToggleBtn.classList.toggle('ai-active', aiEnabled);
-    aiSpeedBtn.style.display = aiEnabled ? 'inline-block' : 'none';
-    clearHint();
-
-    if (aiEnabled) {
-      showToast(`🤖 AI 自動代打已啟動 (${AI_SPEEDS[aiSpeedIndex].label})`);
-      scheduleAiTurn();
-    } else {
-      stopAiLoop();
-      resetHintTimer();
-      showToast('🤖 AI 自動代打已關閉');
-    }
+  function updateAiToggleUI() {
+  if (aiMode === 'off') {
+    aiToggleBtn.textContent = '🤖 AI: 關';
+    aiToggleBtn.classList.remove('ai-active');
+    aiSpeedBtn.style.display = 'none';
+  } else if (aiMode === 'single') {
+    aiToggleBtn.textContent = '🤖 AI: 單關';
+    aiToggleBtn.classList.add('ai-active');
+    aiSpeedBtn.style.display = 'inline-block';
+  } else {
+    aiToggleBtn.textContent = '🤖 AI: 連續';
+    aiToggleBtn.classList.add('ai-active');
+    aiSpeedBtn.style.display = 'inline-block';
   }
+}
+
+function toggleAi() {
+  if (aiMode === 'off') {
+    aiMode = 'single';
+    showToast('🤖 AI 單關代打已啟動（過關後自動停止）');
+    scheduleAiTurn();
+  } else if (aiMode === 'single') {
+    aiMode = 'continuous';
+    showToast('🤖 AI 連續代打已啟動（自動進入下一關）');
+    scheduleAiTurn();
+  } else {
+    aiMode = 'off';
+    stopAiLoop();
+    showToast('🤖 AI 代打已關閉');
+  }
+  updateAiToggleUI();
+}
+
 
   function cycleAiSpeed() {
     aiSpeedIndex = (aiSpeedIndex + 1) % AI_SPEEDS.length;
@@ -8530,11 +8711,11 @@
   document.getElementById('lbTabEndless').addEventListener('click', () => { activeLbTab = 'endless'; renderLeaderboardList(); });
   document.getElementById('closeLeaderboardX').addEventListener('click', () => {
     leaderboardModal.classList.remove('open');
-    if (aiEnabled) scheduleAiTurn();
+    if (aiMode !== 'off') scheduleAiTurn();
   });
   document.getElementById('closeLeaderboardBtn').addEventListener('click', () => {
     leaderboardModal.classList.remove('open');
-    if (aiEnabled) scheduleAiTurn();
+    if (aiMode !== 'off') scheduleAiTurn();
   });
   document.getElementById('clearCurrentLbBtn').addEventListener('click', () => {
     if (activeLbTab === 'timed') leaderboards.timed = [];
@@ -8652,7 +8833,7 @@
     updateBoardSizing();
     if (gameMode === 'timed') startTimedLoop();
     else if (gameMode === 'endless') startEndlessLoop();
-    if (aiEnabled) scheduleAiTurn();
+    if (aiMode !== 'off') scheduleAiTurn();
   });
 
   document.getElementById('briefStartBtn').addEventListener('click', () => {
@@ -8663,7 +8844,7 @@
       renderBoard();
       renderBoosterBars();
     }
-    if (aiEnabled) scheduleAiTurn();
+    if (aiMode !== 'off') scheduleAiTurn();
   });
   document.getElementById('briefMapBtn').addEventListener('click', () => {
     briefModal.classList.remove('open');
@@ -8722,7 +8903,7 @@
 
   function closeSettings() {
     settingsModal.classList.remove('open');
-    if (aiEnabled) scheduleAiTurn();
+    if (aiMode !== 'off') scheduleAiTurn();
   }
 
   setupSegGroup(modeGroupEl, (val) => {
@@ -8795,12 +8976,12 @@
   });
   document.getElementById('closeMapX').addEventListener('click', () => {
     mapModal.classList.remove('open');
-    if (aiEnabled) scheduleAiTurn();
+    if (aiMode !== 'off') scheduleAiTurn();
   });
   mapModal.addEventListener('click', (e) => {
     if (e.target === mapModal) {
       mapModal.classList.remove('open');
-      if (aiEnabled) scheduleAiTurn();
+      if (aiMode !== 'off') scheduleAiTurn();
     }
   });
 
