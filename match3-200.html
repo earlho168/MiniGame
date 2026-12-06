@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes" />
 <title>三消大冒險 - 自訂沙盒 & 限時競速 & 無盡生存版</title>
 <style>
-  :root {
+    :root {
     --bg-top: #282b4a;
     --bg-color: #131526;
     --panel-color: #212338;
@@ -21,7 +21,9 @@
     --rows: 8;
     --cell-size: 48px;
     --gap: 4px;
+    --ui-max-w: min(96vw, 520px);
   }
+
 
   * {
     box-sizing: border-box;
@@ -84,7 +86,7 @@
 
   .top-bar {
     width: 100%;
-    max-width: min(96vw, 520px);
+    max-width: var(--ui-max-w);
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
@@ -165,7 +167,7 @@
 
   .header {
     width: 100%;
-    max-width: min(96vw, 520px);
+    max-width: var(--ui-max-w);
     background: rgba(20, 22, 38, 0.88);
     backdrop-filter: blur(6px);
     border: 1px solid rgba(255, 255, 255, 0.14);
@@ -1072,6 +1074,24 @@
     50% { opacity: 0.95; transform: translate(-50%, -50%) scale(1.12); }
     100% { opacity: 0; transform: translate(-50%, -50%) scale(1.38); }
   }
+  
+    .rainbow-beam-line {
+    position: absolute;
+    height: 5px;
+    background: linear-gradient(90deg, #ffffff, #fde047, #f472b6, #38bdf8);
+    box-shadow: 0 0 12px #fde047, 0 0 20px #f472b6;
+    border-radius: 999px;
+    transform-origin: 0 50%;
+    pointer-events: none;
+    z-index: 24;
+    animation: rainbowBeamFade 0.45s ease-out forwards;
+  }
+  @keyframes rainbowBeamFade {
+    0% { opacity: 1; transform: rotate(var(--ang)) scaleX(0.1); }
+    40% { opacity: 1; transform: rotate(var(--ang)) scaleX(1); }
+    100% { opacity: 0; transform: rotate(var(--ang)) scaleX(1); }
+  }
+
 
   .rainbow-flash {
     position: absolute;
@@ -1179,16 +1199,17 @@
     font-size: 11px;
     color: #94a3b8;
   }
-
-  .footer-info {
+  
+ .footer-info {
     margin-top: 6px;
-    font-size: 11px;
+    font-size: clamp(11px, 1.3vw, 13px);
     color: #cbd5e1;
     text-align: center;
-    max-width: min(96vw, 520px);
+    max-width: var(--ui-max-w);
     flex-shrink: 0;
     text-shadow: 0 1px 4px rgba(0,0,0,0.8);
   }
+  
 
   body.pseudo-fullscreen .footer-info {
     display: none;
@@ -1219,7 +1240,37 @@
     box-shadow: 0 20px 48px rgba(0, 0, 0, 0.7);
     max-height: 92dvh;
     overflow-y: auto;
+    transition: transform 0.2s ease, max-width 0.2s ease;
   }
+
+  /* 平板與桌面大螢幕時，首頁與彈窗等比放大 */
+  @media (min-width: 768px) {
+    .modal-card {
+      max-width: min(86vw, 640px);
+      padding: 24px 26px;
+      border-radius: 22px;
+    }
+    .start-title { font-size: 26px; }
+    .start-sub { font-size: 14px; margin-bottom: 14px; }
+    .gen-header { font-size: 16px; }
+    .gen-desc { font-size: 13px; }
+    .chap-preset-btn { font-size: 13px; padding: 8px 6px; }
+    .gen-input-wrap label { font-size: 12px; }
+    .gen-input-wrap input { font-size: 15px; padding: 8px 10px; }
+    .gen-launch-btn { font-size: 15.5px; padding: 12px; }
+    .setting-label { font-size: 13.5px; }
+    .mode-card-btn { padding: 12px 14px; }
+    .mode-card-title { font-size: 15px; }
+    .mode-card-desc { font-size: 12.5px; }
+    .seg-btn { font-size: 13.5px; padding: 9px 8px; }
+    .resume-btn { font-size: 14.5px; padding: 12px; }
+    .brief-title { font-size: 24px; }
+    .brief-goal-item { font-size: 15px; }
+    .stage-grid { grid-template-columns: repeat(6, 1fr); gap: 8px; }
+    .stage-num { font-size: 15px; }
+    .stage-stars { font-size: 12px; }
+  }
+
 
   .start-title {
     text-align: center;
@@ -1771,19 +1822,28 @@
   /* === 增强道具列 (Boosters) === */
   .booster-bar {
     width: 100%;
-    max-width: 760px;
+    max-width: var(--ui-max-w);
     display: flex;
     align-items: center;
-    gap: 5px;
+    justify-content: center; /* 關鍵：大螢幕時置中排列，不靠左 */
+    gap: 6px;
     overflow-x: auto;
-    padding: 4px 6px;
-    margin-top: 4px;
+    padding: 5px 8px;
+    margin-top: 6px;
     background: rgba(20, 22, 38, 0.72);
     border: 1px solid rgba(255, 255, 255, 0.14);
     border-radius: 12px;
     scrollbar-width: none;
     flex-shrink: 0;
   }
+
+  /* 窄螢幕（手機直向）按鈕較多超出寬度時改回 flex-start，避免最左側按鈕被切掉無法滑動 */
+  @media (max-width: 480px) {
+    .booster-bar {
+      justify-content: flex-start;
+    }
+  }
+  
   .booster-bar::-webkit-scrollbar {
     display: none;
   }
@@ -1845,7 +1905,7 @@
   }
   .booster-hint-banner {
     width: 100%;
-    max-width: 760px;
+    max-width: var(--ui-max-w);
     text-align: center;
     font-size: 11px;
     font-weight: 800;
@@ -1854,7 +1914,7 @@
     border: 1px solid rgba(250, 204, 21, 0.4);
     border-radius: 8px;
     padding: 3px 8px;
-    margin-top: 3px;
+    margin-top: 4px;
     display: none;
     flex-shrink: 0;
   }
@@ -1913,29 +1973,74 @@
     color: #fde047;
   }
 
-  /* === 🎰 拉霸機抽道具系統 (Slot Machine) === */
+    /* === 🎰 豪華霓虹黃金拉霸機 (Deluxe Slot Machine) === */
   .slot-cabinet {
-    background: linear-gradient(165deg, #451a03 0%, #78350f 35%, #271003 100%);
-    border: 3px solid #facc15;
-    border-radius: 22px;
-    padding: 16px 14px;
+    background:
+      radial-gradient(circle at 50% 0%, rgba(251, 191, 36, 0.28), transparent 60%),
+      linear-gradient(170deg, #4c0519 0%, #78350f 38%, #1c0a00 100%);
+    border: 4px solid #fbbf24;
+    border-radius: 26px;
+    padding: 18px 14px 15px;
     box-shadow:
-      inset 0 0 0 2px #fde047,
-      0 0 36px rgba(250, 204, 21, 0.42),
-      0 20px 50px rgba(0, 0, 0, 0.85);
+      inset 0 0 0 2px #fef08a,
+      inset 0 0 28px rgba(245, 158, 11, 0.45),
+      0 0 42px rgba(250, 204, 21, 0.52),
+      0 24px 56px rgba(0, 0, 0, 0.9);
     text-align: center;
     position: relative;
+    overflow: hidden;
   }
+  .slot-cabinet.jackpot-flash {
+    animation: cabinetJackpot 0.55s ease-in-out 3;
+    border-color: #ffffff;
+  }
+  @keyframes cabinetJackpot {
+    0%, 100% { box-shadow: inset 0 0 0 2px #fef08a, 0 0 42px rgba(250, 204, 21, 0.6); }
+    50% { box-shadow: inset 0 0 24px #fde047, 0 0 75px #facc15, 0 0 110px #f43f5e; }
+  }
+
+  /* 頂部霓虹跑馬燈泡列 */
+  .slot-bulb-strip {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 8px;
+    margin-bottom: 8px;
+  }
+  .slot-bulb {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #fef08a;
+    box-shadow: 0 0 8px #facc15, 0 0 14px #f59e0b;
+    animation: bulbBlink 0.9s infinite alternate;
+  }
+  .slot-bulb:nth-child(even) {
+    background: #fda4af;
+    box-shadow: 0 0 8px #fb7185, 0 0 14px #e11d48;
+    animation-delay: 0.45s;
+  }
+  .slot-cabinet.spinning-mode .slot-bulb {
+    animation-duration: 0.22s;
+  }
+  @keyframes bulbBlink {
+    0% { opacity: 0.32; transform: scale(0.85); }
+    100% { opacity: 1; transform: scale(1.22); }
+  }
+
   .slot-marquee {
-    background: linear-gradient(90deg, #b91c1c, #ef4444, #b91c1c);
-    border: 2px solid #fde047;
+    background: linear-gradient(180deg, #dc2626 0%, #991b1b 52%, #7f1d1d 100%);
+    border: 2.5px solid #fde047;
     border-radius: 999px;
-    padding: 5px 14px;
-    font-size: 15px;
+    padding: 6px 18px;
+    font-size: 16px;
     font-weight: 900;
+    letter-spacing: 1px;
     color: #fef08a;
-    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.8);
-    box-shadow: 0 4px 12px rgba(239, 68, 68, 0.5);
+    text-shadow: 0 2px 0 #7f1d1d, 0 0 12px rgba(254, 240, 138, 0.85);
+    box-shadow:
+      inset 0 2px 4px rgba(255, 255, 255, 0.45),
+      0 5px 15px rgba(220, 38, 38, 0.65);
     margin-bottom: 10px;
     display: inline-block;
   }
@@ -1943,20 +2048,21 @@
     display: flex;
     justify-content: center;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     margin-bottom: 12px;
     font-size: 12.5px;
     font-weight: 800;
     color: #fde68a;
   }
   .slot-token-pill {
-    background: rgba(15, 23, 42, 0.85);
-    border: 1.5px solid #facc15;
+    background: linear-gradient(180deg, #1e293b, #0f172a);
+    border: 2px solid #facc15;
     border-radius: 999px;
-    padding: 4px 12px;
-    color: #facc15;
-    font-size: 13px;
+    padding: 4px 14px;
+    color: #fde047;
+    font-size: 14px;
     font-weight: 900;
+    box-shadow: inset 0 2px 5px rgba(0,0,0,0.8), 0 0 12px rgba(250, 204, 21, 0.35);
   }
   .slot-machine-stage {
     display: flex;
@@ -1964,145 +2070,224 @@
     justify-content: center;
     gap: 10px;
     margin: 6px 0 12px;
+    position: relative;
   }
   .slot-reels-frame {
     flex: 1;
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     gap: 8px;
-    background: #0f172a;
-    border: 3px solid #f59e0b;
-    border-radius: 16px;
-    padding: 10px;
-    box-shadow: inset 0 6px 16px rgba(0, 0, 0, 0.9), 0 0 16px rgba(245, 158, 11, 0.45);
+    background: linear-gradient(180deg, #090d16, #1e293b 50%, #090d16);
+    border: 3.5px solid #fbbf24;
+    border-radius: 18px;
+    padding: 11px 10px;
+    box-shadow:
+      inset 0 0 0 2px #78350f,
+      inset 0 10px 22px rgba(0, 0, 0, 0.95),
+      0 0 22px rgba(251, 191, 36, 0.5);
     position: relative;
+  }
+  /* 中央雷射黃金中獎判定線 + 左右箭頭 */
+  .slot-reels-frame::before {
+    content: '▶';
+    position: absolute;
+    left: 2px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #facc15;
+    font-size: 12px;
+    text-shadow: 0 0 8px #ef4444;
+    z-index: 6;
+    pointer-events: none;
   }
   .slot-reels-frame::after {
     content: '';
     position: absolute;
-    left: 6px;
-    right: 6px;
+    left: 8px;
+    right: 8px;
     top: 50%;
-    height: 2px;
-    background: rgba(239, 68, 68, 0.55);
+    height: 3px;
+    transform: translateY(-50%);
+    background: linear-gradient(90deg, #ef4444, #fde047, #ffffff, #fde047, #ef4444);
+    box-shadow: 0 0 10px #facc15, 0 0 18px #ef4444;
+    border-radius: 999px;
+    opacity: 0.78;
+    z-index: 5;
     pointer-events: none;
   }
   .slot-reel {
-    height: 92px;
-    background: linear-gradient(180deg, #cbd5e1 0%, #ffffff 22%, #ffffff 78%, #94a3b8 100%);
-    border-radius: 11px;
-    border: 2px solid #475569;
+    height: 98px;
+    background: linear-gradient(180deg,
+      #64748b 0%,
+      #e2e8f0 12%,
+      #ffffff 32%,
+      #fffbeb 50%,
+      #ffffff 68%,
+      #cbd5e1 88%,
+      #475569 100%);
+    border-radius: 12px;
+    border: 2px solid #94a3b8;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     overflow: hidden;
     position: relative;
-    box-shadow: inset 0 5px 10px rgba(0, 0, 0, 0.35), inset 0 -5px 10px rgba(0, 0, 0, 0.35);
+    box-shadow:
+      inset 0 8px 12px rgba(15, 23, 42, 0.45),
+      inset 0 -8px 12px rgba(15, 23, 42, 0.45),
+      0 2px 6px rgba(0, 0, 0, 0.6);
   }
   .slot-reel.win-glow {
     border-color: #facc15;
-    box-shadow: 0 0 18px #facc15, inset 0 0 12px rgba(250, 204, 21, 0.65);
-    animation: reelWinBounce 0.45s ease;
+    background: linear-gradient(180deg, #fef08a 0%, #ffffff 35%, #fef9c3 65%, #fde047 100%);
+    box-shadow: 0 0 22px #facc15, inset 0 0 14px rgba(245, 158, 11, 0.75);
+    animation: reelWinBounce 0.48s cubic-bezier(0.22, 1.35, 0.36, 1);
+  }
+  .slot-reel.win-glow::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(120deg, transparent 20%, rgba(255,255,255,0.9) 50%, transparent 80%);
+    animation: reelShineSweep 0.75s ease-out forwards;
+    pointer-events: none;
+  }
+  @keyframes reelShineSweep {
+    0% { transform: translateX(-120%); }
+    100% { transform: translateX(120%); }
   }
   @keyframes reelWinBounce {
     0%, 100% { transform: scale(1); }
-    45% { transform: scale(1.08); }
+    45% { transform: scale(1.1); }
   }
   .slot-symbol-icon {
-    font-size: 38px;
-    line-height: 1.1;
-    filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.3));
+    font-size: 40px;
+    line-height: 1.08;
+    filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.35));
     transition: transform 0.1s ease;
+    z-index: 2;
   }
   .slot-reel.spinning .slot-symbol-icon {
-    filter: blur(1.2px);
-    transform: scaleY(1.18);
+    filter: blur(1.6px);
+    transform: scaleY(1.26);
   }
   .slot-symbol-name {
-    font-size: 10px;
+    font-size: 10.5px;
     font-weight: 900;
-    color: #1e293b;
-    margin-top: 2px;
+    color: #0f172a;
+    background: rgba(254, 240, 138, 0.78);
+    padding: 1px 6px;
+    border-radius: 999px;
+    margin-top: 3px;
     white-space: nowrap;
+    z-index: 2;
   }
+
+  /* 右側立體拉桿軌道 */
   .slot-lever-wrap {
-    width: 34px;
-    height: 108px;
+    width: 36px;
+    height: 114px;
+    background: rgba(15, 23, 42, 0.55);
+    border: 1.5px solid rgba(251, 191, 36, 0.45);
+    border-radius: 999px;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: flex-end;
+    padding-bottom: 6px;
     cursor: pointer;
     position: relative;
+    box-shadow: inset 0 3px 8px rgba(0,0,0,0.75);
   }
   .slot-lever-base {
-    width: 18px;
-    height: 28px;
-    background: linear-gradient(90deg, #64748b, #cbd5e1, #475569);
-    border-radius: 6px;
-    border: 1.5px solid #1e293b;
+    width: 20px;
+    height: 26px;
+    background: linear-gradient(90deg, #475569, #e2e8f0, #334155);
+    border-radius: 7px;
+    border: 1.5px solid #0f172a;
   }
   .slot-lever-arm {
     position: absolute;
-    bottom: 18px;
-    width: 7px;
-    height: 68px;
-    background: linear-gradient(90deg, #94a3b8, #f8fafc, #64748b);
+    bottom: 22px;
+    width: 8px;
+    height: 70px;
+    background: linear-gradient(90deg, #64748b, #ffffff, #475569);
     border-radius: 4px;
     transform-origin: bottom center;
     transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
   }
   .slot-lever-knob {
     position: absolute;
-    top: -14px;
+    top: -15px;
     left: 50%;
     transform: translateX(-50%);
-    width: 24px;
-    height: 24px;
+    width: 26px;
+    height: 26px;
     border-radius: 50%;
-    background: radial-gradient(circle at 32% 30%, #fca5a5, #dc2626 60%, #7f1d1d);
+    background: radial-gradient(circle at 32% 28%, #ffffff 0%, #fca5a5 22%, #ef4444 62%, #7f1d1d 100%);
     border: 2px solid #fef08a;
-    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.65);
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.75), 0 0 10px rgba(239, 68, 68, 0.6);
   }
   .slot-lever-wrap.pulled .slot-lever-arm {
-    transform: scaleY(0.38) rotateX(45deg);
+    transform: scaleY(0.35) rotateX(48deg);
   }
+
   .slot-result-banner {
-    min-height: 44px;
-    background: rgba(15, 23, 42, 0.82);
-    border: 1px solid rgba(250, 204, 21, 0.45);
-    border-radius: 12px;
-    padding: 8px 10px;
-    font-size: 12.5px;
-    font-weight: 800;
-    color: #f8fafc;
+    min-height: 46px;
+    background: linear-gradient(180deg, rgba(15, 23, 42, 0.92), rgba(30, 41, 59, 0.92));
+    border: 1.5px solid rgba(250, 204, 21, 0.55);
+    border-radius: 13px;
+    padding: 8px 12px;
+    font-size: 13px;
+    font-weight: 900;
+    color: #fef9c3;
     display: flex;
     align-items: center;
     justify-content: center;
     margin-bottom: 10px;
+    box-shadow: inset 0 2px 6px rgba(0,0,0,0.65);
   }
   .slot-rules-note {
     font-size: 11px;
     color: #fde68a;
-    opacity: 0.9;
-    margin-bottom: 10px;
-    line-height: 1.45;
+    opacity: 0.92;
+    margin-bottom: 11px;
+    line-height: 1.48;
   }
+  /* 3D 立體街機按鍵 */
   .slot-spin-btn {
     width: 100%;
-    padding: 11px;
-    font-size: 14.5px;
+    padding: 12px;
+    font-size: 15px;
     font-weight: 900;
-    border-radius: 12px;
-    background: linear-gradient(135deg, #facc15, #f97316);
-    color: #141420;
-    box-shadow: 0 4px 16px rgba(245, 158, 11, 0.5);
+    border-radius: 14px;
+    background: linear-gradient(180deg, #fde047 0%, #f59e0b 65%, #d97706 100%);
+    color: #1c0a00;
+    border: 1.5px solid #fef9c3;
+    box-shadow: 0 5px 0 #92400e, 0 8px 20px rgba(245, 158, 11, 0.55);
+    transition: transform 0.08s ease, box-shadow 0.08s ease;
+  }
+  .slot-spin-btn:active:not(:disabled) {
+    transform: translateY(3px);
+    box-shadow: 0 2px 0 #92400e, 0 4px 10px rgba(245, 158, 11, 0.45);
   }
   .slot-spin-btn:disabled {
     opacity: 0.45;
     cursor: not-allowed;
     box-shadow: none;
+  }
+  .slot-confetti {
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+    pointer-events: none;
+    z-index: 30;
+    animation: slotConfettiBurst 0.95s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+  @keyframes slotConfettiBurst {
+    0% { opacity: 1; transform: translate(0, 0) rotate(0deg) scale(1.2); }
+    100% { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(540deg) scale(0.3); }
   }
 
   .milestone-reward-box {
@@ -2398,6 +2583,12 @@
 
   <div class="modal-backdrop" id="slotModal">
     <div class="modal-card slot-cabinet">
+       <div class="slot-bulb-strip">
+        <span class="slot-bulb"></span><span class="slot-bulb"></span>
+        <span class="slot-bulb"></span><span class="slot-bulb"></span>
+        <span class="slot-bulb"></span><span class="slot-bulb"></span>
+        <span class="slot-bulb"></span><span class="slot-bulb"></span>
+      </div>
       <div class="slot-marquee">🎰 幸運道具拉霸機 🎰</div>
       <div class="slot-token-bar">
         <span>擁有拉霸代幣：</span>
@@ -4388,123 +4579,184 @@
     if (aiMode !== 'off') scheduleAiTurn();
   }
 
+    function spawnSlotJackpotEffects(isTripleJackpot) {
+    const cabinet = document.querySelector('.slot-cabinet');
+    if (!cabinet) return;
+    cabinet.classList.remove('jackpot-flash');
+    void cabinet.offsetWidth;
+    if (isTripleJackpot) cabinet.classList.add('jackpot-flash');
+
+    const colors = ['#facc15', '#f43f5e', '#38bdf8', '#4ade80', '#fef08a'];
+    const count = isTripleJackpot ? 40 : 18;
+    for (let i = 0; i < count; i++) {
+      const p = document.createElement('div');
+      p.className = 'slot-confetti';
+      p.style.left = '50%';
+      p.style.top = '42%';
+      p.style.background = colors[i % colors.length];
+      const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+      const dist = (isTripleJackpot ? 95 : 55) + Math.random() * 85;
+      p.style.setProperty('--dx', `${Math.cos(angle) * dist}px`);
+      p.style.setProperty('--dy', `${Math.sin(angle) * dist - 25}px`);
+      cabinet.appendChild(p);
+      setTimeout(() => p.remove(), 980);
+    }
+  }
+
   async function spinSlotMachine() {
-    if (isSlotSpinning || slotTokens <= 0) return;
+    if (isSlotSpinning) return;
+    if (slotTokens <= 0) {
+      showToast('🪙 拉霸代幣不足！過關或累積消除 500 顆寶石可獲得代幣');
+      return;
+    }
+
     ensureAudio();
     isSlotSpinning = true;
-    slotTokens = Math.max(0, slotTokens - 1);
+    slotTokens--;
     updateSlotTokenUI();
+    saveGameState();
 
-    slotLever.classList.add('pulled');
-    playTone(320, 0.08, 'triangle', 0, 0.14);
-    playTone(460, 0.12, 'triangle', 0.06, 0.14);
-    setTimeout(() => slotLever.classList.remove('pulled'), 340);
-
-    slotResultBanner.textContent = '🎲 滾輪高速轉動中...';
-
-    const allBoosters = Object.values(BOOSTER_DEFS);
+    const cabinet = document.querySelector('.slot-cabinet');
     const reels = [
       document.getElementById('slotReel0'),
       document.getElementById('slotReel1'),
       document.getElementById('slotReel2')
     ];
+
+    if (cabinet) {
+      cabinet.classList.remove('jackpot-flash');
+      cabinet.classList.add('spinning-mode');
+    }
     reels.forEach(r => {
-      r.classList.remove('win-glow');
-      r.classList.add('spinning');
+      if (r) {
+        r.classList.remove('win-glow');
+        r.classList.add('spinning');
+      }
     });
 
-    const roll = Math.random();
-    let finalItems = [];
-    if (roll < 0.18) {
-      const pick = allBoosters[Math.floor(Math.random() * allBoosters.length)];
-      finalItems = [pick, pick, pick];
-    } else if (roll < 0.56) {
-      const pick = allBoosters[Math.floor(Math.random() * allBoosters.length)];
-      let other = allBoosters[Math.floor(Math.random() * allBoosters.length)];
-      while (other.id === pick.id) other = allBoosters[Math.floor(Math.random() * allBoosters.length)];
-      const pairPos = Math.floor(Math.random() * 3);
-      finalItems = [pick, pick, pick];
-      finalItems[pairPos] = other;
-    } else {
-      const pool = [...allBoosters];
-      for (let i = pool.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [pool[i], pool[j]] = [pool[j], pool[i]];
-      }
-      finalItems = [pool[0], pool[1], pool[2]];
+    if (slotLever) {
+      slotLever.classList.add('pulled');
+      setTimeout(() => slotLever.classList.remove('pulled'), 350);
+    }
+    if (typeof playSwapSound === 'function') playSwapSound();
+    vibrate(30);
+
+    if (slotResultBanner) {
+      slotResultBanner.textContent = '🎰 滾輪高速運轉中...';
     }
 
-    const stopTimes = [620, 980, 1340];
-    const startTime = performance.now();
+    const pool = Object.values(BOOSTER_DEFS);
+    const results = [
+      pool[Math.floor(Math.random() * pool.length)],
+      pool[Math.floor(Math.random() * pool.length)],
+      pool[Math.floor(Math.random() * pool.length)]
+    ];
 
-    await new Promise(resolve => {
-      let tickCounter = 0;
-      const timer = setInterval(() => {
-        const elapsed = performance.now() - startTime;
-        tickCounter++;
-        if (tickCounter % 2 === 0) playTone(260 + (tickCounter % 5) * 45, 0.03, 'sine', 0, 0.05);
+    // 拉長轉動步數並加入「由快轉慢」的減速節奏，增強視覺張力
+    const stopSteps = [18, 28, 38];
+    const maxSteps = stopSteps[2];
 
-        let allStopped = true;
-        for (let i = 0; i < 3; i++) {
-          if (elapsed < stopTimes[i]) {
-            allStopped = false;
-            const randItem = allBoosters[(tickCounter + i * 3) % allBoosters.length];
-            reels[i].querySelector('.slot-symbol-icon').textContent = randItem.icon;
-            reels[i].querySelector('.slot-symbol-name').textContent = randItem.name;
-          } else if (reels[i].classList.contains('spinning')) {
-            reels[i].classList.remove('spinning');
-            reels[i].querySelector('.slot-symbol-icon').textContent = finalItems[i].icon;
-            reels[i].querySelector('.slot-symbol-name').textContent = finalItems[i].name;
-            playTone(580 + i * 110, 0.08, 'triangle', 0, 0.14);
-          }
-        }
-        if (allStopped) {
-          clearInterval(timer);
-          resolve();
-        }
-      }, 65);
-    });
-
-    const ids = finalItems.map(x => x.id);
-    let wonItem = null;
-    let wonCount = 1;
-    let msgHtml = '';
-
-    if (ids[0] === ids[1] && ids[1] === ids[2]) {
-      wonItem = finalItems[0];
-      wonCount = 3;
-      reels.forEach(r => r.classList.add('win-glow'));
-      msgHtml = `🎊 <b>超級大獎！</b> 獲得 ${wonItem.icon} <b>${wonItem.name} × 3</b>！`;
-      [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => playTone(f, 0.16, 'triangle', idx * 0.07, 0.16));
-      vibrate([40, 30, 60]);
-    } else if (ids[0] === ids[1] || ids[1] === ids[2] || ids[0] === ids[2]) {
-      const dupId = (ids[0] === ids[1] || ids[0] === ids[2]) ? ids[0] : ids[1];
-      wonItem = BOOSTER_DEFS[dupId];
-      wonCount = 1;
+    for (let step = 1; step <= maxSteps; step++) {
       for (let i = 0; i < 3; i++) {
-        if (ids[i] === dupId) reels[i].classList.add('win-glow');
+        const reelEl = reels[i];
+        if (!reelEl) continue;
+
+        if (step < stopSteps[i]) {
+          const randItem = pool[Math.floor(Math.random() * pool.length)];
+          // 交替上下偏移模擬真實滾輪高速捲動殘影
+          const offsetY = (step % 2 === 0) ? '-10px' : '10px';
+          reelEl.innerHTML = `
+            <div class="slot-symbol-icon" style="transform: translateY(${offsetY}) scaleY(1.25);">${randItem.icon}</div>
+            <div class="slot-symbol-name">${randItem.name}</div>
+          `;
+        } else if (step === stopSteps[i]) {
+          reelEl.classList.remove('spinning');
+          // 停輪瞬間給予向下過衝再回彈的視覺頓挫感
+          reelEl.innerHTML = `
+            <div class="slot-symbol-icon" style="transform: translateY(12px) scale(1.18); transition: transform 0.22s cubic-bezier(0.22, 1.4, 0.36, 1);">${results[i].icon}</div>
+            <div class="slot-symbol-name">${results[i].name}</div>
+          `;
+          requestAnimationFrame(() => {
+            const iconEl = reelEl.querySelector('.slot-symbol-icon');
+            if (iconEl) iconEl.style.transform = 'translateY(0) scale(1)';
+          });
+          if (typeof playMatchSound === 'function') 
+            playTone(220 + i * 55, 0.09, 'square', 0, 0.16, 130);
+            playNoiseBurst(0.05, 1400, 'bandpass', 0, 0.12);
+            vibrate(25);
+        }
       }
-      msgHtml = `✨ <b>雙星連線！</b> 獲得 ${wonItem.icon} <b>${wonItem.name} × 1</b>！`;
-      playTone(659.25, 0.12, 'triangle', 0, 0.14);
-      playTone(880, 0.15, 'triangle', 0.08, 0.14);
-      vibrate(30);
-    } else {
-      wonItem = finalItems[Math.floor(Math.random() * 3)];
-      wonCount = 1;
-      msgHtml = `🎁 <b>參與好禮！</b> 隨機贈送 ${wonItem.icon} <b>${wonItem.name} × 1</b>！`;
-      playTone(587.33, 0.12, 'sine', 0, 0.12);
+      // 滾動滴答音效（每 2 步響一次）
+      if (step % 2 === 0) playTone(760 + (step % 4) * 65, 0.03, 'triangle', 0, 0.09);
+      // 越接近最後停輪速度越慢，製造懸念
+      const delay = step > 28 ? 75 : (step > 18 ? 60 : 45);
+      await sleep(delay);
     }
 
-    boosterInventory[wonItem.id] = (boosterInventory[wonItem.id] || 0) + wonCount;
-    slotResultBanner.innerHTML = msgHtml;
-    isSlotSpinning = false;
-    updateSlotTokenUI();
+    if (cabinet) cabinet.classList.remove('spinning-mode');
+
+    const isTriple = (results[0].id === results[1].id && results[1].id === results[2].id);
+    const isDouble = !isTriple && (
+      results[0].id === results[1].id ||
+      results[1].id === results[2].id ||
+      results[0].id === results[2].id
+    );
+
+    if (isTriple) {
+      const wonItem = results[0];
+      boosterInventory[wonItem.id] = (boosterInventory[wonItem.id] || 0) + 3;
+      reels.forEach(r => r && r.classList.add('win-glow'));
+      spawnSlotJackpotEffects(true);
+      if (typeof playRainbowSound === 'function') playRainbowSound();
+      vibrate([50, 30, 80]);
+      if (slotResultBanner) {
+        slotResultBanner.innerHTML = `🎉 JACKPOT 三連線！獲得 <span style="color:#facc15;margin:0 4px;">${wonItem.icon} ${wonItem.name} ×3</span>！`;
+      }
+    } else if (isDouble) {
+      let wonItem = results[0];
+      if (results[0].id === results[1].id) {
+        wonItem = results[0];
+        reels[0]?.classList.add('win-glow');
+        reels[1]?.classList.add('win-glow');
+      } else if (results[1].id === results[2].id) {
+        wonItem = results[1];
+        reels[1]?.classList.add('win-glow');
+        reels[2]?.classList.add('win-glow');
+      } else {
+        wonItem = results[0];
+        reels[0]?.classList.add('win-glow');
+        reels[2]?.classList.add('win-glow');
+      }
+      boosterInventory[wonItem.id] = (boosterInventory[wonItem.id] || 0) + 1;
+      spawnSlotJackpotEffects(false);
+      if (typeof playSpawnSound === 'function') playSpawnSound();
+      vibrate([35, 20, 45]);
+      if (slotResultBanner) {
+        slotResultBanner.innerHTML = `✨ 雙星連線！獲得 <span style="color:#72efdd;margin:0 4px;">${wonItem.icon} ${wonItem.name} ×1</span>！`;
+      }
+    } else {
+      const pickIdx = Math.floor(Math.random() * 3);
+      const wonItem = results[pickIdx];
+      boosterInventory[wonItem.id] = (boosterInventory[wonItem.id] || 0) + 1;
+      reels[pickIdx]?.classList.add('win-glow');
+      spawnSlotJackpotEffects(false); // 安慰獎也噴少量彩帶增強回饋感
+      if (typeof playSpawnSound === 'function') playSpawnSound();
+      vibrate(25);
+      if (slotResultBanner) {
+        slotResultBanner.innerHTML = `🎁 幸運安慰獎！隨機獲得 <span style="color:#fde047;margin:0 4px;">${wonItem.icon} ${wonItem.name} ×1</span>！`;
+      }
+    }
+
     renderBoosterBars();
-    renderPreBoosterSelector();
-    renderFreePreBoosterSelector();
+    if (typeof renderPreBoosterSelector === 'function') renderPreBoosterSelector();
+    if (typeof renderFreePreBoosterSelector === 'function') renderFreePreBoosterSelector();
+    updateSlotTokenUI();
     saveGameState();
+    isSlotSpinning = false;
   }
 
+
+  
   let activePreBoosters = new Set();
   let activeInGameBooster = null;
   let freeSwapFirstCell = null;
@@ -5214,31 +5466,60 @@
     }
   }
 
-  function updateBoardSizing() {
+    function updateBoardSizing() {
     document.documentElement.style.setProperty('--cols', COLS);
     document.documentElement.style.setProperty('--rows', ROWS);
 
     const vw = window.innerWidth;
     const vh = window.innerHeight;
-    const topH = topBar.offsetHeight || 30;
-    const headerH = headerPanel.offsetHeight || 88;
-    const boosterH = boosterBar.style.display === 'none' ? 0 : (boosterBar.offsetHeight || 48);
-    const footerH = isPseudoFullscreen ? 0 : (footerInfo.offsetHeight || 22);
-    const verticalMargins = isPseudoFullscreen ? 26 : 44;
+    const isLargeScreen = vw >= 768;
 
-    const availH = Math.max(180, vh - topH - headerH - boosterH - footerH - verticalMargins);
-    const availW = Math.min(vw * 0.95, 510);
+    const topH = topBar.offsetHeight || 34;
+    const headerH = headerPanel.offsetHeight || 92;
+    const boosterH = boosterBar.style.display === 'none' ? 0 : (boosterBar.offsetHeight || 54);
+    const footerH = isPseudoFullscreen ? 0 : (footerInfo.offsetHeight || 24);
+    const verticalMargins = isPseudoFullscreen ? 28 : (isLargeScreen ? 54 : 44);
 
-    const gap = 4;
-    const pad = 26;
+    // 大螢幕放寬最大可用寬度（最高 760px）與單格上限（最高 84px）
+    const maxBoardW = isLargeScreen ? Math.min(vw * 0.90, 760) : Math.min(vw * 0.95, 520);
+    const maxCellCap = isLargeScreen ? 84 : 54;
+
+    const availH = Math.max(200, vh - topH - headerH - boosterH - footerH - verticalMargins);
+    const availW = maxBoardW;
+
+    const gap = isLargeScreen ? 5 : 4;
+    const pad = isLargeScreen ? 32 : 26;
     const maxCellW = Math.floor((availW - pad - (COLS - 1) * gap) / COLS);
     const maxCellH = Math.floor((availH - pad - (ROWS - 1) * gap) / ROWS);
-    const cellSize = Math.max(26, Math.min(54, maxCellW, maxCellH));
+    const cellSize = Math.max(26, Math.min(maxCellCap, maxCellW, maxCellH));
 
     document.documentElement.style.setProperty('--cell-size', `${cellSize}px`);
     document.documentElement.style.setProperty('--gap', `${gap}px`);
+
+    // 計算實際棋盤總寬度，讓頂部列、分數框與道具列與棋盤寬度協調並置中
+    const actualBoardWidth = COLS * cellSize + (COLS - 1) * gap + 24;
+    const uiMaxWidth = Math.min(vw * 0.96, Math.max(actualBoardWidth, isLargeScreen ? 580 : 340));
+    document.documentElement.style.setProperty('--ui-max-w', `${uiMaxWidth}px`);
+
+    // 大螢幕時同步微調頂部按鈕與分數欄字體比例
+    if (isLargeScreen) {
+      topBar.querySelectorAll('button').forEach(btn => {
+        btn.style.fontSize = '12.5px';
+        btn.style.padding = '6px 10px';
+      });
+      modeBadge.style.fontSize = '13px';
+      modeBadge.style.padding = '4px 12px';
+    } else {
+      topBar.querySelectorAll('button').forEach(btn => {
+        btn.style.fontSize = '';
+        btn.style.padding = '';
+      });
+      modeBadge.style.fontSize = '';
+      modeBadge.style.padding = '';
+    }
   }
 
+    
   function toggleFullscreen() {
     const docEl = document.documentElement;
     if (!document.fullscreenElement && !isPseudoFullscreen) {
@@ -5272,16 +5553,43 @@
 
   window.addEventListener('resize', updateBoardSizing);
 
+    // === 升級版 Web Audio 合成音效引擎（含動態壓縮器與白噪音衝擊波） ===
   let audioCtx = null;
+  let masterGain = null;
+  let noiseBuffer = null;
+
   function ensureAudio() {
     if (!audioCtx) {
       const AudioContext = window.AudioContext || window.webkitAudioContext;
-      if (AudioContext) audioCtx = new AudioContext();
+      if (AudioContext) {
+        audioCtx = new AudioContext();
+        // 加入動態壓縮器防止連鎖大爆炸破音，並提升整體音量飽滿度
+        const compressor = audioCtx.createDynamicsCompressor();
+        compressor.threshold.setValueAtTime(-16, audioCtx.currentTime);
+        compressor.knee.setValueAtTime(12, audioCtx.currentTime);
+        compressor.ratio.setValueAtTime(6, audioCtx.currentTime);
+        compressor.attack.setValueAtTime(0.005, audioCtx.currentTime);
+        compressor.release.setValueAtTime(0.18, audioCtx.currentTime);
+
+        masterGain = audioCtx.createGain();
+        masterGain.gain.setValueAtTime(0.95, audioCtx.currentTime);
+        compressor.connect(masterGain);
+        masterGain.connect(audioCtx.destination);
+        audioCtx._comp = compressor;
+
+        // 預先建立 1 秒白噪音緩衝區（供炸彈爆炸、碎冰、雷射氣流使用）
+        const sampleRate = audioCtx.sampleRate;
+        noiseBuffer = audioCtx.createBuffer(1, sampleRate, sampleRate);
+        const data = noiseBuffer.getChannelData(0);
+        for (let i = 0; i < sampleRate; i++) {
+          data[i] = Math.random() * 2 - 1;
+        }
+      }
     }
     if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
   }
 
-  function playTone(freq, duration = 0.12, type = 'sine', delay = 0, vol = 0.14) {
+  function playTone(freq, duration = 0.12, type = 'sine', delay = 0, vol = 0.16, slideToFreq = null) {
     if (!soundEnabled) return;
     ensureAudio();
     if (!audioCtx) return;
@@ -5290,45 +5598,152 @@
     const gain = audioCtx.createGain();
     osc.type = type;
     osc.frequency.setValueAtTime(freq, now);
+    if (slideToFreq) {
+      osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideToFreq), now + duration);
+    }
     gain.gain.setValueAtTime(0.001, now);
-    gain.gain.exponentialRampToValueAtTime(vol, now + 0.015);
+    gain.gain.exponentialRampToValueAtTime(vol, now + 0.012);
     gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
     osc.connect(gain);
-    gain.connect(audioCtx.destination);
+    gain.connect(audioCtx._comp || audioCtx.destination);
     osc.start(now);
-    osc.stop(now + duration + 0.02);
+    osc.stop(now + duration + 0.025);
   }
 
-  function playSwapSound() { playTone(320, 0.08, 'triangle', 0, 0.11); playTone(440, 0.08, 'triangle', 0.04, 0.11); }
-  function playInvalidSound() { playTone(180, 0.11, 'sawtooth', 0, 0.09); playTone(145, 0.13, 'sawtooth', 0.07, 0.09); }
+  function playNoiseBurst(duration = 0.25, filterFreq = 900, filterType = 'lowpass', delay = 0, vol = 0.22) {
+    if (!soundEnabled) return;
+    ensureAudio();
+    if (!audioCtx || !noiseBuffer) return;
+    const now = audioCtx.currentTime + delay;
+    const src = audioCtx.createBufferSource();
+    src.buffer = noiseBuffer;
+
+    const filter = audioCtx.createBiquadFilter();
+    filter.type = filterType;
+    filter.frequency.setValueAtTime(filterFreq, now);
+    filter.frequency.exponentialRampToValueAtTime(Math.max(80, filterFreq * 0.25), now + duration);
+
+    const gain = audioCtx.createGain();
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.exponentialRampToValueAtTime(vol, now + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(audioCtx._comp || audioCtx.destination);
+    src.start(now);
+    src.stop(now + duration + 0.03);
+  }
+
+  function playSelectSound() {
+    playTone(680, 0.055, 'sine', 0, 0.11, 880);
+  }
+
+  function playSwapSound() {
+    playTone(340, 0.085, 'triangle', 0, 0.14, 520);
+    playTone(480, 0.085, 'sine', 0.035, 0.12, 640);
+  }
+
+  function playInvalidSound() {
+    playTone(190, 0.11, 'sawtooth', 0, 0.12, 150);
+    playTone(145, 0.14, 'sawtooth', 0.07, 0.12, 110);
+  }
+
   function playMatchSound(combo) {
-    const base = 440 * Math.pow(1.12, Math.min(combo - 1, 7));
-    playTone(base, 0.13, 'sine', 0, 0.14);
-    playTone(base * 1.25, 0.15, 'triangle', 0.05, 0.13);
+    // 隨連擊次數逐階升調，搭配清脆泛音
+    const step = Math.min(combo - 1, 9);
+    const base = 440 * Math.pow(1.09, step);
+    playTone(base, 0.14, 'triangle', 0, 0.17);
+    playTone(base * 1.25, 0.16, 'sine', 0.04, 0.15);
+    if (combo >= 2) {
+      playTone(base * 1.5, 0.18, 'sine', 0.08, 0.14);
+    }
+    if (combo >= 4) {
+      playTone(base * 2, 0.22, 'triangle', 0.11, 0.13);
+    }
   }
+
   function playSpawnSound() {
-    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => playTone(f, 0.14, 'triangle', i * 0.045, 0.15));
+    [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => {
+      playTone(f, 0.16, 'triangle', i * 0.04, 0.16);
+    });
   }
+
   function playLaserSound(giant = false) {
-    playTone(giant ? 980 : 880, 0.18, 'sawtooth', 0, 0.14);
-    playTone(giant ? 420 : 520, 0.22, 'sine', 0.05, 0.16);
+    const startF = giant ? 1350 : 1120;
+    const endF = giant ? 180 : 260;
+    const dur = giant ? 0.34 : 0.24;
+    playTone(startF, dur, 'sawtooth', 0, giant ? 0.2 : 0.16, endF);
+    playTone(startF * 0.75, dur, 'sine', 0.03, giant ? 0.22 : 0.17, endF * 0.8);
+    playNoiseBurst(dur * 0.85, giant ? 2600 : 1800, 'bandpass', 0, giant ? 0.18 : 0.12);
   }
+
   function playBombSound() {
-    playTone(130, 0.28, 'sawtooth', 0, 0.22);
-    playTone(75, 0.34, 'square', 0.04, 0.2);
+    // 重低音下潛 + 爆炸白噪音衝擊波
+    playTone(150, 0.36, 'sine', 0, 0.3, 38);
+    playTone(110, 0.32, 'sawtooth', 0.02, 0.22, 42);
+    playNoiseBurst(0.38, 950, 'lowpass', 0, 0.32);
   }
+
   function playRainbowSound() {
-    [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => playTone(f, 0.16, 'sine', i * 0.05, 0.14));
+    const notes = [523.25, 659.25, 783.99, 987.77, 1174.66, 1567.98];
+    notes.forEach((f, i) => {
+      playTone(f, 0.22, 'sine', i * 0.045, 0.16);
+      playTone(f * 1.5, 0.18, 'triangle', i * 0.045 + 0.02, 0.1);
+    });
   }
+
   function playFishSound() {
-    playTone(580, 0.09, 'sine', 0, 0.13);
-    playTone(760, 0.11, 'sine', 0.06, 0.14);
-    playTone(960, 0.12, 'triangle', 0.12, 0.13);
+    playTone(460, 0.11, 'sine', 0, 0.15, 740);
+    playTone(680, 0.13, 'sine', 0.06, 0.16, 1080);
+    playNoiseBurst(0.09, 2200, 'bandpass', 0.04, 0.08);
   }
+
+  function playObstacleHitSound(isIce = false) {
+    if (isIce) {
+      playTone(1480, 0.09, 'sine', 0, 0.14, 920);
+      playNoiseBurst(0.12, 3400, 'highpass', 0, 0.15);
+    } else {
+      playTone(210, 0.11, 'triangle', 0, 0.18, 95);
+      playNoiseBurst(0.14, 750, 'lowpass', 0, 0.18);
+    }
+  }
+
+  function playCrateOpenSound() {
+    playTone(587.33, 0.1, 'triangle', 0, 0.16);
+    playTone(880, 0.14, 'triangle', 0.06, 0.17);
+    playTone(1174.66, 0.2, 'sine', 0.12, 0.18);
+  }
+
+  function playStageClearSound() {
+    const fanfare = [
+      { f: 523.25, d: 0.13, t: 0 },
+      { f: 659.25, d: 0.13, t: 0.11 },
+      { f: 783.99, d: 0.13, t: 0.22 },
+      { f: 1046.5, d: 0.38, t: 0.34 },
+      { f: 783.99, d: 0.13, t: 0.52 },
+      { f: 1046.5, d: 0.48, t: 0.65 }
+    ];
+    fanfare.forEach(n => {
+      playTone(n.f, n.d, 'triangle', n.t, 0.2);
+      playTone(n.f * 0.5, n.d, 'sine', n.t, 0.16);
+    });
+  }
+
+  function playStageFailSound() {
+    [392, 349.23, 311.13, 261.63].forEach((f, i) => {
+      playTone(f, 0.24, 'sawtooth', i * 0.16, 0.13, f * 0.94);
+    });
+  }
+
   function playCakeExplosionSound() {
-    [110, 92, 75, 62].forEach((f, i) => playTone(f, 0.45, 'sawtooth', i * 0.07, 0.25));
-    [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => playTone(f, 0.22, 'triangle', 0.12 + i * 0.06, 0.15));
+    [130, 105, 82, 60].forEach((f, i) => playTone(f, 0.48, 'sawtooth', i * 0.07, 0.26, 36));
+    playNoiseBurst(0.55, 1100, 'lowpass', 0, 0.34);
+    [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => {
+      playTone(f, 0.24, 'triangle', 0.14 + i * 0.06, 0.17);
+    });
   }
+
 
   function vibrate(pattern) {
     if (!vibEnabled || !navigator.vibrate) return;
@@ -6522,6 +6937,8 @@
 
     if (!selected) {
       selected = { r, c };
+      playSelectSound();
+
       getCellEl(r, c).classList.add('selected');
       return;
     }
@@ -6598,110 +7015,120 @@
     }
   }
 
-  async function trySwap(r1, c1, r2, c2, fromDrag = false) {
+  async function trySwap(r1, c1, r2, c2) {
     if (isBusy) return;
-    if (!isCellPlayable(r1, c1) || !isCellPlayable(r2, c2)) {
-      clearDragVisual();
-      return;
-    }
-    if (isCellLockedByObstacle(r1, c1) || isCellLockedByObstacle(r2, c2)) {
-      clearDragVisual();
-      showInspectForCell(isCellLockedByObstacle(r1, c1) ? r1 : r2, isCellLockedByObstacle(r1, c1) ? c1 : c2);
-      playInvalidSound();
-      return;
-    }
+    if (!isCellPlayable(r1, c1) || !isCellPlayable(r2, c2)) return;
+    if (isCellLockedByObstacle(r1, c1) || isCellLockedByObstacle(r2, c2)) return;
 
-    const a = board[r1][c1];
-    const b = board[r2][c2];
-    if (!a || !b) {
-      clearDragVisual();
-      return;
-    }
+    const a = board[r1]?.[c1];
+    const b = board[r2]?.[c2];
+    if (!a || !b) return;
 
     isBusy = true;
     clearHint();
-    playSwapSound();
-    vibrate(15);
+    clearDragVisual();
 
     const prevChocoCount = countGridSum(chocoGrid);
     const prevChainCount = countGridSum(chainGrid);
     const prevStoneCount = countGridSum(frostingGrid);
     const prevIceBlockHp = iceBlockState ? iceBlockState.hp : 0;
 
+    playSwapSound();
     await animateSwap(r1, c1, r2, c2);
-    dragVisualState = null;
-
-    if (a.special && b.special) {
-      consumeOneTurn();
-      updateUI();
-      if (gameMode === 'timed') {
-        timedRemainingMs = Math.min(timedDurationSec * 1000 + 15000, timedRemainingMs + 2000);
-        showToast('⚡ 雙特殊合體技！+2 秒！');
-      }
-      await resolveSpecialCombo(r1, c1, r2, c2, a, b);
-      await postTurnEnvironmentStep(prevChocoCount, prevChainCount, prevStoneCount, prevIceBlockHp);
-      isBusy = false;
-      checkEndConditions();
-      if (aiMode !== 'off' && !isBusy) scheduleAiTurn();
-      return;
-    }
-
-    // 🌈 彩虹萬能球 ('B') + 💣 包裝炸彈 ('W')
-    if ((a.special === 'B' && b.special === 'W') || (a.special === 'W' && b.special === 'B')) {
-      consumeOneTurn();
-      updateUI();
-      const rainbowPos = a.special === 'B' ? { r: r1, c: c1 } : { r: r2, c: c2 };
-      const wrapPos = a.special === 'W' ? { r: r1, c: c1 } : { r: r2, c: c2 };
-      await resolveRainbowPlusWrapped(rainbowPos, wrapPos);
-      await postTurnEnvironmentStep(prevChocoCount, prevChainCount, prevStoneCount, prevIceBlockHp);
-      isBusy = false;
-      checkEndConditions();
-      if (aiMode !== 'off' && !isBusy) scheduleAiTurn();
-      return;
-    }
-
-
-    if (a.special === 'B' || b.special === 'B') {
-      consumeOneTurn();
-      updateUI();
-      const rainbowPos = a.special === 'B' ? { r: r1, c: c1 } : { r: r2, c: c2 };
-      const targetPos = a.special === 'B' ? { r: r2, c: c2 } : { r: r1, c: c1 };
-      await resolveRainbowPlusNormal(rainbowPos, targetPos);
-      await postTurnEnvironmentStep(prevChocoCount, prevChainCount, prevStoneCount, prevIceBlockHp);
-      isBusy = false;
-      checkEndConditions();
-      if (aiMode !== 'off' && !isBusy) scheduleAiTurn();
-      return;
-    }
-
     swapData(r1, c1, r2, c2);
     renderBoard();
 
-    const matches = findAllMatches();
-    const swappedFishes = [];
-    if (a.special === 'F') swappedFishes.push({ r: r2, c: c2 });
-    if (b.special === 'F') swappedFishes.push({ r: r1, c: c1 });
+    // 1. 雙特殊寶石交換（含 彩虹+彩虹、彩虹+條紋/包裝/小魚、雙條紋、條紋+包裝、雙包裝、雙小魚、小魚+條紋/包裝 等全部 15 種組合）
+    if (a.special && b.special) {
+      consumeOneTurn();
+      updateUI();
+      await resolveSpecialCombo(r1, c1, r2, c2, a, b);
+      await processBoardCascades(2, [], []);
+      await postTurnEnvironmentStep(prevChocoCount, prevChainCount, prevStoneCount, prevIceBlockHp);
+      isBusy = false;
+      checkEndConditions();
+      if (aiMode !== 'off' && !isBusy) scheduleAiTurn();
+      return;
+    }
 
-    if (matches.length === 0 && swappedFishes.length === 0) {
+    // 2. 單一彩虹球 + 一般寶石
+    if (a.special === 'B' || b.special === 'B') {
+      const rainbowPos = a.special === 'B' ? { r: r2, c: c2 } : { r: r1, c: c1 };
+      const normalGem = a.special === 'B' ? b : a;
+      const targetType = normalGem.type >= 0 ? normalGem.type : Math.floor(Math.random() * getTypesCount());
+
+      consumeOneTurn();
+      updateUI();
+      playRainbowSound();
+      triggerShake();
+      vibrate([30, 20, 40]);
+
+      const flash = document.createElement('div');
+      flash.className = 'rainbow-flash';
+      fxLayer.appendChild(flash);
+      setTimeout(() => flash.remove(), 750);
+
+      let secondType = -1;
+      if (activePreBoosters.has('super_color')) {
+        const counts = Array(getTypesCount()).fill(0);
+        for (let rr = 0; rr < ROWS; rr++) {
+          for (let cc = 0; cc < COLS; cc++) {
+            if (canCellMatchColor(rr, cc) && board[rr][cc].type >= 0 && board[rr][cc].type !== targetType) {
+              counts[board[rr][cc].type]++;
+            }
+          }
+        }
+        let maxCnt = 0;
+        for (let t = 0; t < counts.length; t++) {
+          if (counts[t] > maxCnt) { maxCnt = counts[t]; secondType = t; }
+        }
+      }
+
+      const toClear = new Set([`${rainbowPos.r},${rainbowPos.c}`]);
+      for (let rr = 0; rr < ROWS; rr++) {
+        for (let cc = 0; cc < COLS; cc++) {
+          if (!canCellMatchColor(rr, cc)) continue;
+          if (board[rr][cc].type === targetType || (secondType !== -1 && board[rr][cc].type === secondType)) {
+            toClear.add(`${rr},${cc}`);
+            spawnParticles(rr, cc, 6);
+          }
+        }
+      }
+
+      await executeClearSet(toClear, 1, []);
+      await processBoardCascades(2, [], []);
+      await postTurnEnvironmentStep(prevChocoCount, prevChainCount, prevStoneCount, prevIceBlockHp);
+      isBusy = false;
+      checkEndConditions();
+      if (aiMode !== 'off' && !isBusy) scheduleAiTurn();
+      return;
+    }
+
+    // 3. 一般交換與三消判定（若交換本身直接包含小魚 F 則可直接發動）
+    const matches = findAllMatches();
+    const extraFishTriggers = [];
+    if (a.special === 'F') extraFishTriggers.push({ r: r2, c: c2 });
+    if (b.special === 'F') extraFishTriggers.push({ r: r1, c: c1 });
+
+    if (matches.length === 0 && extraFishTriggers.length === 0) {
       playInvalidSound();
-      vibrate([25, 30, 25]);
-      await sleep(90);
       await animateSwap(r1, c1, r2, c2);
       swapData(r1, c1, r2, c2);
       renderBoard();
       isBusy = false;
-      if (aiMode !== 'off') scheduleAiTurn();
+      resetHintTimer();
       return;
     }
 
     consumeOneTurn();
     updateUI();
-    await processBoardCascades(1, [{ r: r1, c: c1 }, { r: r2, c: c2 }], swappedFishes);
+    await processBoardCascades(1, [{ r: r2, c: c2 }, { r: r1, c: c1 }], extraFishTriggers);
     await postTurnEnvironmentStep(prevChocoCount, prevChainCount, prevStoneCount, prevIceBlockHp);
     isBusy = false;
     checkEndConditions();
     if (aiMode !== 'off' && !isBusy) scheduleAiTurn();
   }
+
 
   function swapData(r1, c1, r2, c2) {
     const temp = board[r1][c1];
@@ -6798,90 +7225,12 @@
     if (aiMode !== 'off' && !isBusy) scheduleAiTurn();
   }
 
-  async function resolveRainbowPlusWrapped(rainbowPos, wrapPos) {
-    const targetColor = board[wrapPos.r][wrapPos.c].color;
-    board[rainbowPos.r][rainbowPos.c] = null;
-    board[wrapPos.r][wrapPos.c] = null;
-    addScore(300);
-
-    const targets = [];
-    for (let r = 0; r < ROWS; r++) {
-      for (let c = 0; c < COLS; c++) {
-        const cell = board[r][c];
-        if (!cell || cell.blocked || cell.stone > 0 || cell.iceBlock > 0 || cell.swirl || cell.cake) continue;
-        if (cell.color === targetColor && cell.special !== 'B') {
-          cell.special = 'W';
-          targets.push({ r, c });
-        }
-      }
-    }
-
-    renderBoard();
-    if (typeof playSpecialSound === 'function') playSpecialSound();
-    vibrate([35, 30, 50]);
-    await sleep(280);
-
-    // 依序引爆所有轉化後的包裝炸彈（觸發 3x3 爆破與連鎖反應）
-    const toClear = [];
-    for (const pos of targets) {
-      if (board[pos.r][pos.c]) {
-        toClear.push(pos);
-      }
-    }
-    if (toClear.length > 0 && typeof detonateCells === 'function') {
-      await detonateCells(toClear);
-    }
-    await processBoardCascades(1, [], []);
-  }
-
-
-  async function resolveRainbowPlusNormal(rainbowPos, targetPos) {
-    const targetCell = board[targetPos.r][targetPos.c];
-    const targetType = targetCell.type;
-    const inheritedSpecial = targetCell.special;
-
-    playRainbowSound();
-    triggerShake();
-    vibrate([30, 20, 45]);
-
-    const flash = document.createElement('div');
-    flash.className = 'rainbow-flash';
-    fxLayer.appendChild(flash);
-    setTimeout(() => flash.remove(), 750);
-
-    const toClear = new Set([`${rainbowPos.r},${rainbowPos.c}`, `${targetPos.r},${targetPos.c}`]);
-    const transformed = [];
-
-    for (let r = 0; r < ROWS; r++) {
-      for (let c = 0; c < COLS; c++) {
-        if (canCellMatchColor(r, c) && board[r][c].type === targetType) {
-          if (inheritedSpecial) {
-            board[r][c].special = inheritedSpecial === 'H' || inheritedSpecial === 'V'
-              ? (Math.random() < 0.5 ? 'H' : 'V')
-              : inheritedSpecial;
-            transformed.push({ r, c });
-          }
-          toClear.add(`${r},${c}`);
-          spawnParticles(r, c, 6);
-        }
-      }
-    }
-
-    if (inheritedSpecial) {
-      const labelMap = { F: '小魚群暴走！', W: '炸彈雨！', H: '雷射風暴！', V: '雷射風暴！' };
-      showToast(`🌈 萬能合體技：全場${labelMap[inheritedSpecial] || '大爆發！'}`);
-      renderBoard();
-      await sleep(260);
-    }
-
-    await executeClearSet(toClear, 1, []);
-  }
-
   async function resolveSpecialCombo(r1, c1, r2, c2, a, b) {
     const pair = [a.special, b.special].sort().join('');
     const cx = r2, cy = c2;
     const toClear = new Set([`${r1},${c1}`, `${r2},${c2}`]);
 
+    // 1. 雙彩虹 (BB)：全場清空
     if (pair === 'BB') {
       playRainbowSound();
       triggerMegaShake();
@@ -6903,27 +7252,180 @@
       return;
     }
 
+    // 2. 彩虹 + 包裝炸彈 (BW)：全場同色變包裝炸彈並連環引爆
+    if (pair === 'BW') {
+      const targetGem = a.special === 'W' ? a : b;
+      const rainbowPos = a.special === 'B' ? { r: r1, c: c1 } : { r: r2, c: c2 };
+      const targetType = targetGem.type >= 0 ? targetGem.type : Math.floor(Math.random() * getTypesCount());
+
+      playRainbowSound();
+      triggerMegaShake();
+      vibrate([45, 30, 55]);
+      showToast('🌈💣 彩虹包裝風暴！全場同色變炸彈！');
+
+      const transformed = [];
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          if (!isCellPlayable(r, c) || bedrockGrid[r][c]) continue;
+          if (isCakeCell(r, c) || isIceBlockCell(r, c) || swirlGrid[r][c]) continue;
+          const cell = board[r][c];
+          if (cell && cell.type === targetType && cell.special !== 'B') {
+            cell.special = 'W';
+            cell.wPrimed = true; // 彩虹變出的炸彈直接大爆一次，避免卡太久
+            transformed.push({ r, c });
+          }
+        }
+      }
+
+      renderBoard();
+      for (let i = 0; i < transformed.length; i++) {
+        const pos = transformed[i];
+        spawnRainbowBeam(rainbowPos.r, rainbowPos.c, pos.r, pos.c);
+        spawnParticles(pos.r, pos.c, 6);
+        const el = getCandyEl(pos.r, pos.c);
+        if (el) el.classList.add('spawned');
+        if (i % 2 === 0) await sleep(26);
+      }
+      await sleep(220);
+
+      for (const pos of transformed) {
+        toClear.add(`${pos.r},${pos.c}`);
+      }
+      await executeClearSet(toClear, 2, []);
+      return;
+    }
+
+    // 3. 彩虹 + 條紋 (BH / BV)：光束連線變身全場隨機橫直條紋並引爆
+    if (pair === 'BH' || pair === 'BV') {
+      const targetGem = (a.special === 'H' || a.special === 'V') ? a : b;
+      const rainbowPos = a.special === 'B' ? { r: r1, c: c1 } : { r: r2, c: c2 };
+      const targetType = targetGem.type >= 0 ? targetGem.type : Math.floor(Math.random() * getTypesCount());
+
+      playRainbowSound();
+      triggerMegaShake();
+      vibrate([40, 25, 50]);
+      showToast('🌈⚡ 彩虹雷射風暴！全場同色化身條紋！');
+
+      const transformed = [];
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          if (!isCellPlayable(r, c) || bedrockGrid[r][c]) continue;
+          if (isCakeCell(r, c) || isIceBlockCell(r, c) || swirlGrid[r][c]) continue;
+          const cell = board[r][c];
+          if (cell && cell.type === targetType && cell.special !== 'B') {
+            cell.special = Math.random() < 0.5 ? 'H' : 'V';
+            transformed.push({ r, c });
+          }
+        }
+      }
+
+      renderBoard();
+      for (let i = 0; i < transformed.length; i++) {
+        const pos = transformed[i];
+        spawnRainbowBeam(rainbowPos.r, rainbowPos.c, pos.r, pos.c);
+        spawnParticles(pos.r, pos.c, 5);
+        const el = getCandyEl(pos.r, pos.c);
+        if (el) el.classList.add('spawned');
+        if (i % 2 === 0) await sleep(24);
+      }
+      await sleep(220);
+
+      for (const pos of transformed) {
+        toClear.add(`${pos.r},${pos.c}`);
+      }
+      await executeClearSet(toClear, 2, []);
+      return;
+    }
+
+    // 4. 彩虹 + 果凍魚 (BF)：全場同色變果凍魚並群體精準打擊
+    if (pair === 'BF') {
+      const targetGem = a.special === 'F' ? a : b;
+      const rainbowPos = a.special === 'B' ? { r: r1, c: c1 } : { r: r2, c: c2 };
+      const targetType = targetGem.type >= 0 ? targetGem.type : Math.floor(Math.random() * getTypesCount());
+
+      playRainbowSound();
+      triggerShake();
+      vibrate([35, 25, 45]);
+      showToast('🌈🐟 彩虹魚群風暴！全場同色化身果凍魚！');
+
+      const fishArmy = [];
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          if (!isCellPlayable(r, c) || bedrockGrid[r][c]) continue;
+          if (isCakeCell(r, c) || isIceBlockCell(r, c) || swirlGrid[r][c]) continue;
+          const cell = board[r][c];
+          if (cell && cell.type === targetType && cell.special !== 'B') {
+            cell.special = 'F';
+            fishArmy.push({ r, c, type: cell.type });
+          }
+        }
+      }
+
+      renderBoard();
+      for (let i = 0; i < fishArmy.length; i++) {
+        const pos = fishArmy[i];
+        spawnRainbowBeam(rainbowPos.r, rainbowPos.c, pos.r, pos.c);
+        spawnParticles(pos.r, pos.c, 5);
+        if (i % 2 === 0) await sleep(22);
+      }
+      await sleep(180);
+
+      const exclude = new Set([`${r1},${c1}`, `${r2},${c2}`]);
+      const flights = [];
+      for (const f of fishArmy) {
+        toClear.add(`${f.r},${f.c}`);
+        const t = pickBestFishTarget(exclude);
+        if (t) {
+          exclude.add(`${t.r},${t.c}`);
+          toClear.add(`${t.r},${t.c}`);
+          flights.push(
+            animateFishFlight(f.r, f.c, t.r, t.c, null, f.type).then(() => {
+              spawnBlastWave(t.r, t.c, false);
+              spawnParticles(t.r, t.c, 8);
+            })
+          );
+        }
+      }
+      await Promise.all(flights);
+      await executeClearSet(toClear, 2, [], true);
+      return;
+    }
+
+    // 5. 雙果凍魚 (FF)：水波起飛 + 3 隻強化小魚精準打擊
     if (pair === 'FF') {
-      showToast('🐟🐟 雙魚齊飛！出動 3 隻小魚精準打擊！');
+      spawnBlastWave(cx, cy, false);
+      triggerShake();
+      vibrate([30, 25, 30]);
+      showToast('🐟🐟 雙魚齊飛！出動 3 隻強化小魚精準打擊！');
       const exclude = new Set([`${r1},${c1}`, `${r2},${c2}`]);
       const targets = [];
       for (let i = 0; i < 3; i++) {
         const t = pickBestFishTarget(exclude);
         if (t) { targets.push(t); exclude.add(`${t.r},${t.c}`); }
       }
-      await Promise.all(targets.map(t => animateFishFlight(cx, cy, t.r, t.c, null, a.type)));
+      await Promise.all(targets.map(async t => {
+        await animateFishFlight(cx, cy, t.r, t.c, null, a.type);
+        spawnBlastWave(t.r, t.c, false);
+        spawnParticles(t.r, t.c, 10);
+      }));
       targets.forEach(t => toClear.add(`${t.r},${t.c}`));
       await executeClearSet(toClear, 1, []);
       return;
     }
 
+    // 6. 果凍魚 + 條紋/包裝炸彈 (FH / FV / FW)：空投衝擊波 + 原地引爆
     if (pair.includes('F') && (pair.includes('H') || pair.includes('V') || pair.includes('W'))) {
       const payload = pair.includes('W') ? 'W' : (Math.random() < 0.5 ? 'H' : 'V');
+      spawnBlastWave(cx, cy, false);
       showToast(payload === 'W' ? '🐟💥 小魚空投包裝炸彈！' : '🐟⚡ 小魚空投條紋雷射！');
       const exclude = new Set([`${r1},${c1}`, `${r2},${c2}`]);
       const t = pickBestFishTarget(exclude);
       if (t) {
         await animateFishFlight(cx, cy, t.r, t.c, payload, a.type);
+        spawnBlastWave(t.r, t.c, true);
+        spawnParticles(t.r, t.c, 12);
+        triggerShake();
+        vibrate(40);
         if (board[t.r][t.c]) {
           board[t.r][t.c].special = payload;
         } else {
@@ -6935,6 +7437,7 @@
       return;
     }
 
+    // 7. 雙條紋 (HH / HV / VV)：十字雷射衝擊
     if (pair === 'HH' || pair === 'HV' || pair === 'VV') {
       playLaserSound(false);
       triggerShake();
@@ -6948,12 +7451,15 @@
       return;
     }
 
+    // 8. 條紋 + 包裝炸彈 (HW / VW)：巨型三排十字雷射
     if ((pair.includes('H') || pair.includes('V')) && pair.includes('W')) {
+      spawnBlastWave(cx, cy, false);
       playLaserSound(true);
       playBombSound();
       triggerMegaShake();
       vibrate([40, 30, 50]);
       showToast('💥⚡ 巨型三排十字雷射！');
+      await sleep(120);
       spawnBeam('H', cx, true);
       spawnBeam('V', cy, true);
       for (let dr = -1; dr <= 1; dr++) {
@@ -6972,47 +7478,14 @@
       return;
     }
 
-    if (pair === 'BW') {
-      const targetGem = a.special === 'W' ? a : b;
-      const targetColor = targetGem.color;
-      board[r1][c1] = null;
-      board[r2][c2] = null;
-      playSpecialSound();
-      triggerMegaShake();
-      vibrate([45, 30, 55]);
-      showToast('🌈💣 彩虹包裝風暴！全場同色變炸彈！');
-
-      const transformed = [];
-      for (let r = 0; r < ROWS; r++) {
-        for (let c = 0; c < COLS; c++) {
-          if (!isCellPlayable(r, c) || bedrockGrid[r][c]) continue;
-          if (isCakeCell(r, c) || isIceBlockCell(r, c) || swirlGrid[r][c]) continue;
-          const cell = board[r][c];
-          if (cell && cell.color === targetColor && cell.special !== 'B') {
-            cell.special = 'W';
-            transformed.push({ r, c });
-            spawnParticles(r, c, 4);
-          }
-        }
-      }
-      renderBoard();
-      await sleep(320);
-
-      for (const pos of transformed) {
-        toClear.add(`${pos.r},${pos.c}`);
-      }
-      toClear.add(`${r1},${c1}`);
-      toClear.add(`${r2},${c2}`);
-      await executeClearSet(toClear, 2, []);
-      return;
-    }
-
-
+    // 9. 雙包裝炸彈 (WW)：5x5 超級連環核爆
     if (pair === 'WW') {
+      spawnBlastWave(cx, cy, false);
       playBombSound();
       triggerMegaShake();
       vibrate([50, 30, 60]);
       showToast('💣 5×5 超級連環核爆！');
+      await sleep(140);
       spawnBlastWave(cx, cy, true);
       for (let dr = -2; dr <= 2; dr++) {
         for (let dc = -2; dc <= 2; dc++) {
@@ -7026,6 +7499,7 @@
       await executeClearSet(toClear, 2, []);
     }
   }
+
 
   function findAllMatches() {
     const hRuns = [];
@@ -7304,10 +7778,14 @@
         spawnParticles(r, c, 8);
       } else if (frostingGrid[r][c] > 0) {
         frostingGrid[r][c]--;
+        playObstacleHitSound(frostingStyleGrid[r]?.[c] === 'ice');
+
         bonus += 60;
         spawnParticles(r, c, 7);
       } else if (crateGrid[r][c]) {
         crateGrid[r][c] = false;
+        playCrateOpenSound();
+
         bonus += 85;
         spawnParticles(r, c, 10);
         const giftPool = ['H', 'V', 'W', 'F'];
@@ -7394,98 +7872,99 @@
     return bonus;
   }
 
-  async function executeClearSet(initialSet, combo, spawns, skipChain = false) {
+  async function executeClearSet(initialSet, cascadeDepth = 1, spawns = [], skipSpecialExpansion = false) {
     const toClear = new Set(initialSet);
+    const expanded = new Set();
+    const primedWrapped = [];
+    const singleFishFlights = [];
+    const fishTargetsReserved = new Set(initialSet);
     const damageCells = new Set();
-    const queue = Array.from(toClear);
-    const processedSpecials = new Set();
-    const pendingFishFlights = [];
+    const bp = (gameMode === 'stage' || gameMode === 'free') ? currentBlueprint : null;
+    const mech = bp?.theme?.mechanic;
 
-    let usedLaser = false, usedBomb = false, usedRainbow = false;
+    if (!skipSpecialExpansion) {
+      let added = true;
+      while (added) {
+        added = false;
+        for (const key of [...toClear]) {
+          if (expanded.has(key)) continue;
+          expanded.add(key);
+          const [r, c] = key.split(',').map(Number);
+          if (!isCellPlayable(r, c) || bedrockGrid[r][c]) continue;
+          const cell = board[r][c];
+          if (!cell || !cell.special) continue;
 
-    if (!skipChain) {
-      while (queue.length > 0) {
-        const key = queue.shift();
-        if (processedSpecials.has(key)) continue;
-        processedSpecials.add(key);
+          if (mech === 'cyber') {
+            spawnThemeBonusSpecial('H', '⚡ 賽博超頻！生成條紋雷射！');
+          }
 
-        const [r, c] = key.split(',').map(Number);
-        if (!isCellPlayable(r, c) || bedrockGrid[r][c]) continue;
-        damageCells.add(key);
-
-        if (frostingGrid[r][c] > 0 || crateGrid[r][c] || chocoGrid[r][c] || swirlGrid[r][c] || chainGrid[r][c] > 0 || isCakeCell(r, c) || isIceBlockCell(r, c)) continue;
-
-        const cell = board[r][c];
-        if (!cell || !cell.special) continue;
-
-        if (cell.special === 'F') {
-          const fishCopies = activePreBoosters.has('pre_fish') ? 2 : 1;
-          for (let copy = 0; copy < fishCopies; copy++) {
-            const exclude = new Set([...toClear, ...pendingFishFlights.map(f => `${f.toR},${f.toC}`)]);
-            const target = pickBestFishTarget(exclude);
-            if (target) {
-              pendingFishFlights.push({ fromR: r, fromC: c, toR: target.r, toC: target.c, fishType: cell.type });
-              toClear.add(`${target.r},${target.c}`);
-              damageCells.add(`${target.r},${target.c}`);
-              queue.push(`${target.r},${target.c}`);
+          if (cell.special === 'H') {
+            playLaserSound(false);
+            spawnBeam('H', r, false);
+            for (let cc = c; cc < COLS; cc++) {
+              if (!isCellPlayable(r, cc) || bedrockGrid[r][cc]) break;
+              const k = `${r},${cc}`;
+              if (!toClear.has(k)) { toClear.add(k); added = true; }
+              if (swirlGrid[r][cc]) break; // 甘草旋渦吸能阻擋雷射穿透
             }
-          }
-        } else if (cell.special === 'H') {
-          usedLaser = true;
-          spawnBeam('H', r, false);
-          for (let cc = c - 1; cc >= 0; cc--) {
-            if (!isCellPlayable(r, cc) || bedrockGrid[r][cc]) break;
-            damageCells.add(`${r},${cc}`);
-            if (swirlGrid[r][cc]) break;
-            if (frostingGrid[r][cc] > 0 || crateGrid[r][cc] || chainGrid[r][cc] > 0 || isCakeCell(r, cc) || isIceBlockCell(r, cc)) continue;
-            if (!toClear.has(`${r},${cc}`)) { toClear.add(`${r},${cc}`); queue.push(`${r},${cc}`); }
-          }
-          for (let cc = c + 1; cc < COLS; cc++) {
-            if (!isCellPlayable(r, cc) || bedrockGrid[r][cc]) break;
-            damageCells.add(`${r},${cc}`);
-            if (swirlGrid[r][cc]) break;
-            if (frostingGrid[r][cc] > 0 || crateGrid[r][cc] || chainGrid[r][cc] > 0 || isCakeCell(r, cc) || isIceBlockCell(r, cc)) continue;
-            if (!toClear.has(`${r},${cc}`)) { toClear.add(`${r},${cc}`); queue.push(`${r},${cc}`); }
-          }
-        } else if (cell.special === 'V') {
-          usedLaser = true;
-          spawnBeam('V', c, false);
-          for (let rr = r - 1; rr >= 0; rr--) {
-            if (!isCellPlayable(rr, c) || bedrockGrid[rr][c]) break;
-            damageCells.add(`${rr},${c}`);
-            if (swirlGrid[rr][c]) break;
-            if (frostingGrid[rr][c] > 0 || crateGrid[rr][c] || chainGrid[rr][c] > 0 || isCakeCell(rr, c) || isIceBlockCell(rr, c)) continue;
-            if (!toClear.has(`${rr},${c}`)) { toClear.add(`${rr},${c}`); queue.push(`${rr},${c}`); }
-          }
-          for (let rr = r + 1; rr < ROWS; rr++) {
-            if (!isCellPlayable(rr, c) || bedrockGrid[rr][c]) break;
-            damageCells.add(`${rr},${c}`);
-            if (swirlGrid[rr][c]) break;
-            if (frostingGrid[rr][c] > 0 || crateGrid[rr][c] || chainGrid[rr][c] > 0 || isCakeCell(rr, c) || isIceBlockCell(rr, c)) continue;
-            if (!toClear.has(`${rr},${c}`)) { toClear.add(`${rr},${c}`); queue.push(`${rr},${c}`); }
-          }
-        } else if (cell.special === 'W') {
-          usedBomb = true;
-          spawnBlastWave(r, c, false);
-          for (let dr = -1; dr <= 1; dr++) {
-            for (let dc = -1; dc <= 1; dc++) {
-              const nr = r + dr, nc = c + dc;
-              if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS && isCellPlayable(nr, nc) && !bedrockGrid[nr][nc]) {
-                damageCells.add(`${nr},${nc}`);
-                if (frostingGrid[nr][nc] > 0 || crateGrid[nr][nc] || chainGrid[nr][nc] > 0 || isCakeCell(nr, nc) || isIceBlockCell(nr, nc)) continue;
-                if (!toClear.has(`${nr},${nc}`)) { toClear.add(`${nr},${nc}`); queue.push(`${nr},${nc}`); }
+            for (let cc = c - 1; cc >= 0; cc--) {
+              if (!isCellPlayable(r, cc) || bedrockGrid[r][cc]) break;
+              const k = `${r},${cc}`;
+              if (!toClear.has(k)) { toClear.add(k); added = true; }
+              if (swirlGrid[r][cc]) break;
+            }
+          } else if (cell.special === 'V') {
+            playLaserSound(false);
+            spawnBeam('V', c, false);
+            for (let rr = r; rr < ROWS; rr++) {
+              if (!isCellPlayable(rr, c) || bedrockGrid[rr][c]) break;
+              const k = `${rr},${c}`;
+              if (!toClear.has(k)) { toClear.add(k); added = true; }
+              if (swirlGrid[rr][c]) break;
+            }
+            for (let rr = r - 1; rr >= 0; rr--) {
+              if (!isCellPlayable(rr, c) || bedrockGrid[rr][c]) break;
+              const k = `${rr},${c}`;
+              if (!toClear.has(k)) { toClear.add(k); added = true; }
+              if (swirlGrid[rr][c]) break;
+            }
+          } else if (cell.special === 'W') {
+            playBombSound();
+            spawnBlastWave(r, c, false);
+            for (let dr = -1; dr <= 1; dr++) {
+              for (let dc = -1; dc <= 1; dc++) {
+                const nr = r + dr, nc = c + dc;
+                if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS && isCellPlayable(nr, nc) && !bedrockGrid[nr][nc]) {
+                  const k = `${nr},${nc}`;
+                  if (!toClear.has(k)) { toClear.add(k); added = true; }
+                }
               }
             }
-          }
-        } else if (cell.special === 'B') {
-          usedRainbow = true;
-          const randType = Math.floor(Math.random() * getTypesCount());
-          for (let rr = 0; rr < ROWS; rr++) {
-            for (let cc = 0; cc < COLS; cc++) {
-              if (canCellMatchColor(rr, cc) && board[rr][cc].type === randType && !toClear.has(`${rr},${cc}`)) {
-                toClear.add(`${rr},${cc}`);
-                damageCells.add(`${rr},${cc}`);
-                queue.push(`${rr},${cc}`);
+            if (!cell.wPrimed) {
+              primedWrapped.push({ r, c, type: cell.type });
+            }
+          } else if (cell.special === 'F') {
+            const fishCount = activePreBoosters.has('pre_fish') ? 2 : 1;
+            for (let fIdx = 0; fIdx < fishCount; fIdx++) {
+              const target = pickBestFishTarget(fishTargetsReserved);
+              if (target) {
+                const k = `${target.r},${target.c}`;
+                fishTargetsReserved.add(k);
+                if (!toClear.has(k)) { toClear.add(k); added = true; }
+                singleFishFlights.push({
+                  fromR: r, fromC: c, toR: target.r, toC: target.c, type: cell.type
+                });
+              }
+            }
+          } else if (cell.special === 'B') {
+            playRainbowSound();
+            const randType = Math.floor(Math.random() * getTypesCount());
+            for (let rr = 0; rr < ROWS; rr++) {
+              for (let cc = 0; cc < COLS; cc++) {
+                if (canCellMatchColor(rr, cc) && board[rr][cc].type === randType) {
+                  const k = `${rr},${cc}`;
+                  if (!toClear.has(k)) { toClear.add(k); added = true; }
+                }
               }
             }
           }
@@ -7493,101 +7972,115 @@
       }
     }
 
-    if (pendingFishFlights.length > 0) {
-      await Promise.all(pendingFishFlights.map(f => animateFishFlight(f.fromR, f.fromC, f.toR, f.toC, null, f.fishType)));
+    if (singleFishFlights.length > 0) {
+      await Promise.all(
+        singleFishFlights.map(async f => {
+          await animateFishFlight(f.fromR, f.fromC, f.toR, f.toC, null, f.type);
+          spawnBlastWave(f.toR, f.toC, false);
+          spawnParticles(f.toR, f.toC, 8);
+        })
+      );
     }
 
-    if (usedRainbow) { playRainbowSound(); triggerShake(); }
-    else if (usedBomb) { playBombSound(); triggerShake(); }
-    else if (usedLaser) { playLaserSound(false); triggerShake(); }
-    else { playMatchSound(combo); }
-    vibrate(combo > 1 ? [25, 20, 35] : 20);
-
     const clearedList = [];
-    let triggeredSpecialInThisWave = false;
-
-    toClear.forEach(key => {
+    for (const key of toClear) {
       const [r, c] = key.split(',').map(Number);
-      if (!isCellPlayable(r, c) || bedrockGrid[r][c]) return;
-      if (frostingGrid[r][c] > 0 || crateGrid[r][c] || chocoGrid[r][c] || swirlGrid[r][c] || chainGrid[r][c] > 0 || isCakeCell(r, c) || isIceBlockCell(r, c)) return;
+      if (!isCellPlayable(r, c) || bedrockGrid[r][c]) continue;
+      damageCells.add(key);
+      const el = getCandyEl(r, c);
+      if (el) el.classList.add('matched');
+      spawnParticles(r, c, 4);
+      if (board[r][c] && !isCellSolidBlocker(r, c) && chainGrid[r][c] === 0 && !chocoGrid[r][c]) {
+        clearedList.push({ r, c });
+      }
+    }
+
+    playMatchSound(cascadeDepth);
+    await sleep(190);
+
+    let clearedCount = 0;
+    const primedKeySet = new Set(primedWrapped.map(p => `${p.r},${p.c}`));
+
+    for (const key of toClear) {
+      const [r, c] = key.split(',').map(Number);
+      if (!isCellPlayable(r, c) || bedrockGrid[r][c]) continue;
+      if (isCakeCell(r, c) || isIceBlockCell(r, c)) continue;
+      if (frostingGrid[r][c] > 0 || chainGrid[r][c] > 0 || crateGrid[r][c] || chocoGrid[r][c] || swirlGrid[r][c]) continue;
 
       const cell = board[r][c];
-      if (!cell) return;
+      if (cell) {
+        if (cell.type === collectColorType) collectedColorCount++;
+        if (cell.special) {
+          if (collectSpecialKind === 'HV' && (cell.special === 'H' || cell.special === 'V')) collectedSpecialCount++;
+          else if (cell.special === collectSpecialKind) collectedSpecialCount++;
+        }
+        clearedCount++;
+        totalClearedInStage++;
+        slotChargeCleared++;
 
-      if (cell.special) {
-        triggeredSpecialInThisWave = true;
-        if (cell.special === 'F' && collectSpecialKind === 'F') collectedSpecialCount++;
-        if (cell.special === 'W' && collectSpecialKind === 'W') collectedSpecialCount++;
-        if ((cell.special === 'H' || cell.special === 'V') && collectSpecialKind === 'HV') collectedSpecialCount++;
+        if (primedKeySet.has(key)) {
+          board[r][c] = { type: cell.type, special: 'W', bomb: 0, wPrimed: true };
+        } else {
+          board[r][c] = null;
+        }
       }
-
-      if (cell.type === collectColorType) collectedColorCount++;
-      totalClearedInStage++;
-      slotChargeCleared++;
-
-      clearedList.push({ r, c });
-      const candyEl = getCandyEl(r, c);
-      if (candyEl) candyEl.classList.add('matched');
-      spawnParticles(r, c, toClear.size > 10 ? 5 : 8);
-    });
+    }
 
     const obstacleBonus = applyObstacleDamage(clearedList, damageCells, true);
 
-    const theme = (gameMode === 'stage' || gameMode === 'free') ? currentBlueprint?.theme : null;
-    const chefMult = (theme?.mechanic === 'chef' && combo >= 2) ? 1.3 : 1.0;
-
-    let baseScore = Math.round(clearedList.length * 14 * combo * chefMult) + obstacleBonus;
-    if (spawns.length > 0) baseScore += spawns.length * 60;
-    score += baseScore;
-
-    if (slotChargeCleared >= 500) {
-      const earned = Math.floor(slotChargeCleared / 500);
-      slotChargeCleared %= 500;
-      slotTokens += earned;
-      updateSlotTokenUI();
-      showToast(`🎰 能量滿載！獲得 ${earned} 枚拉霸代幣！`);
+    const spawnedKeys = new Set();
+    for (const sp of spawns) {
+      if (isCellPlayable(sp.r, sp.c) && !bedrockGrid[sp.r][sp.c] && !primedKeySet.has(`${sp.r},${sp.c}`)) {
+        board[sp.r][sp.c] = { type: sp.type, special: sp.special, bomb: 0 };
+        spawnedKeys.add(`${sp.r},${sp.c}`);
+        if (mech === 'firefly') triggerFireflyBlessing();
+      }
     }
 
-    if (gameMode === 'free') {
-      if (score > bestFreeScore) bestFreeScore = score;
-      if (freeGrowth === 'progressive') {
-        while (score >= getFreeTierTarget(freeTier)) {
-          freeTier++;
-          movesLeft += 6;
-          populateSandboxObstacles(sandboxConfig.counts, true);
-          playSpawnSound();
-          showToast(`📈 進階 Lv.${freeTier}！空投新障礙並 +6 步！`);
-        }
-      }
+    // 主題被動與拉霸代幣充能檢查
+    if (mech === 'harvest' && bp?.goalType === 'collect' && collectedColorCount > 0 && collectedColorCount % 15 === 0) {
+      spawnThemeBonusSpecial('F', '🍯 蜂巢豐收！場上誕生果凍小魚！');
+    }
+    if (mech === 'citadel' && totalClearedInStage > 0 && totalClearedInStage % 25 === 0) {
+      spawnThemeBonusSpecial('B', '👑 王座恩賜！賜予彩虹萬能球！');
+    }
+    if (slotChargeCleared >= 80) {
+      const gainedTokens = Math.floor(slotChargeCleared / 80);
+      slotChargeCleared %= 80;
+      slotTokens += gainedTokens;
+      updateSlotTokenUI();
+      showToast(`🎰 累積消除充能！獲得 +${gainedTokens} 枚拉霸代幣！`);
+    }
+
+    const chefMult = (mech === 'chef' && cascadeDepth >= 2) ? 1.3 : 1;
+    const gained = Math.round(clearedCount * 20 * cascadeDepth * chefMult) + obstacleBonus;
+    score += gained;
+    if (gameMode === 'free' && score > bestFreeScore) bestFreeScore = score;
+    if (gameMode === 'free' && freeGrowth === 'progressive' && score >= getFreeTierTarget(freeTier)) {
+      freeTier++;
+      movesLeft += 6;
+      showToast(`📈 自由進階 Lv.${freeTier}！獎勵 +6 步！`);
     }
     updateUI();
 
-    await sleep(215);
-
-    clearedList.forEach(({ r, c }) => { board[r][c] = null; });
-
-    const spawnedKeys = new Set();
-    spawns.forEach(sp => {
-      if (isCellPlayable(sp.r, sp.c) && !bedrockGrid[sp.r][sp.c] && frostingGrid[sp.r][sp.c] === 0 && !crateGrid[sp.r][sp.c] && !swirlGrid[sp.r][sp.c] && !isCakeCell(sp.r, sp.c) && !isIceBlockCell(sp.r, sp.c)) {
-        board[sp.r][sp.c] = { type: sp.type, special: sp.special, bomb: 0 };
-        spawnedKeys.add(`${sp.r},${sp.c}`);
-        playSpawnSound();
-      }
-    });
-
-    if (spawns.length > 0 && theme?.mechanic === 'firefly') {
-      triggerFireflyBlessing();
-    }
-    if (triggeredSpecialInThisWave && theme?.mechanic === 'cyber') {
-      spawnThemeBonusSpecial(Math.random() < 0.5 ? 'H' : 'V', '⚡ 系統超頻！自動生成條紋雷射！');
-    }
-    if (theme?.mechanic === 'citadel' && totalClearedInStage >= 25) {
-      totalClearedInStage -= 25;
-      spawnThemeBonusSpecial('B', '👑 王座賜福！生成彩虹萬能球！');
-    }
-
     await applyGravityAndRefill(spawnedKeys);
+
+    // 若場上有等待二次引爆的包裝炸彈（wPrimed），掉落後自動觸發第二次 3×3 爆破
+    const secondBlastSet = new Set();
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const g = board[r][c];
+        if (g && g.special === 'W' && g.wPrimed) {
+          secondBlastSet.add(`${r},${c}`);
+        }
+      }
+    }
+    if (secondBlastSet.size > 0) {
+      await sleep(120);
+      await executeClearSet(secondBlastSet, cascadeDepth + 1, [], false);
+    }
   }
+
 
   function spawnThemeBonusSpecial(spKind, msg) {
     const candidates = [];
@@ -7875,10 +8368,10 @@
       vibrate([80, 40, 120]);
       await sleep(360);
       if (gameMode === 'stage') {
-        alert(`💥 糟糕！定時炸彈倒數歸零引爆了！\n請優先剪斷鐵絲並消除定時炸彈。`);
+        showToast(`💥 糟糕！定時炸彈倒數歸零引爆了！\n請優先剪斷鐵絲並消除定時炸彈。`);
         initBoard({ showBrief: false });
       } else {
-        alert(`💥 定時炸彈倒數歸零引爆！自由挑戰結束！\n本局總得分：${score} 分`);
+        showToast(`💥 定時炸彈倒數歸零引爆！自由挑戰結束！\n本局總得分：${score} 分`);
         initBoard({ showBrief: false });
       }
       return;
@@ -8208,7 +8701,7 @@
         score += 800;
         if (score > bestFreeScore) bestFreeScore = score;
         movesLeft += 5;
-        playSpawnSound();
+        playStageClearSound();
         showToast(`🎉 清空第 ${freeWaveCount - 1} 波障礙！+800分 & +5步！`);
         populateSandboxObstacles(sandboxConfig.counts, false);
         renderBoard();
@@ -8221,7 +8714,7 @@
       if (movesLeft <= 0) {
         stopAiLoop();
         setTimeout(() => {
-          alert(`♾️ 自由遊玩步數用盡！\n本局得分：${score} 分\n最高紀錄：${bestFreeScore} 分\n\n點擊確定開始新的一局！`);
+          showToast(`♾️ 自由遊玩步數用盡！\n本局得分：${score} 分\n最高紀錄：${bestFreeScore} 分\n\n點擊確定開始新的一局！`);
           initBoard({ showBrief: false });
         }, 200);
       }
@@ -8268,23 +8761,11 @@
       }
       updateUI();
       saveGameState();
-      playSpawnSound();
+      playStageClearSound();
       vibrate([40, 30, 60]);
 
             setTimeout(() => {
         showStageClearModal(baseScore, bonusMoves, bonusScore, totalScore, stars);
-        if (aiMode === 'single') {
-          aiMode = 'off';
-          updateAiToggleUI();
-        } else if (aiMode === 'continuous') {
-          setTimeout(() => {
-            if (aiMode !== 'continuous') return;
-            clearModal.classList.remove('open');
-            const maxStage = totalChapters * STAGES_PER_CHAPTER;
-            stage = (stage < maxStage) ? stage + 1 : 1;
-            initBoard({ showBrief: false });
-          }, 1200);
-        }
       }, 220);
 
       return;
@@ -8298,7 +8779,9 @@
       setTimeout(() => {
         const bp = currentBlueprint;
         const leftItems = status.pills.filter(p => !p.done && !p.isMech).map(p => p.label).join('、');
-        alert(`😢 步數用盡！第 ${bp.chapter}-${bp.subStage} 關挑戰失敗\n尚未完成：${leftItems}\n\n將為您重新開始本關！`);
+        playStageFailSound();
+
+        showToast(`😢 步數用盡！第 ${bp.chapter}-${bp.subStage} 關挑戰失敗\n尚未完成：${leftItems}\n\n將為您重新開始本關！`);
         initBoard({ showBrief: false });
       }, 200);
     }
