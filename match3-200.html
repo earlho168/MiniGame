@@ -7262,6 +7262,26 @@
     if (aiMode !== 'off' && !isBusy) scheduleAiTurn();
   }
 
+  function spawnRainbowBeam(r1, c1, r2, c2) {
+  if (!fxLayer) return;
+  const p1 = getCellCenter(r1, c1);
+  const p2 = getCellCenter(r2, c2);
+  const dx = p2.x - p1.x;
+  const dy = p2.y - p1.y;
+  const dist = Math.hypot(dx, dy);
+  if (dist < 1) return;
+
+  const angleDeg = (Math.atan2(dy, dx) * 180) / Math.PI;
+  const line = document.createElement('div');
+  line.className = 'rainbow-beam-line';
+  line.style.left = `${p1.x}px`;
+  line.style.top = `${p1.y}px`;
+  line.style.width = `${dist}px`;
+  line.style.setProperty('--ang', `${angleDeg}deg`);
+  fxLayer.appendChild(line);
+  setTimeout(() => line.remove(), 460);
+}
+
   async function resolveSpecialCombo(r1, c1, r2, c2, a, b) {
     const pair = [a.special, b.special].sort().join('');
     const cx = r2, cy = c2;
