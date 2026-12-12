@@ -55,7 +55,7 @@
     .buy-btn { background: linear-gradient(135deg, #ff5238 0%, #e02e24 100%); color: white; border: none; border-radius: 8px; width: 48px; height: 42px; font-size: 18px; font-weight: bold; cursor: pointer; box-shadow: 0 2px 6px rgba(224,46,36,0.3); flex-shrink: 0; }
     .buy-btn:active { transform: scale(0.95); }
 
-    /* 管理面板 (Modal) - 修正手機版排版 */
+    /* 管理面板 (Modal) */
     .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 50; justify-content: center; align-items: flex-end; }
     .modal-overlay.open { display: flex; }
     .modal-panel { background: white; width: 100%; max-width: 480px; border-radius: 16px 16px 0 0; padding: 20px; max-height: 85vh; display: flex; flex-direction: column; }
@@ -87,7 +87,7 @@
     <div class="search-bar">
       <div class="search-box">
         <span>🔍</span>
-        <input type="text" id="searchInput" placeholder="搜尋代號或名稱 (如 NVDA, 台積電)..." oninput="handleSearch()">
+        <input type="text" id="searchInput" placeholder="搜尋代號或名稱 (如 NVDA, 0050)..." oninput="handleSearch()">
         <span class="clear-search" id="clearSearchBtn" onclick="clearSearch()">✕</span>
       </div>
       <button class="manage-btn" onclick="openModal()">⚙️ 管理清單</button>
@@ -114,11 +114,11 @@
 
     <div class="add-form">
       <div class="input-row">
-        <input type="text" id="newSymbol" placeholder="股票代號 (例: AAPL)">
-        <input type="text" id="newName" placeholder="名稱 (例: 蘋果)">
+        <input type="text" id="newSymbol" placeholder="股票代號 (例: 0050.TW)">
+        <input type="text" id="newName" placeholder="名稱 (例: 台灣50)">
       </div>
       <button class="add-btn" onclick="addStock()">＋ 加入觀測清單</button>
-      <div class="hint-text">💡 美股直接輸入代號 (如 TSLA)，台股請加 .TW (如 2330.TW) 或 .TWO</div>
+      <div class="hint-text">💡 美股直接輸入代號 (如 TSLA)，台股請加 .TW (如 0050.TW) 或 .TWO</div>
     </div>
 
     <div class="manage-list" id="manageList"></div>
@@ -130,6 +130,7 @@
   const STORAGE_KEY = 'custom_stock_sale_watchlist_v1';
 
   const DEFAULT_STOCKS = [
+    { symbol: '0050.TW', name: '元大台灣50' },
     { symbol: 'NVDA', name: '英偉達', domain: 'nvidia.com' },
     { symbol: 'INTC', name: '英特爾', domain: 'intel.com' },
     { symbol: 'AMD',  name: '超威半導體', domain: 'amd.com' },
@@ -157,46 +158,77 @@
     localStorage.setItem(STORAGE_KEY, JSON.stringify(watchlist));
   }
 
+  const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+
+  // 具備多通道 Proxy 備援的 Yahoo 抓取函式
   async function fetchYahooStock(item) {
-    const yahooUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(item.symbol)}?range=1y&interval=1d`;
-    const proxyUrl = `https://api.allorigins.win/get?url=${encodeURIComponent(yahooUrl)}`;
+    const encodedSymbol = encodeURIComponent(item.symbol);
+    const yahooUrl1 = `https://query1.finance.yahoo.com/v8/finance/chart/${encodedSymbol}?range=1y&interval=1d`;
+    const yahooUrl2 = `https://query2.finance.yahoo.com/v8/finance/chart/${encodedSymbol}?range=1y&interval=1d`;
 
-    try {
-      const response = await fetch(proxyUrl);
-      if (!response.ok) throw new Error('Proxy 連線失敗');
-      
-      const proxyData = await response.json();
-      const yahooJson = JSON.parse(proxyData.contents);
-      
-      if (!yahooJson.chart || !yahooJson.chart.result || yahooJson.chart.result.length === 0) {
-        throw new Error('查無此股票代號');
+    // 依序嘗試不同的免費 CORS Proxy 通道，避免單一通道被限流
+    const proxyChannels = [
+      async () => {
+        const res = await fetch(`https://corsproxy.io/?url=${encodeURIComponent(yahooUrl1)}`);
+        if (!res.ok) throw new Error('corsproxy 狀態異常');
+        return await res.json();
+      },
+      async () => {
+        const res = await fetch(`https://api.allorigins.win/get?url=${encodeURIComponent(yahooUrl2)}`);
+        if (!res.ok) throw new Error('allorigins 狀態異常');
+        const data = await res.json();
+        return JSON.parse(data.contents);
+      },
+      async () => {
+        const res = await fetch(`https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(yahooUrl1)}`);
+        if (!res.ok) throw new Error('codetabs 狀態異常');
+        return await res.json();
       }
+    ];
 
-      const result = yahooJson.chart.result[0];
-      const meta = result.meta;
-      const current = meta.regularMarketPrice;
-      const high52 = meta.fiftyTwoWeekHigh || current;
-      const currency = meta.currency === 'TWD' ? 'NT$' : '$';
+    let yahooJson = null;
+    let lastError = '連線逾時或代理伺服器忙碌';
 
-      const closes = (result.indicators.quote[0].close || []).filter(p => p !== null);
-      let lowTag = '限時特惠';
-      if (closes.length >= 30) {
-        const min30 = Math.min(...closes.slice(-30));
-        const min90 = closes.length >= 90 ? Math.min(...closes.slice(-90)) : min30;
-        const min180 = closes.length >= 180 ? Math.min(...closes.slice(-180)) : min90;
-
-        if (current <= min180 * 1.01) lowTag = '180天新低';
-        else if (current <= min90 * 1.01) lowTag = '90天新低';
-        else if (current <= min30 * 1.01) lowTag = '30天新低';
-        else if (current >= high52 * 0.98) lowTag = '接近原價';
+    for (const channel of proxyChannels) {
+      try {
+        yahooJson = await channel();
+        if (yahooJson && yahooJson.chart) break;
+      } catch (e) {
+        lastError = e.message;
       }
-
-      return { ...item, current, high52, currency, lowTag, error: false };
-    } catch (err) {
-      return { ...item, error: true, errorMsg: err.message };
     }
+
+    if (!yahooJson || !yahooJson.chart) {
+      return { ...item, error: true, errorMsg: `代理通道忙碌 (${lastError})，請按右上重新整理` };
+    }
+
+    if (yahooJson.chart.error || !yahooJson.chart.result || yahooJson.chart.result.length === 0) {
+      return { ...item, error: true, errorMsg: 'Yahoo 查無此代號，請確認格式（上市加 .TW、上櫃加 .TWO）' };
+    }
+
+    const result = yahooJson.chart.result[0];
+    const meta = result.meta;
+    const current = meta.regularMarketPrice;
+    const high52 = meta.fiftyTwoWeekHigh || current;
+    const currency = meta.currency === 'TWD' ? 'NT$' : '$';
+
+    const closes = (result.indicators?.quote?.[0]?.close || []).filter(p => p !== null);
+    let lowTag = '限時特惠';
+    if (closes.length >= 30) {
+      const min30 = Math.min(...closes.slice(-30));
+      const min90 = closes.length >= 90 ? Math.min(...closes.slice(-90)) : min30;
+      const min180 = closes.length >= 180 ? Math.min(...closes.slice(-180)) : min90;
+
+      if (current <= min180 * 1.01) lowTag = '180天新低';
+      else if (current <= min90 * 1.01) lowTag = '90天新低';
+      else if (current <= min30 * 1.01) lowTag = '30天新低';
+      else if (current >= high52 * 0.98) lowTag = '接近原價';
+    }
+
+    return { ...item, current, high52, currency, lowTag, error: false };
   }
 
+  // 逐筆循序抓取並即時渲染，避免瞬間併發被 Proxy 阻擋
   async function loadAllStocks() {
     const statusEl = document.getElementById('statusText');
     const listEl = document.getElementById('stockList');
@@ -208,11 +240,19 @@
       return;
     }
 
-    statusEl.textContent = `⏳ 正在從 Yahoo 同步 ${watchlist.length} 檔報價...`;
+    fetchedResults = [];
     listEl.innerHTML = '';
 
-    fetchedResults = await Promise.all(watchlist.map(item => fetchYahooStock(item)));
-    renderFilteredCards();
+    for (let i = 0; i < watchlist.length; i++) {
+      statusEl.textContent = `⏳ 正在讀取第 ${i + 1}/${watchlist.length} 檔 (${watchlist[i].symbol})...`;
+      const data = await fetchYahooStock(watchlist[i]);
+      fetchedResults.push(data);
+      renderFilteredCards();
+
+      if (i < watchlist.length - 1) {
+        await sleep(250); // 間隔 0.25 秒防限流
+      }
+    }
 
     const successCount = fetchedResults.filter(r => !r.error).length;
     statusEl.textContent = `✅ 已更新 ${successCount}/${watchlist.length} 檔即時行情 (${new Date().toLocaleTimeString()})`;
@@ -227,7 +267,7 @@
       item.name.toLowerCase().includes(keyword)
     );
 
-    if (filtered.length === 0) {
+    if (filtered.length === 0 && fetchedResults.length > 0) {
       listEl.innerHTML = `<div class="empty-state">找不到符合「${keyword}」的觀測股票</div>`;
       return;
     }
@@ -235,7 +275,7 @@
     listEl.innerHTML = filtered.map(data => {
       const logoUrl = data.domain 
         ? `https://logo.clearbit.com/${data.domain}` 
-        : `https://ui-avatars.com/api/?name=${encodeURIComponent(data.symbol)}&background=e02e24&color=fff&bold=true`;
+        : `https://ui-avatars.com/api/?name=${encodeURIComponent(data.symbol.replace('.TW', ''))}&background=e02e24&color=fff&bold=true`;
 
       if (data.error) {
         return `
@@ -243,7 +283,7 @@
             <div class="logo-box"><span>${data.symbol}</span></div>
             <div class="info-box" style="justify-content: center;">
               <div class="title-row"><span>${data.name} (${data.symbol})</span></div>
-              <div style="color: #d32f2f; font-size: 13px; margin-top: 6px;">⚠️ 無法取得報價：請確認代號是否正確（台股需加 .TW）</div>
+              <div style="color: #d32f2f; font-size: 12px; margin-top: 6px; line-height: 1.4;">⚠️ ${data.errorMsg}</div>
             </div>
           </div>
         `;
@@ -257,7 +297,7 @@
       return `
         <div class="card">
           <div class="logo-box">
-            <img src="${logoUrl}" alt="${data.symbol}" onerror="this.src='https://ui-avatars.com/api/?name=${encodeURIComponent(data.symbol)}&background=f0f0f0&color=333&bold=true'">
+            <img src="${logoUrl}" alt="${data.symbol}" onerror="this.src='https://ui-avatars.com/api/?name=${encodeURIComponent(data.symbol.replace('.TW', ''))}&background=f0f0f0&color=333&bold=true'">
             <span>${data.symbol}</span>
           </div>
           <div class="info-box">
@@ -366,7 +406,7 @@
   }
 
   function resetDefaultStocks() {
-    if (confirm('確定要恢復成預設的 5 檔股票清單嗎？')) {
+    if (confirm('確定要恢復成預設的股票清單嗎？')) {
       watchlist = [...DEFAULT_STOCKS];
       saveWatchlist();
       renderManageList();
