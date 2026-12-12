@@ -3,100 +3,164 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>納斯達克100 - 限時補貼專場 (Yahoo版)</title>
+  <title>股市跳樓大拍賣 - 自訂觀測清單</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Microsoft JhengHei", sans-serif; }
     body { background-color: #f4f4f4; display: flex; justify-content: center; }
-    .app-container { width: 100%; max-width: 480px; background: #f5f5f5; min-height: 100vh; padding-bottom: 30px; }
+    .app-container { width: 100%; max-width: 480px; background: #f5f5f5; min-height: 100vh; padding-bottom: 40px; }
     
-    /* 頂部紅色電商導航欄 */
-    .header { background: linear-gradient(180deg, #e02e24 0%, #f0483e 100%); color: white; padding: 12px 12px 0 12px; position: sticky; top: 0; z-index: 10; }
-    .search-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
-    .search-input { flex: 1; background: white; border-radius: 20px; padding: 6px 14px; color: #333; font-size: 14px; display: flex; align-items: center; gap: 6px; }
-    .search-btn { background: #c8251c; border: 1px solid rgba(255,255,255,0.4); color: white; padding: 5px 12px; border-radius: 16px; font-size: 13px; font-weight: bold; }
-    
-    /* 分類頁籤 */
-    .tabs { display: flex; justify-content: space-around; font-size: 15px; font-weight: bold; }
-    .tab { padding: 8px 16px; color: rgba(255,255,255,0.85); cursor: pointer; }
-    .tab.active { background: #f5f5f5; color: #e02e24; border-radius: 10px 10px 0 0; }
-    
-    /* 子分類 */
-    .sub-tabs { display: flex; justify-content: space-between; padding: 10px 16px; background: #f5f5f5; font-size: 13px; color: #666; }
-    .sub-tabs span.active { color: #e02e24; font-weight: bold; border-bottom: 2px solid #e02e24; padding-bottom: 2px; }
+    /* 頂部紅色電商導航欄（保留真實搜尋與管理按鈕） */
+    .header { background: linear-gradient(180deg, #e02e24 0%, #f0483e 100%); color: white; padding: 14px 12px; position: sticky; top: 0; z-index: 20; box-shadow: 0 2px 6px rgba(224,46,36,0.2); }
+    .search-bar { display: flex; align-items: center; gap: 8px; }
+    .search-box { flex: 1; background: white; border-radius: 20px; padding: 6px 12px; display: flex; align-items: center; gap: 6px; }
+    .search-box input { border: none; outline: none; width: 100%; font-size: 14px; color: #333; background: transparent; }
+    .clear-search { color: #999; cursor: pointer; font-size: 14px; display: none; }
+    .manage-btn { background: #c8251c; border: 1px solid rgba(255,255,255,0.5); color: white; padding: 6px 12px; border-radius: 16px; font-size: 13px; font-weight: bold; cursor: pointer; white-space: nowrap; }
+    .manage-btn:active { transform: scale(0.96); }
+
+    /* 狀態列與重新整理按鈕 */
+    .status-bar { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: #666; padding: 10px 12px; }
+    .refresh-btn { background: none; border: 1px solid #ccc; border-radius: 12px; padding: 2px 8px; font-size: 11px; color: #555; cursor: pointer; }
+    .refresh-btn:hover { background: #eaeaea; }
 
     /* 商品（股票）卡片 */
     .card-list { padding: 0 10px; display: flex; flex-direction: column; gap: 10px; }
-    .card { background: white; border-radius: 10px; padding: 12px; display: flex; gap: 12px; box-shadow: 0 1px 4px rgba(0,0,0,0.05); }
+    .card { background: white; border-radius: 10px; padding: 12px; display: flex; gap: 12px; box-shadow: 0 1px 4px rgba(0,0,0,0.05); position: relative; }
     
     /* 左側 Logo 區 */
-    .logo-box { width: 105px; height: 105px; border-radius: 8px; border: 1px solid #eee; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 8px; flex-shrink: 0; background: #fafafa; }
-    .logo-box img { width: 65px; height: 65px; object-fit: contain; margin-bottom: 6px; }
-    .logo-box span { font-size: 13px; font-weight: 900; letter-spacing: 0.5px; color: #222; }
+    .logo-box { width: 96px; height: 96px; border-radius: 8px; border: 1px solid #eee; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 6px; flex-shrink: 0; background: #fafafa; text-align: center; }
+    .logo-box img { width: 52px; height: 52px; object-fit: contain; margin-bottom: 4px; }
+    .logo-box span { font-size: 12px; font-weight: 900; color: #222; word-break: break-all; }
 
     /* 右側資訊區 */
-    .info-box { flex: 1; display: flex; flex-direction: column; justify-content: space-between; }
+    .info-box { flex: 1; display: flex; flex-direction: column; justify-content: space-between; min-width: 0; }
     .title-row { display: flex; align-items: center; gap: 6px; font-size: 16px; font-weight: bold; color: #111; }
-    .badge-1212 { background: #e02e24; color: white; font-size: 11px; padding: 1px 5px; border-radius: 4px; }
+    .title-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .badge-sale { background: #e02e24; color: white; font-size: 11px; padding: 1px 5px; border-radius: 4px; flex-shrink: 0; }
     
-    .discount-row { display: flex; justify-content: space-between; align-items: center; margin-top: 4px; }
+    .discount-row { display: flex; justify-content: space-between; align-items: center; margin-top: 4px; gap: 4px; }
     .drop-tag { background: #fff3e0; color: #d84315; font-size: 12px; padding: 2px 6px; border-radius: 4px; font-weight: 500; }
-    .new-low-tag { border: 1px solid #d4b185; color: #8c6239; font-size: 11px; padding: 1px 6px; border-radius: 10px; }
+    .new-low-tag { border: 1px solid #d4b185; color: #8c6239; font-size: 11px; padding: 1px 6px; border-radius: 10px; white-space: nowrap; }
     .discount-num { color: #e02e24; font-size: 13px; font-weight: bold; margin-top: 2px; }
 
     /* 底部價格與搶購按鈕 */
     .price-row { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 6px; }
     .subsidy-badge { background: #5c4033; color: #f8e5c2; font-size: 11px; padding: 2px 6px; border-radius: 4px; display: inline-block; margin-bottom: 2px; }
     .price-group { display: flex; align-items: baseline; gap: 6px; }
-    .current-price { color: #e02e24; font-size: 24px; font-weight: 900; line-height: 1; }
-    .current-price small { font-size: 14px; }
+    .current-price { color: #e02e24; font-size: 23px; font-weight: 900; line-height: 1; }
+    .current-price small { font-size: 13px; }
     .high-price { color: #999; font-size: 11px; line-height: 1.2; }
     .high-price del { display: block; }
     
-    .buy-btn { background: linear-gradient(135deg, #ff5238 0%, #e02e24 100%); color: white; border: none; border-radius: 8px; width: 52px; height: 44px; font-size: 20px; font-weight: bold; cursor: pointer; box-shadow: 0 2px 6px rgba(224,46,36,0.3); }
+    .buy-btn { background: linear-gradient(135deg, #ff5238 0%, #e02e24 100%); color: white; border: none; border-radius: 8px; width: 48px; height: 42px; font-size: 18px; font-weight: bold; cursor: pointer; box-shadow: 0 2px 6px rgba(224,46,36,0.3); flex-shrink: 0; }
     .buy-btn:active { transform: scale(0.95); }
-    .status-bar { text-align: center; font-size: 11px; color: #888; padding: 8px; }
+
+    /* 管理面板 (Modal) */
+    .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 50; justify-content: center; align-items: flex-end; }
+    .modal-overlay.open { display: flex; }
+    .modal-panel { background: white; width: 100%; max-width: 480px; border-radius: 16px 16px 0 0; padding: 20px; max-height: 85vh; display: flex; flex-direction: column; }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid #eee; }
+    .modal-header h3 { font-size: 17px; color: #222; }
+    .close-modal { background: none; border: none; font-size: 22px; color: #888; cursor: pointer; }
+    
+    .add-form { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; background: #f9f9f9; padding: 12px; border-radius: 10px; }
+    .input-row { display: flex; gap: 8px; }
+    .add-form input { flex: 1; padding: 8px 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 14px; }
+    .add-btn { background: #e02e24; color: white; border: none; border-radius: 6px; padding: 8px 14px; font-weight: bold; cursor: pointer; }
+    .hint-text { font-size: 11px; color: #777; }
+
+    .manage-list { overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 8px; }
+    .manage-item { display: flex; justify-content: space-between; align-items: center; padding: 10px; border: 1px solid #eee; border-radius: 8px; }
+    .manage-item-info strong { font-size: 14px; color: #222; }
+    .manage-item-info span { font-size: 12px; color: #777; margin-left: 6px; }
+    .del-btn { background: #ffebee; color: #d32f2f; border: none; padding: 4px 10px; border-radius: 6px; font-size: 12px; font-weight: bold; cursor: pointer; }
+    .reset-btn { margin-top: 12px; background: none; border: 1px solid #ddd; color: #666; padding: 8px; border-radius: 8px; font-size: 12px; cursor: pointer; width: 100%; }
+    .empty-state { text-align: center; padding: 40px 20px; color: #888; font-size: 14px; }
   </style>
 </head>
 <body>
 
 <div class="app-container">
+  <!-- 頂部搜尋與管理列 -->
   <div class="header">
     <div class="search-bar">
-      <span>←</span>
-      <div class="search-input">🔍 納斯達克100</div>
-      <div class="search-btn">搜低價</div>
-    </div>
-    <div class="tabs">
-      <div class="tab active">正在打折</div>
-      <div class="tab">半導體專場</div>
-      <div class="tab">科技大牌</div>
+      <div class="search-box">
+        <span>🔍</span>
+        <input type="text" id="searchInput" placeholder="搜尋代號或名稱 (如 NVDA, 台積電)..." oninput="handleSearch()">
+        <span class="clear-search" id="clearSearchBtn" onclick="clearSearch()">✕</span>
+      </div>
+      <button class="manage-btn" onclick="openModal()">⚙️ 管理清單</button>
     </div>
   </div>
 
-  <div class="sub-tabs">
-    <span class="active">精選</span>
-    <span>足跡</span>
-    <span>品牌精選</span>
-    <span>低價榜</span>
-    <span>互聯網</span>
+  <!-- 狀態與刷新列 -->
+  <div class="status-bar">
+    <span id="statusText">正在載入報價...</span>
+    <button class="refresh-btn" onclick="loadAllStocks()">↻ 重新整理</button>
   </div>
 
-  <div class="status-bar" id="statusText">正在從 Yahoo Finance 連線抓取最新跳樓價...</div>
+  <!-- 股票促銷卡片列表 -->
   <div class="card-list" id="stockList"></div>
 </div>
 
+<!-- 管理觀測清單彈窗 -->
+<div class="modal-overlay" id="manageModal" onclick="if(event.target === this) closeModal()">
+  <div class="modal-panel">
+    <div class="modal-header">
+      <h3>📋 管理我的觀測股票</h3>
+      <button class="close-modal" onclick="closeModal()">✕</button>
+    </div>
+
+    <div class="add-form">
+      <div class="input-row">
+        <input type="text" id="newSymbol" placeholder="代號 (例: AAPL 或 2330.TW)">
+        <input type="text" id="newName" placeholder="顯示名稱 (例: 蘋果)">
+        <button class="add-btn" onclick="addStock()">新增</button>
+      </div>
+      <div class="hint-text">💡 美股直接輸入代號 (如 TSLA)，台股請加 .TW (如 2330.TW) 或 .TWO</div>
+    </div>
+
+    <div class="manage-list" id="manageList"></div>
+    <button class="reset-btn" onclick="resetDefaultStocks()">恢復預設清單</button>
+  </div>
+</div>
+
 <script>
-  // 追蹤清單設定（包含備用模擬數據，以防免費代理伺服器暫時擁塞）
-  const STOCKS = [
-    { symbol: 'NVDA', name: '英偉達', tag: '180天新低', logo: 'https://logo.clearbit.com/nvidia.com', fallbackPrice: 125.57, fallbackHigh: 243.37 },
-    { symbol: 'INTC', name: '英特爾', tag: '180天新低', logo: 'https://logo.clearbit.com/intel.com', fallbackPrice: 53.28, fallbackHigh: 142.35 },
-    { symbol: 'AMD',  name: '超威半導體', tag: '90天新低', logo: 'https://logo.clearbit.com/amd.com', fallbackPrice: 407.45, fallbackHigh: 658.52 },
-    { symbol: 'META', name: 'Meta', tag: '30天新低', logo: 'https://logo.clearbit.com/meta.com', fallbackPrice: 649.34, fallbackHigh: 779.82 }
+  const STORAGE_KEY = 'custom_stock_sale_watchlist_v1';
+
+  // 預設清單
+  const DEFAULT_STOCKS = [
+    { symbol: 'NVDA', name: '英偉達', domain: 'nvidia.com' },
+    { symbol: 'INTC', name: '英特爾', domain: 'intel.com' },
+    { symbol: 'AMD',  name: '超威半導體', domain: 'amd.com' },
+    { symbol: 'META', name: 'Meta', domain: 'meta.com' },
+    { symbol: '2330.TW', name: '台積電', domain: 'tsmc.com' }
   ];
 
-  // 透過公開 CORS Proxy 抓取 Yahoo Finance v8 Chart 接口（免 API Key）
-  async function fetchYahooData(stock) {
-    const yahooUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${stock.symbol}?range=1y&interval=1d`;
+  let watchlist = [];
+  let fetchedResults = []; // 暫存抓取後的完整資料供即時搜尋過濾
+
+  // 初始化載入本地儲存清單
+  function initWatchlist() {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) {
+      try {
+        watchlist = JSON.parse(saved);
+      } catch (e) {
+        watchlist = [...DEFAULT_STOCKS];
+      }
+    } else {
+      watchlist = [...DEFAULT_STOCKS];
+    }
+  }
+
+  function saveWatchlist() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(watchlist));
+  }
+
+  // 透過公開 Proxy 抓取 Yahoo Finance 1年日線與即時報價
+  async function fetchYahooStock(item) {
+    const yahooUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(item.symbol)}?range=1y&interval=1d`;
     const proxyUrl = `https://api.allorigins.win/get?url=${encodeURIComponent(yahooUrl)}`;
 
     try {
@@ -105,80 +169,233 @@
       
       const proxyData = await response.json();
       const yahooJson = JSON.parse(proxyData.contents);
-      const meta = yahooJson.chart.result[0].meta;
+      
+      if (!yahooJson.chart || !yahooJson.chart.result || yahooJson.chart.result.length === 0) {
+        throw new Error('查無此股票代號');
+      }
 
-      // Yahoo API 直接提供現價 (regularMarketPrice) 與 52週最高價 (fiftyTwoWeekHigh)
+      const result = yahooJson.chart.result[0];
+      const meta = result.meta;
       const current = meta.regularMarketPrice;
-      const high52 = meta.fiftyTwoWeekHigh;
+      const high52 = meta.fiftyTwoWeekHigh || current;
+      const currency = meta.currency === 'TWD' ? 'NT$' : '$';
 
-      if (!current || !high52) throw new Error('資料欄位缺漏');
+      // 動態判斷是否創下近期新低（利用歷史收盤價陣列）
+      const closes = (result.indicators.quote[0].close || []).filter(p => p !== null);
+      let lowTag = '限時特惠';
+      if (closes.length >= 30) {
+        const min30 = Math.min(...closes.slice(-30));
+        const min90 = closes.length >= 90 ? Math.min(...closes.slice(-90)) : min30;
+        const min180 = closes.length >= 180 ? Math.min(...closes.slice(-180)) : min90;
 
-      return { current, high52, isMock: false };
-    } catch (error) {
-      console.warn(`抓取 ${stock.symbol} 失敗，改用備援數據:`, error);
-      return { current: stock.fallbackPrice, high52: stock.fallbackHigh, isMock: true };
+        if (current <= min180 * 1.01) lowTag = '180天新低';
+        else if (current <= min90 * 1.01) lowTag = '90天新低';
+        else if (current <= min30 * 1.01) lowTag = '30天新低';
+        else if (current >= high52 * 0.98) lowTag = '接近原價';
+      }
+
+      return {
+        ...item,
+        current,
+        high52,
+        currency,
+        lowTag,
+        error: false
+      };
+    } catch (err) {
+      return {
+        ...item,
+        error: true,
+        errorMsg: err.message
+      };
     }
   }
 
-  // 渲染畫面
-  async function renderCards() {
-    const listEl = document.getElementById('stockList');
+  // 載入所有清單資料
+  async function loadAllStocks() {
     const statusEl = document.getElementById('statusText');
-    let anyLiveSuccess = false;
+    const listEl = document.getElementById('stockList');
+    
+    if (watchlist.length === 0) {
+      fetchedResults = [];
+      renderFilteredCards();
+      statusEl.textContent = '目前清單為空，請點擊右上角「管理清單」新增股票';
+      return;
+    }
 
-    for (const stock of STOCKS) {
-      const data = await fetchYahooData(stock);
-      if (!data.isMock) anyLiveSuccess = true;
+    statusEl.textContent = `⏳ 正在從 Yahoo 同步 ${watchlist.length} 檔報價...`;
+    listEl.innerHTML = '';
 
-      // 計算跌幅與幾折
+    // 平行抓取所有股票加快速度
+    fetchedResults = await Promise.all(watchlist.map(item => fetchYahooStock(item)));
+    renderFilteredCards();
+
+    const successCount = fetchedResults.filter(r => !r.error).length;
+    statusEl.textContent = `✅ 已更新 ${successCount}/${watchlist.length} 檔即時行情 (${new Date().toLocaleTimeString()})`;
+  }
+
+  // 根據搜尋關鍵字渲染卡片
+  function renderFilteredCards() {
+    const listEl = document.getElementById('stockList');
+    const keyword = document.getElementById('searchInput').value.trim().toLowerCase();
+    
+    const filtered = fetchedResults.filter(item => 
+      item.symbol.toLowerCase().includes(keyword) || 
+      item.name.toLowerCase().includes(keyword)
+    );
+
+    if (filtered.length === 0) {
+      listEl.innerHTML = `<div class="empty-state">找不到符合「${keyword}」的觀測股票</div>`;
+      return;
+    }
+
+    listEl.innerHTML = filtered.map(data => {
+      const logoUrl = data.domain 
+        ? `https://logo.clearbit.com/${data.domain}` 
+        : `https://ui-avatars.com/api/?name=${encodeURIComponent(data.symbol)}&background=e02e24&color=fff&bold=true`;
+
+      if (data.error) {
+        return `
+          <div class="card">
+            <div class="logo-box"><span>${data.symbol}</span></div>
+            <div class="info-box" style="justify-content: center;">
+              <div class="title-row"><span>${data.name} (${data.symbol})</span></div>
+              <div style="color: #d32f2f; font-size: 13px; margin-top: 6px;">⚠️ 無法取得報價：請確認代號是否正確（台股需加 .TW）</div>
+            </div>
+          </div>
+        `;
+      }
+
       const effectiveHigh = Math.max(data.current, data.high52);
       const dropPercent = (((effectiveHigh - data.current) / effectiveHigh) * 100).toFixed(2);
       const discountFold = ((data.current / effectiveHigh) * 10).toFixed(2);
+      const isNoDiscount = dropPercent <= 0.1;
 
-      const cardHTML = `
+      return `
         <div class="card">
           <div class="logo-box">
-            <img src="${stock.logo}" alt="${stock.symbol}" onerror="this.style.display='none'">
-            <span>${stock.symbol}</span>
+            <img src="${logoUrl}" alt="${data.symbol}" onerror="this.src='https://ui-avatars.com/api/?name=${encodeURIComponent(data.symbol)}&background=f0f0f0&color=333&bold=true'">
+            <span>${data.symbol}</span>
           </div>
           <div class="info-box">
             <div>
               <div class="title-row">
-                <span class="badge-1212">雙12</span>
-                <span>${stock.name} ${stock.symbol}</span>
+                <span class="badge-sale">${isNoDiscount ? '熱賣' : '大促'}</span>
+                <span class="title-text">${data.name} ${data.symbol}</span>
               </div>
               <div class="discount-row">
-                <span class="drop-tag">較高點直降${dropPercent}%</span>
-                <span class="new-low-tag">${stock.tag}</span>
+                <span class="drop-tag">${isNoDiscount ? '目前為52週最高價' : `較高點直降${dropPercent}%`}</span>
+                <span class="new-low-tag">${data.lowTag}</span>
               </div>
-              <div class="discount-num">僅${discountFold}折</div>
+              <div class="discount-num">${isNoDiscount ? '原價供應中' : `僅${discountFold}折`}</div>
             </div>
             
             <div class="price-row">
               <div>
-                <div class="subsidy-badge">✓ 限時補貼 | 今日最低</div>
+                <div class="subsidy-badge">✓ Yahoo 即時報價</div>
                 <div class="price-group">
-                  <div class="current-price"><small>$</small>${data.current.toFixed(2)}</div>
+                  <div class="current-price"><small>${data.currency}</small>${data.current.toFixed(2)}</div>
                   <div class="high-price">
                     52週高點
-                    <del>$${effectiveHigh.toFixed(2)}</del>
+                    <del>${data.currency}${effectiveHigh.toFixed(2)}</del>
                   </div>
                 </div>
               </div>
-              <button class="buy-btn" onclick="window.open('https://finance.yahoo.com/quote/${stock.symbol}', '_blank')">搶</button>
+              <button class="buy-btn" onclick="window.open('https://finance.yahoo.com/quote/${encodeURIComponent(data.symbol)}', '_blank')">搶</button>
             </div>
           </div>
         </div>
       `;
-      listEl.insertAdjacentHTML('beforeend', cardHTML);
-    }
-
-    statusEl.textContent = anyLiveSuccess 
-      ? `✅ 已成功連線 Yahoo Finance 即時報價（更新時間：${new Date().toLocaleTimeString()}）`
-      : '⚠️ 免費代理伺服器忙碌中，目前暫時顯示備援數據';
+    }).join('');
   }
 
-  renderCards();
+  // 搜尋框控制
+  function handleSearch() {
+    const input = document.getElementById('searchInput');
+    const clearBtn = document.getElementById('clearSearchBtn');
+    clearBtn.style.display = input.value ? 'inline' : 'none';
+    renderFilteredCards();
+  }
+
+  function clearSearch() {
+    document.getElementById('searchInput').value = '';
+    handleSearch();
+  }
+
+  // 管理面板控制
+  function openModal() {
+    renderManageList();
+    document.getElementById('manageModal').classList.add('open');
+  }
+
+  function closeModal() {
+    document.getElementById('manageModal').classList.remove('open');
+  }
+
+  function renderManageList() {
+    const container = document.getElementById('manageList');
+    if (watchlist.length === 0) {
+      container.innerHTML = '<div class="empty-state">清單目前沒有任何股票</div>';
+      return;
+    }
+
+    container.innerHTML = watchlist.map((item, index) => `
+      <div class="manage-item">
+        <div class="manage-item-info">
+          <strong>${item.name}</strong>
+          <span>${item.symbol}</span>
+        </div>
+        <button class="del-btn" onclick="removeStock(${index})">刪除</button>
+      </div>
+    `).join('');
+  }
+
+  function addStock() {
+    const symbolInput = document.getElementById('newSymbol');
+    const nameInput = document.getElementById('newName');
+    
+    const symbol = symbolInput.value.trim().toUpperCase();
+    const name = nameInput.value.trim() || symbol;
+
+    if (!symbol) {
+      alert('請輸入股票代號！');
+      return;
+    }
+
+    if (watchlist.some(s => s.symbol === symbol)) {
+      alert('這檔股票已經在清單中了！');
+      return;
+    }
+
+    watchlist.unshift({ symbol, name });
+    saveWatchlist();
+    
+    symbolInput.value = '';
+    nameInput.value = '';
+    
+    renderManageList();
+    loadAllStocks();
+  }
+
+  function removeStock(index) {
+    watchlist.splice(index, 1);
+    saveWatchlist();
+    renderManageList();
+    loadAllStocks();
+  }
+
+  function resetDefaultStocks() {
+    if (confirm('確定要恢復成預設的 5 檔股票清單嗎？')) {
+      watchlist = [...DEFAULT_STOCKS];
+      saveWatchlist();
+      renderManageList();
+      loadAllStocks();
+    }
+  }
+
+  // 啟動程式
+  initWatchlist();
+  loadAllStocks();
 </script>
 </body>
 </html>
