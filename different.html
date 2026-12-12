@@ -79,7 +79,7 @@
       /* ---------- top controls ---------- */
       .topbar{ display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; }
       .seg{
-        display:inline-flex; background:var(--glass); border:1.5px solid var(--line); border-radius:999px;
+        display:inline-flex; flex-wrap:wrap; justify-content:center; background:var(--glass); border:1.5px solid var(--line); border-radius:999px;
         padding:4px; gap:3px; box-shadow:var(--shadow); backdrop-filter:blur(8px);
       }
       .seg button{
@@ -91,6 +91,8 @@
         transform:rotate(45deg) translateY(-1px); background:var(--gem,#999);
         box-shadow:inset 0 1px 1px rgba(255,255,255,.8), 0 1px 3px rgba(0,0,0,.3);
       }
+      .seg button[data-diff="starter"]{ --gem:#FF8FAB; }
+      .seg button[data-diff="relaxed"]{ --gem:#2EC4B6; }
       .seg button[data-diff="easy"]{ --gem:#12B981; }
       .seg button[data-diff="normal"]{ --gem:#4D7CFE; }
       .seg button[data-diff="hard"]{ --gem:#A06CD5; }
@@ -98,6 +100,8 @@
       .seg button:hover{ transform:translateY(-1px); color:var(--ink); }
       .seg button.active{ color:#fff; text-shadow:0 1px 2px rgba(0,0,0,.35); }
       .seg button.active::before{ background:linear-gradient(145deg,#FFF3C4,#F2C14E); }
+      .seg button[data-diff="starter"].active{ background:linear-gradient(145deg,#FFB3C6,#E5638C); box-shadow:0 5px 16px rgba(229,99,140,.45), inset 0 0 0 1.5px rgba(255,225,160,.85), inset 0 1px 0 rgba(255,255,255,.55); }
+      .seg button[data-diff="relaxed"].active{ background:linear-gradient(145deg,#4FD8C4,#0E9594); box-shadow:0 5px 16px rgba(14,149,148,.45), inset 0 0 0 1.5px rgba(255,225,160,.85), inset 0 1px 0 rgba(255,255,255,.55); }
       .seg button[data-diff="easy"].active{ background:linear-gradient(145deg,#34D399,#0B8A64); box-shadow:0 5px 16px rgba(11,138,100,.45), inset 0 0 0 1.5px rgba(255,225,160,.85), inset 0 1px 0 rgba(255,255,255,.55); }
       .seg button[data-diff="normal"].active{ background:linear-gradient(145deg,#6FA8FF,#3B5BDB); box-shadow:0 5px 16px rgba(59,91,219,.45), inset 0 0 0 1.5px rgba(255,225,160,.85), inset 0 1px 0 rgba(255,255,255,.55); }
       .seg button[data-diff="hard"].active{ background:linear-gradient(145deg,#B983E0,#6C3FA0); box-shadow:0 5px 16px rgba(108,63,160,.48), inset 0 0 0 1.5px rgba(255,225,160,.85), inset 0 1px 0 rgba(255,255,255,.55); }
@@ -139,7 +143,7 @@
         background:linear-gradient(92deg,#B9821E,#E9B949 55%,#B9821E);
         -webkit-background-clip:text; background-clip:text; color:transparent;
       }
-      @media (max-width:560px){ .stat .v{ font-size:1.22rem; } .stat{ padding:9px 8px 8px; } .stat .k{ font-size:.68rem; letter-spacing:0; gap:4px; } .stat .k svg{ width:13px; height:13px; } .seg button{ padding:7px 10px; min-width:54px; } }
+      @media (max-width:560px){ .stat .v{ font-size:1.22rem; } .stat{ padding:9px 8px 8px; } .stat .k{ font-size:.68rem; letter-spacing:0; gap:4px; } .stat .k svg{ width:13px; height:13px; } .seg{ width:100%; border-radius:22px; } .seg button{ flex:1 1 30%; padding:7px 6px; min-width:0; font-size:.9rem; } }
 
       .level-line{ display:flex; align-items:center; gap:12px; margin:20px 2px 0; flex-wrap:wrap; }
       .level-line h2{
@@ -362,18 +366,21 @@
       .rules b{ color:var(--ink); }
       .rules .diff-table{ display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:9px; margin-top:12px; }
       .rules .diff-cell{ border:1.5px solid var(--line); border-radius:14px; padding:10px 13px; line-height:1.65; }
-      .rules .diff-cell:nth-child(1){ background:linear-gradient(160deg, rgba(52,211,153,.20), rgba(52,211,153,.05)); }
-      .rules .diff-cell:nth-child(2){ background:linear-gradient(160deg, rgba(111,168,255,.22), rgba(111,168,255,.05)); }
-      .rules .diff-cell:nth-child(3){ background:linear-gradient(160deg, rgba(185,131,224,.24), rgba(185,131,224,.06)); }
-      .rules .diff-cell:nth-child(4){ background:linear-gradient(160deg, rgba(240,101,122,.24), rgba(240,101,122,.06)); }
+      .rules .diff-cell:nth-child(1){ background:linear-gradient(160deg, rgba(255,143,171,.24), rgba(255,143,171,.06)); }
+      .rules .diff-cell:nth-child(2){ background:linear-gradient(160deg, rgba(46,196,182,.22), rgba(46,196,182,.05)); }
+      .rules .diff-cell:nth-child(3){ background:linear-gradient(160deg, rgba(52,211,153,.20), rgba(52,211,153,.05)); }
+      .rules .diff-cell:nth-child(4){ background:linear-gradient(160deg, rgba(111,168,255,.22), rgba(111,168,255,.05)); }
+      .rules .diff-cell:nth-child(5){ background:linear-gradient(160deg, rgba(185,131,224,.24), rgba(185,131,224,.06)); }
+      .rules .diff-cell:nth-child(6){ background:linear-gradient(160deg, rgba(240,101,122,.24), rgba(240,101,122,.06)); }
       .rules .diff-cell b{ display:block; font-size:.94rem; font-family:"Noto Serif TC","Noto Sans TC",serif; margin-bottom:2px; }
       .rules .diff-cell b::before{
         content:""; display:inline-block; width:8px; height:8px; margin-right:8px; border-radius:2px;
         transform:rotate(45deg) translateY(-1px); background:var(--gem,#999);
         box-shadow:inset 0 1px 1px rgba(255,255,255,.8);
       }
-      .rules .diff-cell:nth-child(1) b{ --gem:#12B981; } .rules .diff-cell:nth-child(2) b{ --gem:#4D7CFE; }
-      .rules .diff-cell:nth-child(3) b{ --gem:#A06CD5; } .rules .diff-cell:nth-child(4) b{ --gem:#E5486B; }
+      .rules .diff-cell:nth-child(1) b{ --gem:#FF8FAB; } .rules .diff-cell:nth-child(2) b{ --gem:#2EC4B6; }
+      .rules .diff-cell:nth-child(3) b{ --gem:#12B981; } .rules .diff-cell:nth-child(4) b{ --gem:#4D7CFE; }
+      .rules .diff-cell:nth-child(5) b{ --gem:#A06CD5; } .rules .diff-cell:nth-child(6) b{ --gem:#E5486B; }
 
       /* ---------- modal ---------- */
       .overlay{
@@ -454,8 +461,10 @@
       <!-- controls -->
       <div class="topbar">
         <div class="seg" role="group" aria-label="難度">
+          <button type="button" data-diff="starter">入門</button>
+          <button type="button" data-diff="relaxed" class="active">輕鬆</button>
           <button type="button" data-diff="easy">簡單</button>
-          <button type="button" data-diff="normal" class="active">普通</button>
+          <button type="button" data-diff="normal">普通</button>
           <button type="button" data-diff="hard">困難</button>
           <button type="button" data-diff="expert">專家</button>
         </div>
@@ -522,8 +531,10 @@
         <h3>玩法說明</h3>
         比對圖 A 和圖 B，<b>點按你發現的不同處</b>（點哪一張都可以）。關卡無上限，14 種場景隨機輪替，
         <b>每一關的元素位置、顏色和差異都會重新亂數生成</b>，重玩或換一題也都是全新題目，背答案沒用。
-        點錯會<b>扣時間</b>；提示每關補滿，但每次扣 30 分。關卡越後面，差異和干擾元素越多。
+        點錯會<b>扣時間</b>（入門不扣、輕鬆只扣 1 秒）；提示每關補滿，入門免費、輕鬆扣 10 分，其餘難度扣 30 分。關卡越後面，差異和干擾元素越多。
         <div class="diff-table">
+          <div class="diff-cell"><b>入門</b>元素最少、2–3 處差異，只會消失或大幅換色，時間最寬裕、不扣時間、提示免費。</div>
+          <div class="diff-cell"><b>輕鬆</b>元素較少、3–4 處差異，消失、換色、明顯變大變小，提示有 7 次。</div>
           <div class="diff-cell"><b>簡單</b>元素少、4–6 處差異，變化很大（消失、換色、明顯變大變小），時間寬裕。</div>
           <div class="diff-cell"><b>普通</b>元素增加、6–8 處差異，多了細節增減和方向相反。</div>
           <div class="diff-cell"><b>困難</b>元素很多、8–10 處差異，近似色、小幅縮放、位置微移，提示只剩 2 次。</div>
@@ -787,6 +798,12 @@
          change is (drastic colour swap -> near-identical shade,
          big resize -> 10% resize, plus shifts / detail toggles). */
       const DIFFS = {
+        starter:{ name:"入門", base:2,  max:3,  optional:0,  clutter:0,  secPer:45,   hints:9, penalty:0, tol:22, per:50,
+                  hintCost:0, coreTake:6, elemScale:1.18, optRamp:0, clutterRamp:0,
+                  pool:["vanish","color"], mode:"元素最少 · 只找消失與換色" },
+        relaxed:{ name:"輕鬆", base:3,  max:4,  optional:0,  clutter:4,  secPer:32,   hints:7, penalty:1, tol:18, per:80,
+                  hintCost:10, coreTake:7, coreRamp:1, elemScale:1.12, optRamp:0, clutterRamp:2,
+                  pool:["vanish","color","resize"], mode:"元素較少 · 變化很明顯" },
         easy:   { name:"簡單", base:4,  max:6,  optional:2,  clutter:10, secPer:22,   hints:5, penalty:2, tol:14, per:100,
                   pool:["vanish","color","resize","shape"], mode:"差異明顯 · 元素較少" },
         normal: { name:"普通", base:6,  max:8,  optional:5,  clutter:22, secPer:15,   hints:3, penalty:3, tol:8,  per:100,
@@ -865,12 +882,20 @@
             const dir = luminance(base.color) > 0.72 ? -1 : luminance(base.color) < 0.22 ? 1 : (rng() < 0.5 ? 1 : -1);
             alt.color = shade(base.color, dir * amt);
           } else {
-            const others = pal.filter(c => c !== base.color);
-            alt.color = others.length ? others[Math.floor(rng()*others.length)] : shade(base.color, 0.35);
+            /* gentle modes pick a clearly different colour; if the palette
+               itself is all similar shades (greens, sands), borrow a vivid one */
+            const dist = c => { const a=parseInt(c.slice(1),16), b=parseInt(base.color.slice(1),16);
+              return Math.hypot((a>>16&255)-(b>>16&255), (a>>8&255)-(b>>8&255), (a&255)-(b&255)); };
+            let cands = pal.filter(c => c !== base.color);
+            if (!cands.length) cands = [shade(base.color, 0.35)];
+            if ((diffKey === "starter" || diffKey === "relaxed") && Math.max(...cands.map(dist)) < 130)
+              cands = PAL.vivid.concat(PAL.candy).filter(c => c !== base.color);
+            cands.sort((a,b) => dist(b) - dist(a));
+            alt.color = cands[Math.floor(rng()*Math.min(2, cands.length))];
           }
           label = slot.name + "的顏色不一樣";
         } else if (type === "resize"){
-          let f = { easy:1.42, normal:1.28, hard:1.16, expert:1.11 }[diffKey];
+          let f = { starter:1.6, relaxed:1.52, easy:1.42, normal:1.28, hard:1.16, expert:1.11 }[diffKey];
           if (slot.s > 34) f = 1 + (f-1)*0.55;           // big elements grow less, avoid swallowing neighbours
           const nearEdge = slot.x - slot.s < 14 || slot.x + slot.s > 386 || slot.y - slot.s < 12 || slot.y + slot.s > 288;
           const grow = nearEdge ? false : rng() < 0.55;
@@ -887,7 +912,7 @@
           alt.flip = -base.flip;
           label = slot.name + "的方向相反了";
         } else if (type === "shift"){
-          const amt = { easy:17, normal:15, hard:11, expert:9 }[diffKey];
+          const amt = { starter:20, relaxed:18, easy:17, normal:15, hard:11, expert:9 }[diffKey];
           const dir = slot.x > 330 ? -1 : slot.x < 70 ? 1 : (rng() < 0.5 ? 1 : -1);
           alt.dx = base.dx + dir * amt;
           cx += dir * amt / 2;
@@ -906,17 +931,35 @@
         const tier = Math.min(3, Math.floor((levelNum-1)/4));   // endless ramp within a difficulty
         const diffCount = Math.min(cfg.max, cfg.base + tier);
         const slots = theme.slots.map(t => ({ p:t[0], x:t[1], y:t[2], s:t[3], name:t[4], pal:t[5], core:!!t[6] }));
-        const core = slots.filter(s => s.core);
+        let core = slots.filter(s => s.core);
         const optional = slots.filter(s => !s.core);
         for (let i=optional.length-1;i>0;i--){ const j=Math.floor(rng()*(i+1)); [optional[i],optional[j]]=[optional[j],optional[i]]; }
-        const optTake = Math.min(optional.length, cfg.optional + tier);
-        const active = core.concat(optional.slice(0, optTake));
+        if (cfg.coreTake){
+          /* gentlest modes keep only a few elements, mostly the biggest ones,
+             so there is far less scene to search through */
+          const take = Math.min(core.length, cfg.coreTake + tier*(cfg.coreRamp || 0));
+          core = core.map((s,i) => ({ s, i, k:s.s + rng()*10 }))
+                     .sort((a,b) => b.k - a.k).slice(0, take)
+                     .sort((a,b) => a.i - b.i).map(o => o.s);
+        }
+        const optTake = Math.min(optional.length, cfg.optional + tier*(cfg.optRamp == null ? 1 : cfg.optRamp));
+        const active = core.concat(optional.slice(0, optTake))
+          .map(s => cfg.elemScale ? Object.assign({}, s, { s:s.s * cfg.elemScale }) : s);
         const states = active.map(s => slotState(s, rng));
 
         /* pick difference slots, spread out so markers don't overlap */
         const order = active.map((_,i)=>i);
         for (let i=order.length-1;i>0;i--){ const j=Math.floor(rng()*(i+1)); [order[i],order[j]]=[order[j],order[i]]; }
-        let minDist = diffKey === "expert" ? 40 : diffKey === "hard" ? 44 : 52;
+        if (diffKey === "starter" || diffKey === "relaxed"){
+          /* differences land on bigger elements that can change obviously
+             (vanish, or a main-colour swap), never on a tiny detail */
+          const strong = i => CAPS[active[i].p].includes("vanish") ||
+            (CAPS[active[i].p].includes("color") && !MINOR_COLOR.has(active[i].p));
+          const key = active.map((s,i) => (strong(i) ? 1000 : 0) + s.s + rng()*16);
+          order.sort((a,b) => key[b] - key[a]);
+        }
+        let minDist = diffKey === "expert" ? 40 : diffKey === "hard" ? 44
+                    : diffKey === "starter" ? 68 : diffKey === "relaxed" ? 58 : 52;
         let chosen = [];
         while (chosen.length < diffCount && minDist > 18){
           chosen = [];
@@ -930,17 +973,18 @@
 
         /* assign a mutation type to each, favouring variety */
         const usage = {}; let vanishUsed = 0;
-        const vanishCap = diffKey === "easy" || diffKey === "normal" ? 2 : 1;
+        const vanishCap = ["starter","relaxed","easy","normal"].includes(diffKey) ? 2 : 1;
         const vanishMaxSize = diffKey === "expert" ? 17 : diffKey === "hard" ? 20 : 999;
         const altStates = states.map(s => Object.assign({}, s));
         const diffs = chosen.map(i => {
           const slot = active[i];
           let cand = CAPS[slot.p].filter(t => cfg.pool.includes(t));
           if (slot.s > vanishMaxSize || vanishUsed >= vanishCap) cand = cand.filter(t => t !== "vanish");
-          if (diffKey === "easy" && MINOR_COLOR.has(slot.p)) cand = cand.filter(t => t !== "color");
-          if (diffKey === "easy" && SUBTLE_SHAPE.has(slot.p)) cand = cand.filter(t => t !== "shape");
+          if (["starter","relaxed","easy"].includes(diffKey) && MINOR_COLOR.has(slot.p)) cand = cand.filter(t => t !== "color");
+          if (["starter","relaxed","easy"].includes(diffKey) && SUBTLE_SHAPE.has(slot.p)) cand = cand.filter(t => t !== "shape");
           if (!cand.length) cand = ["color"];
-          cand.sort((a,b) => (usage[a]||0) - (usage[b]||0) || rng() - 0.5);
+          for (let i=cand.length-1;i>0;i--){ const j=Math.floor(rng()*(i+1)); [cand[i],cand[j]]=[cand[j],cand[i]]; }
+          cand.sort((a,b) => (usage[a]||0) - (usage[b]||0));   // stable: least-used type, random among ties
           const type = cand[0];
           usage[type] = (usage[type]||0) + 1;
           if (type === "vanish") vanishUsed++;
@@ -950,7 +994,7 @@
         });
 
         const sky = theme.skies[Math.floor(rng()*theme.skies.length)];
-        const backdrop = FINISH_DEFS + theme.bg(sky) + decoySVG(theme.decoy[0], rng, cfg.clutter + tier*7, theme.decoy.slice(1));
+        const backdrop = FINISH_DEFS + theme.bg(sky) + decoySVG(theme.decoy[0], rng, cfg.clutter + tier*(cfg.clutterRamp == null ? 7 : cfg.clutterRamp), theme.decoy.slice(1));
         const svgA = backdrop + active.map((s,i) => renderSlot(s, states[i])).join("") + FINISH;
         const svgB = backdrop + active.map((s,i) => renderSlot(s, altStates[i])).join("") + FINISH;
         return {
@@ -961,13 +1005,13 @@
       }
 
       /* ================= UI ================= */
-      let difficulty = "normal";
+      let difficulty = "relaxed";
       let level = 1;
       let current = null;
       let found = new Set();
       let score = 0, levelStartScore = 0;
       let totalMiss = 0, levelMiss = 0;
-      let hintsLeft = DIFFS.normal.hints;
+      let hintsLeft = DIFFS[difficulty].hints;
       let timeLeft = 0, timeTotal = 1, endAt = 0, timerId = null;
       let playing = false;
       let soundOn = true;
@@ -1148,9 +1192,10 @@
           board.classList.remove("shake"); void board.offsetWidth; board.classList.add("shake");
           timeLeft = Math.max(0, timeLeft - cfg.penalty);
           endAt = Date.now() + timeLeft * 1000;
-          floatText(board, xPct, yPct, "-" + cfg.penalty + " 秒", true);
+          if (cfg.penalty) floatText(board, xPct, yPct, "-" + cfg.penalty + " 秒", true);
           updateStats(); updateTimerUI();
-          toast("那裡沒有不同喔，扣 " + cfg.penalty + " 秒。再仔細看看！", "bad");
+          toast(cfg.penalty ? "那裡沒有不同喔，扣 " + cfg.penalty + " 秒。再仔細看看！"
+                            : "那裡沒有不同喔，入門不扣時間，慢慢找！", "bad");
           if (timeLeft <= 0) timeUp();
         }
       }
@@ -1216,7 +1261,8 @@
         const rest = current.diffs.map((d, i) => i).filter(i => !found.has(i));
         if (!rest.length) return;
         hintsLeft--;
-        score = Math.max(0, score - 30);
+        const hintCost = DIFFS[difficulty].hintCost == null ? 30 : DIFFS[difficulty].hintCost;
+        score = Math.max(0, score - hintCost);
         sndHint();
         const d = current.diffs[rest[Math.floor(Math.random() * rest.length)]];
         [boardA, boardB].forEach(b => {
@@ -1227,7 +1273,7 @@
           b.appendChild(ring);
           setTimeout(() => ring.remove(), 2600);
         });
-        toast("提示：注意看閃爍的圈圈那一帶（-30 分）", "good");
+        toast("提示：注意看閃爍的圈圈那一帶" + (hintCost ? "（-" + hintCost + " 分）" : "（入門免費）"), "good");
         updateStats();
       });
 
