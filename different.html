@@ -382,6 +382,152 @@
       .rules .diff-cell:nth-child(3) b{ --gem:#12B981; } .rules .diff-cell:nth-child(4) b{ --gem:#4D7CFE; }
       .rules .diff-cell:nth-child(5) b{ --gem:#A06CD5; } .rules .diff-cell:nth-child(6) b{ --gem:#E5486B; }
 
+      /* ---------- toolbar / music player ---------- */
+      .toolbar{ display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:11px; flex-wrap:wrap; }
+      .music-player{
+        display:flex; align-items:center; gap:10px; flex:1 1 340px; max-width:520px; min-width:0;
+        background:var(--glass); border:1.5px solid var(--line); border-radius:999px; padding:6px 14px 6px 7px;
+        box-shadow:var(--shadow); backdrop-filter:blur(8px);
+      }
+      .music-btn{
+        flex:none; width:40px; height:40px; min-height:40px; border-radius:50%; border:1.5px solid #B9821E; cursor:pointer;
+        display:grid; place-items:center; color:#5C3A00;
+        background:linear-gradient(180deg,#FFD97A,#F2B33D 55%,#E09A1F);
+        box-shadow:0 3px 0 #9A6B14, 0 8px 18px rgba(201,150,46,.4), inset 0 1px 0 rgba(255,255,255,.85);
+      }
+      .music-btn:active{ transform:translateY(2px); box-shadow:0 1px 0 #9A6B14; }
+      .music-btn svg{ width:18px; height:18px; }
+      .music-btn.next{ width:36px; height:36px; min-height:36px; background:var(--glass-soft); color:var(--gold-deep); border-color:var(--line); box-shadow:var(--shadow); }
+      .music-info{ flex:1; min-width:0; line-height:1.25; }
+      .music-info .name{ font-weight:900; font-size:.95rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+      .music-info .name::before{ content:"♪ "; color:var(--gold-deep); }
+      .music-info .sub{ font-size:.72rem; font-weight:700; color:var(--ink-soft); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+      .eq{ display:flex; align-items:flex-end; gap:2.5px; height:18px; flex:none; }
+      .eq i{ width:3.5px; height:5px; border-radius:2px; background:linear-gradient(180deg,#F2C14E,#B9821E); }
+      .music-player.playing .eq i{ animation:eqBounce .7s ease-in-out infinite alternate; }
+      .music-player.playing .eq i:nth-child(2){ animation-duration:.52s; animation-delay:.12s; }
+      .music-player.playing .eq i:nth-child(3){ animation-duration:.86s; animation-delay:.05s; }
+      .music-player.playing .eq i:nth-child(4){ animation-duration:.6s; animation-delay:.2s; }
+      @keyframes eqBounce{ from{ height:4px; } to{ height:17px; } }
+      .music-player .vol{ width:72px; flex:none; accent-color:var(--gold); cursor:pointer; }
+      .icon-btn .ico-play{ display:none; }
+      body.paused .icon-btn .ico-pause{ display:none; }
+      body.paused .icon-btn .ico-play{ display:block; }
+      body.paused .board svg{ filter:blur(16px) saturate(.55) brightness(.92); }
+      body.paused .board{ pointer-events:none; }
+
+      /* ---------- magnifier button + synced dual lens ---------- */
+      .mag-btn{
+        display:inline-flex; align-items:center; gap:7px; border:1.5px solid var(--line); background:var(--glass);
+        color:var(--ink); font:inherit; font-weight:900; font-size:.93rem; border-radius:999px; padding:11px 17px; min-height:46px;
+        cursor:pointer; box-shadow:var(--shadow); backdrop-filter:blur(8px);
+      }
+      .mag-btn svg{ width:18px; height:18px; color:var(--gold-deep); }
+      .mag-btn:active{ transform:scale(.96); }
+      .mag-row{ display:flex; justify-content:center; margin-top:12px; }
+      .mag-row .mag-btn{ justify-content:center; min-width:min(340px,100%); padding:12px 22px; font-size:1rem; }
+      .board{ touch-action:none; -webkit-touch-callout:none; }
+      .sync-dot{
+        position:absolute; width:20px; height:20px; margin:-10px 0 0 -10px; border-radius:50%; z-index:9; pointer-events:none;
+        border:2.5px solid #fff; box-shadow:0 0 0 2px #B9821E, 0 2px 10px rgba(0,0,0,.45);
+        background:radial-gradient(circle, #F2C14E 0 3px, rgba(242,193,78,.25) 4px, transparent 70%);
+      }
+      .mag{
+        position:fixed; z-index:60; width:min(94vw,402px); pointer-events:none; display:none;
+        transform:translateX(-50%); border-radius:20px; padding:8px 8px 6px;
+        background:linear-gradient(160deg, rgba(43,32,84,.96), rgba(24,16,52,.96));
+        border:2px solid #E9B949; box-shadow:0 24px 60px rgba(10,5,35,.6), inset 0 1px 0 rgba(255,255,255,.35);
+      }
+      .mag.show{ display:block; }
+      .mag-panes{ display:flex; gap:8px; }
+      .mag-pane{ position:relative; flex:1; min-width:0; }
+      .mag-view{
+        position:relative; aspect-ratio:4/3; overflow:hidden; border-radius:13px; background:#BFE9FF;
+        border:1.5px solid rgba(255,225,160,.8);
+      }
+      .mag-inner{ position:absolute; left:0; top:0; }
+      .mag-inner svg{ display:block; width:100%; height:100%; filter:saturate(1.12) contrast(1.045); }
+      .mag-tag{
+        position:absolute; left:7px; top:7px; z-index:5; font-size:.7rem; font-weight:900; letter-spacing:.08em; color:#fff;
+        background:linear-gradient(145deg,#8B63C7,#5B3E96); border:1.5px solid rgba(255,225,160,.9);
+        border-radius:7px; padding:2px 8px; text-shadow:0 1px 2px rgba(0,0,0,.4);
+      }
+      .mag-tag.b{ background:linear-gradient(145deg,#F0657A,#B81F47); }
+      .mag-cross{
+        position:absolute; z-index:6; width:24px; height:24px; transform:translate(-50%,-50%); pointer-events:none;
+        border:2px solid rgba(255,255,255,.95); border-radius:50%;
+        box-shadow:0 0 0 1.5px rgba(138,94,18,.9), 0 2px 8px rgba(0,0,0,.4);
+        background:radial-gradient(circle, #F2C14E 0 2.5px, transparent 3.5px);
+      }
+      .mag-marker{
+        position:absolute; transform:translate(-50%,-50%); border-radius:50%; pointer-events:none; z-index:4;
+        border:3px solid #F2C14E; background:radial-gradient(circle, rgba(34,197,94,.28), rgba(34,197,94,.08) 70%);
+        box-shadow:0 0 0 2px #16A34A, inset 0 0 12px rgba(255,255,255,.5);
+      }
+      .mag-hint-ring{
+        position:absolute; transform:translate(-50%,-50%); border-radius:50%; pointer-events:none; z-index:4;
+        border:3px dashed #F2C14E; background:radial-gradient(circle, rgba(242,193,78,.2), transparent 70%);
+      }
+      .mag-foot{
+        display:flex; justify-content:space-between; gap:8px; padding:6px 4px 2px;
+        color:#F7DC8F; font-size:.74rem; font-weight:800; white-space:nowrap;
+      }
+      .mag-foot .dim{ color:#B4A8D9; font-weight:700; overflow:hidden; text-overflow:ellipsis; }
+
+      .guide-grid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:9px; margin-top:12px; }
+      .guide-grid > div{ border:1.5px solid var(--line); border-radius:14px; padding:10px 13px; line-height:1.65; background:var(--glass-soft); }
+      .guide-grid b{ display:block; font-size:.94rem; font-family:"Noto Serif TC","Noto Sans TC",serif; margin-bottom:2px; color:var(--ink); }
+
+      /* ---------- mobile: original spacious layout, full-width pictures ---------- */
+      @media (max-width:640px){
+        .wrap{ padding:14px 12px 28px; }
+        .seg{ width:100%; border-radius:22px; }
+        .seg button{ flex:1 1 30%; min-width:0; padding:8px 6px; font-size:.95rem; min-height:42px; }
+        .toolbar{ margin-top:12px; gap:10px; }
+        .music-player{ flex:1 1 100%; max-width:none; }
+        .music-player .vol{ width:64px; }
+        .icon-btns{ width:100%; }
+        .icon-btn{ flex:1; justify-content:center; padding:9px 10px; }
+        .stats{ margin-top:14px; gap:8px; }
+        .stat{ padding:11px 9px 9px; }
+        .stat .k{ font-size:.72rem; letter-spacing:.02em; }
+        .stat .v{ font-size:1.32rem; }
+        .level-line{ margin-top:18px; }
+        .boards{ grid-template-columns:1fr; gap:18px; margin-top:14px; }
+        .frame{ padding:10px; border-radius:24px; }
+        .bottom-row{ gap:10px; margin-top:16px; }
+        .toast{ flex:1 1 100%; }
+        .mag-row{ margin-top:12px; }
+        .mag-row .mag-btn{ width:100%; min-height:50px; }
+        .rules{ margin-top:20px; padding:18px 16px 16px; }
+      }
+      @media (orientation:landscape) and (max-height:520px){
+        .wrap{ padding:5px 12px 12px; }
+        .stats, .chips, .level-line{ display:none; }
+        .seg{ padding:3px; }
+        .seg button{ min-height:32px; padding:4px 13px; }
+        .toolbar{ margin-top:5px; }
+        .music-player{ padding:4px 12px 4px 5px; }
+        .music-btn{ width:34px; height:34px; min-height:34px; }
+        .icon-btn{ padding:6px 13px; }
+        .timer-row{ margin-top:4px; }
+        .timer-row > svg{ width:15px; height:15px; padding:4px; }
+        .timer-sec{ font-size:1.1rem; }
+        .boards{ grid-template-columns:1fr 1fr; gap:12px; margin-top:6px; }
+        .boards > div{ display:flex; flex-direction:column; align-items:center; }
+        .panel-label{ width:min(100%, calc((100dvh - 270px) * 1.3333)); margin-bottom:3px; flex-wrap:nowrap; white-space:nowrap; font-size:.92rem; }
+        .panel-label span.hint-text{ display:none; }
+        .frame{ width:min(100%, calc((100dvh - 270px) * 1.3333)); padding:8px; }
+        .bottom-row{ margin-top:6px; flex-wrap:nowrap; }
+        .dots{ padding:7px 13px; }
+        .hint-btn, .mag-btn{ min-height:40px; padding:8px 16px; }
+        .toast{ min-height:40px; padding:6px 13px; font-size:.86rem; }
+        .mag-row{ margin-top:6px; }
+      }
+      @media (prefers-reduced-motion: reduce){
+        .music-player.playing .eq i{ animation:none; height:10px; }
+      }
+
       /* ---------- modal ---------- */
       .overlay{
         position:fixed; inset:0; overflow:hidden; background:rgba(18,10,38,.62); backdrop-filter:blur(6px);
@@ -468,14 +614,37 @@
           <button type="button" data-diff="hard">困難</button>
           <button type="button" data-diff="expert">專家</button>
         </div>
+      </div>
+
+      <!-- music + game controls -->
+      <div class="toolbar">
+        <div class="music-player" id="musicPlayer">
+          <button type="button" class="music-btn" id="musicPlay" aria-label="播放背景音樂">
+            <svg id="musicPlayIco" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
+          </button>
+          <div class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+          <div class="music-info">
+            <div class="name" id="trackName">寶石花園</div>
+            <div class="sub" id="trackSub">點任意處開始播放</div>
+          </div>
+          <input type="range" class="vol" id="musicVol" min="0" max="100" value="70" aria-label="音樂音量" />
+          <button type="button" class="music-btn next" id="musicNext" aria-label="下一首音樂">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 6l8 6-8 6z"/><path d="M15 6h3v12h-3z"/></svg>
+          </button>
+        </div>
         <div class="icon-btns">
+          <button type="button" class="icon-btn" id="pauseBtn" aria-label="暫停遊戲">
+            <svg class="ico-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>
+            <svg class="ico-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
+            <span class="btn-lbl" id="pauseLbl">暫停</span>
+          </button>
           <button type="button" class="icon-btn" id="soundBtn" aria-label="音效開關">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/><path class="wave" d="M15.5 8.5a5 5 0 0 1 0 7"/><path class="wave" d="M18.2 6a9 9 0 0 1 0 12"/></svg>
-            <span id="soundLbl">音效開</span>
+            <span class="btn-lbl" id="soundLbl">音效開</span>
           </button>
           <button type="button" class="icon-btn" id="shuffleBtn" aria-label="換一題隨機新關卡">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="m15 15 6 6"/><path d="M4 4l5 5"/></svg>
-            換一題
+            <span class="btn-lbl">換一題</span>
           </button>
         </div>
       </div>
@@ -508,12 +677,12 @@
       <!-- boards -->
       <div class="boards">
         <div>
-          <div class="panel-label"><span class="tag">圖 A</span> 原圖 <span class="hint-text">點任一張圖都可以</span></div>
-          <div class="frame"><i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i><div class="board" id="boardA" role="button" aria-label="原圖，點按找出不同處"></div></div>
+          <div class="panel-label"><span class="tag">圖 A</span> 原圖 <span class="hint-text">輕點標記 · 按住拖曳同步放大</span></div>
+          <div class="frame"><i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i><div class="board" id="boardA" role="button" tabindex="0" aria-label="原圖，輕點標記不同處，按住拖曳同步放大 A 與 B"></div></div>
         </div>
         <div>
-          <div class="panel-label"><span class="tag b">圖 B</span> 找找看</div>
-          <div class="frame"><i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i><div class="board" id="boardB" role="button" aria-label="對照圖，點按找出不同處"></div></div>
+          <div class="panel-label"><span class="tag b">圖 B</span> 找找看 <span class="hint-text">兩張圖點哪張都可以</span></div>
+          <div class="frame"><i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i><div class="board" id="boardB" role="button" tabindex="0" aria-label="對照圖，輕點標記不同處，按住拖曳同步放大 A 與 B"></div></div>
         </div>
       </div>
 
@@ -524,7 +693,13 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-4 10.5c.8.7 1 1.5 1 2.5h6c0-1 .2-1.8 1-2.5A6 6 0 0 0 12 3z"/></svg>
           <span id="hintLbl">提示（剩 3）</span>
         </button>
-        <div class="toast" id="toast">準備好了嗎？找出全部不同處就能過關！</div>
+        <div class="toast" id="toast">輕點標記不同處；按住拖曳，A/B 會同步放大比對。</div>
+      </div>
+      <div class="mag-row">
+        <button type="button" class="mag-btn" id="magBtn" aria-label="切換放大倍率">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21M10.5 7.5v6M7.5 10.5h6"/></svg>
+          <span id="magLbl">放大倍率 2.6×</span>
+        </button>
       </div>
 
       <div class="rules">
@@ -534,6 +709,11 @@
         每種主題都有自己的主元素，不再老是同一批太陽、雲朵和氣球。
         <b>每一關的元素位置、顏色和差異都會重新亂數生成</b>，重玩或換一題也都是全新題目，背答案沒用。
         點錯會<b>扣時間</b>（入門不扣、輕鬆只扣 1 秒）；提示每關補滿，入門免費、輕鬆扣 10 分，其餘難度扣 30 分。關卡越後面，差異和干擾元素越多。
+        <div class="guide-grid">
+          <div><b>同步放大鏡</b>按住任一張圖並拖曳，圖 A 與圖 B 的同一位置會並排同步放大，手指下方還有對應標記；放開就關閉、不會扣分，<b>輕點</b>才是標記。底部單獨一行的「放大倍率」按鈕可切換 2×／2.6×／3.4×，電腦上按住 Shift 移動滑鼠也可以。</div>
+          <div><b>四首器樂配樂</b>《寶石花園》鋼琴＋弦樂＋鐘琴、《爵士咖啡館》電鋼琴＋行走低音＋顫音琴與刷鼓、《星空八音盒》八音盒＋豎琴＋大提琴、《櫻花散步》箏＋長笛＋太鼓。換關會自動換曲，也可按播放器切換下一首或調音量；音樂與音效分開開關。</div>
+          <div><b>手機大圖遊玩</b>直式手機上兩張圖以滿版寬度上下排列，元素看得清楚；暫停時圖會遮住防偷看，切換 App 或鎖屏回來會自動暫停，找到與點錯有震動回饋（跟音效開關連動），遊玩中也會保持螢幕喚醒。</div>
+        </div>
         <div class="diff-table">
           <div class="diff-cell"><b>入門</b>元素最少、2–3 處差異，只會消失或大幅換色，時間最寬裕、不扣時間、提示免費。</div>
           <div class="diff-cell"><b>輕鬆</b>元素較少、3–4 處差異，消失、換色、明顯變大變小，提示有 7 次。</div>
@@ -543,6 +723,19 @@
           <div class="diff-cell"><b>專家</b>滿版干擾、10–13 處極細微差異，時間緊、點錯重罰，提示只有 1 次。</div>
         </div>
       </div>
+    </div>
+
+    <!-- synced A/B magnifier -->
+    <div class="mag" id="mag" aria-hidden="true">
+      <div class="mag-panes">
+        <div class="mag-pane">
+          <div class="mag-view" id="magViewA"><div class="mag-inner" id="magInnerA"></div><span class="mag-tag">圖 A</span><span class="mag-cross" id="magCrossA"></span></div>
+        </div>
+        <div class="mag-pane">
+          <div class="mag-view" id="magViewB"><div class="mag-inner" id="magInnerB"></div><span class="mag-tag b">圖 B</span><span class="mag-cross" id="magCrossB"></span></div>
+        </div>
+      </div>
+      <div class="mag-foot"><span id="magZoomLbl">放大倍率 2.6×</span><span class="dim">拖曳比對 · 放開關閉不扣分</span></div>
     </div>
 
     <!-- modal -->
@@ -1655,9 +1848,12 @@
       let hintsLeft = DIFFS[difficulty].hints;
       let timeLeft = 0, timeTotal = 1, endAt = 0, timerId = null;
       let playing = false;
+      let paused = false;
       let soundOn = true;
       let audioCtx = null;
       let modalMode = "win";
+      let lastHint = null;          // { d, until } so the magnifier can show the hint ring too
+      let wakeLock = null;
 
       /* scene deck: shuffled, no repeat until every scene has appeared.
          The first level always opens on one of the diversified themes
@@ -1682,12 +1878,185 @@
       const $ = id => document.getElementById(id);
       const boardA = $("boardA"), boardB = $("boardB");
 
-      /* ================= sound ================= */
+      /* ================= audio: instruments, music, sfx =================
+         All music is arranged and synthesized live: every track has a
+         lead instrument, harmony, bass line and rhythm section, routed
+         through a generated hall reverb and a compressor. No single-note
+         beeps, no audio files. */
+      let masterBus = null, musicBus = null, sfxBus = null, noiseBuf = null, musicVol = 0.7;
+      const hz = m => 440 * Math.pow(2, (m - 69) / 12);
+      const musicBaseGain = () => 0.62 * Math.pow(musicVol, 1.4);
+
       function ac(){
-        if (!audioCtx) { try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){} }
-        if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+        if (!audioCtx) {
+          try {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            const ctx = audioCtx;
+            const comp = ctx.createDynamicsCompressor();
+            comp.threshold.value = -18; comp.knee.value = 18; comp.ratio.value = 4;
+            comp.attack.value = 0.004; comp.release.value = 0.24;
+            comp.connect(ctx.destination);
+            masterBus = ctx.createGain(); masterBus.gain.value = 0.92; masterBus.connect(comp);
+            // generated hall impulse for reverb
+            const verb = ctx.createConvolver();
+            const len = Math.floor(ctx.sampleRate * 1.9);
+            const imp = ctx.createBuffer(2, len, ctx.sampleRate);
+            for (let ch = 0; ch < 2; ch++){
+              const d = imp.getChannelData(ch);
+              for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6);
+            }
+            verb.buffer = imp;
+            const verbGain = ctx.createGain(); verbGain.gain.value = 0.5;
+            verb.connect(verbGain); verbGain.connect(masterBus);
+            musicBus = ctx.createGain(); musicBus.gain.value = 0; musicBus.connect(masterBus);
+            const mSend = ctx.createGain(); mSend.gain.value = 0.34;
+            musicBus.connect(mSend); mSend.connect(verb);
+            sfxBus = ctx.createGain(); sfxBus.gain.value = 0.95; sfxBus.connect(masterBus);
+            const sSend = ctx.createGain(); sSend.gain.value = 0.16;
+            sfxBus.connect(sSend); sSend.connect(verb);
+            noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+            const nd = noiseBuf.getChannelData(0);
+            for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+            music.bus = ctx.createGain(); music.bus.gain.value = 1; music.bus.connect(musicBus);
+          } catch(e){ audioCtx = null; }
+        }
+        if (audioCtx && audioCtx.state === "suspended" && !document.hidden) audioCtx.resume();
         return audioCtx;
       }
+
+      /* harmonic-stack voice: parts are [harmonic ratio, amp, decay sec] */
+      function stack(dest, m, t, o){
+        const ctx = audioCtx; if (!ctx || !dest) return;
+        const out = ctx.createGain(); out.gain.value = 1;
+        let node = out;
+        if (o.filter){
+          const f = ctx.createBiquadFilter();
+          f.type = o.ftype || "lowpass"; f.frequency.value = o.filter; f.Q.value = o.q || 0.4;
+          out.connect(f); node = f;
+        }
+        node.connect(dest);
+        const peak = o.peak == null ? 0.15 : o.peak;
+        const atk = o.attack == null ? 0.01 : o.attack;
+        const dur = o.dur || 1;
+        o.parts.forEach(p => {
+          const osc = ctx.createOscillator(), g = ctx.createGain();
+          osc.type = o.type || "sine";
+          osc.frequency.value = hz(m) * p[0];
+          if (o.detune) osc.detune.value = o.detune;
+          const dec = p[2] || dur, amp = Math.max(peak * p[1], 0.0002);
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.exponentialRampToValueAtTime(amp, t + atk);
+          if (o.sustain){
+            const rel = o.release || 0.15;
+            g.gain.setValueAtTime(amp, Math.max(t + atk, t + dur - rel));
+            g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+          } else {
+            g.gain.exponentialRampToValueAtTime(0.0001, t + Math.max(dec, atk + 0.03));
+          }
+          osc.connect(g); g.connect(out);
+          osc.start(t); osc.stop(t + Math.max(dur, dec) + 0.1);
+          if (o.vibrato){
+            const lfo = ctx.createOscillator(), lg = ctx.createGain();
+            lfo.frequency.value = 5.2;
+            lg.gain.setValueAtTime(0, t);
+            lg.gain.linearRampToValueAtTime(o.vibrato, t + Math.min(0.45, dur * 0.6));
+            lfo.connect(lg); lg.connect(osc.detune);
+            lfo.start(t); lfo.stop(t + dur + 0.1);
+          }
+        });
+        if (o.tremolo){
+          const lfo = ctx.createOscillator(), lg = ctx.createGain();
+          lfo.frequency.value = 4.6; lg.gain.value = o.tremolo / 2;
+          out.gain.value = 1 - o.tremolo / 2;
+          lfo.connect(lg); lg.connect(out.gain);
+          lfo.start(t); lfo.stop(t + dur + 0.1);
+        }
+      }
+      function noiseHit(dest, t, o){
+        const ctx = audioCtx; if (!ctx || !dest || !noiseBuf) return;
+        const src = ctx.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+        src.playbackRate.value = 0.9 + Math.random() * 0.2;
+        const f = ctx.createBiquadFilter();
+        f.type = o.ftype || "highpass"; f.frequency.value = o.freq || 7000; f.Q.value = o.q || 0.7;
+        const g = ctx.createGain();
+        const atk = o.attack == null ? 0.004 : o.attack, dur = o.dur || 0.08;
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(Math.max(o.peak || 0.04, 0.0002), t + atk);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        src.connect(f); f.connect(g); g.connect(dest);
+        src.start(t, Math.random() * 1.5); src.stop(t + dur + 0.05);
+      }
+
+      /* ---- instrument voices (dest, midi, startTime, durSec, velocity) ---- */
+      const piano = (d,m,t,dur,v) => {
+        stack(d,m,t,{ type:"triangle", peak:v, attack:0.004, dur:Math.max(dur,1.15), filter:1100+v*9000,
+          parts:[[1,1,Math.max(dur,1.15)],[2,0.45,0.7],[3,0.18,0.4],[4.16,0.07,0.22]] });
+        noiseHit(d,t,{ dur:0.03, peak:v*0.22, ftype:"bandpass", freq:2600, q:1.2 });
+      };
+      const epiano = (d,m,t,dur,v) => stack(d,m,t,{ peak:v, attack:0.006, dur:dur+0.45, filter:2800, tremolo:0.22,
+        parts:[[1,1,dur+0.45],[2,0.28,0.5],[3.01,0.1,0.25]] });
+      function strings(d,m,t,dur,v){
+        [-8,0,8].forEach(det => stack(d,m,t,{ type:"sawtooth", peak:v/2.4, attack:0.2, dur:dur, sustain:true,
+          release:0.3, filter:1250, detune:det, vibrato:5, parts:[[1,1,dur],[2,0.22,dur]] }));
+      }
+      const cello = (d,m,t,dur,v) => stack(d,m,t,{ type:"sawtooth", peak:v, attack:0.05, dur:dur, sustain:true,
+        release:0.14, filter:680, vibrato:6, parts:[[1,1,dur],[2,0.34,dur],[3,0.12,dur]] });
+      const upright = (d,m,t,dur,v) => stack(d,m,t,{ type:"triangle", peak:v, attack:0.012, dur:dur, sustain:true,
+        release:0.1, filter:900, parts:[[1,1,dur],[2,0.4,dur*0.8],[3,0.14,dur*0.5]] });
+      const pizz = (d,m,t,dur,v) => stack(d,m,t,{ type:"triangle", peak:v, attack:0.005, dur:0.45, filter:1500,
+        parts:[[1,1,0.45],[2,0.3,0.24],[3,0.1,0.13]] });
+      const harp = (d,m,t,dur,v) => stack(d,m,t,{ type:"triangle", peak:v, attack:0.004, dur:1.35, filter:3400,
+        parts:[[1,1,1.35],[2,0.4,0.75],[3,0.16,0.42]] });
+      const koto = (d,m,t,dur,v) => stack(d,m,t,{ type:"sawtooth", peak:v*0.7, attack:0.003, dur:0.95, filter:4300,
+        parts:[[1,1,0.95],[2,0.5,0.48],[3,0.28,0.27],[4,0.12,0.16]] });
+      const glock = (d,m,t,dur,v) => stack(d,m,t,{ peak:v, attack:0.003, dur:1.45, filter:9500,
+        parts:[[1,1,1.45],[3.92,0.3,0.5],[5.4,0.1,0.26]] });
+      const musicBox = (d,m,t,dur,v) => stack(d,m,t,{ peak:v, attack:0.003, dur:1.15, filter:8000,
+        parts:[[1,1,1.15],[4.2,0.2,0.36],[6.1,0.06,0.18]] });
+      const vibes = (d,m,t,dur,v) => stack(d,m,t,{ peak:v, attack:0.005, dur:Math.max(dur,1.5), filter:6000, tremolo:0.3,
+        parts:[[1,1,1.6],[3.98,0.17,0.6]] });
+      const marimba = (d,m,t,dur,v) => stack(d,m,t,{ peak:v, attack:0.004, dur:0.55, filter:3200,
+        parts:[[1,1,0.55],[3.9,0.24,0.13]] });
+      function flute(d,m,t,dur,v){
+        stack(d,m,t,{ peak:v, attack:0.07, dur:dur, sustain:true, release:0.11, filter:2600, vibrato:7,
+          parts:[[1,1,dur],[2,0.15,dur]] });
+        noiseHit(d,t,{ dur:dur, peak:v*0.1, ftype:"bandpass", freq:1400, q:0.8, attack:0.08 });
+      }
+      const brass = (d,m,t,dur,v) => stack(d,m,t,{ type:"sawtooth", peak:v, attack:0.055, dur:dur, sustain:true,
+        release:0.16, filter:1650, parts:[[1,1,dur],[2,0.48,dur],[3,0.24,dur]] });
+      /* ---- rhythm section ---- */
+      function kick(d,t,v){
+        const ctx = audioCtx; if (!ctx) return;
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = "sine";
+        o.frequency.setValueAtTime(118, t);
+        o.frequency.exponentialRampToValueAtTime(46, t + 0.13);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(v, t + 0.006);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.24);
+        o.connect(g); g.connect(d); o.start(t); o.stop(t + 0.3);
+      }
+      const hat = (d,t,v,open) => noiseHit(d,t,{ dur:open?0.22:0.055, peak:v, freq:7600 });
+      const shaker = (d,t,v) => noiseHit(d,t,{ dur:0.1, peak:v, ftype:"bandpass", freq:6400, q:0.9, attack:0.022 });
+      const brush = (d,t,v,dur) => noiseHit(d,t,{ dur:dur||0.16, peak:v, ftype:"lowpass", freq:3900, attack:0.05 });
+      const tambourine = (d,t,v) => noiseHit(d,t,{ dur:0.2, peak:v, freq:8200, attack:0.006 });
+      function woodblock(d,t,v,midi){
+        stack(d,midi||79,t,{ peak:v, attack:0.003, dur:0.1, filter:2600, parts:[[1,1,0.1],[2.7,0.3,0.05]] });
+        noiseHit(d,t,{ dur:0.025, peak:v*0.5, ftype:"bandpass", freq:1900, q:2 });
+      }
+      function taiko(d,t,v){
+        const ctx = audioCtx; if (!ctx) return;
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = "sine";
+        o.frequency.setValueAtTime(96, t);
+        o.frequency.exponentialRampToValueAtTime(54, t + 0.34);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(v, t + 0.008);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.55);
+        o.connect(g); g.connect(d); o.start(t); o.stop(t + 0.62);
+        noiseHit(d,t,{ dur:0.16, peak:v*0.35, ftype:"lowpass", freq:520 });
+      }
+
       function tone(freq, t0, dur, type, vol){
         if (!soundOn) return;
         const ctx = ac(); if (!ctx) return;
@@ -1697,14 +2066,237 @@
         g.gain.setValueAtTime(0.0001, start);
         g.gain.exponentialRampToValueAtTime(vol || 0.16, start + 0.02);
         g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
-        o.connect(g); g.connect(ctx.destination);
+        o.connect(g); g.connect(sfxBus || ctx.destination);
         o.start(start); o.stop(start + dur + 0.05);
       }
-      const sndGood = () => { tone(880, 0, 0.12, "sine", 0.18); tone(1318, 0.09, 0.2, "sine", 0.18); };
-      const sndBad  = () => { tone(160, 0, 0.22, "sawtooth", 0.1); tone(110, 0.05, 0.25, "sawtooth", 0.08); };
-      const sndHint = () => { tone(1046, 0, 0.1, "triangle", 0.14); tone(1568, 0.08, 0.16, "triangle", 0.12); };
-      const sndWin  = () => { [523, 659, 784, 1046].forEach((f, i) => tone(f, i * 0.11, 0.22, "triangle", 0.16)); };
-      const sndLose = () => { [392, 330, 262].forEach((f, i) => tone(f, i * 0.14, 0.24, "triangle", 0.14)); };
+      function vibrate(pattern){
+        if (soundOn && navigator.vibrate) { try { navigator.vibrate(pattern); } catch(e){} }
+      }
+      /* ---- sound effects: small instrumental gestures, music ducks under them ---- */
+      const sndGood = () => {
+        if (!soundOn || !ac()) return;
+        const t = audioCtx.currentTime; duckMusic(0.55, 0.55);
+        [76,79,84].forEach((m,i) => marimba(sfxBus, m, t + i*0.055, 0.5, 0.17));
+        glock(sfxBus, 88, t + 0.17, 0.9, 0.07);
+        pizz(sfxBus, 48, t, 0.4, 0.1);
+      };
+      const sndBad = () => {
+        if (!soundOn || !ac()) return;
+        const t = audioCtx.currentTime; duckMusic(0.6, 0.45);
+        woodblock(sfxBus, t, 0.16, 55);
+        cello(sfxBus, 43, t, 0.32, 0.13);
+        kick(sfxBus, t, 0.16);
+      };
+      const sndHint = () => {
+        if (!soundOn || !ac()) return;
+        const t = audioCtx.currentTime; duckMusic(0.6, 0.6);
+        [72,76,79,84,88].forEach((m,i) => harp(sfxBus, m, t + i*0.06, 0.9, 0.11));
+        glock(sfxBus, 91, t + 0.3, 1, 0.06);
+      };
+      const sndWin = () => {
+        if (!soundOn || !ac()) return;
+        const t = audioCtx.currentTime; duckMusic(0.32, 1.8);
+        taiko(sfxBus, t, 0.3); tambourine(sfxBus, t + 0.05, 0.06);
+        [60,64,67,72].forEach(m => { brass(sfxBus, m, t + 0.05, 1.05, 0.062); strings(sfxBus, m, t + 0.05, 1.15, 0.05); });
+        [72,76,79,84,88].forEach((m,i) => glock(sfxBus, m, t + 0.08 + i*0.09, 1.1, 0.1));
+        [48,55,60].forEach(m => piano(sfxBus, m, t + 0.05, 1.1, 0.1));
+        tambourine(sfxBus, t + 0.55, 0.05);
+      };
+      const sndLose = () => {
+        if (!soundOn || !ac()) return;
+        const t = audioCtx.currentTime; duckMusic(0.45, 1.2);
+        [57,53,50].forEach((m,i) => cello(sfxBus, m, t + i*0.24, 0.55, 0.14));
+        [57,60,64].forEach(m => piano(sfxBus, m, t + 0.48, 1.1, 0.07));
+        musicBox(sfxBus, 69, t + 0.72, 1, 0.08);
+      };
+
+      /* ================= background music: four arranged tracks =================
+         Bar data: c = chord voicing (midi), b = bass root, w = walking
+         bass line, m = melody [beat, midi, beats]. Each track loops twice,
+         then hands over to the next; finishing a level also queues the
+         next track at the next bar line, so songs never cut mid-phrase. */
+      const TRACKS = [
+        { name:"寶石花園", sub:"鋼琴·弦樂·鐘琴·低音", bpm:92, bpb:4, style:"garden", bars:[
+          { c:[60,64,67,71], b:48, m:[[0,76,1],[1,79,1],[2,81,1.5],[3.5,79,0.5]] },
+          { c:[57,60,64,67], b:45, m:[[0,76,1.5],[1.5,74,0.5],[2,72,2]] },
+          { c:[57,60,65,69], b:41, m:[[0,74,1],[1,77,1],[2,81,1],[3,77,1]] },
+          { c:[59,62,65,67], b:43, m:[[0,79,1.5],[1.5,74,0.5],[2,71,1],[3,74,1]] },
+          { c:[60,64,67,71], b:48, m:[[0,76,1],[1,72,1],[2,74,1],[3,76,1]] },
+          { c:[57,60,64,67], b:45, m:[[0,81,1.5],[1.5,79,0.5],[2,76,1],[3,74,1]] },
+          { c:[57,60,62,65], b:50, m:[[0,74,1],[1,77,1],[2,76,1],[3,74,1]] },
+          { c:[59,62,65,67], b:43, m:[[0,71,1],[1,74,1],[2,79,2]] },
+        ]},
+        { name:"爵士咖啡館", sub:"電鋼琴·低音·顫音琴·刷鼓", bpm:112, bpb:4, style:"jazz", bars:[
+          { c:[57,60,64,67], b:41, w:[41,45,48,52], m:[[0,77,1],[1,76,0.5],[1.5,74,0.5],[2,72,1],[3,74,1]] },
+          { c:[57,60,62,65], b:50, w:[50,53,57,55], m:[[0,77,1.5],[1.5,76,0.5],[2,74,1],[3,69,1]] },
+          { c:[58,62,65,67], b:43, w:[43,46,50,52], m:[[0,70,1],[1,74,1],[2,77,1],[3,74,1]] },
+          { c:[58,60,64,67], b:48, w:[48,52,55,58], m:[[0,76,1],[1,74,0.5],[1.5,72,0.5],[2,70,1],[3,72,1]] },
+          { c:[55,60,64,67], b:45, w:[45,48,52,54], m:[[0,76,1],[1,79,1],[2,81,1],[3,79,1]] },
+          { c:[57,60,62,66], b:50, w:[50,54,57,60], m:[[0,78,1],[1,76,0.5],[1.5,74,0.5],[2,72,1],[3,74,1]] },
+          { c:[58,62,65,67], b:43, w:[43,46,50,47], m:[[0,74,1],[1,70,1],[2,74,1],[3,77,1]] },
+          { c:[58,60,64,67], b:48, w:[48,47,43,40], m:[[0,76,1.5],[1.5,74,0.5],[2,72,2]] },
+        ]},
+        { name:"星空八音盒", sub:"八音盒·豎琴·大提琴·弦樂", bpm:74, bpb:3, style:"waltz", bars:[
+          { c:[55,58,62,67], b:51, m:[[0,79,1],[1,75,1],[2,74,1]] },
+          { c:[55,60,63,67], b:48, m:[[0,72,1.5],[1.5,74,0.5],[2,75,1]] },
+          { c:[56,60,63,68], b:44, m:[[0,77,1],[1,75,1],[2,72,1]] },
+          { c:[58,62,65,68], b:46, m:[[0,74,2],[2,70,1]] },
+          { c:[53,56,60,65], b:41, m:[[0,77,1],[1,75,1],[2,72,1]] },
+          { c:[58,62,65,68], b:46, m:[[0,74,1],[1,77,1],[2,79,1]] },
+          { c:[55,58,62,67], b:51, m:[[0,82,1.5],[1.5,79,0.5],[2,75,1]] },
+          { c:[58,62,65,68], b:46, m:[[0,74,1],[1,70,1],[2,74,1]] },
+        ]},
+        { name:"櫻花散步", sub:"長笛·箏·太鼓·弦樂", bpm:86, bpb:4, style:"sakura", bars:[
+          { c:[57,61,62,66], b:50, m:[[0,74,1],[1,78,1],[2,81,1.5],[3.5,78,0.5]] },
+          { c:[57,59,62,66], b:47, m:[[0,74,1],[1,71,1],[2,74,2]] },
+          { c:[55,59,62,66], b:43, m:[[0,79,1],[1,78,1],[2,74,1],[3,71,1]] },
+          { c:[55,57,61,64], b:45, m:[[0,73,1],[1,76,1],[2,78,2]] },
+          { c:[57,61,64,66], b:42, m:[[0,81,1],[1,78,1],[2,76,1],[3,74,1]] },
+          { c:[57,59,62,66], b:47, m:[[0,71,1],[1,74,1],[2,78,1],[3,74,1]] },
+          { c:[55,59,62,64], b:40, m:[[0,76,1],[1,79,1],[2,78,1],[3,76,1]] },
+          { c:[55,57,61,64], b:45, m:[[0,73,1],[1,76,1],[2,74,2]] },
+        ]},
+      ];
+      const music = { on:true, playing:false, started:false, track:0, bar:0, loops:0,
+                      nextTime:0, timer:null, pending:null, resumeAfterPause:false, bus:null };
+
+      function trackLabel(){
+        const tr = TRACKS[music.track];
+        $("trackName").textContent = tr.name;
+        $("trackSub").textContent = music.started ? tr.sub : "點任意處開始播放";
+        $("musicPlayer").classList.toggle("playing", music.playing);
+        $("musicPlayIco").innerHTML = music.playing
+          ? '<path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/>'
+          : '<path d="M8 5.5v13l11-6.5z"/>';
+        $("musicPlay").setAttribute("aria-label", music.playing ? "暫停背景音樂" : "播放背景音樂");
+      }
+      function setMusicGain(v, dt){
+        if (!musicBus || !audioCtx) return;
+        const t = audioCtx.currentTime;
+        musicBus.gain.cancelScheduledValues(t);
+        musicBus.gain.setValueAtTime(musicBus.gain.value, t);
+        musicBus.gain.linearRampToValueAtTime(v, t + (dt || 0.3));
+      }
+      function duckMusic(amount, dur){
+        if (!music.playing || !musicBus || !audioCtx) return;
+        const t = audioCtx.currentTime, base = musicBaseGain();
+        musicBus.gain.cancelScheduledValues(t);
+        musicBus.gain.setValueAtTime(musicBus.gain.value, t);
+        musicBus.gain.linearRampToValueAtTime(base * amount, t + 0.06);
+        musicBus.gain.setValueAtTime(base * amount, t + Math.max(0.08, dur - 0.25));
+        musicBus.gain.linearRampToValueAtTime(base, t + dur);
+      }
+      function startMusic(){
+        if (!music.on || music.playing) return;
+        if (paused) { music.resumeAfterPause = true; trackLabel(); return; }
+        const ctx = ac(); if (!ctx) return;
+        music.playing = true; music.started = true;
+        if (music.nextTime < ctx.currentTime + 0.05) music.nextTime = ctx.currentTime + 0.08;
+        setMusicGain(musicBaseGain(), 0.45);
+        clearInterval(music.timer);
+        music.timer = setInterval(scheduleMusic, 40);
+        scheduleMusic();
+        trackLabel();
+      }
+      function pauseMusic(byGame){
+        if (byGame) music.resumeAfterPause = true;
+        if (!music.playing) { trackLabel(); return; }
+        music.playing = false;
+        clearInterval(music.timer); music.timer = null;
+        setMusicGain(0, 0.2);
+        trackLabel();
+      }
+      function resumeMusicAfterPause(){
+        if (music.resumeAfterPause && music.on) { music.resumeAfterPause = false; startMusic(); }
+      }
+      function switchTrackNow(idx){
+        music.track = ((idx % TRACKS.length) + TRACKS.length) % TRACKS.length;
+        music.bar = 0; music.loops = 0; music.pending = null;
+        if (music.playing && audioCtx){
+          // fade the old track's bus out so its scheduled bar cannot overlap the new song
+          const old = music.bus, ctx = audioCtx, t = ctx.currentTime;
+          if (old){
+            old.gain.cancelScheduledValues(t);
+            old.gain.setValueAtTime(old.gain.value, t);
+            old.gain.linearRampToValueAtTime(0, t + 0.16);
+            setTimeout(() => { try { old.disconnect(); } catch(e){} }, 500);
+          }
+          music.bus = ctx.createGain(); music.bus.gain.value = 1; music.bus.connect(musicBus);
+          music.nextTime = t + 0.2;
+          setMusicGain(musicBaseGain(), 0.3);
+        }
+        trackLabel();
+      }
+      function queueTrackForLevel(){
+        if (music.playing) music.pending = (music.track + 1) % TRACKS.length;
+      }
+      const swingBeat = b => Math.floor(b) + (b % 1 === 0.5 ? 2/3 : b % 1);
+      function scheduleBar(tr, barIdx, t0){
+        const dest = music.bus; if (!dest) return;
+        const spb = 60 / tr.bpm, barDur = tr.bpb * spb, bar = tr.bars[barIdx];
+        const at = b => t0 + (tr.style === "jazz" ? swingBeat(b) : b) * spb;
+        const lead = { garden:glock, jazz:vibes, waltz:musicBox, sakura:flute }[tr.style];
+        const leadVel = tr.style === "sakura" ? 0.17 : 0.14;
+        bar.m.forEach(n => lead(dest, n[1], at(n[0]), Math.max(n[2] * spb * 0.96, 0.35), leadVel));
+        if (tr.style === "garden"){
+          bar.c.forEach(m => strings(dest, m - 12, t0, barDur + 0.25, 0.03));
+          const pat = [0,2,1,3,2,1,2,3];
+          for (let i = 0; i < 8; i++)
+            piano(dest, bar.c[pat[(i + barIdx) % 8]], at(i / 2), 0.55, i % 2 ? 0.055 : 0.078);
+          pizz(dest, bar.b, at(0), 0.45, 0.17);
+          pizz(dest, bar.b + 7, at(2), 0.45, 0.13);
+          pizz(dest, bar.b + 12, at(3.5), 0.4, 0.07);
+          for (let i = 0; i < 8; i++) shaker(dest, at(i / 2), i % 2 ? 0.03 : 0.017);
+          tambourine(dest, at(1), 0.034); tambourine(dest, at(3), 0.034);
+          if (barIdx === tr.bars.length - 1)
+            [0,1,2,3].forEach(i => piano(dest, bar.c[i] + 12, at(2 + i / 2), 0.6, 0.055));
+        } else if (tr.style === "jazz"){
+          const compBeats = barIdx % 2 ? [0, 1.5, 2.5] : [0.5, 2, 3.5];
+          compBeats.forEach((b, i) => bar.c.forEach(m => epiano(dest, m, at(b), 0.42, i === 1 ? 0.04 : 0.05)));
+          bar.w.forEach((m, i) => upright(dest, m, at(i), spb * 0.94, 0.15));
+          for (let i = 0; i < 8; i++) brush(dest, at(i / 2), (i === 2 || i === 6) ? 0.042 : 0.02, 0.14);
+          brush(dest, at(0), 0.026, spb * 1.6);
+          kick(dest, at(0), 0.09); kick(dest, at(2), 0.08);
+          hat(dest, at(1), 0.028); hat(dest, at(3), 0.028);
+        } else if (tr.style === "waltz"){
+          cello(dest, bar.b, t0, barDur * 0.96, 0.15);
+          bar.c.forEach(m => strings(dest, m, t0, barDur + 0.2, 0.024));
+          const pat = [0,1,2,3,2,1];
+          for (let i = 0; i < 6; i++) harp(dest, bar.c[pat[i]], at(i / 2), 0.9, i % 2 ? 0.045 : 0.062);
+          harp(dest, bar.c[3] + 12, at(0), 1, 0.05);
+          [1,2].forEach(b => bar.c.forEach(m => piano(dest, m, at(b), 0.5, 0.032)));
+          if (barIdx === 0 || barIdx === 4) glock(dest, 91, at(0), 1.2, 0.028);
+        } else { // sakura
+          bar.c.forEach(m => strings(dest, m - 12, t0, barDur + 0.25, 0.023));
+          const beats = [0, 0.5, 1.5, 2, 2.5, 3.5], pat = [0,2,1,3,2,1];
+          beats.forEach((b, i) => koto(dest, bar.c[pat[(i + barIdx) % 6]] + 12, at(b), 0.8, 0.085));
+          koto(dest, bar.b + 12, at(0), 0.9, 0.1);
+          pizz(dest, bar.b, at(0), 0.45, 0.15);
+          pizz(dest, bar.b + 7, at(2), 0.45, 0.11);
+          taiko(dest, at(0), 0.17);
+          if (barIdx % 2 === 0) taiko(dest, at(2.5), 0.07);
+          for (let i = 0; i < 8; i++) shaker(dest, at(i / 2), 0.014);
+          woodblock(dest, at(1), 0.045, 84); woodblock(dest, at(3), 0.045, 84);
+        }
+      }
+      function scheduleMusic(){
+        if (!music.playing || !audioCtx) return;
+        while (music.nextTime < audioCtx.currentTime + 0.22){
+          const tr = TRACKS[music.track];
+          scheduleBar(tr, music.bar, music.nextTime);
+          music.nextTime += tr.bpb * 60 / tr.bpm;
+          music.bar++;
+          if (music.pending != null){
+            const p = music.pending; music.pending = null;
+            if (p !== music.track){ music.track = p; music.bar = 0; music.loops = 0; trackLabel(); }
+          } else if (music.bar >= tr.bars.length){
+            music.bar = 0; music.loops++;
+            if (music.loops >= 2){
+              music.track = (music.track + 1) % TRACKS.length; music.loops = 0; trackLabel();
+            }
+          }
+        }
+      }
 
       /* ================= UI helpers ================= */
       function toast(msg, cls){
@@ -1718,8 +2310,10 @@
         $("stTotal").textContent = " / " + current.diffs.length;
         $("stScore").textContent = score;
         $("stMiss").textContent = totalMiss;
-        $("hintLbl").textContent = "提示（本關剩 " + hintsLeft + "）";
-        $("hintBtn").disabled = hintsLeft <= 0 || !playing;
+        $("hintLbl").textContent = "提示（剩 " + hintsLeft + "）";
+        $("hintBtn").disabled = hintsLeft <= 0 || !playing || paused;
+        $("pauseBtn").disabled = !playing && !paused;
+        $("pauseLbl").textContent = paused ? "繼續" : "暫停";
         $("dots").querySelectorAll(".dot").forEach((d, i) => d.classList.toggle("on", found.has(i)));
       }
       function updateTimerUI(){
@@ -1754,9 +2348,15 @@
         timeTotal = current.time;
         timeLeft = current.time;
         playing = true;
+        lastHint = null;
+        hideMag();
+        if (paused) setPaused(false, true);
         $("overlay").classList.remove("show");
         updateStats(); updateTimerUI();
-        toast("第 " + level + " 關 · " + current.title + "：找出 " + current.diffs.length + " 處不同，加油！");
+        toast("找出 " + current.diffs.length + " 處不同" +
+          (level === 1 ? "；按住拖曳同步放大" : "，加油！"));
+        queueTrackForLevel();
+        requestWakeLock();
         startTimer();
       }
       function startTimer(){
@@ -1769,7 +2369,7 @@
           const whole = Math.ceil(timeLeft);
           if (whole !== lastWhole) {
             lastWhole = whole;
-            if (whole <= 5 && whole > 0 && playing) tone(1200, 0, 0.06, "sine", 0.07);
+            if (whole <= 5 && whole > 0 && playing && soundOn && ac()) woodblock(sfxBus, audioCtx.currentTime, 0.07, 88);
           }
           if (timeLeft <= 0) timeUp();
         }, 200);
@@ -1805,7 +2405,7 @@
       }
 
       function onBoardTap(board, ev){
-        if (!playing) return;
+        if (!playing || paused) return;
         ac();
         const rect = board.getBoundingClientRect();
         const x = (ev.clientX - rect.left) / rect.width * 400;
@@ -1819,19 +2419,22 @@
           const dist = Math.hypot(x - d.x, y - d.y);
           if (dist < bestDist) { bestDist = dist; best = i; }
         });
-        if (best >= 0 && bestDist <= current.diffs[best].r + cfg.tol) {
+        /* finger-sized minimum target: on a phone the board is ~310px wide,
+           so guarantee at least a 22px physical tap radius around a difference */
+        const minTapR = 22 / rect.width * 400;
+        if (best >= 0 && bestDist <= Math.max(current.diffs[best].r + cfg.tol, minTapR)) {
           const d = current.diffs[best];
           found.add(best);
           addMarker(boardA, d); addMarker(boardB, d);
           score += cfg.per;
-          sndGood();
+          sndGood(); vibrate([18, 40, 28]);
           floatText(board, xPct, yPct, "+" + cfg.per, false);
           updateStats();
           if (found.size >= current.diffs.length) { levelComplete(); return; }
           toast("找到了：" + d.label + "！還剩 " + (current.diffs.length - found.size) + " 處", "good");
         } else {
           levelMiss++; totalMiss++;
-          sndBad();
+          sndBad(); vibrate(70);
           const miss = document.createElement("div");
           miss.className = "miss";
           miss.style.left = xPct + "%"; miss.style.top = yPct + "%";
@@ -1847,11 +2450,293 @@
           if (timeLeft <= 0) timeUp();
         }
       }
-      boardA.addEventListener("pointerdown", ev => onBoardTap(boardA, ev));
-      boardB.addEventListener("pointerdown", ev => onBoardTap(boardB, ev));
+      /* ================= synced A/B magnifier ================= */
+      const magEl = $("mag");
+      let magZoom = 2.6;
+      let magScene = null;      // { x, y } in 400x300 scene coords, shared by both panes
+      let magAnchor = null;     // { x, y } client coords the lens floats above
+      let syncDots = [];
+      function magClone(board, inner, prefix){
+        const svg = board.querySelector("svg");
+        inner.innerHTML = "";
+        if (!svg) return;
+        const clone = svg.cloneNode(true);
+        clone.querySelectorAll("[id]").forEach(n => n.id = prefix + "-" + n.id);
+        clone.innerHTML = clone.innerHTML.replace(/url\(#([^)]+)\)/g, "url(#" + prefix + "-$1)");
+        inner.appendChild(clone);
+        // found markers + active hint ring, magnified with the picture
+        const dia = Math.max(34, Math.min(76, inner.clientWidth * 0.14));
+        found.forEach(i => {
+          const d = current.diffs[i], s = document.createElement("span");
+          s.className = "mag-marker";
+          s.style.left = (d.x / 400 * 100) + "%"; s.style.top = (d.y / 300 * 100) + "%";
+          s.style.width = s.style.height = dia + "px";
+          inner.appendChild(s);
+        });
+        if (lastHint && Date.now() < lastHint.until){
+          const s = document.createElement("span");
+          s.className = "mag-hint-ring";
+          s.style.left = (lastHint.d.x / 400 * 100) + "%"; s.style.top = (lastHint.d.y / 300 * 100) + "%";
+          s.style.width = s.style.height = (dia * 1.18) + "px";
+          inner.appendChild(s);
+        }
+      }
+      function showMag(sceneX, sceneY, clientX, clientY){
+        if (!current) return;
+        const firstShow = !magEl.classList.contains("show");
+        magEl.classList.add("show");
+        if (firstShow){
+          // size the inner pictures first so marker sizing can measure them
+          [["magViewA","magInnerA",boardA,"maga"],["magViewB","magInnerB",boardB,"magb"]].forEach(([v,i,b,p]) => {
+            const view = $(v), inner = $(i);
+            inner.style.width = (view.clientWidth * magZoom) + "px";
+            inner.style.height = (view.clientHeight * magZoom) + "px";
+            magClone(b, inner, p);
+          });
+          syncDots = [boardA, boardB].map(b => {
+            const s = document.createElement("span");
+            s.className = "sync-dot"; b.appendChild(s); return s;
+          });
+        }
+        updateMag(sceneX, sceneY, clientX, clientY);
+      }
+      function updateMag(sceneX, sceneY, clientX, clientY){
+        magScene = { x: clamp(sceneX, 0, 400), y: clamp(sceneY, 0, 300) };
+        magAnchor = { x: clientX, y: clientY };
+        [["magViewA","magInnerA","magCrossA"],["magViewB","magInnerB","magCrossB"]].forEach(([v,i,c]) => {
+          const view = $(v), inner = $(i), cross = $(c);
+          const iw = view.clientWidth * magZoom, ih = view.clientHeight * magZoom;
+          inner.style.width = iw + "px"; inner.style.height = ih + "px";
+          const tx = clamp(view.clientWidth / 2 - magScene.x / 400 * iw, view.clientWidth - iw, 0);
+          const ty = clamp(view.clientHeight / 2 - magScene.y / 300 * ih, view.clientHeight - ih, 0);
+          inner.style.left = tx + "px"; inner.style.top = ty + "px";
+          cross.style.left = (magScene.x / 400 * iw + tx) + "px";
+          cross.style.top = (magScene.y / 300 * ih + ty) + "px";
+        });
+        syncDots.forEach(s => {
+          s.style.left = (magScene.x / 400 * 100) + "%";
+          s.style.top = (magScene.y / 300 * 100) + "%";
+        });
+        $("magZoomLbl").textContent = "放大倍率 " + magZoom.toFixed(1) + "×";
+        // float above the finger so the finger never covers the lens;
+        // flip below when there is no room at the top of the screen
+        const mw = magEl.offsetWidth, mh = magEl.offsetHeight;
+        magEl.style.left = clamp(clientX, mw / 2 + 6, window.innerWidth - mw / 2 - 6) + "px";
+        let top = clientY - mh - 30;
+        if (top < 8) top = Math.min(clientY + 34, window.innerHeight - mh - 8);
+        magEl.style.top = Math.max(8, top) + "px";
+      }
+      function hideMag(){
+        magEl.classList.remove("show");
+        syncDots.forEach(s => s.remove());
+        syncDots = [];
+        magScene = null; magAnchor = null;
+      }
+      function scenePoint(board, clientX, clientY){
+        const r = board.getBoundingClientRect();
+        return {
+          x: clamp((clientX - r.left) / r.width * 400, 0, 400),
+          y: clamp((clientY - r.top) / r.height * 300, 0, 300),
+          rect: r,
+        };
+      }
+
+      /* ================= touch gesture state machine =================
+         Hard rule: pointerdown NEVER judges an answer. The only path to
+         onBoardTap is a complete short tap judged once on pointerup:
+         one pointer, <=400ms, <=10px movement, still in "pressing" state.
+         Long-press, drag, pinch, a second finger, pointercancel, sliding
+         off the board, or releasing while magnifying all cancel the tap
+         candidate permanently for that gesture: no score, time or miss
+         penalty can result. States:
+           idle -> pressing -> (tap on up | magnifying | pinching | cancelled)
+           magnifying -> idle on up (lens closes, nothing judged)
+           pinching -> magnifying (one finger left, tap already cancelled)
+           cancelled -> idle once every pointer is up                      */
+      const TAP_MAX_MS = 400, TAP_MAX_PX = 10, HOLD_MS = 210;
+      const gesture = {
+        state: "idle", board: null, pointers: new Map(),
+        startT: 0, startX: 0, startY: 0, holdTimer: null,
+        pinchDist0: 0, pinchZoom0: magZoom, judged: false,
+      };
+      function gestureReset(){
+        clearTimeout(gesture.holdTimer); gesture.holdTimer = null;
+        gesture.state = "idle"; gesture.board = null;
+        gesture.pointers.clear(); gesture.judged = false;
+        hideMag();
+      }
+      function cancelGesture(){
+        if (gesture.state === "idle") return;
+        clearTimeout(gesture.holdTimer); gesture.holdTimer = null;
+        gesture.state = gesture.pointers.size ? "cancelled" : "idle";
+        if (!gesture.pointers.size) gesture.board = null;
+        hideMag();
+      }
+      function enterMagnify(clientX, clientY){
+        if (gesture.state !== "pressing" && gesture.state !== "pinching") return;
+        gesture.state = "magnifying";
+        clearTimeout(gesture.holdTimer); gesture.holdTimer = null;
+        const p = scenePoint(gesture.board, clientX, clientY);
+        showMag(p.x, p.y, clientX, clientY);
+        vibrate(12);
+      }
+      function boardPointerDown(board, ev){
+        if (!playing || paused) return;
+        if (ev.pointerType === "mouse" && ev.button > 0) return;
+        ac();
+        try { board.setPointerCapture(ev.pointerId); } catch(e){}
+        if (gesture.state === "idle"){
+          gesture.state = "pressing";
+          gesture.board = board;
+          gesture.startT = performance.now();
+          gesture.startX = ev.clientX; gesture.startY = ev.clientY;
+          gesture.judged = false;
+          gesture.pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+          clearTimeout(gesture.holdTimer);
+          gesture.holdTimer = setTimeout(() => {
+            if (gesture.state === "pressing") enterMagnify(gesture.startX, gesture.startY);
+          }, HOLD_MS);
+        } else if (gesture.pointers.size === 1 &&
+                   (gesture.state === "pressing" || gesture.state === "magnifying")){
+          // second finger: tap candidate is cancelled forever, pinch begins
+          clearTimeout(gesture.holdTimer); gesture.holdTimer = null;
+          gesture.pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+          const pts = [...gesture.pointers.values()];
+          gesture.pinchDist0 = Math.max(24, Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y));
+          gesture.pinchZoom0 = magZoom;
+          gesture.state = "pinching";
+          const mx = (pts[0].x + pts[1].x) / 2, my = (pts[0].y + pts[1].y) / 2;
+          const p = scenePoint(gesture.board, mx, my);
+          showMag(p.x, p.y, mx, my);
+          vibrate(12);
+        } else {
+          // third finger / already cancelled: stay cancelled until all lift
+          gesture.pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+          cancelGesture();
+          gesture.state = "cancelled";
+        }
+      }
+      function boardPointerMove(board, ev){
+        if (!gesture.pointers.has(ev.pointerId)) {
+          // desktop bonus: Shift + mouse move inspects without pressing
+          if (ev.pointerType === "mouse" && ev.shiftKey && playing && !paused && gesture.state === "idle"){
+            const p = scenePoint(board, ev.clientX, ev.clientY);
+            showMag(p.x, p.y, ev.clientX, ev.clientY);
+          }
+          return;
+        }
+        gesture.pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+        const r = gesture.board.getBoundingClientRect();
+        const outside = ev.clientX < r.left - 44 || ev.clientX > r.right + 44 ||
+                        ev.clientY < r.top - 44 || ev.clientY > r.bottom + 44 ||
+                        ev.clientX < 0 || ev.clientY < 0 ||
+                        ev.clientX > window.innerWidth || ev.clientY > window.innerHeight;
+        if (gesture.state === "pressing"){
+          if (outside) { cancelGesture(); return; }
+          if (Math.hypot(ev.clientX - gesture.startX, ev.clientY - gesture.startY) > TAP_MAX_PX)
+            enterMagnify(ev.clientX, ev.clientY);
+        } else if (gesture.state === "magnifying"){
+          if (outside) { cancelGesture(); return; }
+          const p = scenePoint(gesture.board, ev.clientX, ev.clientY);
+          updateMag(p.x, p.y, ev.clientX, ev.clientY);
+        } else if (gesture.state === "pinching" && gesture.pointers.size >= 2){
+          const pts = [...gesture.pointers.values()];
+          const dist = Math.max(24, Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y));
+          magZoom = clamp(gesture.pinchZoom0 * dist / gesture.pinchDist0, 1.6, 4.5);
+          $("magLbl").textContent = "放大倍率 " + magZoom.toFixed(1) + "×";
+          const mx = (pts[0].x + pts[1].x) / 2, my = (pts[0].y + pts[1].y) / 2;
+          const p = scenePoint(gesture.board, mx, my);
+          updateMag(p.x, p.y, mx, my);
+        }
+        // "cancelled": movement is ignored, nothing can be judged
+      }
+      function boardPointerUp(board, ev, cancelled){
+        if (!gesture.pointers.has(ev.pointerId)) return;
+        const wasState = gesture.state;
+        const startBoard = gesture.board;
+        const dt = performance.now() - gesture.startT;
+        const dist = Math.hypot(ev.clientX - gesture.startX, ev.clientY - gesture.startY);
+        gesture.pointers.delete(ev.pointerId);
+        clearTimeout(gesture.holdTimer); gesture.holdTimer = null;
+        if (wasState === "pinching" && gesture.pointers.size === 1 && !cancelled){
+          // one finger remains: keep panning the lens, tap stays cancelled
+          gesture.state = "magnifying";
+          const rest = [...gesture.pointers.values()][0];
+          gesture.startX = rest.x; gesture.startY = rest.y;
+          const p = scenePoint(startBoard, rest.x, rest.y);
+          updateMag(p.x, p.y, rest.x, rest.y);
+          return;
+        }
+        if (gesture.pointers.size > 0){
+          // other fingers still down: nothing judged, wait for all to lift
+          gesture.state = "cancelled";
+          hideMag();
+          return;
+        }
+        // last pointer lifted: decide exactly once, only for a clean short tap
+        const isTap = !cancelled && wasState === "pressing" && !gesture.judged &&
+                      dt <= TAP_MAX_MS && dist <= TAP_MAX_PX && playing && !paused;
+        gestureReset();
+        if (isTap){
+          gesture.judged = true;
+          onBoardTap(startBoard, ev);
+          gesture.judged = false;
+        }
+        // magnifying / pinching / cancelled releases only close the lens
+      }
+      [boardA, boardB].forEach(board => {
+        board.addEventListener("pointerdown", ev => boardPointerDown(board, ev));
+        board.addEventListener("pointermove", ev => boardPointerMove(board, ev));
+        board.addEventListener("pointerup", ev => boardPointerUp(board, ev, false));
+        board.addEventListener("pointercancel", ev => boardPointerUp(board, ev, true));
+        board.addEventListener("lostpointercapture", ev => {
+          if (gesture.pointers.has(ev.pointerId)) boardPointerUp(board, ev, true);
+        });
+        board.addEventListener("contextmenu", ev => ev.preventDefault());
+        board.addEventListener("pointerleave", ev => {
+          if (ev.pointerType === "mouse" && gesture.state === "idle") hideMag();
+        });
+      });
+      window.addEventListener("keyup", ev => {
+        if (ev.key === "Shift" && gesture.state === "idle") hideMag();
+      });
+      window.addEventListener("blur", cancelGesture);
+
+      /* ================= pause / wake lock ================= */
+      function setPaused(v, silent){
+        if (v === paused) { updateStats(); return; }
+        if (v && !playing) return;
+        paused = v;
+        document.body.classList.toggle("paused", paused);
+        if (paused){
+          stopTimer();
+          cancelGesture();
+          pauseMusic(true);
+          releaseWakeLock();
+          if (!silent) toast("已暫停，圖已遮住；按「繼續」接著玩");
+        } else {
+          if (playing){ startTimer(); requestWakeLock(); }
+          resumeMusicAfterPause();
+          if (!silent) toast("繼續！找出剩下的不同處");
+        }
+        updateStats();
+      }
+      function requestWakeLock(){
+        if (!playing || paused || document.hidden || wakeLock) return;
+        if (navigator.wakeLock && navigator.wakeLock.request){
+          navigator.wakeLock.request("screen").then(lock => {
+            wakeLock = lock;
+            lock.addEventListener("release", () => { wakeLock = null; });
+          }).catch(() => {});
+        }
+      }
+      function releaseWakeLock(){
+        if (wakeLock){ try { wakeLock.release(); } catch(e){} wakeLock = null; }
+      }
 
       function levelComplete(){
         playing = false; stopTimer();
+        cancelGesture(); releaseWakeLock(); vibrate([30, 60, 30, 60, 90]);
         modalMode = "win";
         const bonus = Math.ceil(timeLeft) * 2;
         score += bonus;
@@ -1890,6 +2775,7 @@
       function timeUp(){
         if (!playing) return;
         playing = false; stopTimer();
+        cancelGesture(); releaseWakeLock(); vibrate([90, 70, 90]);
         modalMode = "lose";
         timeLeft = 0; updateTimerUI(); updateStats();
         sndLose();
@@ -1905,14 +2791,15 @@
 
       /* ================= controls ================= */
       $("hintBtn").addEventListener("click", () => {
-        if (!playing || hintsLeft <= 0) return;
+        if (!playing || paused || hintsLeft <= 0) return;
         const rest = current.diffs.map((d, i) => i).filter(i => !found.has(i));
         if (!rest.length) return;
         hintsLeft--;
         const hintCost = DIFFS[difficulty].hintCost == null ? 30 : DIFFS[difficulty].hintCost;
         score = Math.max(0, score - hintCost);
-        sndHint();
+        sndHint(); vibrate(25);
         const d = current.diffs[rest[Math.floor(Math.random() * rest.length)]];
+        lastHint = { d, until: Date.now() + 2600 };
         [boardA, boardB].forEach(b => {
           const ring = document.createElement("div");
           ring.className = "hint-ring";
@@ -1947,7 +2834,80 @@
         $("soundLbl").textContent = soundOn ? "音效開" : "音效關";
         $("soundBtn").classList.toggle("off", !soundOn);
         document.querySelectorAll("#soundBtn .wave").forEach(w => w.style.display = soundOn ? "" : "none");
-        if (soundOn) sndHint();
+        if (soundOn) { sndHint(); vibrate(20); }
+        toast(soundOn ? "音效與震動回饋已開啟（背景音樂另外控制）" : "音效與震動已關閉，背景音樂不受影響");
+      });
+
+      $("pauseBtn").addEventListener("click", () => {
+        if (!playing && !paused) return;
+        setPaused(!paused);
+      });
+
+      /* ---- music player controls ---- */
+      $("musicPlay").addEventListener("click", () => {
+        ac();
+        if (music.playing){
+          music.on = false; music.resumeAfterPause = false;
+          pauseMusic(false);
+          toast("背景音樂已暫停");
+        } else {
+          music.on = true; music.resumeAfterPause = false;
+          startMusic();
+          toast(paused ? "音樂會在繼續遊戲後播放"
+                       : "播放《" + TRACKS[music.track].name + "》：" + TRACKS[music.track].sub);
+        }
+      });
+      $("musicNext").addEventListener("click", () => {
+        ac();
+        music.on = true;
+        switchTrackNow(music.track + 1);
+        if (!music.playing && !paused) startMusic();
+        if (paused) music.resumeAfterPause = true;
+        toast("下一首：《" + TRACKS[music.track].name + "》：" + TRACKS[music.track].sub);
+      });
+      $("musicVol").addEventListener("input", ev => {
+        musicVol = Number(ev.target.value) / 100;
+        if (music.playing) setMusicGain(musicBaseGain(), 0.1);
+      });
+      /* browsers require a gesture before audio: first touch anywhere
+         (except the sound/pause/music buttons themselves) starts the music */
+      document.addEventListener("pointerdown", ev => {
+        if (ev.target.closest && ev.target.closest("#soundBtn,#pauseBtn,#musicPlay,#musicNext")) return;
+        if (music.on && !music.playing && !paused) startMusic();
+      });
+
+      /* ---- magnifier zoom presets (pinch sets any value in between) ---- */
+      $("magBtn").addEventListener("click", () => {
+        const presets = [2, 2.6, 3.4];
+        magZoom = presets.find(z => z > magZoom + 0.01) || presets[0];
+        $("magLbl").textContent = "放大倍率 " + magZoom.toFixed(1) + "×";
+        if (magScene && magAnchor) updateMag(magScene.x, magScene.y, magAnchor.x, magAnchor.y);
+        toast("放大倍率 " + magZoom.toFixed(1) + "×：按住任一張圖拖曳，A/B 同一位置一起放大；放開不扣分");
+      });
+
+      /* ---- interruption handling: switching apps auto-pauses ---- */
+      let musicResumeOnVisible = false;
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden){
+          cancelGesture();
+          if (playing && !paused){
+            setPaused(true, true);
+            toast("已自動暫停（切換 App 不扣時間），按「繼續」接著玩");
+          } else if (music.playing){
+            pauseMusic(false);
+            musicResumeOnVisible = true;
+          }
+          releaseWakeLock();
+        } else {
+          if (musicResumeOnVisible && music.on && !paused){
+            musicResumeOnVisible = false;
+            startMusic();
+          }
+          if (playing && !paused) requestWakeLock();
+        }
+      });
+      window.addEventListener("resize", () => {
+        if (magScene && magAnchor) updateMag(magScene.x, magScene.y, magAnchor.x, magAnchor.y);
       });
 
       $("mPrimary").addEventListener("click", () => {
@@ -1959,11 +2919,19 @@
         else { score = levelStartScore; startLevel(level, true); }
       });
 
-      /* exposed for automated verification of the generator */
-      window.__spot = { generateLevel, THEMES, DIFFS, current: () => current,
-        state: () => ({ level, difficulty, found: [...found], score, playing }) };
+      /* exposed for automated verification of the generator, music and gestures */
+      window.__spot = { generateLevel, THEMES, DIFFS, TRACKS, current: () => current,
+        state: () => ({ level, difficulty, found: [...found], score, playing, paused,
+                        levelMiss, totalMiss, hintsLeft, timeLeft }),
+        musicState: () => ({ on: music.on, playing: music.playing, track: music.track,
+                             trackName: TRACKS[music.track].name, bar: music.bar,
+                             pending: music.pending, ctxState: audioCtx ? audioCtx.state : "none" }),
+        gestureState: () => ({ state: gesture.state, pointers: gesture.pointers.size,
+                               magShown: magEl.classList.contains("show"), magZoom,
+                               magScene: magScene ? { ...magScene } : null }) };
 
       /* ================= go ================= */
+      trackLabel();
       startLevel(1, false);
     </script>
   </body>
