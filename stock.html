@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>納斯達克100 - 限時補貼專場 (Yahoo版)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Microsoft JhengHei", sans-serif; }
+    body { background-color: #f4f4f4; display: flex; justify-content: center; }
+    .app-container { width: 100%; max-width: 480px; background: #f5f5f5; min-height: 100vh; padding-bottom: 30px; }
+    
+    /* 頂部紅色電商導航欄 */
+    .header { background: linear-gradient(180deg, #e02e24 0%, #f0483e 100%); color: white; padding: 12px 12px 0 12px; position: sticky; top: 0; z-index: 10; }
+    .search-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+    .search-input { flex: 1; background: white; border-radius: 20px; padding: 6px 14px; color: #333; font-size: 14px; display: flex; align-items: center; gap: 6px; }
+    .search-btn { background: #c8251c; border: 1px solid rgba(255,255,255,0.4); color: white; padding: 5px 12px; border-radius: 16px; font-size: 13px; font-weight: bold; }
+    
+    /* 分類頁籤 */
+    .tabs { display: flex; justify-content: space-around; font-size: 15px; font-weight: bold; }
+    .tab { padding: 8px 16px; color: rgba(255,255,255,0.85); cursor: pointer; }
+    .tab.active { background: #f5f5f5; color: #e02e24; border-radius: 10px 10px 0 0; }
+    
+    /* 子分類 */
+    .sub-tabs { display: flex; justify-content: space-between; padding: 10px 16px; background: #f5f5f5; font-size: 13px; color: #666; }
+    .sub-tabs span.active { color: #e02e24; font-weight: bold; border-bottom: 2px solid #e02e24; padding-bottom: 2px; }
+
+    /* 商品（股票）卡片 */
+    .card-list { padding: 0 10px; display: flex; flex-direction: column; gap: 10px; }
+    .card { background: white; border-radius: 10px; padding: 12px; display: flex; gap: 12px; box-shadow: 0 1px 4px rgba(0,0,0,0.05); }
+    
+    /* 左側 Logo 區 */
+    .logo-box { width: 105px; height: 105px; border-radius: 8px; border: 1px solid #eee; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 8px; flex-shrink: 0; background: #fafafa; }
+    .logo-box img { width: 65px; height: 65px; object-fit: contain; margin-bottom: 6px; }
+    .logo-box span { font-size: 13px; font-weight: 900; letter-spacing: 0.5px; color: #222; }
+
+    /* 右側資訊區 */
+    .info-box { flex: 1; display: flex; flex-direction: column; justify-content: space-between; }
+    .title-row { display: flex; align-items: center; gap: 6px; font-size: 16px; font-weight: bold; color: #111; }
+    .badge-1212 { background: #e02e24; color: white; font-size: 11px; padding: 1px 5px; border-radius: 4px; }
+    
+    .discount-row { display: flex; justify-content: space-between; align-items: center; margin-top: 4px; }
+    .drop-tag { background: #fff3e0; color: #d84315; font-size: 12px; padding: 2px 6px; border-radius: 4px; font-weight: 500; }
+    .new-low-tag { border: 1px solid #d4b185; color: #8c6239; font-size: 11px; padding: 1px 6px; border-radius: 10px; }
+    .discount-num { color: #e02e24; font-size: 13px; font-weight: bold; margin-top: 2px; }
+
+    /* 底部價格與搶購按鈕 */
+    .price-row { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 6px; }
+    .subsidy-badge { background: #5c4033; color: #f8e5c2; font-size: 11px; padding: 2px 6px; border-radius: 4px; display: inline-block; margin-bottom: 2px; }
+    .price-group { display: flex; align-items: baseline; gap: 6px; }
+    .current-price { color: #e02e24; font-size: 24px; font-weight: 900; line-height: 1; }
+    .current-price small { font-size: 14px; }
+    .high-price { color: #999; font-size: 11px; line-height: 1.2; }
+    .high-price del { display: block; }
+    
+    .buy-btn { background: linear-gradient(135deg, #ff5238 0%, #e02e24 100%); color: white; border: none; border-radius: 8px; width: 52px; height: 44px; font-size: 20px; font-weight: bold; cursor: pointer; box-shadow: 0 2px 6px rgba(224,46,36,0.3); }
+    .buy-btn:active { transform: scale(0.95); }
+    .status-bar { text-align: center; font-size: 11px; color: #888; padding: 8px; }
+  </style>
+</head>
+<body>
+
+<div class="app-container">
+  <div class="header">
+    <div class="search-bar">
+      <span>←</span>
+      <div class="search-input">🔍 納斯達克100</div>
+      <div class="search-btn">搜低價</div>
+    </div>
+    <div class="tabs">
+      <div class="tab active">正在打折</div>
+      <div class="tab">半導體專場</div>
+      <div class="tab">科技大牌</div>
+    </div>
+  </div>
+
+  <div class="sub-tabs">
+    <span class="active">精選</span>
+    <span>足跡</span>
+    <span>品牌精選</span>
+    <span>低價榜</span>
+    <span>互聯網</span>
+  </div>
+
+  <div class="status-bar" id="statusText">正在從 Yahoo Finance 連線抓取最新跳樓價...</div>
+  <div class="card-list" id="stockList"></div>
+</div>
+
+<script>
+  // 追蹤清單設定（包含備用模擬數據，以防免費代理伺服器暫時擁塞）
+  const STOCKS = [
+    { symbol: 'NVDA', name: '英偉達', tag: '180天新低', logo: 'https://logo.clearbit.com/nvidia.com', fallbackPrice: 125.57, fallbackHigh: 243.37 },
+    { symbol: 'INTC', name: '英特爾', tag: '180天新低', logo: 'https://logo.clearbit.com/intel.com', fallbackPrice: 53.28, fallbackHigh: 142.35 },
+    { symbol: 'AMD',  name: '超威半導體', tag: '90天新低', logo: 'https://logo.clearbit.com/amd.com', fallbackPrice: 407.45, fallbackHigh: 658.52 },
+    { symbol: 'META', name: 'Meta', tag: '30天新低', logo: 'https://logo.clearbit.com/meta.com', fallbackPrice: 649.34, fallbackHigh: 779.82 }
+  ];
+
+  // 透過公開 CORS Proxy 抓取 Yahoo Finance v8 Chart 接口（免 API Key）
+  async function fetchYahooData(stock) {
+    const yahooUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${stock.symbol}?range=1y&interval=1d`;
+    const proxyUrl = `https://api.allorigins.win/get?url=${encodeURIComponent(yahooUrl)}`;
+
+    try {
+      const response = await fetch(proxyUrl);
+      if (!response.ok) throw new Error('Proxy 連線失敗');
+      
+      const proxyData = await response.json();
+      const yahooJson = JSON.parse(proxyData.contents);
+      const meta = yahooJson.chart.result[0].meta;
+
+      // Yahoo API 直接提供現價 (regularMarketPrice) 與 52週最高價 (fiftyTwoWeekHigh)
+      const current = meta.regularMarketPrice;
+      const high52 = meta.fiftyTwoWeekHigh;
+
+      if (!current || !high52) throw new Error('資料欄位缺漏');
+
+      return { current, high52, isMock: false };
+    } catch (error) {
+      console.warn(`抓取 ${stock.symbol} 失敗，改用備援數據:`, error);
+      return { current: stock.fallbackPrice, high52: stock.fallbackHigh, isMock: true };
+    }
+  }
+
+  // 渲染畫面
+  async function renderCards() {
+    const listEl = document.getElementById('stockList');
+    const statusEl = document.getElementById('statusText');
+    let anyLiveSuccess = false;
+
+    for (const stock of STOCKS) {
+      const data = await fetchYahooData(stock);
+      if (!data.isMock) anyLiveSuccess = true;
+
+      // 計算跌幅與幾折
+      const effectiveHigh = Math.max(data.current, data.high52);
+      const dropPercent = (((effectiveHigh - data.current) / effectiveHigh) * 100).toFixed(2);
+      const discountFold = ((data.current / effectiveHigh) * 10).toFixed(2);
+
+      const cardHTML = `
+        <div class="card">
+          <div class="logo-box">
+            <img src="${stock.logo}" alt="${stock.symbol}" onerror="this.style.display='none'">
+            <span>${stock.symbol}</span>
+          </div>
+          <div class="info-box">
+            <div>
+              <div class="title-row">
+                <span class="badge-1212">雙12</span>
+                <span>${stock.name} ${stock.symbol}</span>
+              </div>
+              <div class="discount-row">
+                <span class="drop-tag">較高點直降${dropPercent}%</span>
+                <span class="new-low-tag">${stock.tag}</span>
+              </div>
+              <div class="discount-num">僅${discountFold}折</div>
+            </div>
+            
+            <div class="price-row">
+              <div>
+                <div class="subsidy-badge">✓ 限時補貼 | 今日最低</div>
+                <div class="price-group">
+                  <div class="current-price"><small>$</small>${data.current.toFixed(2)}</div>
+                  <div class="high-price">
+                    52週高點
+                    <del>$${effectiveHigh.toFixed(2)}</del>
+                  </div>
+                </div>
+              </div>
+              <button class="buy-btn" onclick="window.open('https://finance.yahoo.com/quote/${stock.symbol}', '_blank')">搶</button>
+            </div>
+          </div>
+        </div>
+      `;
+      listEl.insertAdjacentHTML('beforeend', cardHTML);
+    }
+
+    statusEl.textContent = anyLiveSuccess 
+      ? `✅ 已成功連線 Yahoo Finance 即時報價（更新時間：${new Date().toLocaleTimeString()}）`
+      : '⚠️ 免費代理伺服器忙碌中，目前暫時顯示備援數據';
+  }
+
+  renderCards();
+</script>
+</body>
+</html>
