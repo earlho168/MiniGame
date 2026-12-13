@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>1942 海空決戰 — 寫實巨艦與航母起降版</title>
+<title>1942 海空決戰 — 聯合艦隊海空協同版</title>
 <style>
   :root {
     --bg-deep: #07111a;
@@ -174,10 +174,11 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    padding: 14px 16px;
+    padding: 12px 12px;
     text-align: center;
     z-index: 15;
     overflow-y: auto;
+    overflow-x: hidden;
   }
 
   .overlay.hidden {
@@ -185,16 +186,16 @@
   }
 
   .title-badge {
-    font-size: 11px;
+    font-size: 10px;
     font-weight: 700;
-    letter-spacing: 0.14em;
+    letter-spacing: 0.12em;
     color: var(--accent-cyan);
-    margin-bottom: 4px;
+    margin-bottom: 3px;
   }
 
   .overlay h1 {
-    margin: 0 0 6px;
-    font-size: 28px;
+    margin: 0 0 5px;
+    font-size: clamp(22px, 6.2vw, 28px);
     font-weight: 900;
     letter-spacing: 0.04em;
     color: var(--accent);
@@ -202,18 +203,19 @@
   }
 
   .overlay p {
-    margin: 0 0 12px;
-    font-size: 12.5px;
-    line-height: 1.5;
+    margin: 0 0 10px;
+    font-size: 12px;
+    line-height: 1.45;
     color: #d4e4f4;
-    max-width: 420px;
+    width: 100%;
+    max-width: 430px;
   }
 
   .section-label {
     font-size: 12px;
     font-weight: 800;
     color: var(--accent-cyan);
-    margin-bottom: 7px;
+    margin-bottom: 6px;
     letter-spacing: 0.05em;
     width: 100%;
     max-width: 430px;
@@ -222,43 +224,45 @@
 
   .aircraft-grid {
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    gap: 7px;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 5px;
     width: 100%;
     max-width: 430px;
-    margin-bottom: 10px;
+    margin-bottom: 8px;
   }
 
   .plane-card {
     background: rgba(255, 255, 255, 0.04);
     border: 1.5px solid rgba(255, 255, 255, 0.14);
-    border-radius: 10px;
-    padding: 7px 4px 8px;
+    border-radius: 9px;
+    padding: 6px 2px 7px;
     color: var(--text-main);
     cursor: pointer;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 3px;
+    gap: 2px;
+    min-width: 0;
     transition: all 0.15s;
   }
 
   .plane-card img {
-    width: 48px;
-    height: 48px;
+    width: 52px;
+    height: 52px;
     object-fit: contain;
   }
 
   .plane-card .p-name {
-    font-size: 12.5px;
+    font-size: 11.5px;
     font-weight: 800;
     margin-top: 1px;
   }
 
   .plane-card .p-tag {
-    font-size: 10px;
+    font-size: 9.5px;
     color: var(--text-muted);
     line-height: 1.15;
+    white-space: nowrap;
   }
 
   .plane-card.selected {
@@ -277,27 +281,28 @@
     background: rgba(255, 255, 255, 0.05);
     border: 1px solid rgba(255, 255, 255, 0.1);
     border-radius: 9px;
-    padding: 8px 11px;
-    margin-bottom: 12px;
-    font-size: 12px;
+    padding: 7px 10px;
+    margin-bottom: 10px;
+    font-size: 11.5px;
+    line-height: 1.4;
     color: #e6f0fa;
     text-align: left;
   }
 
   .mode-switch {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 9px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
     width: 100%;
     max-width: 430px;
-    margin-bottom: 12px;
+    margin-bottom: 10px;
   }
 
   .mode-btn {
     background: rgba(255, 255, 255, 0.05);
     border: 1.5px solid rgba(255, 255, 255, 0.15);
     border-radius: 10px;
-    padding: 9px 8px;
+    padding: 8px 6px;
     color: var(--text-main);
     cursor: pointer;
     transition: all 0.15s;
@@ -305,15 +310,16 @@
     flex-direction: column;
     align-items: center;
     gap: 2px;
+    min-width: 0;
   }
 
   .mode-btn .m-title {
-    font-size: 14px;
+    font-size: 13.5px;
     font-weight: 800;
   }
 
   .mode-btn .m-sub {
-    font-size: 11px;
+    font-size: 10.5px;
     color: var(--text-muted);
   }
 
@@ -333,11 +339,11 @@
     background: rgba(255, 255, 255, 0.05);
     border: 1px solid rgba(255, 255, 255, 0.11);
     border-radius: 10px;
-    padding: 9px 12px;
-    margin-bottom: 14px;
+    padding: 8px 10px;
+    margin-bottom: 12px;
     text-align: left;
-    font-size: 11.5px;
-    line-height: 1.55;
+    font-size: 11px;
+    line-height: 1.45;
     color: var(--text-main);
   }
 
@@ -346,10 +352,9 @@
   }
 
   .pow-strip {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 4px;
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 2px;
     margin-top: 6px;
     padding-top: 6px;
     border-top: 1px solid rgba(255, 255, 255, 0.1);
@@ -359,13 +364,13 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    font-size: 10px;
+    font-size: 9.5px;
     color: #cbd5e1;
   }
 
   .pow-chip img {
-    width: 28px;
-    height: 28px;
+    width: 24px;
+    height: 24px;
     object-fit: contain;
   }
 
@@ -474,9 +479,9 @@
     </div>
 
     <div class="overlay" id="overlay">
-      <div class="title-badge">1941 / 1943 REALISTIC NAVAL & AIR EDITION</div>
+      <div class="title-badge">IMPERIAL COMBINED FLEET · 6-STAGE CAMPAIGN</div>
       <h1 id="overlayTitle">1942 海空決戰</h1>
-      <p id="overlayDesc">全滅畫面前段紅機編隊奪取軍械補給，迎戰寫實巨艦大和號與動態艦載機起降的加賀號航母！</p>
+      <p id="overlayDesc">六大戰役關卡！道中迎擊巡邏驅逐艦，關底決戰重巡「高雄」、空母「瑞鶴」與「赤城」、超重型轟炸機「亞也虎」以及旗艦「大和」！</p>
 
       <div class="section-label" id="planeSectionLabel">1. 選擇出擊戰機</div>
       <div class="aircraft-grid" id="aircraftGrid">
@@ -500,9 +505,9 @@
           <span class="p-name">F-22</span>
           <span class="p-tag">重裝高傷</span>
         </button>
-        <button type="button" class="plane-card" data-plane="F35">
-          <img id="thumbF35" alt="F-35" />
-          <span class="p-name">F-35</span>
+        <button type="button" class="plane-card" data-plane="F23">
+          <img id="thumbF23" alt="F-23" />
+          <span class="p-name">F-23</span>
           <span class="p-tag">追蹤飛彈</span>
         </button>
       </div>
@@ -549,13 +554,14 @@
 <script>
 (() => {
   // ==============================
-  // Web Audio 合成音效引擎（強化重低音與爆炸轟鳴）
+  // Web Audio 合成音效引擎
   // ==============================
   class SoundEngine {
     constructor() {
       this.ctx = null;
       this.muted = false;
       this.noiseBuffer = null;
+      this.lastExplosionTs = 0;
     }
 
     ensureContext() {
@@ -571,7 +577,7 @@
         }
         if (!this.noiseBuffer && this.ctx.sampleRate) {
           const sr = this.ctx.sampleRate;
-          const len = sr * 1.5;
+          const len = Math.floor(sr * 0.8);
           const buf = this.ctx.createBuffer(1, len, sr);
           const data = buf.getChannelData(0);
           for (let i = 0; i < len; i++) {
@@ -643,11 +649,35 @@
         osc1.connect(gain);
         osc2.connect(gain);
         gain.connect(ctx.destination);
-
+        osc1.onended = () => {
+          try { osc1.disconnect(); osc2.disconnect(); gain.disconnect(); } catch (_) {}
+        };
         osc1.start(now);
         osc2.start(now);
         osc1.stop(now + 0.11);
         osc2.stop(now + 0.11);
+      } catch (_) {}
+    }
+
+    playCatapult() {
+      const ctx = this.ensureContext();
+      if (!ctx) return;
+      try {
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(260, now);
+        osc.frequency.exponentialRampToValueAtTime(680, now + 0.25);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.onended = () => {
+          try { osc.disconnect(); gain.disconnect(); } catch (_) {}
+        };
+        osc.start(now);
+        osc.stop(now + 0.27);
       } catch (_) {}
     }
 
@@ -665,6 +695,9 @@
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
         osc.connect(gain);
         gain.connect(ctx.destination);
+        osc.onended = () => {
+          try { osc.disconnect(); gain.disconnect(); } catch (_) {}
+        };
         osc.start(now);
         osc.stop(now + 0.18);
       } catch (_) {}
@@ -685,33 +718,40 @@
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.74);
         osc.connect(gain);
         gain.connect(ctx.destination);
+        osc.onended = () => {
+          try { osc.disconnect(); gain.disconnect(); } catch (_) {}
+        };
         osc.start(now);
         osc.stop(now + 0.75);
       } catch (_) {}
     }
 
-    // 雙層爆炸音效：重低音衝擊振盪器 + 高能量爆裂噪聲
     playExplosion(large = false) {
       const ctx = this.ensureContext();
       if (!ctx) return;
+      const nowMs = performance.now();
+      if (nowMs - this.lastExplosionTs < 35) return;
+      this.lastExplosionTs = nowMs;
+
       try {
         const now = ctx.currentTime;
-        const duration = large ? 0.58 : 0.28;
+        const duration = large ? 0.52 : 0.26;
 
-        // 1. 重低音衝擊波（保證任何設備都能聽出明顯爆炸悶響）
         const subOsc = ctx.createOscillator();
         const subGain = ctx.createGain();
         subOsc.type = 'sawtooth';
         subOsc.frequency.setValueAtTime(large ? 135 : 175, now);
         subOsc.frequency.exponentialRampToValueAtTime(28, now + duration * 0.9);
-        subGain.gain.setValueAtTime(large ? 0.32 : 0.22, now);
+        subGain.gain.setValueAtTime(large ? 0.3 : 0.2, now);
         subGain.gain.exponentialRampToValueAtTime(0.001, now + duration);
         subOsc.connect(subGain);
         subGain.connect(ctx.destination);
+        subOsc.onended = () => {
+          try { subOsc.disconnect(); subGain.disconnect(); } catch (_) {}
+        };
         subOsc.start(now);
         subOsc.stop(now + duration + 0.02);
 
-        // 2. 寬頻金屬爆裂噪聲
         if (this.noiseBuffer) {
           const noise = ctx.createBufferSource();
           noise.buffer = this.noiseBuffer;
@@ -722,13 +762,16 @@
           filter.frequency.exponentialRampToValueAtTime(110, now + duration);
 
           const nGain = ctx.createGain();
-          nGain.gain.setValueAtTime(large ? 0.36 : 0.24, now);
+          nGain.gain.setValueAtTime(large ? 0.32 : 0.22, now);
           nGain.gain.exponentialRampToValueAtTime(0.001, now + duration);
 
           noise.connect(filter);
           filter.connect(nGain);
           nGain.connect(ctx.destination);
-          noise.start(now, Math.random() * 0.4, duration);
+          noise.onended = () => {
+            try { noise.disconnect(); filter.disconnect(); nGain.disconnect(); } catch (_) {}
+          };
+          noise.start(now, Math.random() * 0.2, duration);
           noise.stop(now + duration + 0.02);
         }
       } catch (_) {}
@@ -750,6 +793,9 @@
           gain.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
           osc.connect(gain);
           gain.connect(ctx.destination);
+          osc.onended = () => {
+            try { osc.disconnect(); gain.disconnect(); } catch (_) {}
+          };
           osc.start(t);
           osc.stop(t + 0.13);
         });
@@ -776,6 +822,9 @@
           gain.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
           osc.connect(gain);
           gain.connect(ctx.destination);
+          osc.onended = () => {
+            try { osc.disconnect(); gain.disconnect(); } catch (_) {}
+          };
           osc.start(t);
           osc.stop(t + 0.19);
         });
@@ -823,8 +872,8 @@
     g.closePath();
     g.fill();
 
-    g.strokeStyle = 'rgba(15, 23, 42, 0.32)';
-    g.lineWidth = 0.95;
+    g.strokeStyle = 'rgba(15, 23, 42, 0.34)';
+    g.lineWidth = 0.85;
     for (let i = 1; i < 5; i++) {
       const t = i / 5;
       const py = yTop + (yBot - yTop) * t;
@@ -860,15 +909,15 @@
     g.closePath();
     g.fill();
 
-    g.strokeStyle = 'rgba(15, 23, 42, 0.62)';
-    g.lineWidth = 1.15;
+    g.strokeStyle = 'rgba(15, 23, 42, 0.68)';
+    g.lineWidth = 1.05;
     g.stroke();
 
     const sheen = g.createLinearGradient(minX, 0, maxX, 0);
     sheen.addColorStop(0.0, 'rgba(255,255,255,0)');
-    sheen.addColorStop(0.35, 'rgba(255,255,255,0.22)');
-    sheen.addColorStop(0.5, 'rgba(255,255,255,0.05)');
-    sheen.addColorStop(0.7, 'rgba(255,255,255,0.2)');
+    sheen.addColorStop(0.35, 'rgba(255,255,255,0.2)');
+    sheen.addColorStop(0.5, 'rgba(255,255,255,0.04)');
+    sheen.addColorStop(0.7, 'rgba(255,255,255,0.18)');
     sheen.addColorStop(1.0, 'rgba(255,255,255,0)');
     g.fillStyle = sheen;
     g.fill();
@@ -876,7 +925,7 @@
 
   function drawCanopy(g, x, y, rx, ry, tint = '#0f2942') {
     const cGrad = g.createRadialGradient(x - rx * 0.3, y - ry * 0.25, 0.5, x, y, Math.max(rx, ry));
-    cGrad.addColorStop(0, '#7dd3fc');
+    cGrad.addColorStop(0, '#bae6fd');
     cGrad.addColorStop(0.35, '#1d4ed8');
     cGrad.addColorStop(0.75, tint);
     cGrad.addColorStop(1, '#06101e');
@@ -887,35 +936,53 @@
     g.fill();
 
     g.strokeStyle = '#cbd5e1';
-    g.lineWidth = 0.9;
+    g.lineWidth = 0.85;
     g.stroke();
   }
 
-  function drawPropBlur(g, x, y, radius) {
-    const pGrad = g.createRadialGradient(x, y, 1, x, y, radius);
-    pGrad.addColorStop(0, 'rgba(255,255,255,0.75)');
-    pGrad.addColorStop(0.55, 'rgba(226,232,240,0.32)');
-    pGrad.addColorStop(1, 'rgba(255,255,255,0)');
-    g.fillStyle = pGrad;
+  function drawPropBlades(g, x, y, span) {
+    g.fillStyle = 'rgba(15, 23, 42, 0.16)';
     g.beginPath();
-    g.ellipse(x, y, radius, 3.0, 0, 0, Math.PI * 2);
+    g.ellipse(x, y, span, 2.2, 0, 0, Math.PI * 2);
+    g.fill();
+
+    const bladeGrad = g.createLinearGradient(x - span, y, x + span, y);
+    bladeGrad.addColorStop(0.0, '#facc15');
+    bladeGrad.addColorStop(0.14, '#0f172a');
+    bladeGrad.addColorStop(0.5, '#334155');
+    bladeGrad.addColorStop(0.86, '#0f172a');
+    bladeGrad.addColorStop(1.0, '#facc15');
+
+    g.fillStyle = bladeGrad;
+    g.beginPath();
+    g.ellipse(x, y, span, 1.55, 0, 0, Math.PI * 2);
     g.fill();
   }
 
-  function drawUSRoundel(g, x, y, r) {
+  function drawUSRoundel(g, x, y, r, redOutline = false) {
+    if (redOutline) {
+      g.fillStyle = '#dc2626';
+      g.fillRect(x - r * 1.55, y - r * 0.44, r * 3.1, r * 0.88);
+      g.beginPath();
+      g.arc(x, y, r * 1.12, 0, Math.PI * 2);
+      g.fill();
+    }
+
     g.fillStyle = '#1e3a8a';
     g.beginPath();
     g.arc(x, y, r, 0, Math.PI * 2);
     g.fill();
 
     g.fillStyle = '#ffffff';
-    g.fillRect(x - r * 1.45, y - r * 0.35, r * 2.9, r * 0.7);
+    g.fillRect(x - r * 1.42, y - r * 0.32, r * 2.84, r * 0.64);
     g.beginPath();
     g.arc(x, y, r * 0.72, 0, Math.PI * 2);
     g.fill();
 
-    g.fillStyle = '#dc2626';
-    g.fillRect(x - r * 1.45, y - r * 0.14, r * 2.9, r * 0.28);
+    if (!redOutline) {
+      g.fillStyle = '#dc2626';
+      g.fillRect(x - r * 1.42, y - r * 0.13, r * 2.84, r * 0.26);
+    }
   }
 
   function drawHinamaru(g, x, y, r) {
@@ -929,6 +996,9 @@
     g.fill();
   }
 
+  // ==============================
+  // 五大玩家戰機寫實幾何模型
+  // ==============================
   function renderFighterOffscreen(planeKey, isSideFighter = false) {
     const c = makeOffscreen(180, 180);
     const g = c.getContext('2d');
@@ -936,183 +1006,352 @@
     g.translate(90, 90);
 
     const silverMetal = { light: '#ffffff', mid: '#d8e1eb', dark: '#94a3b8', shadow: '#475569' };
-    const tacticalGrey = { light: '#cbd5e1', mid: '#8896a6', dark: '#52606d', shadow: '#27303f' };
-    const stealthSlate = { light: '#9fb3c8', mid: '#627d98', dark: '#334e68', shadow: '#102a43' };
+    const oliveDrab = { light: '#9aa878', mid: '#647247', dark: '#3e4829', shadow: '#1c2212' };
+    const viperGrey = { light: '#cbd5e1', mid: '#8896a6', dark: '#52606d', shadow: '#27303f' };
+    const raptorCamo = { light: '#cbd5e1', mid: '#8e9bae', dark: '#5b6778', shadow: '#27303f' };
+    const widowGrey = { light: '#94a3b8', mid: '#5f6c7b', dark: '#39434f', shadow: '#181e26' };
 
     if (planeKey === 'P38' && !isSideFighter) {
       drawSculptedWing(g, [
-        [-68, -6], [-24, -14], [24, -14], [68, -6],
-        [64, 5], [22, 10], [-22, 10], [-64, 5]
+        [-74, -4], [-66, -10], [-22, -16], [22, -16], [66, -10], [74, -4],
+        [72, 3], [62, 8], [22, 13], [-22, 13], [-62, 8], [-72, 3]
       ], silverMetal);
 
-      g.strokeStyle = 'rgba(15, 23, 42, 0.35)';
-      g.lineWidth = 0.9;
+      g.strokeStyle = 'rgba(15, 23, 42, 0.38)';
+      g.lineWidth = 0.85;
       g.beginPath();
-      g.moveTo(-60, 2);
-      g.lineTo(-26, 5);
-      g.moveTo(60, 2);
-      g.lineTo(26, 5);
+      g.moveTo(-66, 4);
+      g.lineTo(-26, 8);
+      g.moveTo(66, 4);
+      g.lineTo(26, 8);
       g.stroke();
 
       drawSculptedWing(g, [
-        [-32, 42], [32, 42], [29, 51], [-29, 51]
+        [-25, 46], [25, 46], [25, 55], [-25, 55]
       ], silverMetal);
 
-      [-23, 23].forEach((bx) => {
-        drawCylindricalBody(g, bx, -42, 52, 5.2, 6.4, 3.6, silverMetal);
-        g.fillStyle = '#dc2626';
+      [-22, 22].forEach((bx) => {
+        drawCylindricalBody(g, bx, -10, 57, 5.2, 4.6, 2.8, silverMetal);
+        drawCylindricalBody(g, bx, -26, -8, 4.5, 6.0, 5.5, oliveDrab);
+
+        g.fillStyle = '#cbd5e1';
         g.beginPath();
-        g.moveTo(bx - 4.8, -42);
-        g.lineTo(bx + 4.8, -42);
-        g.lineTo(bx, -54);
+        g.moveTo(bx - 4.2, -26);
+        g.lineTo(bx + 4.2, -26);
+        g.quadraticCurveTo(bx + 2.4, -32, bx, -35);
+        g.quadraticCurveTo(bx - 2.4, -32, bx - 4.2, -26);
         g.closePath();
         g.fill();
+        g.strokeStyle = '#0f172a';
+        g.lineWidth = 0.8;
+        g.stroke();
 
-        g.fillStyle = '#ffffff';
-        g.fillRect(bx - 4.8, -42, 9.6, 3.2);
-        drawPropBlur(g, bx, -52, 16);
+        drawPropBlades(g, bx, -32, 14);
 
         g.fillStyle = '#1e293b';
-        g.fillRect(bx - 2.4, 6, 4.8, 12);
-        g.strokeStyle = '#94a3b8';
+        g.fillRect(bx - 2.3, 14, 4.6, 11);
+        g.strokeStyle = '#cbd5e1';
         g.lineWidth = 0.8;
-        g.strokeRect(bx - 2.4, 6, 4.8, 12);
+        g.strokeRect(bx - 2.3, 14, 4.6, 11);
+
+        g.fillStyle = '#475569';
+        g.fillRect(bx - 1.5, 41, 3.0, 17);
       });
 
-      drawCylindricalBody(g, 0, -32, 6, 6.2, 8.2, 4.5, silverMetal);
-      g.fillStyle = '#1e293b';
-      g.fillRect(-2.5, -39, 1.4, 7);
-      g.fillRect(1.1, -39, 1.4, 7);
-      g.fillRect(-0.7, -41, 1.4, 9);
+      const podGrad = g.createLinearGradient(-7.5, 0, 7.5, 0);
+      podGrad.addColorStop(0.0, oliveDrab.dark);
+      podGrad.addColorStop(0.32, oliveDrab.mid);
+      podGrad.addColorStop(0.5, oliveDrab.light);
+      podGrad.addColorStop(0.75, oliveDrab.mid);
+      podGrad.addColorStop(1.0, oliveDrab.shadow);
+      g.fillStyle = podGrad;
+      g.beginPath();
+      g.moveTo(0, -51);
+      g.bezierCurveTo(5.8, -48, 7.8, -32, 7.4, -14);
+      g.quadraticCurveTo(6.5, 4, 0, 15);
+      g.quadraticCurveTo(-6.5, 4, -7.4, -14);
+      g.bezierCurveTo(-7.8, -32, -5.8, -48, 0, -51);
+      g.closePath();
+      g.fill();
+      g.strokeStyle = '#0f172a';
+      g.lineWidth = 0.9;
+      g.stroke();
 
-      drawCanopy(g, 0, -16, 4.2, 10.5);
-      drawUSRoundel(g, -46, -2, 5.2);
-      drawUSRoundel(g, 46, -2, 5.2);
+      g.fillStyle = '#0f172a';
+      g.fillRect(-2.6, -55, 1.0, 5);
+      g.fillRect(-1.3, -56, 1.0, 6);
+      g.fillRect(0.3, -56, 1.0, 6);
+      g.fillRect(1.6, -55, 1.0, 5);
+
+      drawCanopy(g, 0, -21, 3.8, 11.0, '#1e3a8a');
+      drawUSRoundel(g, -48, -1, 5.2, false);
+      drawUSRoundel(g, 48, -1, 5.2, false);
     } else if (planeKey === 'P51' || isSideFighter) {
       drawSculptedWing(g, [
-        [-64, -4], [-12, -13], [12, -13], [64, -4],
-        [58, 8], [14, 13], [-14, 13], [-58, 8]
+        [-64, -7], [-22, -13], [-12, -17], [12, -17], [22, -13], [64, -7],
+        [60, 4], [15, 11], [-15, 11], [-60, 4]
       ], silverMetal);
 
-      g.strokeStyle = 'rgba(15, 23, 42, 0.35)';
-      g.lineWidth = 0.9;
+      g.strokeStyle = 'rgba(15, 23, 42, 0.36)';
+      g.lineWidth = 0.85;
       g.beginPath();
-      g.moveTo(-54, 4);
-      g.lineTo(-16, 8);
-      g.moveTo(54, 4);
-      g.lineTo(16, 8);
+      g.moveTo(-58, 1);
+      g.lineTo(-18, 7);
+      g.moveTo(58, 1);
+      g.lineTo(18, 7);
+      g.stroke();
+
+      [-31, -27, -23, -19, -15].forEach((sx, idx) => {
+        g.fillStyle = idx % 2 === 0 ? '#0f172a' : '#f8fafc';
+        g.fillRect(sx, -12, 3.8, 21);
+      });
+      [11.2, 15.2, 19.2, 23.2, 27.2].forEach((sx, idx) => {
+        g.fillStyle = idx % 2 === 0 ? '#f8fafc' : '#0f172a';
+        g.fillRect(sx, -12, 3.8, 21);
+      });
+
+      drawSculptedWing(g, [
+        [-22, 41], [22, 41], [19, 51], [-19, 51]
+      ], silverMetal);
+
+      drawCylindricalBody(g, 0, -47, 54, 4.8, 6.8, 2.5, silverMetal);
+
+      g.fillStyle = '#facc15';
+      g.fillRect(-5.0, -47, 10.0, 4.0);
+      g.fillStyle = '#0f172a';
+      g.fillRect(-4.8, -43, 9.6, 2.0);
+
+      drawPropBlades(g, 0, -51, 17);
+
+      g.fillStyle = '#0f172a';
+      g.beginPath();
+      g.moveTo(-4.6, -47);
+      g.lineTo(4.6, -47);
+      g.quadraticCurveTo(3.0, -55, 0, -60);
+      g.quadraticCurveTo(-3.0, -55, -4.6, -47);
+      g.closePath();
+      g.fill();
+      g.fillStyle = 'rgba(255, 255, 255, 0.35)';
+      g.beginPath();
+      g.moveTo(-1.8, -48);
+      g.lineTo(0, -48);
+      g.lineTo(0, -59);
+      g.closePath();
+      g.fill();
+
+      g.fillStyle = '#334155';
+      g.fillRect(-5.6, -40, 1.3, 9);
+      g.fillRect(4.3, -40, 1.3, 9);
+
+      g.fillStyle = '#0f172a';
+      g.fillRect(-4.6, 22, 9.2, 2.8);
+      g.fillStyle = '#f8fafc';
+      g.fillRect(-4.3, 24.8, 8.6, 2.5);
+      g.fillStyle = '#0f172a';
+      g.fillRect(-4.0, 27.3, 8.0, 2.8);
+
+      drawCanopy(g, 0, -3, 3.6, 10.5, '#1e3a8a');
+      drawUSRoundel(g, -46, -2, 5.2, true);
+      drawUSRoundel(g, 46, -2, 5.2, true);
+    } else if (planeKey === 'F16') {
+      drawSculptedWing(g, [
+        [-12, -32], [12, -32], [16, -4], [-16, -4]
+      ], viperGrey);
+
+      drawSculptedWing(g, [
+        [-54, 10], [-14, -14], [14, -14], [54, 10],
+        [54, 21], [13, 21], [-13, 21], [-54, 21]
+      ], viperGrey);
+
+      g.strokeStyle = 'rgba(15, 23, 42, 0.35)';
+      g.lineWidth = 0.85;
+      g.beginPath();
+      g.moveTo(-50, 17);
+      g.lineTo(-15, 17);
+      g.moveTo(50, 17);
+      g.lineTo(15, 17);
       g.stroke();
 
       drawSculptedWing(g, [
-        [-22, 36], [22, 36], [18, 46], [-18, 46]
-      ], silverMetal);
+        [-27, 45], [-9, 31], [9, 31], [27, 45],
+        [25, 53], [8, 50], [-8, 50], [-25, 53]
+      ], viperGrey);
 
-      drawCylindricalBody(g, 0, -48, 48, 5.5, 7.6, 3.5, silverMetal);
+      drawCylindricalBody(g, 0, -38, 51, 5.0, 8.2, 5.0, viperGrey);
 
-      g.fillStyle = '#dc2626';
+      const noseGrad = g.createLinearGradient(-5.2, 0, 5.2, 0);
+      noseGrad.addColorStop(0, '#1e293b');
+      noseGrad.addColorStop(0.45, '#64748b');
+      noseGrad.addColorStop(1, '#0f172a');
+      g.fillStyle = noseGrad;
       g.beginPath();
-      g.moveTo(-4.6, -48);
-      g.lineTo(4.6, -48);
-      g.lineTo(0, -57);
+      g.moveTo(-5.2, -38);
+      g.lineTo(5.2, -38);
+      g.quadraticCurveTo(3.2, -53, 0, -65);
+      g.quadraticCurveTo(-3.2, -53, -5.2, -38);
       g.closePath();
       g.fill();
+      g.strokeStyle = '#0f172a';
+      g.lineWidth = 0.85;
+      g.stroke();
 
-      g.fillStyle = '#facc15';
-      g.fillRect(-5.8, -46, 11.6, 4.5);
-
-      [-28, -23, 23, 28].forEach((sx, idx) => {
-        g.fillStyle = idx % 2 === 0 ? '#0f172a' : '#f8fafc';
-        g.fillRect(sx - 2.2, -9, 4.4, 18);
-      });
-
-      drawCanopy(g, 0, -8, 4.0, 11.0);
-      drawPropBlur(g, 0, -56, 19);
-      drawUSRoundel(g, -44, 1, 5.0);
-      drawUSRoundel(g, 44, 1, 5.0);
-    } else if (planeKey === 'F16') {
-      drawSculptedWing(g, [
-        [-54, 10], [-14, -22], [14, -22], [54, 10],
-        [48, 22], [12, 22], [-12, 22], [-48, 22]
-      ], tacticalGrey);
-
-      drawSculptedWing(g, [
-        [-26, 34], [26, 34], [22, 47], [-22, 47]
-      ], tacticalGrey);
-
-      drawCylindricalBody(g, 0, -54, 48, 3.5, 8.2, 5.2, tacticalGrey);
-
-      g.fillStyle = '#334155';
+      g.strokeStyle = '#e2e8f0';
+      g.lineWidth = 1.1;
       g.beginPath();
-      g.moveTo(-4.2, -40);
-      g.lineTo(4.2, -40);
-      g.lineTo(0, -58);
-      g.closePath();
-      g.fill();
+      g.moveTo(0, -65);
+      g.lineTo(0, -74);
+      g.stroke();
 
-      drawCanopy(g, 0, -22, 4.4, 12.5, '#78350f');
+      g.strokeStyle = 'rgba(15, 23, 42, 0.42)';
+      g.lineWidth = 0.9;
+      g.strokeRect(-3.6, 4, 7.2, 26);
 
-      [-56, 56].forEach((mx) => {
-        g.fillStyle = '#f8fafc';
-        g.fillRect(mx - 1.5, 2, 3, 24);
-        g.fillStyle = '#dc2626';
-        g.fillRect(mx - 1.5, -1, 3, 3);
+      drawCanopy(g, 0, -23, 4.1, 13.0, '#78350f');
+
+      [-55.5, 55.5].forEach((mx) => {
         g.fillStyle = '#475569';
-        g.fillRect(mx - 2.6, 20, 5.2, 3);
+        g.fillRect(mx - 1.6, 6, 3.2, 18);
+        g.fillStyle = '#f8fafc';
+        g.fillRect(mx - 1.1, -1, 2.2, 28);
+        g.fillStyle = '#1e293b';
+        g.fillRect(mx - 1.1, -3, 2.2, 2.5);
+        g.fillRect(mx - 2.6, 2, 5.2, 1.8);
+        g.fillStyle = '#475569';
+        g.fillRect(mx - 2.8, 23, 5.6, 2.5);
       });
 
       g.fillStyle = '#1e293b';
-      g.fillRect(-4.5, 47, 9, 6);
+      g.fillRect(-4.6, 51, 9.2, 6);
+      g.strokeStyle = '#94a3b8';
+      g.lineWidth = 0.8;
+      g.strokeRect(-4.6, 51, 9.2, 6);
+
+      g.save();
+      g.globalAlpha = 0.5;
+      drawUSRoundel(g, -34, 11, 4.2, false);
+      g.restore();
     } else if (planeKey === 'F22') {
       drawSculptedWing(g, [
-        [0, -56], [13, -24], [60, 10], [32, 24],
-        [24, 46], [-24, 46], [-32, 24], [-60, 10], [-13, -24]
-      ], stealthSlate);
+        [0, -67], [7, -48], [14, -30], [63, 12], [58, 24], [28, 24],
+        [27, 48], [13, 53], [8, 49], [4, 53], [0, 49],
+        [-4, 53], [-8, 49], [-13, 53], [-27, 48], [-28, 24],
+        [-58, 24], [-63, 12], [-14, -30], [-7, -48]
+      ], raptorCamo);
 
-      drawCylindricalBody(g, 0, -52, 44, 4.0, 11.5, 8.5, stealthSlate);
+      drawCylindricalBody(g, 0, -24, 47, 7.5, 11.2, 8.2, raptorCamo);
 
-      g.fillStyle = 'rgba(15, 23, 42, 0.24)';
+      g.fillStyle = 'rgba(51, 65, 85, 0.34)';
       g.beginPath();
-      g.moveTo(-26, -4);
-      g.lineTo(-48, 12);
-      g.lineTo(-28, 20);
+      g.moveTo(-46, 12);
+      g.lineTo(-26, 2);
+      g.lineTo(-20, 21);
+      g.lineTo(-42, 22);
       g.closePath();
       g.fill();
 
       g.beginPath();
-      g.moveTo(26, -4);
-      g.lineTo(48, 12);
-      g.lineTo(28, 20);
+      g.moveTo(46, 12);
+      g.lineTo(24, 4);
+      g.lineTo(22, 22);
+      g.lineTo(44, 21);
       g.closePath();
       g.fill();
 
-      drawCanopy(g, 0, -22, 4.6, 12.0, '#713f12');
+      g.strokeStyle = 'rgba(15, 23, 42, 0.52)';
+      g.lineWidth = 0.95;
+      g.beginPath();
+      g.moveTo(-7.2, -47);
+      g.lineTo(0, -44);
+      g.lineTo(7.2, -47);
+      g.stroke();
+
+      g.fillStyle = '#1e293b';
+      g.beginPath();
+      g.moveTo(-14, -30);
+      g.lineTo(-9, -22);
+      g.lineTo(-14, -22);
+      g.closePath();
+      g.fill();
+      g.beginPath();
+      g.moveTo(14, -30);
+      g.lineTo(9, -22);
+      g.lineTo(14, -22);
+      g.closePath();
+      g.fill();
+
+      g.strokeStyle = 'rgba(15, 23, 42, 0.45)';
+      g.lineWidth = 0.95;
+      g.strokeRect(-7.5, -4, 15, 32);
+
+      drawCanopy(g, 0, -29, 4.3, 12.8, '#713f12');
 
       g.strokeStyle = '#e2e8f0';
-      g.lineWidth = 1.4;
+      g.lineWidth = 1.6;
       g.beginPath();
-      g.moveTo(-12, 22);
-      g.lineTo(-24, 48);
-      g.moveTo(12, 22);
-      g.lineTo(24, 48);
+      g.moveTo(-11, 22);
+      g.lineTo(-23, 50);
+      g.moveTo(11, 22);
+      g.lineTo(23, 50);
       g.stroke();
+
+      g.save();
+      g.globalAlpha = 0.42;
+      drawUSRoundel(g, -37, 13, 4.2, false);
+      g.restore();
     } else {
       drawSculptedWing(g, [
-        [0, -55], [13, -22], [56, 10], [28, 22],
-        [26, 46], [-26, 46], [-28, 22], [-56, 10], [-13, -22]
-      ], tacticalGrey);
+        [0, -70], [8, -45], [14, -26], [62, 6], [62, 16], [19, 42],
+        [24, 57], [10, 56], [8, 49], [-8, 49], [-10, 56], [-24, 57],
+        [-19, 42], [-62, 16], [-62, 6], [-14, -26], [-8, -45]
+      ], widowGrey);
 
-      drawCylindricalBody(g, 0, -52, 45, 4.2, 11.2, 7.8, tacticalGrey);
+      drawCylindricalBody(g, 0, -22, 48, 6.2, 8.8, 6.5, widowGrey);
 
-      g.strokeStyle = 'rgba(226, 232, 240, 0.45)';
-      g.lineWidth = 1.1;
+      g.strokeStyle = 'rgba(15, 23, 42, 0.58)';
+      g.lineWidth = 0.95;
       g.beginPath();
-      g.moveTo(-11, -18);
-      g.lineTo(-11, 42);
-      g.moveTo(11, -18);
-      g.lineTo(11, 42);
+      g.moveTo(0, -70);
+      g.lineTo(-7.5, -44);
+      g.lineTo(-14, -26);
+      g.moveTo(0, -70);
+      g.lineTo(7.5, -44);
+      g.lineTo(14, -26);
       g.stroke();
 
-      drawCanopy(g, 0, -21, 4.8, 11.8);
+      [-12.5, 12.5].forEach((tx) => {
+        g.fillStyle = '#0f172a';
+        g.fillRect(tx - 3.6, 20, 7.2, 27);
+        g.strokeStyle = '#94a3b8';
+        g.lineWidth = 0.85;
+        g.strokeRect(tx - 3.6, 20, 7.2, 27);
+        g.fillStyle = '#334155';
+        g.fillRect(tx - 2.2, 22, 4.4, 23);
+      });
+
+      g.strokeStyle = 'rgba(15, 23, 42, 0.42)';
+      g.lineWidth = 0.9;
+      g.beginPath();
+      g.moveTo(-58, 14);
+      g.lineTo(-21, 36);
+      g.moveTo(58, 14);
+      g.lineTo(21, 36);
+      g.stroke();
+
+      drawCanopy(g, 0, -28, 4.4, 13.5, '#78350f');
+
+      g.strokeStyle = '#cbd5e1';
+      g.lineWidth = 1.4;
+      g.beginPath();
+      g.moveTo(-10, 34);
+      g.lineTo(-23, 56);
+      g.moveTo(10, 34);
+      g.lineTo(23, 56);
+      g.stroke();
+
+      g.save();
+      g.globalAlpha = 0.42;
+      drawUSRoundel(g, -36, 12, 4.4, false);
+      g.restore();
     }
 
     g.restore();
@@ -1148,7 +1387,7 @@
 
       [-54, -27, 27, 54].forEach((ex) => {
         drawCylindricalBody(g, ex, -14, 17, 4.2, 5.2, 4.0, navyPalette);
-        drawPropBlur(g, ex, 19, 11.5);
+        drawPropBlades(g, ex, 19, 11);
       });
 
       drawCanopy(g, 0, 48, 5.6, 10.5, '#1e293b');
@@ -1172,7 +1411,7 @@
 
       [-25, 25].forEach((ex) => {
         drawCylindricalBody(g, ex, -13, 17, 4.0, 5.0, 3.8, navyPalette);
-        drawPropBlur(g, ex, 19, 12);
+        drawPropBlades(g, ex, 19, 11.5);
       });
 
       drawCanopy(g, 0, 20, 4.2, 11.0, '#0f172a');
@@ -1200,7 +1439,7 @@
     g.arc(0, 43, 5.0, 0, Math.PI * 2);
     g.fill();
 
-    drawPropBlur(g, 0, 49, 15);
+    drawPropBlades(g, 0, 49, 14);
     drawCanopy(g, 0, 6, 3.5, 9.8, '#0f172a');
 
     drawHinamaru(g, -31, 0, 5.0);
@@ -1211,90 +1450,110 @@
   }
 
   // ==============================
-  // 寫實軍艦雙層砲塔與高射砲繪製（動態旋轉）
+  // 艦載砲塔系統
   // ==============================
-  function drawDynamicTurret(ctx, x, y, aimAngle, scale = 1.0) {
+  function drawDynamicTurret(ctx, x, y, aimAngle, scale = 1.0, barrels = 3) {
     ctx.save();
     ctx.translate(x, y);
     ctx.scale(scale, scale);
+
+    const baseR = barrels === 3 ? 21 : 15;
+    ctx.fillStyle = '#334155';
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.arc(0, 0, baseR, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
     ctx.rotate(aimAngle - Math.PI / 2);
 
-    // 砲塔投射在甲板上的立體陰影
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.52)';
+    ctx.fillStyle = 'rgba(9, 13, 22, 0.58)';
     ctx.beginPath();
-    ctx.ellipse(2.5, 3.5, 18, 22, 0, 0, Math.PI * 2);
+    ctx.ellipse(2.5, 4, barrels === 3 ? 19 : 14, 24, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // 三聯裝主砲管＋防盾防水帆布＋砲口制退環
-    [-6, 0, 6].forEach((bx) => {
+    const offsets = barrels === 3 ? [-6.8, 0, 6.8] : [-4.4, 4.4];
+    const barrelLen = barrels === 3 ? 34 : 29;
+    offsets.forEach((bx) => {
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(bx - 1.9, 10, 4.2, barrelLen);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(bx - 1.7, 10, 2.2, barrelLen);
       ctx.fillStyle = '#1e293b';
-      ctx.fillRect(bx - 1.7, 9, 3.8, 30);
-      ctx.fillStyle = '#e2e8f0';
-      ctx.fillRect(bx - 1.7, 9, 1.9, 30);
-      ctx.fillStyle = '#475569';
-      ctx.fillRect(bx - 2.3, 36, 4.6, 3.5);
+      ctx.fillRect(bx - 2.3, 10 + barrelLen - 4.5, 4.8, 4.5);
       ctx.fillStyle = '#f8fafc';
-      ctx.fillRect(bx - 2.4, 9, 4.8, 5);
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 0.8;
+      ctx.fillRect(bx - 2.7, 9, 5.4, 6);
+      ctx.strokeRect(bx - 2.7, 9, 5.4, 6);
     });
 
-    // 裝甲砲塔外殼
-    const tGrad = ctx.createLinearGradient(-16, 0, 16, 0);
-    tGrad.addColorStop(0, '#475569');
-    tGrad.addColorStop(0.5, '#cbd5e1');
-    tGrad.addColorStop(1, '#334155');
+    const wHalf = barrels === 3 ? 17.5 : 13;
+    const tGrad = ctx.createLinearGradient(-wHalf, 0, wHalf, 0);
+    tGrad.addColorStop(0.0, '#334155');
+    tGrad.addColorStop(0.28, '#94a3b8');
+    tGrad.addColorStop(0.5, '#e2e8f0');
+    tGrad.addColorStop(0.75, '#64748b');
+    tGrad.addColorStop(1.0, '#1e293b');
     ctx.fillStyle = tGrad;
-    ctx.strokeStyle = '#0f172a';
+    ctx.strokeStyle = '#090d16';
     ctx.lineWidth = 1.5;
 
     ctx.beginPath();
-    ctx.moveTo(-11, 12);
-    ctx.lineTo(-16, -10);
-    ctx.lineTo(-7, -18);
-    ctx.lineTo(7, -18);
-    ctx.lineTo(16, -10);
-    ctx.lineTo(11, 12);
+    ctx.moveTo(-wHalf * 0.72, 14);
+    ctx.lineTo(-wHalf, -9);
+    ctx.lineTo(-wHalf * 0.45, -20);
+    ctx.lineTo(wHalf * 0.45, -20);
+    ctx.lineTo(wHalf, -9);
+    ctx.lineTo(wHalf * 0.72, 14);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
 
-    // 光學測距儀橫桿
-    ctx.fillStyle = '#94a3b8';
-    ctx.fillRect(-18, -6, 36, 4.2);
-    ctx.strokeRect(-18, -6, 36, 4.2);
+    ctx.strokeStyle = 'rgba(15, 23, 42, 0.52)';
+    ctx.lineWidth = 1.0;
+    ctx.strokeRect(-wHalf * 0.56, -13, wHalf * 1.12, 19);
+    ctx.beginPath();
+    ctx.moveTo(0, -13);
+    ctx.lineTo(0, 6);
+    ctx.stroke();
+
+    ctx.fillStyle = '#cbd5e1';
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 1.1;
+    ctx.fillRect(-wHalf - 4, -6.5, (wHalf + 4) * 2, 4.5);
+    ctx.strokeRect(-wHalf - 4, -6.5, (wHalf + 4) * 2, 4.5);
     ctx.restore();
   }
 
-  // 航空母艦兩舷雙聯裝防空高射砲座（動態旋轉追蹤玩家）
   function drawCarrierAATurret(ctx, x, y, aimAngle) {
     ctx.save();
     ctx.translate(x, y);
 
-    // 圓形防空砲座圍欄
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.5)';
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.55)';
     ctx.beginPath();
-    ctx.arc(1.5, 2, 9.5, 0, Math.PI * 2);
+    ctx.arc(1.5, 2, 9.8, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.fillStyle = '#475569';
     ctx.strokeStyle = '#0f172a';
     ctx.lineWidth = 1.2;
     ctx.beginPath();
-    ctx.arc(0, 0, 8.8, 0, Math.PI * 2);
+    ctx.arc(0, 0, 9.0, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
     ctx.rotate(aimAngle - Math.PI / 2);
 
-    // 雙聯裝高射砲管
-    ctx.fillStyle = '#1e293b';
-    ctx.fillRect(-3.4, 2, 2.2, 13);
-    ctx.fillRect(1.2, 2, 2.2, 13);
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(-3.4, 2, 2.3, 13.5);
+    ctx.fillRect(1.1, 2, 2.3, 13.5);
     ctx.fillStyle = '#e2e8f0';
-    ctx.fillRect(-3.4, 2, 1.1, 13);
-    ctx.fillRect(1.2, 2, 1.1, 13);
+    ctx.fillRect(-3.4, 2, 1.1, 13.5);
+    ctx.fillRect(1.1, 2, 1.1, 13.5);
 
-    // 砲盾
-    ctx.fillStyle = '#94a3b8';
+    ctx.fillStyle = '#cbd5e1';
     ctx.strokeStyle = '#0f172a';
     ctx.lineWidth = 1.1;
     ctx.beginPath();
@@ -1305,67 +1564,78 @@
     ctx.restore();
   }
 
-  // ==============================
-  // 大和號戰列艦重製（真實勺形球鼻艏＋裝甲甲板＋水線陰影，不再像魚形）
-  // ==============================
-  function renderYamatoVerticalOffscreen() {
-    const c = makeOffscreen(260, 600);
-    const g = c.getContext('2d');
-    g.save();
-    g.translate(130, 295);
-
-    // 1. 艦體破浪白沫與V型尾流
-    const wakeGrad = g.createRadialGradient(0, 10, 48, 0, 0, 285);
-    wakeGrad.addColorStop(0, 'rgba(240, 249, 255, 0.82)');
-    wakeGrad.addColorStop(0.62, 'rgba(186, 230, 253, 0.36)');
-    wakeGrad.addColorStop(1, 'rgba(186, 230, 253, 0)');
+  function drawShipWakeAndFoam(g, bowY, sternY, halfBeam, wakeRx, wakeRy) {
+    const wakeGrad = g.createRadialGradient(0, -10, halfBeam * 0.85, 0, -20, wakeRy);
+    wakeGrad.addColorStop(0.0, 'rgba(248, 250, 252, 0.92)');
+    wakeGrad.addColorStop(0.32, 'rgba(224, 242, 254, 0.65)');
+    wakeGrad.addColorStop(0.68, 'rgba(125, 211, 252, 0.28)');
+    wakeGrad.addColorStop(1.0, 'rgba(56, 189, 248, 0)');
     g.fillStyle = wakeGrad;
     g.beginPath();
-    g.ellipse(0, 5, 74, 282, 0, 0, Math.PI * 2);
+    g.ellipse(0, -15, wakeRx, wakeRy, 0, 0, Math.PI * 2);
     g.fill();
 
-    // 艦艏（朝下）破浪白線
-    g.strokeStyle = 'rgba(255, 255, 255, 0.9)';
-    g.lineWidth = 3.6;
+    g.strokeStyle = 'rgba(255, 255, 255, 0.96)';
+    g.lineWidth = Math.max(2.4, halfBeam * 0.075);
     g.beginPath();
-    g.moveTo(0, 272);
-    g.quadraticCurveTo(-44, 200, -56, 75);
-    g.moveTo(0, 272);
-    g.quadraticCurveTo(44, 200, 56, 75);
+    g.moveTo(0, bowY + 6);
+    g.bezierCurveTo(-halfBeam * 0.65, bowY - 40, -halfBeam * 1.25, bowY - 110, -halfBeam * 1.38, sternY + 20);
+    g.moveTo(0, bowY + 6);
+    g.bezierCurveTo(halfBeam * 0.65, bowY - 40, halfBeam * 1.25, bowY - 110, halfBeam * 1.38, sternY + 20);
     g.stroke();
 
-    // 2. 真實戰艦水線船殼（長直舯部裝甲帶＋漸縮勺形艦艏＋寬圓巡洋艦艦艉）
+    g.strokeStyle = 'rgba(224, 242, 254, 0.55)';
+    g.lineWidth = 1.8;
+    g.beginPath();
+    g.moveTo(0, bowY + 14);
+    g.bezierCurveTo(-halfBeam * 0.95, bowY - 30, -halfBeam * 1.62, bowY - 100, -halfBeam * 1.75, sternY + 10);
+    g.moveTo(0, bowY + 14);
+    g.bezierCurveTo(halfBeam * 0.95, bowY - 30, halfBeam * 1.62, bowY - 100, halfBeam * 1.75, sternY + 10);
+    g.stroke();
+
+    const propGrad = g.createLinearGradient(0, sternY, 0, sternY - 68);
+    propGrad.addColorStop(0, 'rgba(255, 255, 255, 0.85)');
+    propGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    g.fillStyle = propGrad;
+    g.beginPath();
+    g.moveTo(-halfBeam * 0.42, sternY);
+    g.lineTo(-halfBeam * 0.72, sternY - 68);
+    g.lineTo(halfBeam * 0.72, sternY - 68);
+    g.lineTo(halfBeam * 0.42, sternY);
+    g.closePath();
+    g.fill();
+  }
+
+  function renderYamatoVerticalOffscreen() {
+    const c = makeOffscreen(280, 650);
+    const g = c.getContext('2d');
+    g.save();
+    g.translate(140, 325);
+
+    drawShipWakeAndFoam(g, 282, -268, 56, 86, 315);
+
     const drawBattleshipHull = (sx, sy) => {
       g.beginPath();
-      // 艦艏尖端（朝下 +Y）
-      g.moveTo(0, 266 * sy);
-      // 右舷前部內凹（大和級特有的勺形艦艏線條）
-      g.bezierCurveTo(14 * sx, 225 * sy, 34 * sx, 165 * sy, 46 * sx, 95 * sy);
-      // 右舷舯部寬大裝甲帶（近乎平直，展現厚重感）
-      g.lineTo(50 * sx, -75 * sy);
-      // 右舷艦艉漸收
-      g.bezierCurveTo(46 * sx, -155 * sy, 34 * sx, -215 * sy, 18 * sx, -248 * sy);
-      // 圓弧艦艉
-      g.quadraticCurveTo(0, -256 * sy, -18 * sx, -248 * sy);
-      // 左舷艦艉至舯部
-      g.bezierCurveTo(-34 * sx, -215 * sy, -46 * sx, -155 * sy, -50 * sx, -75 * sy);
-      g.lineTo(-46 * sx, 95 * sy);
-      // 左舷勺形艦艏
-      g.bezierCurveTo(-34 * sx, 165 * sy, -14 * sx, 225 * sy, 0, 266 * sy);
+      g.moveTo(0, 282 * sy);
+      g.bezierCurveTo(17 * sx, 236 * sy, 40 * sx, 168 * sy, 54 * sx, 92 * sy);
+      g.lineTo(56 * sx, -78 * sy);
+      g.bezierCurveTo(51 * sx, -162 * sy, 37 * sx, -226 * sy, 20 * sx, -262 * sy);
+      g.quadraticCurveTo(0, -272 * sy, -20 * sx, -262 * sy);
+      g.bezierCurveTo(-37 * sx, -226 * sy, -51 * sx, -162 * sy, -56 * sx, -78 * sy);
+      g.lineTo(-54 * sx, 92 * sy);
+      g.bezierCurveTo(-40 * sx, 168 * sy, -17 * sx, 236 * sy, 0, 282 * sy);
       g.closePath();
     };
 
-    // 水線陰影外緣
-    g.fillStyle = 'rgba(4, 15, 32, 0.55)';
+    g.fillStyle = 'rgba(4, 15, 32, 0.62)';
     drawBattleshipHull(1.06, 1.02);
     g.fill();
 
-    // 吳海軍工廠暗灰鋼鐵船體漸層
-    const hullGrad = g.createLinearGradient(-52, 0, 52, 0);
+    const hullGrad = g.createLinearGradient(-58, 0, 58, 0);
     hullGrad.addColorStop(0.0, '#1e293b');
-    hullGrad.addColorStop(0.22, '#475569');
-    hullGrad.addColorStop(0.5, '#94a3b8');
-    hullGrad.addColorStop(0.78, '#475569');
+    hullGrad.addColorStop(0.18, '#475569');
+    hullGrad.addColorStop(0.5, '#cbd5e1');
+    hullGrad.addColorStop(0.82, '#475569');
     hullGrad.addColorStop(1.0, '#0f172a');
 
     g.fillStyle = hullGrad;
@@ -1375,147 +1645,189 @@
     g.lineWidth = 2.4;
     g.stroke();
 
-    // 舷側裝甲板接縫刻線
-    g.strokeStyle = 'rgba(15, 23, 42, 0.55)';
+    g.strokeStyle = 'rgba(248, 250, 252, 0.55)';
     g.lineWidth = 1.2;
-    drawBattleshipHull(0.92, 0.985);
+    drawBattleshipHull(0.985, 0.996);
     g.stroke();
 
-    // 3. 柚木甲板區域（裁切在內舷之內）
     g.save();
-    drawBattleshipHull(0.84, 0.96);
+    drawBattleshipHull(0.84, 0.962);
     g.clip();
 
-    const woodGrad = g.createLinearGradient(-42, 0, 42, 0);
-    woodGrad.addColorStop(0, '#85643a');
-    woodGrad.addColorStop(0.5, '#c8a97e');
-    woodGrad.addColorStop(1, '#75562e');
+    const woodGrad = g.createLinearGradient(-48, 0, 48, 0);
+    woodGrad.addColorStop(0.0, '#8b683b');
+    woodGrad.addColorStop(0.32, '#cfa978');
+    woodGrad.addColorStop(0.5, '#dfc096');
+    woodGrad.addColorStop(0.7, '#cfa978');
+    woodGrad.addColorStop(1.0, '#7c5b31');
     g.fillStyle = woodGrad;
-    g.fillRect(-48, -260, 96, 530);
+    g.fillRect(-52, -272, 104, 560);
 
-    // 柚木甲板木條拼縫
     g.strokeStyle = 'rgba(58, 36, 14, 0.28)';
-    g.lineWidth = 0.85;
-    for (let x = -40; x <= 40; x += 3.5) {
+    g.lineWidth = 0.8;
+    for (let x = -46; x <= 46; x += 2.8) {
       g.beginPath();
-      g.moveTo(x, -255);
-      g.lineTo(x, 265);
+      g.moveTo(x, -270);
+      g.lineTo(x, 280);
       g.stroke();
     }
 
-    // 艦艏鐵甲防浪板與錨鏈軌
-    g.fillStyle = '#64748b';
-    g.fillRect(-36, 178, 72, 92);
+    const steelDeck = g.createLinearGradient(-42, 0, 42, 0);
+    steelDeck.addColorStop(0, '#475569');
+    steelDeck.addColorStop(0.5, '#94a3b8');
+    steelDeck.addColorStop(1, '#334155');
+    g.fillStyle = steelDeck;
+    g.fillRect(-44, 182, 88, 104);
     g.strokeStyle = '#1e293b';
-    g.lineWidth = 1.6;
-    g.beginPath();
-    g.moveTo(-4, 245);
-    g.lineTo(-11, 188);
-    g.moveTo(4, 245);
-    g.lineTo(11, 188);
-    g.stroke();
-    // 艦艏防浪堤（V字型擋水板）
-    g.strokeStyle = '#334155';
-    g.lineWidth = 2.5;
-    g.beginPath();
-    g.moveTo(-22, 184);
-    g.lineTo(0, 198);
-    g.lineTo(22, 184);
-    g.stroke();
+    g.lineWidth = 1.5;
+    g.strokeRect(-44, 182, 88, 104);
 
-    // 艦艉水上飛機飛行甲板（灰色鐵甲＋雙軌彈射器＋機庫天窗）
-    g.fillStyle = '#64748b';
-    g.fillRect(-38, -252, 76, 102);
-    g.strokeStyle = '#b91c1c';
-    g.lineWidth = 1.6;
+    g.fillStyle = '#facc15';
     g.beginPath();
-    g.moveTo(-18, -160);
-    g.lineTo(-12, -230);
-    g.moveTo(18, -160);
-    g.lineTo(12, -230);
-    g.stroke();
-
-    // 艦艉大型起重吊車臂
-    g.strokeStyle = '#cbd5e1';
-    g.lineWidth = 2.4;
-    g.beginPath();
-    g.moveTo(0, -244);
-    g.lineTo(14, -196);
-    g.stroke();
-
-    for (let row = 0; row < 2; row++) {
-      for (let col = 0; col < 4; col++) {
-        g.fillStyle = '#1e293b';
-        g.fillRect(-14 + col * 7.5, -222 + row * 9, 5.5, 6.5);
-        g.strokeStyle = '#94a3b8';
-        g.lineWidth = 0.8;
-        g.strokeRect(-14 + col * 7.5, -222 + row * 9, 5.5, 6.5);
-      }
-    }
-    g.restore();
-
-    // 4. 中央上層建築（多重裝甲層級＋陰影＋煙囪＋防空砲群）
-    g.fillStyle = 'rgba(15, 23, 42, 0.5)';
-    g.beginPath();
-    g.ellipse(3.5, -14, 34, 70, 0, 0, Math.PI * 2);
+    g.arc(0, 266, 3.6, 0, Math.PI * 2);
     g.fill();
 
-    // 第一層指揮甲板
-    const superGrad = g.createLinearGradient(-25, 0, 25, 0);
+    g.strokeStyle = '#0f172a';
+    g.lineWidth = 2.0;
+    g.beginPath();
+    g.moveTo(-4, 256);
+    g.lineTo(-13, 190);
+    g.moveTo(4, 256);
+    g.lineTo(13, 190);
+    g.stroke();
+
+    [-9, 9].forEach((cx) => {
+      g.fillStyle = '#cbd5e1';
+      g.strokeStyle = '#0f172a';
+      g.lineWidth = 1.0;
+      g.beginPath();
+      g.arc(cx, 214, 3.8, 0, Math.PI * 2);
+      g.fill();
+      g.stroke();
+    });
+
+    g.strokeStyle = '#1e293b';
+    g.lineWidth = 3.0;
+    g.beginPath();
+    g.moveTo(-28, 188);
+    g.lineTo(0, 206);
+    g.lineTo(28, 188);
+    g.stroke();
+
+    g.fillStyle = steelDeck;
+    g.fillRect(-44, -268, 88, 114);
+    g.strokeStyle = '#1e293b';
+    g.lineWidth = 1.5;
+    g.strokeRect(-44, -268, 88, 114);
+
+    g.strokeStyle = '#334155';
+    g.lineWidth = 1.5;
+    g.beginPath();
+    g.moveTo(-26, -160);
+    g.lineTo(-16, -248);
+    g.moveTo(26, -160);
+    g.lineTo(16, -248);
+    g.moveTo(0, -160);
+    g.lineTo(0, -254);
+    g.stroke();
+
+    g.strokeStyle = '#e2e8f0';
+    g.lineWidth = 2.6;
+    g.beginPath();
+    g.moveTo(0, -256);
+    g.lineTo(19, -200);
+    g.stroke();
+
+    [[-16, -196], [16, -214]].forEach(([px, py]) => {
+      g.save();
+      g.translate(px, py);
+      g.fillStyle = '#3f6212';
+      g.strokeStyle = '#0f172a';
+      g.lineWidth = 0.8;
+      g.fillRect(-13, -2.5, 26, 5);
+      g.strokeRect(-13, -2.5, 26, 5);
+      g.fillRect(-2, -10, 4, 20);
+      g.fillStyle = '#dc2626';
+      g.beginPath();
+      g.arc(-8, 0, 1.8, 0, Math.PI * 2);
+      g.arc(8, 0, 1.8, 0, Math.PI * 2);
+      g.fill();
+      g.restore();
+    });
+    g.restore();
+
+    g.fillStyle = 'rgba(9, 13, 22, 0.56)';
+    g.beginPath();
+    g.ellipse(4, -14, 39, 82, 0, 0, Math.PI * 2);
+    g.fill();
+
+    const superGrad = g.createLinearGradient(-29, 0, 29, 0);
     superGrad.addColorStop(0, '#334155');
     superGrad.addColorStop(0.5, '#94a3b8');
     superGrad.addColorStop(1, '#1e293b');
     g.fillStyle = superGrad;
-    g.strokeStyle = '#0f172a';
+    g.strokeStyle = '#090d16';
     g.lineWidth = 1.6;
     g.beginPath();
-    g.roundRect(-24, -74, 48, 114, 11);
+    g.roundRect(-28, -86, 56, 132, 14);
     g.fill();
     g.stroke();
 
-    // 前艦橋寶塔（多層階梯圓盤＋高處測距儀）
-    [19, 14.5, 10, 5.5].forEach((r, idx) => {
+    [22, 17, 12.5, 8.5, 5].forEach((r, idx) => {
       g.fillStyle = idx % 2 === 0 ? '#64748b' : '#cbd5e1';
       g.beginPath();
-      g.arc(0, 14, r, 0, Math.PI * 2);
+      g.arc(0, 18, r, 0, Math.PI * 2);
       g.fill();
       g.stroke();
     });
+    g.fillStyle = '#f8fafc';
+    g.fillRect(-20, 15.5, 40, 4.8);
+    g.strokeRect(-20, 15.5, 40, 4.8);
 
-    // 傾斜大煙囪
     g.fillStyle = '#475569';
     g.beginPath();
-    g.ellipse(0, -22, 11.5, 16, 0, 0, Math.PI * 2);
+    g.ellipse(0, -24, 13.5, 19, 0, 0, Math.PI * 2);
     g.fill();
     g.stroke();
-    g.fillStyle = '#0f172a';
+    g.fillStyle = '#090d16';
     g.beginPath();
-    g.ellipse(0, -24, 7.5, 10.5, 0, 0, Math.PI * 2);
+    g.ellipse(0, -27, 9, 13, 0, 0, Math.PI * 2);
     g.fill();
 
-    // 兩舷副砲塔（15.5cm 三聯裝）與高射砲座
-    [-31, 31].forEach((sx) => {
-      g.fillStyle = '#64748b';
+    g.fillStyle = '#94a3b8';
+    g.beginPath();
+    g.arc(0, -56, 11, 0, Math.PI * 2);
+    g.fill();
+    g.stroke();
+
+    [-34, 34].forEach((sx) => {
+      g.fillStyle = '#94a3b8';
       g.strokeStyle = '#0f172a';
       g.lineWidth = 1.3;
       g.beginPath();
-      g.arc(sx, -12, 9.5, 0, Math.PI * 2);
+      g.arc(sx, -12, 10.5, 0, Math.PI * 2);
       g.fill();
       g.stroke();
       g.fillStyle = '#e2e8f0';
-      g.fillRect(sx + (sx > 0 ? 4 : -13), -14, 9, 4);
+      const dir = sx > 0 ? 1 : -1;
+      g.fillRect(sx + dir * 4, -15.5, dir * 11, 2.2);
+      g.fillRect(sx + dir * 4, -11.5, dir * 11, 2.2);
     });
 
-    for (let py = -68; py <= 46; py += 16) {
-      [-29, 29].forEach((px) => {
-        if (Math.abs(py + 12) < 12) return;
-        g.fillStyle = '#334155';
-        g.strokeStyle = '#0f172a';
+    for (let py = -80; py <= 52; py += 14.5) {
+      [-33.5, 33.5].forEach((px) => {
+        if (Math.abs(py + 12) < 13) return;
+        g.fillStyle = '#475569';
+        g.strokeStyle = '#090d16';
         g.lineWidth = 1.1;
         g.beginPath();
-        g.arc(px, py, 5.2, 0, Math.PI * 2);
+        g.arc(px, py, 5.8, 0, Math.PI * 2);
         g.fill();
         g.stroke();
+        g.fillStyle = '#e2e8f0';
+        g.beginPath();
+        g.arc(px, py, 2.6, 0, Math.PI * 2);
+        g.fill();
       });
     }
 
@@ -1523,215 +1835,414 @@
     return c;
   }
 
-  // ==============================
-  // 加賀號航空母艦重製（超大型非對稱飛行甲板＋外飄鋼骨支架＋艦島＋起降標線）
-  // ==============================
-  function renderKagaVerticalOffscreen() {
-    const c = makeOffscreen(300, 620);
+  function renderCarrierVerticalOffscreen(variant = 'zuikaku') {
+    const isAkagi = variant === 'akagi';
+    const c = makeOffscreen(310, 650);
     const g = c.getContext('2d');
     g.save();
-    g.translate(150, 305);
+    g.translate(155, 325);
 
-    // 1. 巨型航母破浪尾流
-    const wakeGrad = g.createRadialGradient(0, 10, 62, 0, 0, 295);
-    wakeGrad.addColorStop(0, 'rgba(240, 249, 255, 0.85)');
-    wakeGrad.addColorStop(0.65, 'rgba(186, 230, 253, 0.38)');
-    wakeGrad.addColorStop(1, 'rgba(186, 230, 253, 0)');
-    g.fillStyle = wakeGrad;
-    g.beginPath();
-    g.ellipse(0, 5, 92, 292, 0, 0, Math.PI * 2);
-    g.fill();
+    drawShipWakeAndFoam(g, 282, -268, 66, 98, 315);
 
-    // 2. 下層鋼鐵船殼（比飛行甲板略窄，形成真實航母「外飄甲板懸空感」）
-    g.fillStyle = '#1e293b';
+    const hullGrad = g.createLinearGradient(-56, 0, 56, 0);
+    hullGrad.addColorStop(0, '#0f172a');
+    hullGrad.addColorStop(0.5, '#475569');
+    hullGrad.addColorStop(1, '#0f172a');
+    g.fillStyle = hullGrad;
     g.strokeStyle = '#090d16';
     g.lineWidth = 2.4;
     g.beginPath();
-    g.moveTo(0, 276);
-    g.quadraticCurveTo(44, 240, 54, 175);
-    g.lineTo(54, -185);
-    g.quadraticCurveTo(42, -245, 0, -268);
-    g.quadraticCurveTo(-42, -245, -54, -185);
-    g.lineTo(-54, 175);
-    g.quadraticCurveTo(-44, 240, 0, 276);
+    g.moveTo(0, 282);
+    g.quadraticCurveTo(46, 244, 56, 178);
+    g.lineTo(56, -188);
+    g.quadraticCurveTo(44, -248, 0, -272);
+    g.quadraticCurveTo(-44, -248, -56, -188);
+    g.lineTo(-56, 178);
+    g.quadraticCurveTo(-46, 244, 0, 282);
     g.closePath();
     g.fill();
     g.stroke();
 
-    // 3. 外飄支撐鋼架與救生艇掛架（露在飛行甲板外側的結構細節）
-    for (let sy = -205; sy <= 200; sy += 26) {
-      [-62, 62].forEach((sx) => {
+    for (let sy = -212; sy <= 205; sy += 24) {
+      [-65, 65].forEach((sx) => {
         g.fillStyle = '#334155';
-        g.strokeStyle = '#0f172a';
+        g.strokeStyle = '#090d16';
         g.lineWidth = 1.2;
-        g.fillRect(sx - 6, sy - 5, 12, 10);
-        g.strokeRect(sx - 6, sy - 5, 12, 10);
+        g.fillRect(sx - 6.5, sy - 5.5, 13, 11);
+        g.strokeRect(sx - 6.5, sy - 5.5, 13, 11);
+        g.fillStyle = '#94a3b8';
+        g.beginPath();
+        g.arc(sx, sy, 3.2, 0, Math.PI * 2);
+        g.fill();
       });
     }
 
-    // 4. 飛行甲板投射在船殼上的立體陰影
-    g.fillStyle = 'rgba(4, 10, 20, 0.55)';
+    g.fillStyle = 'rgba(4, 10, 20, 0.58)';
     g.beginPath();
-    g.roundRect(-56, -242, 118, 496, 8);
+    g.roundRect(-58, -246, 122, 502, 8);
     g.fill();
 
-    // 5. 加賀號大型全通式飛行甲板（艦艏微收、艦艉寬闊，非死板長方形）
     const drawFlightDeck = () => {
       g.beginPath();
-      // 艦艏前端（朝下 +Y，略微收窄並帶圓角）
-      g.moveTo(-40, 246);
-      g.lineTo(40, 246);
-      g.lineTo(56, 175);
-      // 右舷外飄寬甲板（預留艦島底座空間）
-      g.lineTo(62, -195);
-      // 艦艉寬大著艦區（朝上 -Y）
-      g.lineTo(54, -244);
-      g.lineTo(-54, -244);
-      g.lineTo(-62, -195);
-      g.lineTo(-56, 175);
+      g.moveTo(-42, 250);
+      g.lineTo(42, 250);
+      g.lineTo(58, 178);
+      g.lineTo(64, -198);
+      g.lineTo(56, -248);
+      g.lineTo(-56, -248);
+      g.lineTo(-64, -198);
+      g.lineTo(-58, 178);
       g.closePath();
     };
 
-    const deckGrad = g.createLinearGradient(-60, 0, 60, 0);
-    deckGrad.addColorStop(0, '#8c693e');
-    deckGrad.addColorStop(0.5, '#d6b88d');
-    deckGrad.addColorStop(1, '#856238');
+    const deckGrad = g.createLinearGradient(-62, 0, 62, 0);
+    deckGrad.addColorStop(0.0, isAkagi ? '#7a5630' : '#8a673c');
+    deckGrad.addColorStop(0.28, isAkagi ? '#c49d6e' : '#d2b285');
+    deckGrad.addColorStop(0.5, isAkagi ? '#d6b487' : '#e2c69c');
+    deckGrad.addColorStop(0.72, isAkagi ? '#c49d6e' : '#d2b285');
+    deckGrad.addColorStop(1.0, isAkagi ? '#73502c' : '#826036');
     g.fillStyle = deckGrad;
     drawFlightDeck();
     g.fill();
-    g.strokeStyle = '#1e293b';
+    g.strokeStyle = '#0f172a';
     g.lineWidth = 2.2;
     g.stroke();
 
-    // 6. 甲板細部結構（裁切於飛行甲板內）
     g.save();
     drawFlightDeck();
     g.clip();
 
-    // 柚木甲板縱向木紋與伸縮縫
-    g.strokeStyle = 'rgba(58, 36, 14, 0.24)';
-    g.lineWidth = 0.85;
-    for (let x = -54; x <= 54; x += 4.0) {
+    g.strokeStyle = 'rgba(58, 36, 14, 0.25)';
+    g.lineWidth = 0.8;
+    for (let x = -56; x <= 56; x += 3.5) {
       g.beginPath();
-      g.moveTo(x, -245);
-      g.lineTo(x, 248);
+      g.moveTo(x, -250);
+      g.lineTo(x, 252);
       g.stroke();
     }
 
-    // 橫向膨脹接縫黑線
-    g.strokeStyle = 'rgba(30, 41, 59, 0.45)';
-    g.lineWidth = 1.4;
-    [-165, -75, 25, 125].forEach((ey) => {
-      g.beginPath();
-      g.moveTo(-62, ey);
-      g.lineTo(62, ey);
-      g.stroke();
-    });
-
-    // 艦艏（下方）起飛跑道白虛線與引導箭頭
-    g.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+    g.strokeStyle = 'rgba(255, 255, 255, 0.94)';
     g.lineWidth = 2.2;
     g.setLineDash([12, 9]);
     g.beginPath();
-    g.moveTo(-42, -225);
-    g.lineTo(-42, 225);
-    g.moveTo(42, -225);
-    g.lineTo(42, 225);
-    g.moveTo(0, -225);
-    g.lineTo(0, 225);
+    g.moveTo(-44, -228);
+    g.lineTo(-44, 228);
+    g.moveTo(44, -228);
+    g.lineTo(44, 228);
+    g.moveTo(0, -228);
+    g.lineTo(0, 228);
     g.stroke();
     g.setLineDash([]);
 
-    // 起飛方向大白箭頭（朝艦艏 +Y）
     g.strokeStyle = '#ffffff';
-    g.lineWidth = 3.0;
+    g.lineWidth = 3.2;
     g.beginPath();
-    g.moveTo(-16, 198);
-    g.lineTo(0, 226);
-    g.lineTo(16, 198);
+    g.moveTo(-18, 200);
+    g.lineTo(0, 232);
+    g.lineTo(18, 200);
+    g.moveTo(-11, 184);
+    g.lineTo(0, 208);
+    g.lineTo(11, 184);
     g.stroke();
 
-    // 艦艏大型日之丸識別徽
     g.fillStyle = '#ffffff';
     g.beginPath();
-    g.arc(0, 152, 23, 0, Math.PI * 2);
+    g.arc(0, 152, 24, 0, Math.PI * 2);
     g.fill();
     g.fillStyle = '#dc2626';
     g.beginPath();
-    g.arc(0, 152, 19.5, 0, Math.PI * 2);
+    g.arc(0, 152, 20.5, 0, Math.PI * 2);
     g.fill();
 
-    // 前中後三座大型飛機升降機（帶鋼框與防滑紋）
-    [82, -32, -148].forEach((ly) => {
-      g.fillStyle = 'rgba(71, 85, 105, 0.44)';
+    [82, -32, -150].forEach((ly) => {
+      g.fillStyle = 'rgba(71, 85, 105, 0.46)';
       g.strokeStyle = '#1e293b';
       g.lineWidth = 2.0;
-      g.fillRect(-20, ly - 17, 40, 34);
-      g.strokeRect(-20, ly - 17, 40, 34);
+      g.fillRect(-21, ly - 18, 42, 36);
+      g.strokeRect(-21, ly - 18, 42, 36);
 
-      g.strokeStyle = 'rgba(255, 255, 255, 0.45)';
-      g.lineWidth = 1;
+      g.strokeStyle = 'rgba(255, 255, 255, 0.48)';
+      g.lineWidth = 1.0;
       g.beginPath();
-      g.moveTo(-20, ly - 17);
-      g.lineTo(20, ly + 17);
-      g.moveTo(20, ly - 17);
-      g.lineTo(-20, ly + 17);
+      g.moveTo(-21, ly - 18);
+      g.lineTo(21, ly + 18);
+      g.moveTo(21, ly - 18);
+      g.lineTo(-21, ly + 18);
       g.stroke();
     });
 
-    // 艦艉（上方）阻攔索（橫向鋼索）
-    g.strokeStyle = '#0f172a';
-    g.lineWidth = 1.6;
-    for (let ay = -218; ay <= -178; ay += 8) {
-      g.beginPath();
-      g.moveTo(-44, ay);
-      g.lineTo(44, ay);
-      g.stroke();
-    }
+    g.fillStyle = 'rgba(255, 255, 255, 0.92)';
+    g.font = 'bold 14px sans-serif';
+    g.textAlign = 'center';
+    g.fillText(isAkagi ? 'ハ ア' : 'ス ア', 0, -216);
 
-    // 艦艉紅白相間著艦識別帶
-    for (let rx = -46; rx <= 40; rx += 8.6) {
-      g.fillStyle = Math.abs(Math.round(rx / 8.6)) % 2 === 0 ? '#dc2626' : '#ffffff';
-      g.fillRect(rx, -242, 5.6, 15);
+    for (let rx = -48; rx <= 42; rx += 8.8) {
+      g.fillStyle = Math.abs(Math.round(rx / 8.8)) % 2 === 0 ? '#dc2626' : '#ffffff';
+      g.fillRect(rx, -246, 5.8, 16);
     }
     g.restore();
 
-    // 7. 艦島上層建築（位於艦體中段側舷，含艦橋、高射指揮儀、向後傾倒的大煙囪與陰影）
-    g.fillStyle = 'rgba(15, 23, 42, 0.5)';
+    const islandX = isAkagi ? 44 : -70;
+    const shadowX = isAkagi ? 47 : -67;
+
+    g.fillStyle = 'rgba(9, 13, 22, 0.55)';
     g.beginPath();
-    g.roundRect(-64, -22, 26, 78, 7);
+    g.roundRect(shadowX, -24, 27, 82, 7);
     g.fill();
 
-    const islandGrad = g.createLinearGradient(-68, 0, -42, 0);
+    const islandGrad = g.createLinearGradient(islandX, 0, islandX + 26, 0);
     islandGrad.addColorStop(0, '#334155');
-    islandGrad.addColorStop(0.5, '#94a3b8');
+    islandGrad.addColorStop(0.5, '#cbd5e1');
     islandGrad.addColorStop(1, '#475569');
     g.fillStyle = islandGrad;
-    g.strokeStyle = '#0f172a';
+    g.strokeStyle = '#090d16';
     g.lineWidth = 1.8;
     g.beginPath();
-    g.roundRect(-67, -26, 25, 76, 6);
+    g.roundRect(islandX, -28, 26, 80, 6);
     g.fill();
     g.stroke();
 
-    // 艦橋羅經室（朝艦艏 +Y）
-    g.fillStyle = '#cbd5e1';
-    g.fillRect(-64, 34, 19, 12);
-    g.strokeRect(-64, 34, 19, 12);
-    g.fillStyle = '#0f172a';
-    g.fillRect(-62, 41, 15, 3.5);
+    g.fillStyle = '#e2e8f0';
+    g.fillRect(islandX + 3, 36, 20, 12);
+    g.strokeRect(islandX + 3, 36, 20, 12);
 
-    // 射擊指揮塔與雷達桅杆
-    g.fillStyle = '#64748b';
-    g.beginPath();
-    g.arc(-54.5, 16, 9, 0, Math.PI * 2);
-    g.fill();
-    g.stroke();
-
-    // 向舷外排煙的大型煙囪口
     g.fillStyle = '#1e293b';
     g.beginPath();
-    g.ellipse(-56, -10, 7.5, 11, 0, 0, Math.PI * 2);
+    g.ellipse(islandX + 12, -10, 8, 12, 0, 0, Math.PI * 2);
+    g.fill();
+    g.stroke();
+
+    g.restore();
+    return c;
+  }
+
+  function renderTakaoVerticalOffscreen() {
+    const c = makeOffscreen(230, 580);
+    const g = c.getContext('2d');
+    g.save();
+    g.translate(115, 290);
+
+    drawShipWakeAndFoam(g, 252, -238, 36, 62, 280);
+
+    const drawCruiserHull = (sx, sy) => {
+      g.beginPath();
+      g.moveTo(0, 252 * sy);
+      g.bezierCurveTo(12 * sx, 205 * sy, 26 * sx, 144 * sy, 34 * sx, 74 * sy);
+      g.lineTo(36 * sx, -76 * sy);
+      g.bezierCurveTo(33 * sx, -148 * sy, 23 * sx, -202 * sy, 13 * sx, -234 * sy);
+      g.quadraticCurveTo(0, -242 * sy, -13 * sx, -234 * sy);
+      g.bezierCurveTo(-23 * sx, -202 * sy, -33 * sx, -148 * sy, -36 * sx, -76 * sy);
+      g.lineTo(-34 * sx, 74 * sy);
+      g.bezierCurveTo(-26 * sx, 144 * sy, -12 * sx, 205 * sy, 0, 252 * sy);
+      g.closePath();
+    };
+
+    g.fillStyle = 'rgba(4, 15, 32, 0.56)';
+    drawCruiserHull(1.06, 1.02);
+    g.fill();
+
+    const hullGrad = g.createLinearGradient(-38, 0, 38, 0);
+    hullGrad.addColorStop(0.0, '#1e293b');
+    hullGrad.addColorStop(0.22, '#475569');
+    hullGrad.addColorStop(0.5, '#cbd5e1');
+    hullGrad.addColorStop(0.78, '#475569');
+    hullGrad.addColorStop(1.0, '#0f172a');
+
+    g.fillStyle = hullGrad;
+    drawCruiserHull(1.0, 1.0);
+    g.fill();
+    g.strokeStyle = '#090d16';
+    g.lineWidth = 2.0;
+    g.stroke();
+
+    g.save();
+    drawCruiserHull(0.84, 0.962);
+    g.clip();
+
+    const woodGrad = g.createLinearGradient(-30, 0, 30, 0);
+    woodGrad.addColorStop(0, '#85643a');
+    woodGrad.addColorStop(0.5, '#d6b68a');
+    woodGrad.addColorStop(1, '#75562e');
+    g.fillStyle = woodGrad;
+    g.fillRect(-36, -242, 72, 495);
+
+    g.fillStyle = '#64748b';
+    g.fillRect(-28, 168, 56, 82);
+    g.strokeStyle = '#1e293b';
+    g.lineWidth = 1.4;
+    g.strokeRect(-28, 168, 56, 82);
+
+    g.fillStyle = '#facc15';
+    g.beginPath();
+    g.arc(0, 238, 2.8, 0, Math.PI * 2);
+    g.fill();
+
+    g.fillStyle = '#64748b';
+    g.fillRect(-28, -236, 56, 84);
+    g.strokeRect(-28, -236, 56, 84);
+    g.restore();
+
+    const superGrad = g.createLinearGradient(-19, 0, 19, 0);
+    superGrad.addColorStop(0, '#334155');
+    superGrad.addColorStop(0.5, '#cbd5e1');
+    superGrad.addColorStop(1, '#1e293b');
+    g.fillStyle = superGrad;
+    g.strokeStyle = '#090d16';
+    g.lineWidth = 1.5;
+    g.beginPath();
+    g.roundRect(-19, -74, 38, 116, 8);
+    g.fill();
+    g.stroke();
+
+    g.fillStyle = '#e2e8f0';
+    g.beginPath();
+    g.roundRect(-16, 12, 32, 26, 6);
+    g.fill();
+    g.stroke();
+    g.fillStyle = '#f8fafc';
+    g.fillRect(-18, 22, 36, 4);
+    g.strokeRect(-18, 22, 36, 4);
+
+    g.fillStyle = '#475569';
+    g.beginPath();
+    g.ellipse(0, -10, 9.5, 13, 0, 0, Math.PI * 2);
+    g.fill();
+    g.stroke();
+    g.fillStyle = '#090d16';
+    g.beginPath();
+    g.ellipse(0, -12, 6, 8.5, 0, 0, Math.PI * 2);
+    g.fill();
+
+    g.fillStyle = '#475569';
+    g.beginPath();
+    g.ellipse(0, -36, 7.5, 9.5, 0, 0, Math.PI * 2);
+    g.fill();
+    g.stroke();
+    g.fillStyle = '#090d16';
+    g.beginPath();
+    g.ellipse(0, -37, 4.8, 6.2, 0, 0, Math.PI * 2);
+    g.fill();
+
+    g.restore();
+    return c;
+  }
+
+  function renderDestroyerOffscreen() {
+    const c = makeOffscreen(140, 340);
+    const g = c.getContext('2d');
+    g.save();
+    g.translate(70, 170);
+
+    drawShipWakeAndFoam(g, 142, -134, 18, 36, 158);
+
+    const drawDDHull = (sx, sy) => {
+      g.beginPath();
+      g.moveTo(0, 142 * sy);
+      g.bezierCurveTo(9 * sx, 108 * sy, 16 * sx, 68 * sy, 18 * sx, 22 * sy);
+      g.lineTo(18 * sx, -64 * sy);
+      g.bezierCurveTo(16 * sx, -104 * sy, 11 * sx, -124 * sy, 5 * sx, -134 * sy);
+      g.quadraticCurveTo(0, -138 * sy, -5 * sx, -134 * sy);
+      g.bezierCurveTo(-11 * sx, -124 * sy, -16 * sx, -104 * sy, -18 * sx, -64 * sy);
+      g.lineTo(-18 * sx, 22 * sy);
+      g.bezierCurveTo(-16 * sx, 68 * sy, -9 * sx, 108 * sy, 0, 142 * sy);
+      g.closePath();
+    };
+
+    g.fillStyle = 'rgba(4, 15, 32, 0.56)';
+    drawDDHull(1.08, 1.02);
+    g.fill();
+
+    const hullGrad = g.createLinearGradient(-19, 0, 19, 0);
+    hullGrad.addColorStop(0.0, '#1e293b');
+    hullGrad.addColorStop(0.25, '#475569');
+    hullGrad.addColorStop(0.5, '#cbd5e1');
+    hullGrad.addColorStop(0.75, '#475569');
+    hullGrad.addColorStop(1.0, '#0f172a');
+    g.fillStyle = hullGrad;
+    drawDDHull(1.0, 1.0);
+    g.fill();
+    g.strokeStyle = '#090d16';
+    g.lineWidth = 1.8;
+    g.stroke();
+
+    g.strokeStyle = 'rgba(248, 250, 252, 0.55)';
+    g.lineWidth = 1.0;
+    drawDDHull(0.98, 0.996);
+    g.stroke();
+
+    g.save();
+    drawDDHull(0.82, 0.96);
+    g.clip();
+
+    const woodGrad = g.createLinearGradient(-15, 0, 15, 0);
+    woodGrad.addColorStop(0, '#85643a');
+    woodGrad.addColorStop(0.5, '#d2b285');
+    woodGrad.addColorStop(1, '#75562e');
+    g.fillStyle = woodGrad;
+    g.fillRect(-18, -138, 36, 280);
+
+    g.fillStyle = '#64748b';
+    g.fillRect(-16, 94, 32, 48);
+    g.strokeStyle = '#1e293b';
+    g.lineWidth = 1.2;
+    g.strokeRect(-16, 94, 32, 48);
+
+    g.strokeStyle = '#0f172a';
+    g.lineWidth = 1.6;
+    g.beginPath();
+    g.moveTo(-10, 96);
+    g.lineTo(0, 104);
+    g.lineTo(10, 96);
+    g.stroke();
+
+    g.fillStyle = '#64748b';
+    g.fillRect(-16, -136, 32, 46);
+    g.strokeRect(-16, -136, 32, 46);
+    g.strokeStyle = '#1e293b';
+    g.beginPath();
+    g.moveTo(-6, -104);
+    g.lineTo(-6, -132);
+    g.moveTo(6, -104);
+    g.lineTo(6, -132);
+    g.stroke();
+    g.restore();
+
+    g.fillStyle = '#475569';
+    g.strokeStyle = '#090d16';
+    g.lineWidth = 1.3;
+    g.beginPath();
+    g.roundRect(-10, -44, 20, 88, 5);
+    g.fill();
+    g.stroke();
+
+    g.fillStyle = '#e2e8f0';
+    g.beginPath();
+    g.roundRect(-9, 22, 18, 18, 4);
+    g.fill();
+    g.stroke();
+    g.fillStyle = '#f8fafc';
+    g.fillRect(-12, 28, 24, 3);
+    g.strokeRect(-12, 28, 24, 3);
+
+    [4, -24].forEach((fy) => {
+      g.fillStyle = '#334155';
+      g.beginPath();
+      g.ellipse(0, fy, 6.2, 8.5, 0, 0, Math.PI * 2);
+      g.fill();
+      g.stroke();
+      g.fillStyle = '#090d16';
+      g.beginPath();
+      g.ellipse(0, fy - 1, 3.8, 5.4, 0, 0, Math.PI * 2);
+      g.fill();
+    });
+
+    g.fillStyle = '#94a3b8';
+    g.fillRect(-12, -13, 24, 7);
+    g.strokeRect(-12, -13, 24, 7);
+
+    g.fillStyle = '#cbd5e1';
+    g.beginPath();
+    g.arc(0, -42, 5.5, 0, Math.PI * 2);
     g.fill();
     g.stroke();
 
@@ -1760,15 +2271,6 @@
     drawSculptedWing(g, [
       [24, 24], [190, 15], [194, 22], [24, 32]
     ], wingSub);
-
-    g.strokeStyle = 'rgba(15, 23, 42, 0.35)';
-    g.lineWidth = 1.1;
-    [-155, -125, -90, -56, 56, 90, 125, 155].forEach((rx) => {
-      g.beginPath();
-      g.moveTo(rx, -20);
-      g.lineTo(rx * 0.96, 22);
-      g.stroke();
-    });
 
     g.fillStyle = '#facc15';
     g.beginPath();
@@ -1816,21 +2318,7 @@
       drawCylindricalBody(g, ex, -24, 34, 8.5, 10.5, 8.5, oliveArmor);
       drawCylindricalBody(g, ex, 26, 38, 8.5, 8.8, 7.2, engineMetal);
 
-      g.strokeStyle = '#0f172a';
-      g.lineWidth = 1.4;
-      g.beginPath();
-      g.moveTo(ex - 8.5, 26);
-      g.lineTo(ex + 8.5, 26);
-      g.stroke();
-
-      const prop = g.createRadialGradient(ex, 40, 2, ex, 40, 22);
-      prop.addColorStop(0, 'rgba(255,255,255,0.82)');
-      prop.addColorStop(0.55, 'rgba(203,213,225,0.32)');
-      prop.addColorStop(1, 'rgba(255,255,255,0)');
-      g.fillStyle = prop;
-      g.beginPath();
-      g.arc(ex, 40, 22, 0, Math.PI * 2);
-      g.fill();
+      drawPropBlades(g, ex, 40, 20);
 
       g.fillStyle = '#f8fafc';
       g.beginPath();
@@ -1848,17 +2336,6 @@
     g.fill();
     g.strokeStyle = '#cbd5e1';
     g.lineWidth = 1.4;
-    g.stroke();
-
-    g.strokeStyle = '#94a3b8';
-    g.lineWidth = 1.2;
-    g.beginPath();
-    g.moveTo(0, 75);
-    g.lineTo(0, 117);
-    g.moveTo(-13, 90);
-    g.lineTo(13, 90);
-    g.moveTo(-11, 103);
-    g.lineTo(11, 103);
     g.stroke();
 
     drawHinamaru(g, -174, 2, 13);
@@ -1887,34 +2364,13 @@
       [0, 56], [128, -24], [72, -42], [0, -18], [-72, -42], [-128, -24]
     ], stealthDark);
 
-    drawCylindricalBody(g, 0, -58, 76, 8, 22, 10, stealthPrimary);
+    drawCylindricalBody(g, 0, -58, 48, 8, 22, 10, stealthPrimary);
 
     [-28, 28].forEach((ix) => {
       drawCylindricalBody(g, ix, -48, 24, 8, 10, 7, stealthDark);
       g.fillStyle = '#38bdf8';
       g.fillRect(ix - 7, 22, 14, 3);
-
-      const flame = g.createLinearGradient(0, -48, 0, -82);
-      flame.addColorStop(0, 'rgba(56, 189, 248, 0.92)');
-      flame.addColorStop(0.5, 'rgba(14, 165, 233, 0.45)');
-      flame.addColorStop(1, 'rgba(14, 165, 233, 0)');
-      g.fillStyle = flame;
-      g.beginPath();
-      g.moveTo(ix - 6, -48);
-      g.lineTo(ix, -84);
-      g.lineTo(ix + 6, -48);
-      g.closePath();
-      g.fill();
     });
-
-    g.strokeStyle = 'rgba(56, 189, 248, 0.72)';
-    g.lineWidth = 1.6;
-    g.beginPath();
-    g.moveTo(-165, -32);
-    g.lineTo(-42, 42);
-    g.moveTo(165, -32);
-    g.lineTo(42, 42);
-    g.stroke();
 
     const goldCanopy = g.createRadialGradient(-4, 24, 2, 0, 28, 18);
     goldCanopy.addColorStop(0, '#fef08a');
@@ -1928,27 +2384,6 @@
     g.strokeStyle = '#fde68a';
     g.lineWidth = 1.2;
     g.stroke();
-
-    const coreGlow = g.createRadialGradient(0, -8, 2, 0, -8, 16);
-    coreGlow.addColorStop(0, '#ffffff');
-    coreGlow.addColorStop(0.45, '#38bdf8');
-    coreGlow.addColorStop(1, 'rgba(56, 189, 248, 0)');
-    g.fillStyle = coreGlow;
-    g.beginPath();
-    g.arc(0, -8, 16, 0, Math.PI * 2);
-    g.fill();
-
-    [-106, 106].forEach((mx) => {
-      g.fillStyle = '#1e293b';
-      g.strokeStyle = '#94a3b8';
-      g.lineWidth = 1.2;
-      g.fillRect(mx - 7, -26, 14, 24);
-      g.strokeRect(mx - 7, -26, 14, 24);
-      g.fillStyle = '#ef4444';
-      g.beginPath();
-      g.arc(mx, -8, 3.5, 0, Math.PI * 2);
-      g.fill();
-    });
 
     g.restore();
     return c;
@@ -2221,9 +2656,6 @@
     return c;
   }
 
-  // ==============================
-  // 自然寫實熱帶島嶼渲染（有機叢林筆觸，告別圓球向量感）
-  // ==============================
   function renderIslandOffscreen(rx, ry, seed = 1) {
     const pad = 58;
     const w = Math.ceil((rx + pad) * 2);
@@ -2250,7 +2682,6 @@
       g.closePath();
     };
 
-    // 1. 深海珊瑚礁盤漸層
     const reefGrad = g.createRadialGradient(cx, cy, rx * 0.35, cx, cy, rx + 46);
     reefGrad.addColorStop(0.0, 'rgba(45, 212, 191, 0.76)');
     reefGrad.addColorStop(0.45, 'rgba(34, 211, 238, 0.42)');
@@ -2260,18 +2691,15 @@
     buildCoastPath(1.48, 8, 0.4);
     g.fill();
 
-    // 2. 淺灘碧綠環礁
     g.fillStyle = 'rgba(94, 234, 212, 0.44)';
     buildCoastPath(1.16, 6.2, 0.2);
     g.fill();
 
-    // 3. 拍岸白色碎浪線
     g.strokeStyle = 'rgba(240, 249, 255, 0.8)';
     g.lineWidth = 2.0;
     buildCoastPath(1.02, 4.8, 0.1);
     g.stroke();
 
-    // 4. 金黃白沙灘
     const sandGrad = g.createRadialGradient(cx - 10, cy - 8, 4, cx, cy, rx * 0.94);
     sandGrad.addColorStop(0, '#fef9c3');
     sandGrad.addColorStop(0.68, '#fde68a');
@@ -2283,14 +2711,11 @@
     g.lineWidth = 1.1;
     g.stroke();
 
-    // 5. 不規則原始林地基層（非正圓形）
     g.fillStyle = '#1f360a';
     buildCoastPath(0.77, 5.4, 0.65);
     g.fill();
 
-    // 6. 自然有機雨林樹冠紋理（使用不規則多葉片群簇與光影疊層，避免圓球向量感）
     const drawOrganicFoliageCluster = (fx, fy, size, baseColor, hiColor) => {
-      // 叢林底影
       g.fillStyle = 'rgba(12, 24, 4, 0.52)';
       g.beginPath();
       for (let k = 0; k < 7; k++) {
@@ -2304,7 +2729,6 @@
       g.closePath();
       g.fill();
 
-      // 主體不規則樹葉叢
       g.fillStyle = baseColor;
       g.beginPath();
       for (let k = 0; k < 9; k++) {
@@ -2318,7 +2742,6 @@
       g.closePath();
       g.fill();
 
-      // 陽光斜照葉梢高光
       g.fillStyle = hiColor;
       g.beginPath();
       for (let k = 0; k < 6; k++) {
@@ -2352,7 +2775,6 @@
       drawOrganicFoliageCluster(tx, ty, tr, baseCol, hiCol);
     }
 
-    // 7. 島嶼中央火山岩脊高點（不規則岩塊）
     const ridgeGrad = g.createLinearGradient(cx - 16, cy - 12, cx + 16, cy + 12);
     ridgeGrad.addColorStop(0, '#a8a29e');
     ridgeGrad.addColorStop(0.5, '#78716c');
@@ -2385,15 +2807,18 @@
     P51: renderFighterOffscreen('P51', false),
     F16: renderFighterOffscreen('F16', false),
     F22: renderFighterOffscreen('F22', false),
-    F35: renderFighterOffscreen('F35', false),
+    F23: renderFighterOffscreen('F23', false),
     wingman: renderFighterOffscreen('P51', true),
     enemySmallBlue: renderEnemyOffscreen('blue'),
     enemySmallRed: renderEnemyOffscreen('red'),
     enemyMedium: renderEnemyOffscreen('medium'),
     enemyLarge: renderEnemyOffscreen('large'),
-    boss_battleship: renderYamatoVerticalOffscreen(),
+    destroyer: renderDestroyerOffscreen(),
+    boss_takao: renderTakaoVerticalOffscreen(),
+    boss_zuikaku: renderCarrierVerticalOffscreen('zuikaku'),
+    boss_akagi: renderCarrierVerticalOffscreen('akagi'),
+    boss_yamato: renderYamatoVerticalOffscreen(),
     boss_fortress: renderAyakoBomberOffscreen(),
-    boss_carrier: renderKagaVerticalOffscreen(),
     boss_stealth: renderStealthBossOffscreen(),
     islandSmall: renderIslandOffscreen(46, 30, 1.3),
     islandLarge: renderIslandOffscreen(64, 42, 2.7)
@@ -2404,7 +2829,7 @@
     P51: makeShadowFromSprite(SPRITES.P51),
     F16: makeShadowFromSprite(SPRITES.F16),
     F22: makeShadowFromSprite(SPRITES.F22),
-    F35: makeShadowFromSprite(SPRITES.F35),
+    F23: makeShadowFromSprite(SPRITES.F23),
     wingman: makeShadowFromSprite(SPRITES.wingman),
     enemySmallBlue: makeShadowFromSprite(SPRITES.enemySmallBlue),
     enemySmallRed: makeShadowFromSprite(SPRITES.enemySmallRed),
@@ -2418,7 +2843,7 @@
   document.getElementById('thumbP51').src = SPRITES.P51.toDataURL();
   document.getElementById('thumbF16').src = SPRITES.F16.toDataURL();
   document.getElementById('thumbF22').src = SPRITES.F22.toDataURL();
-  document.getElementById('thumbF35').src = SPRITES.F35.toDataURL();
+  document.getElementById('thumbF23').src = SPRITES.F23.toDataURL();
 
   document.getElementById('iconPowUpgrade').src = POW_SPRITES.upgrade.toDataURL();
   document.getElementById('iconPowSpread').src = POW_SPRITES.spread.toDataURL();
@@ -2469,10 +2894,10 @@
       rolls: 3,
       defaultWeapon: 'laser'
     },
-    F35: {
-      name: 'F-35 閃電 II',
-      desc: '配備自動追蹤飛彈系統，能自動鎖定畫面敵機與海面艦艇。',
-      speed: 335,
+    F23: {
+      name: 'F-23 黑寡婦二號',
+      desc: '超音速隱形原型戰機，配備自動追蹤飛彈系統，能自動鎖定畫面敵機與艦艇。',
+      speed: 340,
       fireRate: 0.16,
       dmgMult: 1.05,
       maxHp: 110,
@@ -2516,7 +2941,7 @@
   const bannerTitle = document.getElementById('bannerTitle');
   const bannerSub = document.getElementById('bannerSub');
 
-  const HIGH_SCORE_KEY = 'arcade_1942_high_score_v13';
+  const HIGH_SCORE_KEY = 'arcade_1942_high_score_v21';
   let highScore = Number(localStorage.getItem(HIGH_SCORE_KEY) || 0) || 0;
 
   const LOGICAL_W = 480;
@@ -2545,11 +2970,12 @@
   let score = 0;
   let stage = 1;
   let stageProgress = 0;
-  let stageGoal = 9500;
+  let stageGoal = 9000;
   let bossSpawned = false;
   let bannerTimer = 0;
   let screenShake = 0;
   let seaPhase = 0;
+  let clearEnemyBulletsFlag = false;
 
   const waveLines = Array.from({ length: 56 }, (_, i) => ({
     x: (i * 53) % LOGICAL_W,
@@ -2589,20 +3015,46 @@
   let bullets = [];
   let enemyBullets = [];
   let enemies = [];
-  let deckOps = []; // 航母甲板艦載機起飛與降落動畫佇列
+  let deckOps = [];
   let powerups = [];
   let particles = [];
   let shockwaves = [];
   let floatingTexts = [];
   let waveSpawnTimer = 0.6;
   let waveCounter = 0;
-  let redSquadTimer = 7.5;
+  let redSquadCounter = 0;
+  let dropBag = [];
+  let redSquadTimer = 6.5;
+  let destroyerSpawnTimer = 4.5;
+
+  function getNextPowerupType() {
+    if (dropBag.length === 0) {
+      dropBag = selectedMode === 'hp'
+        ? ['upgrade', 'spread', 'laser', 'missile', 'wingman', 'repair', 'roll']
+        : ['upgrade', 'spread', 'laser', 'missile', 'wingman', 'roll'];
+      for (let i = dropBag.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [dropBag[i], dropBag[j]] = [dropBag[j], dropBag[i]];
+      }
+    }
+    return dropBag.pop();
+  }
 
   const keys = new Set();
   const touchFlags = { left: false, right: false, fire: false };
   let pointerDragId = null;
   let lastPointerX = 0;
   let lastPointerY = 0;
+
+  function getWingmanPositions() {
+    const leftX = Math.max(30, player.x - 72);
+    const rightX = Math.min(LOGICAL_W - 30, player.x + 72);
+    const wy = player.y + 10;
+    return [
+      { x: leftX, y: wy },
+      { x: rightX, y: wy }
+    ];
+  }
 
   function syncSelectionUI() {
     aircraftGrid.querySelectorAll('.plane-card').forEach((card) => {
@@ -2633,7 +3085,7 @@
     });
   });
 
-  function showStageBanner(title, sub, duration = 2.0) {
+  function showStageBanner(title, sub, duration = 2.1) {
     bannerTitle.textContent = title;
     bannerSub.textContent = sub;
     stageBanner.classList.add('show');
@@ -2688,12 +3140,16 @@
     score = 0;
     stage = 1;
     stageProgress = 0;
-    stageGoal = 9500;
+    stageGoal = 9000;
     bossSpawned = false;
+    clearEnemyBulletsFlag = false;
     screenShake = 0;
     waveCounter = 0;
+    redSquadCounter = 0;
+    dropBag = [];
     waveSpawnTimer = 0.5;
-    redSquadTimer = 6.5;
+    redSquadTimer = 6.0;
+    destroyerSpawnTimer = 4.2;
     pointerDragId = null;
 
     player.x = LOGICAL_W / 2;
@@ -2721,9 +3177,10 @@
     shockwaves = [];
     floatingTexts = [];
 
+    overlayLegend.style.display = 'block';
     updateHud();
     const modeNote = selectedMode === 'hp' ? `血條模式 (${spec.maxHp} HP)` : '街機一擊必殺';
-    showStageBanner(`STAGE 1 · ${spec.name}`, `${modeNote} — 擊破前段紅機編隊奪取裝備！`);
+    showStageBanner(`STAGE 1 · 重巡「高雄」前哨戰`, `${modeNote} — 擊破紅機編隊奪取武裝！`);
   }
 
   function startGame() {
@@ -2760,6 +3217,7 @@
     if (state === 'gameover') return;
     state = 'gameover';
     pointerDragId = null;
+    clearEnemyBulletsFlag = true;
     enemyBullets = [];
     deckOps = [];
     btnPause.textContent = '❚❚';
@@ -2772,7 +3230,7 @@
     planeSpecBar.style.display = 'block';
     modeSectionLabel.style.display = 'block';
     modeSwitch.style.display = 'grid';
-    overlayLegend.style.display = 'none';
+    overlayLegend.style.display = 'block';
     startBtn.textContent = '重新出擊';
     overlay.classList.remove('hidden');
   }
@@ -2809,40 +3267,68 @@
     });
   }
 
+  function spawnDestroyerShip(customX = null, customY = -170, escortOffsetX = null, targetBoss = null) {
+    const diffScale = 1 + (stage - 1) * 0.22;
+    const laneX = customX !== null ? customX : 72 + Math.random() * (LOGICAL_W - 144);
+    const hp = Math.round(28 * diffScale);
+    enemies.push({
+      type: 'destroyer',
+      spriteKey: 'destroyer',
+      isNaval: true,
+      x: laneX,
+      y: customY,
+      w: 54,
+      h: 230,
+      vx: 0,
+      vy: 56 + stage * 3,
+      escortOffsetX,
+      escortBoss: targetBoss,
+      hp,
+      maxHp: hp,
+      score: 950,
+      isRed: false,
+      squadId: null,
+      shootTimer: 1.1 + Math.random() * 0.6,
+      torpedoTimer: 2.6 + Math.random() * 1.2,
+      smokeTimer: 0
+    });
+  }
+
   function spawnRedSupplySquad() {
-    waveCounter += 1;
-    const diffScale = 1 + (stage - 1) * 0.2;
-    const squadId = `red_sq_${waveCounter}_${Date.now()}`;
-    const style = waveCounter % 3;
+    redSquadCounter += 1;
+    const diffScale = 1 + (stage - 1) * 0.18;
+    const squadId = `red_sq_${redSquadCounter}_${Date.now()}`;
+    const style = redSquadCounter % 3;
 
     for (let i = 0; i < 4; i++) {
       let sx, sy, vx, vy, turnRate = 0, turnDuration = 0;
       if (style === 0) {
-        const offsetsX = [-78, -26, 26, 78];
-        const offsetsY = [-30, -56, -56, -30];
+        const offsetsX = [-88, -30, 30, 88];
+        const offsetsY = [-30, -58, -58, -30];
         sx = LOGICAL_W / 2 + offsetsX[i];
         sy = offsetsY[i];
         vx = (i < 2 ? -12 : 12);
         vy = 104 + stage * 4;
       } else if (style === 1) {
-        sx = 48 + i * 32;
+        sx = 56 + i * 32;
         sy = -32 - i * 28;
-        vx = 72;
-        vy = 98 + stage * 4;
-        turnRate = -0.35;
-        turnDuration = 1.6;
+        vx = 55;
+        vy = 96 + stage * 4;
+        turnRate = 0.32;
+        turnDuration = 1.55;
       } else {
-        sx = LOGICAL_W - 48 - i * 32;
+        sx = LOGICAL_W - 56 - i * 32;
         sy = -32 - i * 28;
-        vx = -72;
-        vy = 98 + stage * 4;
-        turnRate = 0.35;
-        turnDuration = 1.6;
+        vx = -55;
+        vy = 96 + stage * 4;
+        turnRate = -0.32;
+        turnDuration = 1.55;
       }
 
       enemies.push({
         sizeTier: 'small',
         type: 'small',
+        spriteKey: 'enemySmallRed',
         isNaval: false,
         x: sx,
         y: sy,
@@ -2865,7 +3351,7 @@
 
   function spawnFormation() {
     waveCounter += 1;
-    const diffScale = 1 + (stage - 1) * 0.22;
+    const diffScale = 1 + (stage - 1) * 0.2;
     const roll = Math.random();
 
     if (roll < 0.22) {
@@ -2878,18 +3364,19 @@
         const targetX = LOGICAL_W * (0.25 + Math.random() * 0.5);
         const targetY = LOGICAL_H * 0.78;
         ang = Math.atan2(targetY - sy, targetX - sx);
-        spd = 72 + Math.min(26, stage * 4);
+        spd = 72 + Math.min(26, stage * 3.5);
       } else {
         sx = LOGICAL_W * (0.2 + Math.random() * 0.6);
         sy = -60;
         const targetX = LOGICAL_W * (0.2 + Math.random() * 0.6);
         ang = Math.atan2(LOGICAL_H - sy, targetX - sx);
-        spd = 66 + Math.min(24, stage * 4);
+        spd = 66 + Math.min(24, stage * 3.5);
       }
 
       enemies.push({
         sizeTier: 'large',
         type: 'large',
+        spriteKey: 'enemyLarge',
         isNaval: false,
         x: sx,
         y: sy,
@@ -2918,10 +3405,11 @@
         const targetX = fromLeft ? LOGICAL_W + 60 : -60;
         const targetY = sy + 180 + Math.random() * 140;
         const ang = Math.atan2(targetY - sy, targetX - sx);
-        const spd = 115 + stage * 5;
+        const spd = 115 + stage * 4.5;
         enemies.push({
           sizeTier: 'medium',
           type: 'medium',
+          spriteKey: 'enemyMedium',
           isNaval: false,
           x: sx,
           y: sy,
@@ -2953,14 +3441,14 @@
         sx = -32 - i * 40;
         sy = 120 + Math.random() * 160;
         ang = -0.15 + (Math.random() - 0.5) * 0.25;
-        spd = 148 + stage * 5;
+        spd = 148 + stage * 4.5;
         turnRate = 0.75;
         turnDuration = 1.9;
       } else if (sector === 1) {
         sx = LOGICAL_W + 32 + i * 40;
         sy = 120 + Math.random() * 160;
         ang = Math.PI + 0.15 + (Math.random() - 0.5) * 0.25;
-        spd = 148 + stage * 5;
+        spd = 148 + stage * 4.5;
         turnRate = -0.75;
         turnDuration = 1.9;
       } else if (sector === 2) {
@@ -2968,35 +3456,35 @@
         sx = leftSide ? 55 + i * 24 : LOGICAL_W - 55 - i * 24;
         sy = LOGICAL_H + 34 + i * 36;
         ang = -Math.PI / 2 + (leftSide ? 0.14 : -0.14);
-        spd = 185 + stage * 5;
+        spd = 185 + stage * 4.5;
         turnRate = leftSide ? 1.55 : -1.55;
         turnDuration = 2.05;
       } else if (sector === 3) {
         sx = -32 - i * 38;
         sy = LOGICAL_H * (0.55 + Math.random() * 0.22);
         ang = -0.55;
-        spd = 155 + stage * 5;
+        spd = 155 + stage * 4.5;
         turnRate = 0.85;
         turnDuration = 2.2;
       } else if (sector === 4) {
         sx = LOGICAL_W + 32 + i * 38;
         sy = LOGICAL_H * (0.55 + Math.random() * 0.22);
         ang = -Math.PI + 0.55;
-        spd = 155 + stage * 5;
+        spd = 155 + stage * 4.5;
         turnRate = -0.85;
         turnDuration = 2.2;
       } else if (sector === 5) {
         sx = 30 + i * 34;
         sy = -32 - i * 34;
         ang = Math.PI * 0.34;
-        spd = 145 + stage * 5;
+        spd = 145 + stage * 4.5;
         turnRate = 0.28;
         turnDuration = 1.8;
       } else {
         sx = LOGICAL_W - 30 - i * 34;
         sy = -32 - i * 34;
         ang = Math.PI * 0.66;
-        spd = 145 + stage * 5;
+        spd = 145 + stage * 4.5;
         turnRate = -0.28;
         turnDuration = 1.8;
       }
@@ -3004,6 +3492,7 @@
       enemies.push({
         sizeTier: 'small',
         type: 'small',
+        spriteKey: 'enemySmallBlue',
         isNaval: false,
         x: sx,
         y: sy,
@@ -3026,75 +3515,102 @@
 
   function spawnBoss() {
     bossSpawned = true;
-    const bossIndex = (stage - 1) % 4;
-    const baseHp = Math.round(115 + stage * 48);
+    const bossIndex = (stage - 1) % 6;
+    const baseHp = Math.round(130 + stage * 48);
 
     const bossConfigs = [
       {
-        bossVariant: 'battleship',
-        bossName: 'BOSS: 大和號戰列艦',
-        title: `STAGE ${stage} · 大和號戰列艦`,
-        sub: '超厚裝甲巨艦登場！集中火力擊毀艦橋與主砲塔',
+        bossVariant: 'takao',
+        bossName: 'BOSS 1: 重巡洋艦「高雄」(TAKAO)',
+        title: `STAGE ${stage} · 重巡洋艦「高雄」艦隊`,
+        sub: '五座雙聯裝 20.3cm 主砲＋兩艘護衛驅逐艦伴航！',
         isNaval: true,
-        w: 220,
-        h: 510,
-        hpMult: 2.55,
+        w: 205,
+        h: 500,
+        hpMult: 2.15,
+        vx: 44 + stage * 4,
+        vy: 48,
+        targetY: 225
+      },
+      {
+        bossVariant: 'zuikaku',
+        bossName: 'BOSS 2: 航空母艦「瑞鶴」(ZUIKAKU)',
+        title: `STAGE ${stage} · 空母「瑞鶴」機動部隊`,
+        sub: '飛行甲板彈射機群出擊！先擊沉護衛驅逐艦再集中火力',
+        isNaval: true,
+        w: 265,
+        h: 560,
+        hpMult: 2.35,
         vx: 36 + stage * 4,
-        vy: 38,
+        vy: 44,
         targetY: 235
       },
       {
         bossVariant: 'fortress',
-        bossName: 'BOSS: 亞也虎 (AYAKO)',
+        bossName: 'BOSS 3: 超重型轟炸機「亞也虎」',
         title: `STAGE ${stage} · 亞也虎超重型轟炸機`,
-        sub: '六引擎空中巨無霸來襲！旋轉機砲塔＋高空防空破片彈',
+        sub: '六引擎空中巨無霸！旋轉機砲塔＋高空防空破片彈',
         isNaval: false,
         w: 375,
         h: 235,
-        hpMult: 2.3,
-        vx: 58 + stage * 6,
-        vy: 42,
+        hpMult: 2.35,
+        vx: 58 + stage * 5,
+        vy: 44,
         targetY: 175
       },
       {
-        bossVariant: 'carrier',
-        bossName: 'BOSS: 加賀號航空母艦',
-        title: `STAGE ${stage} · 加賀號航空母艦`,
-        sub: '巨型航母登場！飛行甲板艦載機起降＋旋轉防空砲群',
+        bossVariant: 'akagi',
+        bossName: 'BOSS 4: 航空母艦「赤城」(AKAGI)',
+        title: `STAGE ${stage} · 空母「赤城」第一航空戰隊`,
+        sub: '左舷艦島「ハア」甲板！雙跑道密集放飛艦載機群',
         isNaval: true,
-        w: 256,
-        h: 550,
-        hpMult: 2.5,
-        vx: 32 + stage * 4,
-        vy: 36,
-        targetY: 245
+        w: 272,
+        h: 570,
+        hpMult: 2.55,
+        vx: 34 + stage * 4,
+        vy: 42,
+        targetY: 238
       },
       {
         bossVariant: 'stealth',
-        bossName: 'BOSS: 超音速隱形飛翼',
+        bossName: 'BOSS 5: 超音速隱形飛翼',
         title: `STAGE ${stage} · 超音速隱形飛翼`,
         sub: '隱形戰略機來襲！高速橫移＋電漿散射與追蹤飛彈',
         isNaval: false,
         w: 350,
         h: 185,
-        hpMult: 2.35,
-        vx: 95 + stage * 7,
+        hpMult: 2.5,
+        vx: 95 + stage * 6,
         vy: 48,
         targetY: 162
+      },
+      {
+        bossVariant: 'yamato',
+        bossName: 'BOSS 6: 戰艦「大和」(YAMATO)',
+        title: `STAGE ${stage} · 聯合艦隊旗艦「大和」`,
+        sub: '三座 46cm 三聯裝主砲＋雙舷防空砲群＋驅逐艦隊全開！',
+        isNaval: true,
+        w: 242,
+        h: 555,
+        hpMult: 2.9,
+        vx: 32 + stage * 3,
+        vy: 40,
+        targetY: 235
       }
     ];
 
     const cfg = bossConfigs[bossIndex];
     const bossHp = Math.round(baseHp * cfg.hpMult);
-    showStageBanner(cfg.title, cfg.sub, 2.4);
+    showStageBanner(cfg.title, cfg.sub, 2.5);
 
-    enemies.push({
+    const bossEntity = {
       type: 'boss',
       bossVariant: cfg.bossVariant,
+      spriteKey: `boss_${cfg.bossVariant}`,
       bossName: cfg.bossName,
       isNaval: cfg.isNaval,
       x: LOGICAL_W / 2,
-      y: cfg.isNaval ? -290 : -140,
+      y: cfg.isNaval ? -280 : -140,
       w: cfg.w,
       h: cfg.h,
       vx: cfg.vx,
@@ -3102,17 +3618,25 @@
       targetY: cfg.targetY,
       hp: bossHp,
       maxHp: bossHp,
-      score: 4500 * stage,
+      score: 4500 + stage * 1200,
       isRed: true,
       squadId: null,
-      shootTimer: 1.1,
-      flakTimer: 1.8,
-      missileTimer: 2.6,
-      auxTimer: 1.6,
-      landTimer: 3.4,
+      shootTimer: 1.05,
+      flakTimer: 1.75,
+      missileTimer: 2.5,
+      ciwsTimer: 0.35,
+      auxTimer: 0.9,
+      landTimer: 3.1,
       spreadAngle: 0,
       smokeTimer: 0
-    });
+    };
+
+    enemies.push(bossEntity);
+
+    if (cfg.isNaval) {
+      spawnDestroyerShip(LOGICAL_W / 2 - 168, -220, -168, bossEntity);
+      spawnDestroyerShip(LOGICAL_W / 2 + 168, -320, 168, bossEntity);
+    }
   }
 
   function spawnHitSparks(x, y, isNaval) {
@@ -3136,7 +3660,7 @@
 
   function emitDamageSmokeAndFire(e, dt) {
     if (e.hp >= e.maxHp * 0.72) return;
-    if (e.type !== 'boss' && e.type !== 'large') return;
+    if (e.type !== 'boss' && e.type !== 'large' && e.type !== 'destroyer') return;
 
     e.smokeTimer = (e.smokeTimer || 0) - dt;
     const damageRatio = 1 - e.hp / e.maxHp;
@@ -3144,11 +3668,14 @@
 
     if (e.smokeTimer <= 0) {
       e.smokeTimer = interval;
-      const firePoints = e.isNaval
-        ? [[0, -100], [0, -10], [0, 85], [-22, 30], [22, -50]]
-        : e.type === 'boss'
-          ? [[-95, 5], [0, -15], [95, 5], [-45, 20], [45, 20]]
-          : [[-28, 0], [28, 0]];
+      const firePoints =
+        e.type === 'destroyer'
+          ? [[0, -45], [0, 35]]
+          : e.isNaval
+            ? [[0, -100], [0, -10], [0, 85], [-22, 30], [22, -50]]
+            : e.type === 'boss'
+              ? [[-95, 5], [0, -15], [95, 5], [-45, 20], [45, 20]]
+              : [[-28, 0], [28, 0]];
 
       const activeSpots = damageRatio > 0.65 ? firePoints.length : damageRatio > 0.45 ? 2 : 1;
       for (let s = 0; s < activeSpots; s++) {
@@ -3162,7 +3689,7 @@
           y: py,
           vx: (Math.random() - 0.5) * 26 + 10,
           vy: -38 - Math.random() * 28,
-          r: 6.5 + damageRatio * 5.5,
+          r: (e.type === 'destroyer' ? 4.5 : 6.5) + damageRatio * 5.0,
           life: 0.55 + Math.random() * 0.35,
           maxLife: 0.9,
           color: Math.random() < 0.65 ? 'rgba(30, 41, 59, 0.78)' : 'rgba(71, 85, 105, 0.68)'
@@ -3175,7 +3702,7 @@
             y: py,
             vx: (Math.random() - 0.5) * 22,
             vy: -24 - Math.random() * 22,
-            r: 4.0 + damageRatio * 3.8,
+            r: (e.type === 'destroyer' ? 3.0 : 4.0) + damageRatio * 3.5,
             life: 0.22 + Math.random() * 0.16,
             maxLife: 0.38,
             color: Math.random() < 0.5 ? '#ef4444' : '#f97316'
@@ -3186,22 +3713,22 @@
   }
 
   function handleEnemyDestroyed(enemy) {
-    const isLarge = enemy.type === 'large' || enemy.type === 'boss';
+    const isLarge = enemy.type === 'large' || enemy.type === 'boss' || enemy.type === 'destroyer';
     sfx.playExplosion(isLarge);
-    screenShake = isLarge ? 0.35 : enemy.type === 'medium' ? 0.16 : 0.08;
+    screenShake = enemy.type === 'boss' ? 0.38 : enemy.type === 'destroyer' ? 0.22 : enemy.type === 'large' ? 0.28 : 0.08;
 
     shockwaves.push({
       x: enemy.x,
       y: enemy.y,
       r: 8,
-      maxR: isLarge ? 125 : enemy.type === 'medium' ? 68 : 42,
-      life: isLarge ? 0.45 : 0.28,
-      maxLife: isLarge ? 0.45 : 0.28,
+      maxR: enemy.type === 'boss' ? 125 : enemy.type === 'destroyer' ? 82 : enemy.type === 'medium' ? 68 : 42,
+      life: isLarge ? 0.42 : 0.28,
+      maxLife: isLarge ? 0.42 : 0.28,
       color: isLarge ? '#fde047' : '#fb923c'
     });
 
     const colors = ['#ffffff', '#fef08a', '#fb923c', '#ef4444', '#475569'];
-    const pCount = isLarge ? 48 : enemy.type === 'medium' ? 24 : 14;
+    const pCount = enemy.type === 'boss' ? 48 : enemy.type === 'destroyer' ? 32 : enemy.type === 'medium' ? 24 : 14;
     for (let i = 0; i < pCount; i++) {
       const ang = (Math.PI * 2 * i) / pCount + (Math.random() - 0.5) * 0.45;
       const spd = (isLarge ? 70 : 42) + Math.random() * 150;
@@ -3210,11 +3737,11 @@
         shape: isDebris ? 'debris' : 'fire',
         rot: Math.random() * Math.PI * 2,
         rotSpd: (Math.random() - 0.5) * 14,
-        x: enemy.x + (enemy.type === 'boss' ? (Math.random() - 0.5) * enemy.w * 0.65 : 0),
-        y: enemy.y + (enemy.type === 'boss' ? (Math.random() - 0.5) * enemy.h * 0.55 : 0),
+        x: enemy.x + (enemy.isNaval ? (Math.random() - 0.5) * enemy.w * 0.55 : 0),
+        y: enemy.y + (enemy.isNaval ? (Math.random() - 0.5) * enemy.h * 0.55 : 0),
         vx: Math.cos(ang) * spd,
         vy: Math.sin(ang) * spd,
-        r: (isLarge ? 6.8 : 3.5) + Math.random() * 3.5,
+        r: (isLarge ? 6.2 : 3.5) + Math.random() * 3.5,
         life: 0.42 + Math.random() * 0.35,
         maxLife: 0.77,
         color: isDebris ? '#334155' : colors[i % (colors.length - 1)]
@@ -3228,28 +3755,24 @@
         (other) => other !== enemy && other.hp > 0 && other.squadId === enemy.squadId
       );
       if (!remainingRed) {
-        const pool = selectedMode === 'hp'
-          ? ['upgrade', 'spread', 'laser', 'missile', 'wingman', 'repair', 'roll']
-          : ['upgrade', 'spread', 'laser', 'missile', 'wingman', 'roll'];
-        const chosen = pool[waveCounter % pool.length];
         powerups.push({
           x: enemy.x,
           y: enemy.y,
           vy: 78,
           r: 22,
           phase: 0,
-          type: chosen
+          type: getNextPowerupType()
         });
       }
     }
 
     if (enemy.type === 'boss') {
-      enemyBullets = [];
+      clearEnemyBulletsFlag = true;
       deckOps = [];
       sfx.playStageClear();
       stage += 1;
       stageProgress = 0;
-      stageGoal = Math.round(stageGoal * 1.15);
+      stageGoal = Math.round(stageGoal * 1.12);
       bossSpawned = false;
       player.rolls = Math.min(5, player.rolls + 1);
       if (selectedMode === 'hp') {
@@ -3267,7 +3790,19 @@
         player.weaponLevel += 1;
         addScore(500, pu.x, pu.y, `WEAPON Lv.${player.weaponLevel}`);
       } else {
-        addScore(1000, pu.x, pu.y, 'MAX LV +1000');
+        clearEnemyBulletsFlag = true;
+        enemyBullets = [];
+        player.invulnTimer = Math.max(player.invulnTimer, 2.5);
+        shockwaves.push({
+          x: player.x,
+          y: player.y,
+          r: 12,
+          maxR: 320,
+          life: 0.55,
+          maxLife: 0.55,
+          color: '#38bdf8'
+        });
+        addScore(1000, pu.x, pu.y, 'OVERDRIVE 清彈 +1000');
       }
     } else if (pu.type === 'spread' || pu.type === 'laser' || pu.type === 'missile') {
       if (player.weaponType === pu.type) {
@@ -3280,7 +3815,7 @@
     } else if (pu.type === 'wingman') {
       if (!player.hasSideFighters) {
         player.hasSideFighters = true;
-        addScore(600, pu.x, pu.y, '雙僚機支援!');
+        addScore(600, pu.x, pu.y, '雙僚機編隊支援!');
       } else {
         addScore(1000, pu.x, pu.y, 'WINGMAN +1000');
       }
@@ -3334,7 +3869,7 @@
       if (player.hp <= 0) {
         triggerGameOver();
       } else {
-        player.invulnTimer = 0.65;
+        player.invulnTimer = 0.75;
       }
       return;
     }
@@ -3345,7 +3880,7 @@
     player.weaponLevel = Math.max(1, player.weaponLevel - 1);
     player.hasSideFighters = false;
     player.rollTimer = 0;
-    enemyBullets = [];
+    clearEnemyBulletsFlag = true;
 
     shockwaves.push({
       x: player.x,
@@ -3381,7 +3916,7 @@
       triggerGameOver();
     } else {
       player.respawnTimer = 1.1;
-      player.invulnTimer = 0;
+      player.invulnTimer = 1.5;
       player.x = LOGICAL_W / 2;
       player.y = LOGICAL_H - 110;
     }
@@ -3449,14 +3984,17 @@
     }
 
     if (player.hasSideFighters) {
-      bullets.push({ kind: 'vulcan', x: player.x - 45, y: player.y - 10, vx: 0, vy: -640, dmg: 0.95 * mult });
-      bullets.push({ kind: 'vulcan', x: player.x + 45, y: player.y - 10, vx: 0, vy: -640, dmg: 0.95 * mult });
+      const wingmen = getWingmanPositions();
+      wingmen.forEach((wm) => {
+        bullets.push({ kind: 'vulcan', x: wm.x - 6, y: wm.y - 18, vx: 0, vy: -650, dmg: 0.9 * mult });
+        bullets.push({ kind: 'vulcan', x: wm.x + 6, y: wm.y - 18, vx: 0, vy: -650, dmg: 0.9 * mult });
+      });
     }
   }
 
   function fireNavalFlak(originX, originY) {
     const aimX = player.x + (Math.random() - 0.5) * 90;
-    const aimY = Math.max(280, Math.min(LOGICAL_H - 90, player.y - 35 + (Math.random() - 0.5) * 60));
+    const aimY = Math.max(90, Math.min(LOGICAL_H - 90, player.y - 20 + (Math.random() - 0.5) * 60));
     const ang = Math.atan2(aimY - originY, aimX - originX);
     const spd = 275;
     const dist = Math.hypot(aimX - originX, aimY - originY);
@@ -3542,6 +4080,9 @@
       p.life -= dt;
       if (p.life <= 0) particles.splice(i, 1);
     }
+    if (particles.length > 260) {
+      particles.splice(0, particles.length - 260);
+    }
 
     for (let i = floatingTexts.length - 1; i >= 0; i--) {
       const ft = floatingTexts[i];
@@ -3619,43 +4160,55 @@
       if (stageProgress >= stageGoal) {
         spawnBoss();
       } else {
+        destroyerSpawnTimer -= dt;
+        if (destroyerSpawnTimer <= 0) {
+          spawnDestroyerShip();
+          destroyerSpawnTimer = Math.max(6.2, 9.5 - stage * 0.4);
+        }
+
         redSquadTimer -= dt;
         if (redSquadTimer <= 0) {
           spawnRedSupplySquad();
-          redSquadTimer = 11.5;
+          redSquadTimer = 11.0;
         }
 
         waveSpawnTimer -= dt;
         if (waveSpawnTimer <= 0) {
           spawnFormation();
-          waveSpawnTimer = Math.max(1.45, 2.35 - stage * 0.12);
+          waveSpawnTimer = Math.max(1.45, 2.35 - stage * 0.1);
         }
       }
     }
 
-    // 更新航母飛行甲板上的起降艦載機動態
-    const carrierBoss = enemies.find((e) => e.type === 'boss' && e.bossVariant === 'carrier');
-    if (!carrierBoss) {
+    let activeCarrier = null;
+    for (let k = 0; k < enemies.length; k++) {
+      const candidate = enemies[k];
+      if (candidate.type === 'boss' && (candidate.bossVariant === 'zuikaku' || candidate.bossVariant === 'akagi')) {
+        activeCarrier = candidate;
+        break;
+      }
+    }
+
+    if (!activeCarrier) {
       deckOps = [];
     } else {
       for (let i = deckOps.length - 1; i >= 0; i--) {
         const op = deckOps[i];
         op.t += dt / op.duration;
         if (op.mode === 'takeoff') {
-          // 沿飛行甲板從艦艉(-130)向艦艏(+210)加速滑跑並拉起升空
           const ease = op.t * op.t;
           op.relX = op.laneX * (1 - ease * 0.35);
-          op.relY = -125 + ease * 345;
-          op.scale = 0.56 + Math.max(0, (op.t - 0.52) / 0.48) * 0.44;
+          op.relY = -125 + ease * 355;
+          op.scale = 0.56 + Math.max(0, (op.t - 0.5) / 0.5) * 0.44;
           if (op.t >= 1) {
-            // 正式離艦升空，轉化為可被擊落的空戰敵機
-            const worldX = carrierBoss.x + op.relX;
-            const worldY = carrierBoss.y + op.relY;
+            const worldX = activeCarrier.x + op.relX;
+            const worldY = activeCarrier.y + op.relY;
             const aimAng = Math.atan2(player.y - worldY, player.x - worldX);
-            const spd = 148 + stage * 5;
+            const spd = 152 + stage * 5;
             enemies.push({
               sizeTier: 'small',
               type: 'small',
+              spriteKey: op.isRed ? 'enemySmallRed' : 'enemySmallBlue',
               isNaval: false,
               x: worldX,
               y: worldY,
@@ -3667,26 +4220,24 @@
               turnDuration: 0,
               hp: 2,
               maxHp: 2,
-              score: 160,
+              score: 180,
               isRed: op.isRed,
               squadId: null,
-              shootTimer: 0.85,
+              shootTimer: 0.75,
               smokeTimer: 0
             });
             deckOps.splice(i, 1);
           }
         } else {
-          // 降落進場：從高空後方進場，對準艦艉(-230)觸艦著陸並滑行至停機位(-85)
           const easeOut = 1 - (1 - op.t) * (1 - op.t);
           op.relX = op.startOffsetX * (1 - easeOut);
           op.relY = -360 + easeOut * 275;
           op.scale = 1.0 - Math.min(1, op.t / 0.65) * 0.44;
-          // 著艦瞬間產生輪胎摩擦白煙
           if (Math.abs(op.t - 0.62) < 0.04 && Math.random() < 0.7) {
             particles.push({
               shape: 'smoke',
-              x: carrierBoss.x + op.relX,
-              y: carrierBoss.y + op.relY,
+              x: activeCarrier.x + op.relX,
+              y: activeCarrier.y + op.relY,
               vx: (Math.random() - 0.5) * 20,
               vy: -18,
               r: 4.5,
@@ -3754,12 +4305,25 @@
     for (let i = enemies.length - 1; i >= 0; i--) {
       const e = enemies[i];
 
-      if (e.type === 'boss') {
+      if (e.type === 'destroyer') {
+        if (e.escortBoss && e.escortBoss.hp > 0) {
+          const desiredX = Math.max(38, Math.min(LOGICAL_W - 38, e.escortBoss.x + e.escortOffsetX));
+          e.x += (desiredX - e.x) * Math.min(1, dt * 3.0);
+          const desiredY = e.escortBoss.y + 42;
+          if (e.y < desiredY) {
+            e.y += (e.vy + 22) * dt;
+          } else {
+            e.y = desiredY + Math.sin(seaPhase * 2.2 + e.escortOffsetX) * 6;
+          }
+        } else {
+          e.y += e.vy * dt;
+        }
+      } else if (e.type === 'boss') {
         if (e.y < e.targetY) {
           e.y += e.vy * dt;
         } else {
           e.x += e.vx * dt;
-          const margin = e.isNaval ? 132 : Math.min(LOGICAL_W * 0.42, e.w * 0.44);
+          const margin = e.isNaval ? 135 : Math.min(LOGICAL_W * 0.42, e.w * 0.44);
           if (e.x < margin || e.x > LOGICAL_W - margin) {
             e.vx *= -1;
             e.x = Math.max(margin, Math.min(LOGICAL_W - margin, e.x));
@@ -3769,45 +4333,65 @@
         if (e.isNaval && e.y > 40) {
           e.flakTimer -= dt;
           if (e.flakTimer <= 0) {
-            e.flakTimer = Math.max(1.35, 2.05 - stage * 0.08);
+            e.flakTimer = Math.max(1.35, 2.05 - stage * 0.06);
             fireNavalFlak(e.x - 42, e.y - 10);
             fireNavalFlak(e.x + 42, e.y + 20);
           }
 
-          e.missileTimer -= dt;
-          if (e.missileTimer <= 0) {
-            e.missileTimer = Math.max(2.1, 3.1 - stage * 0.12);
-            fireNavalSAM(e.x - 36, e.y - 140, -95);
-            fireNavalSAM(e.x + 36, e.y - 140, 95);
+          if (Math.abs(player.x - e.x) < e.w * 0.65 && Math.abs(player.y - e.y) < e.h * 0.55) {
+            e.ciwsTimer = (e.ciwsTimer || 0) - dt;
+            if (e.ciwsTimer <= 0) {
+              e.ciwsTimer = 0.24;
+              const ang = Math.atan2(player.y - e.y, player.x - e.x) + (Math.random() - 0.5) * 0.22;
+              const spd = 250 + stage * 8;
+              enemyBullets.push({
+                kind: 'shell',
+                x: e.x + (Math.random() - 0.5) * 24,
+                y: e.y + (Math.random() - 0.5) * 40,
+                vx: Math.cos(ang) * spd,
+                vy: Math.sin(ang) * spd,
+                r: 4.5,
+                dmg: 16
+              });
+            }
+          }
+
+          if (e.bossVariant === 'yamato' || e.bossVariant === 'akagi') {
+            e.missileTimer -= dt;
+            if (e.missileTimer <= 0) {
+              e.missileTimer = Math.max(2.1, 3.1 - stage * 0.1);
+              fireNavalSAM(e.x - 36, e.y - 140, -95);
+              fireNavalSAM(e.x + 36, e.y - 140, 95);
+            }
           }
         }
 
         if (!e.isNaval && e.y > 40) {
           e.flakTimer -= dt;
           if (e.flakTimer <= 0) {
-            e.flakTimer = Math.max(1.6, 2.4 - stage * 0.08);
+            e.flakTimer = Math.max(1.6, 2.4 - stage * 0.06);
             fireNavalFlak(e.x, e.y + 30);
           }
           if (e.bossVariant === 'stealth') {
             e.missileTimer -= dt;
             if (e.missileTimer <= 0) {
-              e.missileTimer = Math.max(2.2, 3.2 - stage * 0.12);
+              e.missileTimer = Math.max(2.2, 3.2 - stage * 0.1);
               fireNavalSAM(e.x - 95, e.y, -85);
               fireNavalSAM(e.x + 95, e.y, 85);
             }
           }
         }
 
-        // 加賀號航母：甲板艦載機起飛與降落排程
-        if (e.bossVariant === 'carrier' && e.y >= e.targetY - 30) {
+        if ((e.bossVariant === 'zuikaku' || e.bossVariant === 'akagi') && e.y > 45) {
           e.auxTimer -= dt;
           if (e.auxTimer <= 0) {
-            e.auxTimer = Math.max(2.2, 3.4 - stage * 0.15);
+            e.auxTimer = e.bossVariant === 'akagi' ? Math.max(1.15, 1.65 - stage * 0.06) : Math.max(1.3, 1.85 - stage * 0.06);
             const lane = Math.random() < 0.5 ? -20 : 20;
+            sfx.playCatapult();
             deckOps.push({
               mode: 'takeoff',
               t: 0,
-              duration: 1.45,
+              duration: 1.25,
               laneX: lane,
               relX: lane,
               relY: -125,
@@ -3818,11 +4402,11 @@
 
           e.landTimer -= dt;
           if (e.landTimer <= 0) {
-            e.landTimer = 4.2;
+            e.landTimer = 3.2;
             deckOps.push({
               mode: 'land',
               t: 0,
-              duration: 1.85,
+              duration: 1.65,
               startOffsetX: (Math.random() - 0.5) * 80,
               relX: 0,
               relY: -360,
@@ -3845,17 +4429,70 @@
 
       emitDamageSmokeAndFire(e, dt);
 
+      if (e.type === 'destroyer' && e.y > 10 && e.y < LOGICAL_H * 0.72) {
+        e.torpedoTimer -= dt;
+        if (e.torpedoTimer <= 0) {
+          e.torpedoTimer = Math.max(2.6, 3.8 - stage * 0.12);
+          const torpAng = Math.atan2(player.y - e.y, player.x - e.x);
+          const torpSpd = 152 + stage * 6;
+          enemyBullets.push({
+            kind: 'torpedo',
+            x: e.x,
+            y: e.y + 8,
+            vx: Math.cos(torpAng) * torpSpd,
+            vy: Math.sin(torpAng) * torpSpd,
+            r: 5.5,
+            dmg: 24
+          });
+        }
+      }
+
       e.shootTimer -= dt;
       if (e.shootTimer <= 0 && e.y > 24 && e.y < LOGICAL_H * 0.78) {
-        if (e.type === 'boss') {
-          if (e.bossVariant === 'battleship') {
-            e.shootTimer = Math.max(1.05, 1.55 - stage * 0.06);
-            [116, 74, -132].forEach((tyOff) => {
+        if (e.type === 'destroyer') {
+          e.shootTimer = Math.max(1.25, 1.85 - stage * 0.06);
+          [78, -74].forEach((tyOff) => {
+            const ty = e.y + tyOff;
+            const ang = Math.atan2(player.y - ty, player.x - e.x);
+            const spd = 165 + stage * 7;
+            enemyBullets.push({
+              kind: 'shell',
+              x: e.x + Math.cos(ang) * 14,
+              y: ty + Math.sin(ang) * 14,
+              vx: Math.cos(ang) * spd,
+              vy: Math.sin(ang) * spd,
+              r: 5.0,
+              dmg: 20
+            });
+          });
+        } else if (e.type === 'boss') {
+          if (e.bossVariant === 'takao') {
+            e.shootTimer = Math.max(1.15, 1.65 - stage * 0.05);
+            [126, 90, 54, -98, -136].forEach((tyOff) => {
+              const ty = e.y + tyOff;
+              const baseAng = Math.atan2(player.y - ty, player.x - e.x);
+              [-0.08, 0.08].forEach((spread) => {
+                const ang = baseAng + spread;
+                const spd = 172 + stage * 8;
+                enemyBullets.push({
+                  kind: 'shell',
+                  x: e.x + Math.cos(ang) * 20,
+                  y: ty + Math.sin(ang) * 20,
+                  vx: Math.cos(ang) * spd,
+                  vy: Math.sin(ang) * spd,
+                  r: 5.5,
+                  dmg: 22
+                });
+              });
+            });
+          } else if (e.bossVariant === 'yamato') {
+            e.shootTimer = Math.max(1.05, 1.55 - stage * 0.05);
+            [124, 78, -138].forEach((tyOff) => {
               const ty = e.y + tyOff;
               const baseAng = Math.atan2(player.y - ty, player.x - e.x);
               [-0.18, 0, 0.18].forEach((spread) => {
                 const ang = baseAng + spread;
-                const spd = 175 + stage * 10;
+                const spd = 178 + stage * 8;
                 enemyBullets.push({
                   kind: 'shell',
                   x: e.x + Math.cos(ang) * 24,
@@ -3867,15 +4504,14 @@
                 });
               });
             });
-          } else if (e.bossVariant === 'carrier') {
-            // 加賀號兩舷 6 座旋轉防空高射砲開火
-            e.shootTimer = Math.max(0.95, 1.4 - stage * 0.06);
+          } else if (e.bossVariant === 'zuikaku' || e.bossVariant === 'akagi') {
+            e.shootTimer = Math.max(0.95, 1.4 - stage * 0.05);
             [-115, 0, 115].forEach((syOff) => {
               const sy = e.y + syOff;
               [-54, 54].forEach((sxOff) => {
                 const sx = e.x + sxOff;
                 const ang = Math.atan2(player.y - sy, player.x - sx);
-                const spd = 168 + stage * 10;
+                const spd = 168 + stage * 8;
                 enemyBullets.push({
                   kind: 'shell',
                   x: sx + Math.cos(ang) * 12,
@@ -3888,13 +4524,13 @@
               });
             });
           } else if (e.bossVariant === 'fortress') {
-            e.shootTimer = Math.max(0.85, 1.3 - stage * 0.06);
+            e.shootTimer = Math.max(0.85, 1.3 - stage * 0.05);
             [-135, 0, 135].forEach((gunX) => {
               const gy = e.y + (gunX === 0 ? 52 : 12);
               const baseAng = Math.atan2(player.y - gy, player.x - (e.x + gunX));
               for (let k = -1; k <= 1; k++) {
                 const ang = baseAng + k * 0.18;
-                const spd = 175 + stage * 10;
+                const spd = 175 + stage * 8;
                 enemyBullets.push({
                   kind: 'shell',
                   x: e.x + gunX,
@@ -3907,14 +4543,14 @@
               }
             });
           } else {
-            e.shootTimer = Math.max(0.8, 1.25 - stage * 0.06);
+            e.shootTimer = Math.max(0.8, 1.25 - stage * 0.05);
             const count = 7;
             const baseSpread = Math.sin(e.spreadAngle) * 0.25;
             e.spreadAngle += 0.6;
             for (let k = 0; k < count; k++) {
               const frac = (k / (count - 1)) - 0.5;
               const ang = Math.PI / 2 + frac * 1.15 + baseSpread;
-              const spd = 170 + stage * 11;
+              const spd = 170 + stage * 9;
               enemyBullets.push({
                 kind: 'shell',
                 x: e.x + frac * 180,
@@ -3930,7 +4566,7 @@
           e.shootTimer = 1.45;
           [-0.24, 0, 0.24].forEach((offset) => {
             const ang = Math.atan2(player.y - e.y, player.x - e.x) + offset;
-            const spd = 165 + stage * 10;
+            const spd = 165 + stage * 8;
             enemyBullets.push({
               kind: 'shell',
               x: e.x,
@@ -3945,7 +4581,7 @@
           e.shootTimer = 1.55;
           [-0.12, 0.12].forEach((offset) => {
             const ang = Math.atan2(player.y - e.y, player.x - e.x) + offset;
-            const spd = 160 + stage * 10;
+            const spd = 160 + stage * 8;
             enemyBullets.push({
               kind: 'shell',
               x: e.x,
@@ -3959,7 +4595,7 @@
         } else {
           e.shootTimer = 1.65 + Math.random() * 0.6;
           const ang = Math.atan2(player.y - e.y, player.x - e.x);
-          const spd = 155 + stage * 10;
+          const spd = 155 + stage * 8;
           enemyBullets.push({
             kind: 'shell',
             x: e.x,
@@ -3997,6 +4633,7 @@
         !e.isNaval &&
         player.respawnTimer <= 0 &&
         player.rollTimer <= 0 &&
+        player.invulnTimer <= 0 &&
         Math.abs(player.x - e.x) < (e.w + player.w) * 0.32 &&
         Math.abs(player.y - e.y) < (e.h + player.h) * 0.32
       ) {
@@ -4010,13 +4647,17 @@
         continue;
       }
 
-      if (e.y > LOGICAL_H + 190 || e.y < -340 || e.x < -190 || e.x > LOGICAL_W + 190) {
+      if (e.y > LOGICAL_H + 220 || e.y < -380 || e.x < -190 || e.x > LOGICAL_W + 190) {
         enemies.splice(i, 1);
       }
     }
 
+    const spawnedShrapnel = [];
+
     for (let i = enemyBullets.length - 1; i >= 0; i--) {
+      if (clearEnemyBulletsFlag) break;
       const eb = enemyBullets[i];
+      if (!eb) continue;
 
       if (eb.kind === 'flak') {
         eb.x += eb.vx * dt;
@@ -4049,8 +4690,8 @@
           }
           for (let k = 0; k < 6; k++) {
             const shrapAng = (Math.PI * 2 * k) / 6 + 0.25;
-            const shrapSpd = 148 + stage * 8;
-            enemyBullets.push({
+            const shrapSpd = 148 + stage * 7;
+            spawnedShrapnel.push({
               kind: 'shell',
               x: eb.x,
               y: eb.y,
@@ -4076,7 +4717,7 @@
         while (diff < -Math.PI) diff += Math.PI * 2;
         const turnRate = 2.35;
         const nextAng = curAng + Math.max(-turnRate * dt, Math.min(turnRate * dt, diff));
-        const samSpd = 215 + stage * 8;
+        const samSpd = 215 + stage * 7;
         eb.vx = Math.cos(nextAng) * samSpd;
         eb.vy = Math.sin(nextAng) * samSpd;
         eb.x += eb.vx * dt;
@@ -4115,6 +4756,19 @@
       } else {
         eb.x += eb.vx * dt;
         eb.y += eb.vy * dt;
+        if (eb.kind === 'torpedo' && Math.random() < 0.7) {
+          particles.push({
+            shape: 'smoke',
+            x: eb.x + (Math.random() - 0.5) * 3,
+            y: eb.y,
+            vx: (Math.random() - 0.5) * 8,
+            vy: -12,
+            r: 2.6,
+            life: 0.35,
+            maxLife: 0.35,
+            color: 'rgba(224, 242, 254, 0.68)'
+          });
+        }
       }
 
       if (eb.y < -30 || eb.y > LOGICAL_H + 30 || eb.x < -30 || eb.x > LOGICAL_W + 30) {
@@ -4124,13 +4778,20 @@
 
       if (player.respawnTimer <= 0 && player.rollTimer <= 0 && player.invulnTimer <= 0) {
         const distSq = (eb.x - player.x) ** 2 + (eb.y - player.y) ** 2;
-        const hitR = eb.r + 11;
+        const hitR = (eb.r || 5) + 11;
         if (distSq <= hitR * hitR) {
           enemyBullets.splice(i, 1);
           damagePlayer(eb.dmg || 18);
-          if (state !== 'playing') return;
+          if (state !== 'playing' || clearEnemyBulletsFlag) break;
         }
       }
+    }
+
+    if (clearEnemyBulletsFlag) {
+      enemyBullets = [];
+      clearEnemyBulletsFlag = false;
+    } else if (spawnedShrapnel.length > 0) {
+      enemyBullets.push(...spawnedShrapnel);
     }
 
     for (let i = powerups.length - 1; i >= 0; i--) {
@@ -4215,8 +4876,8 @@
     const key = isSideFighter ? 'wingman' : selectedPlane;
     const sprite = SPRITES[key];
     const shadow = SHADOWS[key];
-    const drawW = isSideFighter ? 66 : 98;
-    const drawH = isSideFighter ? 66 : 98;
+    const drawW = isSideFighter ? 62 : 98;
+    const drawH = isSideFighter ? 62 : 98;
 
     let loopOffsetY = 0;
     let loopScaleX = 1;
@@ -4270,12 +4931,13 @@
 
       if (!isSideFighter) {
         if (selectedPlane === 'F16') {
-          drawJetAfterburner(ctx, 0, 26, 4.2, 20);
+          drawJetAfterburner(ctx, 0, 30, 4.2, 20);
         } else if (selectedPlane === 'F22') {
-          drawJetAfterburner(ctx, -6.5, 25, 4.5, 22);
-          drawJetAfterburner(ctx, 6.5, 25, 4.5, 22);
-        } else if (selectedPlane === 'F35') {
-          drawJetAfterburner(ctx, 0, 25, 4.8, 21);
+          drawJetAfterburner(ctx, -6.5, 27, 4.5, 22);
+          drawJetAfterburner(ctx, 6.5, 27, 4.5, 22);
+        } else if (selectedPlane === 'F23') {
+          drawJetAfterburner(ctx, -6.8, 26, 4.2, 21);
+          drawJetAfterburner(ctx, 6.8, 26, 4.2, 21);
         }
       }
 
@@ -4297,27 +4959,26 @@
   }
 
   function drawEnemy(e) {
-    let key = 'enemySmallBlue';
+    const key = e.spriteKey || 'enemySmallBlue';
     let drawW = 74;
     let drawH = 74;
     let rotAngle = 0;
 
-    if (e.type === 'boss') {
-      key = `boss_${e.bossVariant}`;
+    if (e.type === 'destroyer') {
+      drawW = 94;
+      drawH = 248;
+    } else if (e.type === 'boss') {
       drawW = e.w;
       drawH = e.h;
     } else if (e.type === 'large') {
-      key = 'enemyLarge';
       drawW = 132;
       drawH = 132;
       rotAngle = Math.atan2(e.vy, e.vx) - Math.PI / 2;
     } else if (e.type === 'medium') {
-      key = 'enemyMedium';
       drawW = 94;
       drawH = 94;
       rotAngle = Math.atan2(e.vy, e.vx) - Math.PI / 2;
     } else {
-      key = e.isRed ? 'enemySmallRed' : 'enemySmallBlue';
       drawW = e.isRed ? 76 : 72;
       drawH = e.isRed ? 76 : 72;
       rotAngle = Math.atan2(e.vy, e.vx) - Math.PI / 2;
@@ -4339,20 +5000,33 @@
       ctx.save();
       ctx.translate(e.x, e.y);
       ctx.rotate(rotAngle);
+
       ctx.drawImage(sprite, -drawW / 2, -drawH / 2, drawW, drawH);
 
-      // 大和號戰列艦：艦首雙主砲塔＋艦艉主砲塔即時旋轉瞄準玩家
-      if (e.type === 'boss' && e.bossVariant === 'battleship') {
-        const aim1 = Math.atan2(player.y - (e.y + 116), player.x - e.x);
-        const aim2 = Math.atan2(player.y - (e.y + 74), player.x - e.x);
-        const aim3 = Math.atan2(player.y - (e.y - 132), player.x - e.x);
-        drawDynamicTurret(ctx, 0, 116, aim1, 1.0);
-        drawDynamicTurret(ctx, 0, 74, aim2, 1.0);
-        drawDynamicTurret(ctx, 0, -132, aim3, 1.0);
+      if (e.type === 'destroyer') {
+        const aimBow = Math.atan2(player.y - (e.y + 78), player.x - e.x);
+        const aimStern = Math.atan2(player.y - (e.y - 74), player.x - e.x);
+        drawDynamicTurret(ctx, 0, 78, aimBow, 0.56, 2);
+        drawDynamicTurret(ctx, 0, -74, aimStern, 0.56, 2);
       }
 
-      // 加賀號航空母艦：兩舷 6 座高射砲台即時旋轉追蹤玩家＋甲板起降艦載機渲染
-      if (e.type === 'boss' && e.bossVariant === 'carrier') {
+      if (e.type === 'boss' && e.bossVariant === 'takao') {
+        [126, 90, 54, -98, -136].forEach((tyOff) => {
+          const aim = Math.atan2(player.y - (e.y + tyOff), player.x - e.x);
+          drawDynamicTurret(ctx, 0, tyOff, aim, 0.94, 2);
+        });
+      }
+
+      if (e.type === 'boss' && e.bossVariant === 'yamato') {
+        const aim1 = Math.atan2(player.y - (e.y + 124), player.x - e.x);
+        const aim2 = Math.atan2(player.y - (e.y + 78), player.x - e.x);
+        const aim3 = Math.atan2(player.y - (e.y - 138), player.x - e.x);
+        drawDynamicTurret(ctx, 0, 124, aim1, 1.02, 3);
+        drawDynamicTurret(ctx, 0, 78, aim2, 1.02, 3);
+        drawDynamicTurret(ctx, 0, -138, aim3, 1.02, 3);
+      }
+
+      if (e.type === 'boss' && (e.bossVariant === 'zuikaku' || e.bossVariant === 'akagi')) {
         [-115, 0, 115].forEach((syOff) => {
           [-54, 54].forEach((sxOff) => {
             const aim = Math.atan2(player.y - (e.y + syOff), player.x - (e.x + sxOff));
@@ -4360,336 +5034,287 @@
           });
         });
 
-        // 甲板停放待命的艦載零戰（艦艏左右兩側停機坪）
+        if (deckOps.some((op) => op.mode === 'takeoff')) {
+          const blink = Math.floor(seaPhase * 12) % 2 === 0;
+          ctx.fillStyle = blink ? '#facc15' : '#ef4444';
+          [-38, 38].forEach((lx) => {
+            [180, 130, 80].forEach((ly) => {
+              ctx.beginPath();
+              ctx.arc(lx, ly, 3.2, 0, Math.PI * 2);
+              ctx.fill();
+            });
+          });
+        }
+
         const parkedSprite = SPRITES.enemySmallRed;
-        [[-22, 128], [22, 128], [-22, 92]].forEach(([px, py]) => {
+        const parkedSpots = e.bossVariant === 'akagi'
+          ? [[-24, -172], [24, -172], [-24, -138], [24, -138]]
+          : [[-24, -172], [24, -172]];
+        parkedSpots.forEach(([px, py]) => {
           ctx.drawImage(parkedSprite, px - 18, py - 18, 36, 36);
         });
 
-        // 動態起飛與降落中的艦載機（含隨高度變化的地面投影）
         deckOps.forEach((op) => {
           const opSprite = op.isRed ? SPRITES.enemySmallRed : SPRITES.enemySmallBlue;
           const opShadow = op.isRed ? SHADOWS.enemySmallRed : SHADOWS.enemySmallBlue;
           const size = 64 * op.scale;
-          const altitudeOffset = Math.max(0, (op.scale - 0.56) * 32);
-
-          if (opShadow) {
-            ctx.save();
-            ctx.globalAlpha = 0.45;
-            ctx.drawImage(
-              opShadow,
-              op.relX + altitudeOffset * 0.7 - size / 2,
-              op.relY + altitudeOffset - size / 2,
-              size,
-              size
-            );
-            ctx.restore();
-          }
+          const altitudeOffset = (op.scale - 0.56) * 28;
+          ctx.save();
+          ctx.globalAlpha = 0.55;
+          ctx.drawImage(opShadow, op.relX + altitudeOffset - size / 2, op.relY + altitudeOffset - size / 2, size, size);
+          ctx.restore();
           ctx.drawImage(opSprite, op.relX - size / 2, op.relY - size / 2, size, size);
         });
       }
 
       if (e.type === 'boss' && e.bossVariant === 'fortress') {
         [-135, 0, 135].forEach((gx) => {
-          const gy = gx === 0 ? 48 : 10;
+          const gy = gx === 0 ? 52 : 12;
           const aim = Math.atan2(player.y - (e.y + gy), player.x - (e.x + gx));
-          drawDynamicTurret(ctx, gx, gy, aim, 0.56);
+          drawCarrierAATurret(ctx, gx, gy, aim);
         });
       }
+
       ctx.restore();
+    }
+
+    if (e.type === 'destroyer' && e.hp < e.maxHp) {
+      const bw = 46;
+      const bh = 5;
+      const bx = e.x - bw / 2;
+      const by = e.y - 118;
+      const ratio = Math.max(0, e.hp / e.maxHp);
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.72)';
+      ctx.fillRect(bx, by, bw, bh);
+      ctx.fillStyle = '#fb923c';
+      ctx.fillRect(bx, by, bw * ratio, bh);
     }
 
     if (e.type === 'boss') {
-      const bw = 270;
-      const bh = 15;
-      const bx = LOGICAL_W / 2 - bw / 2;
-      const by = 34;
+      const barW = LOGICAL_W - 76;
+      const barH = 14;
+      const bx = 38;
+      const by = 28;
+      const ratio = Math.max(0, e.hp / e.maxHp);
 
-      ctx.save();
-      ctx.fillStyle = '#f8fafc';
-      ctx.font = 'bold 12px "Noto Sans TC", sans-serif';
-      ctx.textAlign = 'left';
-      ctx.fillText(e.bossName || 'BOSS', bx, by - 6);
-
-      ctx.textAlign = 'right';
-      ctx.fillStyle = '#fde047';
-      ctx.fillText(`${Math.max(0, Math.ceil(e.hp))} / ${e.maxHp}`, bx + bw, by - 6);
-
-      ctx.fillStyle = 'rgba(7, 17, 29, 0.9)';
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
-      ctx.lineWidth = 2;
+      ctx.fillStyle = 'rgba(7, 17, 29, 0.88)';
       ctx.beginPath();
-      ctx.roundRect(bx - 3, by - 3, bw + 6, bh + 6, 7);
+      ctx.roundRect(bx - 5, by - 5, barW + 10, barH + 10, 8);
       ctx.fill();
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+      ctx.lineWidth = 1.2;
       ctx.stroke();
 
-      const ratio = Math.max(0, e.hp / e.maxHp);
-      const hpGrad = ctx.createLinearGradient(bx, 0, bx + bw, 0);
-      hpGrad.addColorStop(0, '#dc2626');
-      hpGrad.addColorStop(0.5, '#f97316');
+      const hpGrad = ctx.createLinearGradient(bx, 0, bx + barW, 0);
+      hpGrad.addColorStop(0, '#ef4444');
+      hpGrad.addColorStop(0.6, '#f97316');
       hpGrad.addColorStop(1, '#facc15');
       ctx.fillStyle = hpGrad;
       ctx.beginPath();
-      ctx.roundRect(bx, by, bw * ratio, bh, 4);
+      ctx.roundRect(bx, by, barW * ratio, barH, 4);
       ctx.fill();
 
-      ctx.strokeStyle = 'rgba(15, 23, 42, 0.45)';
-      ctx.lineWidth = 1.2;
-      for (let seg = 1; seg < 10; seg++) {
-        const sx = bx + (bw / 10) * seg;
-        ctx.beginPath();
-        ctx.moveTo(sx, by);
-        ctx.lineTo(sx, by + bh);
-        ctx.stroke();
-      }
-      ctx.restore();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 11.5px sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(e.bossName || 'BOSS', bx, by - 8);
+
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#fde047';
+      ctx.fillText(`${Math.max(0, Math.ceil(e.hp))} / ${e.maxHp}`, bx + barW, by - 8);
     }
   }
 
-  function drawPowerup(pu) {
-    const sprite = POW_SPRITES[pu.type] || POW_SPRITES.upgrade;
-    const pulse = 1 + Math.sin(pu.phase || 0) * 0.08;
-    const wobble = Math.sin((pu.phase || 0) * 0.7) * 0.14;
-    const size = 58 * pulse;
-
-    ctx.save();
-    ctx.translate(pu.x, pu.y);
-
-    ctx.strokeStyle = 'rgba(226, 232, 240, 0.85)';
-    ctx.lineWidth = 1.05;
-    [-16, -7, 7, 16].forEach((sx) => {
-      ctx.beginPath();
-      ctx.moveTo(sx, -22);
-      ctx.lineTo(sx * 0.28, -9);
-      ctx.stroke();
-    });
-
-    const chuteGrad = ctx.createLinearGradient(-18, -36, 18, -20);
-    chuteGrad.addColorStop(0.0, '#cbd5e1');
-    chuteGrad.addColorStop(0.35, '#ffffff');
-    chuteGrad.addColorStop(0.75, '#e2e8f0');
-    chuteGrad.addColorStop(1.0, '#64748b');
-    ctx.fillStyle = chuteGrad;
-    ctx.strokeStyle = '#334155';
-    ctx.lineWidth = 1.2;
-    ctx.beginPath();
-    ctx.arc(0, -21, 18, Math.PI, 0);
-    ctx.quadraticCurveTo(9, -24, 0, -21);
-    ctx.quadraticCurveTo(-9, -24, -18, -21);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.strokeStyle = 'rgba(71, 85, 105, 0.45)';
-    ctx.lineWidth = 0.9;
-    ctx.beginPath();
-    ctx.moveTo(-7, -22);
-    ctx.quadraticCurveTo(-5, -33, 0, -39);
-    ctx.moveTo(7, -22);
-    ctx.quadraticCurveTo(5, -33, 0, -39);
-    ctx.stroke();
-
-    ctx.rotate(wobble);
-    ctx.drawImage(sprite, -size / 2, -size / 2 + 5, size, size);
-    ctx.restore();
-  }
-
-  function render() {
+  function draw() {
     ctx.save();
     ctx.scale(scaleX, scaleY);
 
     if (screenShake > 0) {
-      const mag = screenShake * 18;
+      const mag = screenShake * 16;
       ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
     }
 
     drawBackground();
 
-    enemies.filter((e) => e.isNaval).forEach(drawEnemy);
-    powerups.forEach(drawPowerup);
-    enemies.filter((e) => !e.isNaval).forEach(drawEnemy);
+    enemies.filter((e) => e.isNaval && e.type === 'boss').forEach((e) => drawEnemy(e));
+    enemies.filter((e) => e.isNaval && e.type !== 'boss').forEach((e) => drawEnemy(e));
 
-    const alive = selectedMode === 'hp' ? player.hp > 0 : player.lives > 0;
-    if (player.respawnTimer <= 0 && alive) {
-      const blinkSkip =
-        player.invulnTimer > 0 &&
-        player.rollTimer <= 0 &&
-        Math.floor(performance.now() / 65) % 2 === 0;
-
-      if (!blinkSkip) {
-        drawPlayerPlane(player.x, player.y, 1, false);
-        if (player.hasSideFighters) {
-          drawPlayerPlane(player.x - 46, player.y + 8, 0.95, true);
-          drawPlayerPlane(player.x + 46, player.y + 8, 0.95, true);
-        }
+    powerups.forEach((pu) => {
+      const sp = POW_SPRITES[pu.type];
+      const bob = Math.sin(pu.phase) * 3.5;
+      if (sp) {
+        ctx.save();
+        ctx.translate(pu.x, pu.y + bob);
+        ctx.drawImage(sp, -34, -34, 68, 68);
+        ctx.restore();
       }
-    }
+    });
 
     bullets.forEach((b) => {
-      const ang = Math.atan2(b.vy, b.vx) + Math.PI / 2;
       ctx.save();
       ctx.translate(b.x, b.y);
+      const ang = Math.atan2(b.vy, b.vx) + Math.PI / 2;
       ctx.rotate(ang);
 
       if (b.kind === 'laser') {
-        const lGrad = ctx.createLinearGradient(0, -18, 0, 18);
-        lGrad.addColorStop(0, '#ffffff');
-        lGrad.addColorStop(0.4, '#38bdf8');
-        lGrad.addColorStop(1, 'rgba(14, 165, 233, 0)');
-        ctx.fillStyle = lGrad;
-        ctx.fillRect(-3.5, -18, 7, 34);
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.35)';
+        ctx.fillRect(-5, -22, 10, 44);
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(-2.5, -20, 5, 40);
         ctx.fillStyle = '#ffffff';
-        ctx.fillRect(-1.3, -18, 2.6, 30);
+        ctx.fillRect(-1.2, -18, 2.4, 36);
       } else if (b.kind === 'missile') {
-        ctx.fillStyle = '#f97316';
-        ctx.beginPath();
-        ctx.moveTo(-3, 10);
-        ctx.lineTo(0, 19 + Math.random() * 5);
-        ctx.lineTo(3, 10);
-        ctx.closePath();
-        ctx.fill();
-
         ctx.fillStyle = '#e2e8f0';
-        ctx.fillRect(-2.4, -7, 4.8, 17);
-        ctx.fillStyle = '#dc2626';
+        ctx.fillRect(-2.8, -10, 5.6, 20);
+        ctx.fillStyle = '#ef4444';
         ctx.beginPath();
-        ctx.moveTo(-2.4, -7);
-        ctx.lineTo(2.4, -7);
-        ctx.lineTo(0, -13);
+        ctx.moveTo(-2.8, -10);
+        ctx.lineTo(2.8, -10);
+        ctx.lineTo(0, -16);
         ctx.closePath();
         ctx.fill();
-        ctx.fillStyle = '#475569';
-        ctx.fillRect(-4.2, 5, 8.4, 3);
+        ctx.fillStyle = '#fb923c';
+        ctx.beginPath();
+        ctx.arc(0, 11, 3.2, 0, Math.PI * 2);
+        ctx.fill();
       } else if (b.kind === 'spread') {
-        const sGrad = ctx.createRadialGradient(0, -2, 1, 0, 0, 7);
-        sGrad.addColorStop(0, '#ffffff');
-        sGrad.addColorStop(0.5, '#facc15');
-        sGrad.addColorStop(1, 'rgba(234, 88, 12, 0)');
-        ctx.fillStyle = sGrad;
+        ctx.fillStyle = 'rgba(251, 146, 60, 0.4)';
         ctx.beginPath();
         ctx.arc(0, 0, 7, 0, Math.PI * 2);
         ctx.fill();
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath();
+        ctx.arc(0, 0, 4.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(0, 0, 2.1, 0, Math.PI * 2);
+        ctx.fill();
       } else {
-        const bGrad = ctx.createLinearGradient(0, -11, 0, 12);
+        ctx.fillStyle = 'rgba(250, 204, 21, 0.32)';
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 4.6, 13, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        const bGrad = ctx.createLinearGradient(0, -11, 0, 11);
         bGrad.addColorStop(0, '#ffffff');
-        bGrad.addColorStop(0.35, '#fde047');
-        bGrad.addColorStop(0.75, '#f97316');
-        bGrad.addColorStop(1, 'rgba(249, 115, 22, 0)');
+        bGrad.addColorStop(0.55, '#fde047');
+        bGrad.addColorStop(1, '#f97316');
         ctx.fillStyle = bGrad;
         ctx.beginPath();
-        ctx.moveTo(0, -11);
-        ctx.lineTo(2.8, -3);
-        ctx.lineTo(1.8, 12);
-        ctx.lineTo(-1.8, 12);
-        ctx.lineTo(-2.8, -3);
-        ctx.closePath();
+        ctx.ellipse(0, 0, 2.5, 11, 0, 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.restore();
     });
 
+    enemies.filter((e) => !e.isNaval).forEach((e) => drawEnemy(e));
+
+    if (player.respawnTimer <= 0) {
+      const blink = player.invulnTimer > 0 && player.rollTimer <= 0 && Math.floor(player.invulnTimer * 16) % 2 === 0;
+      const alpha = blink ? 0.35 : 1;
+
+      if (player.hasSideFighters) {
+        const wingmen = getWingmanPositions();
+        wingmen.forEach((wm) => {
+          drawPlayerPlane(wm.x, wm.y, alpha, true);
+        });
+      }
+
+      drawPlayerPlane(player.x, player.y, alpha, false);
+    }
+
     enemyBullets.forEach((eb) => {
       if (eb.kind === 'flak') {
         ctx.save();
-        ctx.strokeStyle = 'rgba(251, 146, 60, 0.72)';
-        ctx.lineWidth = 1.6;
+        ctx.translate(eb.x, eb.y);
+        ctx.fillStyle = 'rgba(239, 68, 68, 0.35)';
         ctx.beginPath();
-        ctx.arc(eb.x, eb.y, 11, 0, Math.PI * 2);
+        ctx.arc(0, 0, 10, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#1e293b';
+        ctx.strokeStyle = '#f97316';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, 5.5, 0, Math.PI * 2);
+        ctx.fill();
         ctx.stroke();
-
-        ctx.fillStyle = '#0f172a';
-        ctx.beginPath();
-        ctx.arc(eb.x, eb.y, 6.5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#f97316';
-        ctx.beginPath();
-        ctx.arc(eb.x, eb.y, 3.4, 0, Math.PI * 2);
-        ctx.fill();
         ctx.restore();
       } else if (eb.kind === 'sam') {
-        const ang = Math.atan2(eb.vy, eb.vx);
         ctx.save();
         ctx.translate(eb.x, eb.y);
+        const ang = Math.atan2(eb.vy, eb.vx) + Math.PI / 2;
         ctx.rotate(ang);
-
-        ctx.fillStyle = '#fb923c';
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(-2.5, -10, 5, 18);
+        ctx.fillStyle = '#dc2626';
         ctx.beginPath();
-        ctx.moveTo(-10, -3);
-        ctx.lineTo(-20 - Math.random() * 6, 0);
-        ctx.lineTo(-10, 3);
+        ctx.moveTo(-2.5, -10);
+        ctx.lineTo(2.5, -10);
+        ctx.lineTo(0, -16);
         ctx.closePath();
         ctx.fill();
-
-        ctx.fillStyle = '#f8fafc';
-        ctx.fillRect(-10, -2.5, 16, 5);
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath();
+        ctx.arc(0, 9, 3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      } else if (eb.kind === 'torpedo') {
+        ctx.save();
+        ctx.translate(eb.x, eb.y);
+        const ang = Math.atan2(eb.vy, eb.vx) + Math.PI / 2;
+        ctx.rotate(ang);
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(-2.4, -9, 4.8, 18);
         ctx.fillStyle = '#ef4444';
         ctx.beginPath();
-        ctx.moveTo(6, -2.5);
-        ctx.lineTo(13, 0);
-        ctx.lineTo(6, 2.5);
-        ctx.closePath();
+        ctx.arc(0, -9, 2.5, 0, Math.PI * 2);
         ctx.fill();
-        ctx.fillStyle = '#dc2626';
-        ctx.fillRect(-10, -5, 4, 10);
         ctx.restore();
       } else {
-        const ang = Math.atan2(eb.vy, eb.vx);
-        ctx.save();
-        ctx.translate(eb.x, eb.y);
-        ctx.rotate(ang);
-
-        const tail = ctx.createLinearGradient(-14, 0, 5, 0);
-        tail.addColorStop(0, 'rgba(239, 68, 68, 0)');
-        tail.addColorStop(1, 'rgba(239, 68, 68, 0.72)');
-        ctx.fillStyle = tail;
+        const r = eb.r || 4.8;
+        ctx.fillStyle = 'rgba(239, 68, 68, 0.36)';
         ctx.beginPath();
-        ctx.moveTo(-14, -2.5);
-        ctx.lineTo(4, -4.5);
-        ctx.lineTo(4, 4.5);
-        ctx.lineTo(-14, 2.5);
-        ctx.closePath();
+        ctx.arc(eb.x, eb.y, r + 3.5, 0, Math.PI * 2);
         ctx.fill();
 
-        const core = ctx.createRadialGradient(1, 0, 0.5, 0, 0, eb.r * 1.4);
-        core.addColorStop(0, '#ffffff');
-        core.addColorStop(0.45, '#fde047');
-        core.addColorStop(0.8, '#ef4444');
-        core.addColorStop(1, 'rgba(239, 68, 68, 0)');
-        ctx.fillStyle = core;
+        ctx.fillStyle = '#ef4444';
         ctx.beginPath();
-        ctx.arc(0, 0, eb.r * 1.4, 0, Math.PI * 2);
+        ctx.arc(eb.x, eb.y, r, 0, Math.PI * 2);
         ctx.fill();
-        ctx.restore();
+
+        ctx.fillStyle = '#fef9c3';
+        ctx.beginPath();
+        ctx.arc(eb.x, eb.y, r * 0.46, 0, Math.PI * 2);
+        ctx.fill();
       }
     });
 
     shockwaves.forEach((sw) => {
-      const p = 1 - sw.life / sw.maxLife;
+      const progress = 1 - sw.life / sw.maxLife;
+      const curR = sw.r + (sw.maxR - sw.r) * progress;
       ctx.save();
-      ctx.globalAlpha = (1 - p) * 0.85;
+      ctx.globalAlpha = Math.max(0, 1 - progress) * 0.78;
       ctx.strokeStyle = sw.color;
-      ctx.lineWidth = 3 * (1 - p) + 1;
+      ctx.lineWidth = Math.max(1.2, 4.2 * (1 - progress));
       ctx.beginPath();
-      ctx.arc(sw.x, sw.y, sw.r + (sw.maxR - sw.r) * p, 0, Math.PI * 2);
+      ctx.arc(sw.x, sw.y, curR, 0, Math.PI * 2);
       ctx.stroke();
       ctx.restore();
     });
 
     particles.forEach((p) => {
+      const alpha = Math.max(0, p.life / p.maxLife);
       ctx.save();
-      ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+      ctx.globalAlpha = alpha;
       ctx.fillStyle = p.color;
       if (p.shape === 'debris') {
         ctx.translate(p.x, p.y);
         ctx.rotate(p.rot || 0);
-        ctx.fillRect(-p.r * 0.7, -p.r * 0.35, p.r * 1.4, p.r * 0.7);
-      } else if (p.shape === 'spark') {
-        ctx.translate(p.x, p.y);
-        ctx.rotate(Math.atan2(p.vy, p.vx));
-        ctx.fillRect(-p.r * 1.6, -1.2, p.r * 3.2, 2.4);
+        ctx.fillRect(-p.r, -p.r * 0.55, p.r * 2, p.r * 1.1);
       } else {
         ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.arc(p.x, p.y, p.r * (p.shape === 'smoke' ? 1.55 - alpha * 0.5 : 0.4 + alpha * 0.75), 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.restore();
@@ -4699,8 +5324,10 @@
       ctx.save();
       ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
       ctx.fillStyle = ft.color;
-      ctx.font = 'bold 14px sans-serif';
+      ctx.font = 'bold 13px sans-serif';
       ctx.textAlign = 'center';
+      ctx.shadowColor = 'rgba(0,0,0,0.85)';
+      ctx.shadowBlur = 4;
       ctx.fillText(ft.text, ft.x, ft.y);
       ctx.restore();
     });
@@ -4709,33 +5336,25 @@
   }
 
   let lastTime = performance.now();
-  function loop(now) {
-    const dt = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
+  function gameLoop(now) {
+    const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
     lastTime = now;
-    try {
-      update(dt);
-      render();
-    } catch (err) {
-      console.error('Game loop error:', err);
-    }
-    requestAnimationFrame(loop);
+    update(dt);
+    draw();
+    requestAnimationFrame(gameLoop);
   }
-  requestAnimationFrame(loop);
+  requestAnimationFrame(gameLoop);
 
   window.addEventListener('keydown', (e) => {
-    sfx.ensureContext();
     if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(e.code)) {
       e.preventDefault();
     }
-    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyX') {
-      if (!e.repeat) triggerRoll();
+    if (e.code === 'KeyP' || e.code === 'Escape') {
+      togglePause();
       return;
     }
-    if (e.code === 'KeyP' || e.code === 'Escape') {
-      if (!e.repeat && (state === 'playing' || state === 'paused')) {
-        togglePause();
-      }
-      return;
+    if ((e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyX') && !e.repeat) {
+      triggerRoll();
     }
     keys.add(e.code);
   });
@@ -4744,59 +5363,29 @@
     keys.delete(e.code);
   });
 
-  canvasWrap.addEventListener('pointerdown', (e) => {
-    if (state !== 'playing') return;
-    sfx.ensureContext();
-    pointerDragId = e.pointerId;
-    lastPointerX = e.clientX;
-    lastPointerY = e.clientY;
-    try {
-      canvasWrap.setPointerCapture(e.pointerId);
-    } catch (_) {}
-  });
-
-  canvasWrap.addEventListener('pointermove', (e) => {
-    if (state !== 'playing' || pointerDragId !== e.pointerId) return;
-    const rect = canvasWrap.getBoundingClientRect();
-    const w = Math.max(1, rect.width);
-    const h = Math.max(1, rect.height);
-    const dxLogical = ((e.clientX - lastPointerX) / w) * LOGICAL_W;
-    const dyLogical = ((e.clientY - lastPointerY) / h) * LOGICAL_H;
-    lastPointerX = e.clientX;
-    lastPointerY = e.clientY;
-
-    player.x = Math.max(36, Math.min(LOGICAL_W - 36, player.x + dxLogical));
-    player.y = Math.max(38, Math.min(LOGICAL_H - 38, player.y + dyLogical));
-  });
-
-  function releasePointer(e) {
-    if (pointerDragId === e.pointerId) {
-      pointerDragId = null;
-    }
-  }
-  canvasWrap.addEventListener('pointerup', releasePointer);
-  canvasWrap.addEventListener('pointercancel', releasePointer);
-
-  function bindHoldButton(btn, flagKey) {
-    btn.addEventListener('pointerdown', (e) => {
+  function bindHoldButton(btnId, flagName) {
+    const el = document.getElementById(btnId);
+    const setDown = (e) => {
       e.preventDefault();
       sfx.ensureContext();
-      touchFlags[flagKey] = true;
-      btn.classList.add('active');
-    });
-    const off = () => {
-      touchFlags[flagKey] = false;
-      btn.classList.remove('active');
+      touchFlags[flagName] = true;
+      el.classList.add('active');
     };
-    btn.addEventListener('pointerup', off);
-    btn.addEventListener('pointercancel', off);
-    btn.addEventListener('pointerleave', off);
+    const setUp = (e) => {
+      e.preventDefault();
+      touchFlags[flagName] = false;
+      el.classList.remove('active');
+    };
+    el.addEventListener('pointerdown', setDown);
+    el.addEventListener('pointerup', setUp);
+    el.addEventListener('pointercancel', setUp);
+    el.addEventListener('pointerleave', setUp);
   }
 
-  bindHoldButton(document.getElementById('btnLeft'), 'left');
-  bindHoldButton(document.getElementById('btnRight'), 'right');
+  bindHoldButton('btnLeft', 'left');
+  bindHoldButton('btnRight', 'right');
 
-  btnFire.addEventListener('click', (e) => {
+  btnFire.addEventListener('pointerdown', (e) => {
     e.preventDefault();
     sfx.ensureContext();
     autoFireEnabled = !autoFireEnabled;
@@ -4810,23 +5399,51 @@
     triggerRoll();
   });
 
+  canvasWrap.addEventListener('pointerdown', (e) => {
+    if (state !== 'playing') return;
+    sfx.ensureContext();
+    pointerDragId = e.pointerId;
+    lastPointerX = e.clientX;
+    lastPointerY = e.clientY;
+    try { canvasWrap.setPointerCapture(e.pointerId); } catch (_) {}
+  });
+
+  canvasWrap.addEventListener('pointermove', (e) => {
+    if (e.pointerId !== pointerDragId || state !== 'playing') return;
+    const rect = canvasWrap.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    const dx = ((e.clientX - lastPointerX) / rect.width) * LOGICAL_W;
+    const dy = ((e.clientY - lastPointerY) / rect.height) * LOGICAL_H;
+    lastPointerX = e.clientX;
+    lastPointerY = e.clientY;
+
+    player.x = Math.max(36, Math.min(LOGICAL_W - 36, player.x + dx));
+    player.y = Math.max(38, Math.min(LOGICAL_H - 38, player.y + dy));
+  });
+
+  const endDrag = (e) => {
+    if (e.pointerId === pointerDragId) {
+      pointerDragId = null;
+    }
+  };
+  canvasWrap.addEventListener('pointerup', endDrag);
+  canvasWrap.addEventListener('pointercancel', endDrag);
+
+  btnMute.addEventListener('click', () => {
+    const muted = sfx.toggleMute();
+    btnMute.textContent = muted ? '🔇' : '🔊';
+  });
+
+  btnPause.addEventListener('click', () => {
+    togglePause();
+  });
+
   startBtn.addEventListener('click', () => {
     if (state === 'paused') {
       togglePause();
     } else {
       startGame();
     }
-  });
-
-  btnPause.addEventListener('click', () => {
-    if (state === 'playing' || state === 'paused') {
-      togglePause();
-    }
-  });
-
-  btnMute.addEventListener('click', () => {
-    const muted = sfx.toggleMute();
-    btnMute.textContent = muted ? '🔇' : '🔊';
   });
 
   syncSelectionUI();
