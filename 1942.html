@@ -3,12 +3,12 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>1942 太平洋海空決戰 — 1941/1943 精細視覺版</title>
+<title>1942 海空決戰 — 寫實巨艦與航母起降版</title>
 <style>
   :root {
     --bg-deep: #07111a;
-    --panel-bg: rgba(11, 22, 36, 0.9);
-    --panel-border: rgba(125, 196, 255, 0.25);
+    --panel-bg: rgba(11, 22, 36, 0.94);
+    --panel-border: rgba(125, 196, 255, 0.22);
     --accent: #ffcc33;
     --accent-red: #ff4747;
     --accent-cyan: #4dd0e1;
@@ -31,7 +31,7 @@
     height: 100%;
     background: radial-gradient(circle at top, #12283d 0%, var(--bg-deep) 75%);
     color: var(--text-main);
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", sans-serif;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
     overflow: hidden;
     display: flex;
     flex-direction: column;
@@ -47,7 +47,7 @@
     display: flex;
     flex-direction: column;
     position: relative;
-    background: #0d2b45;
+    background: #0a3d7a;
     box-shadow: 0 16px 48px rgba(0, 0, 0, 0.65);
     border-left: 1px solid var(--panel-border);
     border-right: 1px solid var(--panel-border);
@@ -68,41 +68,46 @@
   .hud-item {
     display: flex;
     flex-direction: column;
-    line-height: 1.15;
+    line-height: 1.18;
   }
 
   .hud-label {
     font-size: 10px;
     letter-spacing: 0.05em;
     color: var(--text-muted);
+    font-weight: 600;
   }
 
   .hud-value {
-    font-size: 13.5px;
-    font-weight: 700;
+    font-size: 13px;
+    font-weight: 800;
     color: var(--text-main);
   }
 
   .hud-value.gold { color: var(--accent); }
-  .hud-value.roll { color: #ff7b7b; }
+  .hud-value.roll { color: #ff6b6b; }
   .hud-value.hp-ok { color: var(--accent-green); }
   .hud-value.hp-mid { color: var(--accent); }
   .hud-value.hp-low { color: var(--accent-red); }
 
   .hud-actions {
     display: flex;
-    gap: 5px;
+    gap: 6px;
   }
 
   .icon-btn {
+    width: 30px;
+    height: 30px;
     background: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(255, 255, 255, 0.18);
+    border: 1px solid rgba(255, 255, 255, 0.16);
     color: var(--text-main);
     border-radius: 7px;
-    padding: 5px 8px;
-    font-size: 12px;
-    font-weight: 600;
+    font-size: 13px;
+    font-weight: 700;
     cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     transition: background 0.15s, transform 0.1s;
   }
 
@@ -127,11 +132,11 @@
 
   .stage-banner {
     position: absolute;
-    top: 20%;
+    top: 22%;
     left: 50%;
     transform: translate(-50%, -50%) scale(0.92);
-    background: rgba(7, 17, 29, 0.88);
-    border: 1px solid rgba(255, 204, 51, 0.6);
+    background: rgba(7, 17, 29, 0.92);
+    border: 1px solid rgba(255, 204, 51, 0.7);
     border-radius: 10px;
     padding: 12px 22px;
     text-align: center;
@@ -149,7 +154,7 @@
   }
 
   .stage-banner-title {
-    font-size: 19px;
+    font-size: 18px;
     font-weight: 800;
     color: var(--accent);
     letter-spacing: 0.06em;
@@ -164,13 +169,12 @@
   .overlay {
     position: absolute;
     inset: 0;
-    background: rgba(6, 15, 26, 0.9);
-    backdrop-filter: blur(5px);
+    background: rgba(7, 15, 25, 0.95);
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    padding: 16px;
+    padding: 14px 16px;
     text-align: center;
     z-index: 15;
     overflow-y: auto;
@@ -183,7 +187,7 @@
   .title-badge {
     font-size: 11px;
     font-weight: 700;
-    letter-spacing: 0.16em;
+    letter-spacing: 0.14em;
     color: var(--accent-cyan);
     margin-bottom: 4px;
   }
@@ -192,44 +196,44 @@
     margin: 0 0 6px;
     font-size: 28px;
     font-weight: 900;
-    letter-spacing: 0.05em;
+    letter-spacing: 0.04em;
     color: var(--accent);
-    text-shadow: 0 3px 12px rgba(255, 204, 51, 0.35);
+    text-shadow: 0 3px 14px rgba(255, 204, 51, 0.28);
   }
 
   .overlay p {
     margin: 0 0 12px;
     font-size: 12.5px;
     line-height: 1.5;
-    color: #cfe0ef;
-    max-width: 400px;
+    color: #d4e4f4;
+    max-width: 420px;
   }
 
   .section-label {
-    font-size: 11.5px;
-    font-weight: 700;
+    font-size: 12px;
+    font-weight: 800;
     color: var(--accent-cyan);
-    margin-bottom: 6px;
-    letter-spacing: 0.08em;
+    margin-bottom: 7px;
+    letter-spacing: 0.05em;
     width: 100%;
-    max-width: 410px;
+    max-width: 430px;
     text-align: left;
   }
 
   .aircraft-grid {
     display: grid;
     grid-template-columns: repeat(5, 1fr);
-    gap: 6px;
+    gap: 7px;
     width: 100%;
-    max-width: 410px;
-    margin-bottom: 12px;
+    max-width: 430px;
+    margin-bottom: 10px;
   }
 
   .plane-card {
-    background: rgba(255, 255, 255, 0.05);
-    border: 1.5px solid rgba(255, 255, 255, 0.16);
-    border-radius: 9px;
-    padding: 7px 4px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1.5px solid rgba(255, 255, 255, 0.14);
+    border-radius: 10px;
+    padding: 7px 4px 8px;
     color: var(--text-main);
     cursor: pointer;
     display: flex;
@@ -240,26 +244,27 @@
   }
 
   .plane-card img {
-    width: 36px;
-    height: 36px;
+    width: 48px;
+    height: 48px;
     object-fit: contain;
   }
 
   .plane-card .p-name {
-    font-size: 12px;
+    font-size: 12.5px;
     font-weight: 800;
+    margin-top: 1px;
   }
 
   .plane-card .p-tag {
-    font-size: 9.5px;
+    font-size: 10px;
     color: var(--text-muted);
-    line-height: 1.1;
+    line-height: 1.15;
   }
 
   .plane-card.selected {
-    background: rgba(77, 208, 225, 0.16);
+    background: rgba(77, 208, 225, 0.14);
     border-color: var(--accent-cyan);
-    box-shadow: 0 0 12px rgba(77, 208, 225, 0.25);
+    box-shadow: 0 0 14px rgba(77, 208, 225, 0.22);
   }
 
   .plane-card.selected .p-name {
@@ -268,31 +273,31 @@
 
   .plane-spec-bar {
     width: 100%;
-    max-width: 410px;
-    background: rgba(0, 0, 0, 0.35);
+    max-width: 430px;
+    background: rgba(255, 255, 255, 0.05);
     border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: 8px;
-    padding: 7px 10px;
+    border-radius: 9px;
+    padding: 8px 11px;
     margin-bottom: 12px;
-    font-size: 11.5px;
-    color: #e2eef8;
+    font-size: 12px;
+    color: #e6f0fa;
     text-align: left;
   }
 
   .mode-switch {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 8px;
+    gap: 9px;
     width: 100%;
-    max-width: 410px;
+    max-width: 430px;
     margin-bottom: 12px;
   }
 
   .mode-btn {
-    background: rgba(255, 255, 255, 0.06);
-    border: 1.5px solid rgba(255, 255, 255, 0.18);
+    background: rgba(255, 255, 255, 0.05);
+    border: 1.5px solid rgba(255, 255, 255, 0.15);
     border-radius: 10px;
-    padding: 8px 6px;
+    padding: 9px 8px;
     color: var(--text-main);
     cursor: pointer;
     transition: all 0.15s;
@@ -303,19 +308,19 @@
   }
 
   .mode-btn .m-title {
-    font-size: 13.5px;
+    font-size: 14px;
     font-weight: 800;
   }
 
   .mode-btn .m-sub {
-    font-size: 10.5px;
+    font-size: 11px;
     color: var(--text-muted);
   }
 
   .mode-btn.selected {
-    background: rgba(255, 204, 51, 0.16);
+    background: rgba(255, 204, 51, 0.12);
     border-color: var(--accent);
-    box-shadow: 0 0 14px rgba(255, 204, 51, 0.22);
+    box-shadow: 0 0 14px rgba(255, 204, 51, 0.18);
   }
 
   .mode-btn.selected .m-title {
@@ -324,9 +329,9 @@
 
   .legend-box {
     width: 100%;
-    max-width: 410px;
+    max-width: 430px;
     background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.11);
     border-radius: 10px;
     padding: 9px 12px;
     margin-bottom: 14px;
@@ -340,13 +345,37 @@
     color: var(--accent);
   }
 
+  .pow-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  .pow-chip {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    font-size: 10px;
+    color: #cbd5e1;
+  }
+
+  .pow-chip img {
+    width: 28px;
+    height: 28px;
+    object-fit: contain;
+  }
+
   .primary-btn {
     background: linear-gradient(180deg, #ffd859 0%, #f59f00 100%);
     color: #16191d;
     border: none;
     border-radius: 10px;
-    padding: 11px 30px;
-    font-size: 15.5px;
+    padding: 11px 32px;
+    font-size: 16px;
     font-weight: 800;
     cursor: pointer;
     box-shadow: 0 6px 20px rgba(245, 159, 0, 0.35);
@@ -376,33 +405,39 @@
     flex: 1;
     height: 46px;
     border-radius: 9px;
-    border: 1px solid rgba(255, 255, 255, 0.18);
-    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    background: rgba(255, 255, 255, 0.07);
     color: var(--text-main);
-    font-size: 13.5px;
+    font-size: 13px;
     font-weight: 700;
     cursor: pointer;
     touch-action: none;
   }
 
   .pad-btn.roll-btn {
-    flex: 1.25;
+    flex: 1.2;
     background: rgba(255, 71, 71, 0.22);
-    border-color: rgba(255, 110, 110, 0.55);
+    border-color: rgba(255, 110, 110, 0.45);
     color: #ffd6d6;
   }
 
   .pad-btn.fire-btn {
-    flex: 1.25;
-    background: rgba(255, 204, 51, 0.2);
-    border-color: rgba(255, 204, 51, 0.55);
+    flex: 1.3;
+    background: rgba(255, 204, 51, 0.18);
+    border-color: rgba(255, 204, 51, 0.45);
     color: #fff0b3;
+  }
+
+  .pad-btn.fire-btn.auto-on {
+    background: rgba(255, 204, 51, 0.34);
+    border-color: #ffcc33;
+    box-shadow: 0 0 12px rgba(255, 204, 51, 0.25);
   }
 
   .pad-btn.active,
   .pad-btn:active {
     transform: scale(0.96);
-    filter: brightness(1.25);
+    filter: brightness(1.22);
   }
 </style>
 </head>
@@ -415,11 +450,11 @@
     </div>
     <div class="hud-item">
       <span class="hud-label">WEAPON</span>
-      <span class="hud-value" id="hudWeapon" style="color:#4dd0e1;">機砲 Lv1</span>
+      <span class="hud-value" id="hudWeapon" style="color:#4dd0e1;">機砲 Lv.1</span>
     </div>
     <div class="hud-item">
-      <span class="hud-label">STAGE</span>
-      <span class="hud-value" id="hudStage">1</span>
+      <span class="hud-label">STAGE / DIST</span>
+      <span class="hud-value" id="hudStage">1 · 0%</span>
     </div>
     <div class="hud-item">
       <span class="hud-label" id="hudStatusLabel">LIVES / ROLL</span>
@@ -439,9 +474,9 @@
     </div>
 
     <div class="overlay" id="overlay">
-      <div class="title-badge">1941 / 1943 ARCADE VISUAL EDITION</div>
+      <div class="title-badge">1941 / 1943 REALISTIC NAVAL & AIR EDITION</div>
       <h1 id="overlayTitle">1942 海空決戰</h1>
-      <p id="overlayDesc">選擇戰機與模式！迎戰<strong>戰列艦、航母與巨型轟炸機</strong>，全滅<strong>紅機編隊</strong>搶奪多樣武裝。</p>
+      <p id="overlayDesc">全滅畫面前段紅機編隊奪取軍械補給，迎戰寫實巨艦大和號與動態艦載機起降的加賀號航母！</p>
 
       <div class="section-label" id="planeSectionLabel">1. 選擇出擊戰機</div>
       <div class="aircraft-grid" id="aircraftGrid">
@@ -472,7 +507,7 @@
         </button>
       </div>
       <div class="plane-spec-bar" id="planeSpecBar">
-        <strong>P-38 閃電式：</strong>雙尾桁經典機型，火力、航速與防禦全方位均衡。
+        <strong>P-38 閃電式：</strong>經典雙尾桁戰機，火力、航速與裝甲全方位均衡。
       </div>
 
       <div class="section-label" id="modeSectionLabel">2. 選擇生存模式</div>
@@ -488,9 +523,16 @@
       </div>
 
       <div class="legend-box" id="overlayLegend">
-        <div><strong>多樣武器 POW：</strong>全滅<strong>紅機</strong>掉落，含<strong>散彈、雷射、追蹤飛彈、雙僚機與維修包</strong>。</div>
-        <div><strong>海空雙棲魔王：</strong>依序迎戰<strong>大和戰列艦、空中要塞、航空母艦與隱形轟炸機</strong>。</div>
-        <div><strong>翻滾無敵（R）：</strong>按 <strong>Shift / X</strong> 或下方<strong>翻滾</strong>鍵，無敵穿越密集彈幕。</div>
+        <div><strong>實體空投武裝：</strong>全滅畫面前段飛入的紅機編隊，掉落實體軍械箱與強化組件。</div>
+        <div class="pow-strip">
+          <div class="pow-chip"><img id="iconPowUpgrade" alt="升級" /><span>火力升級</span></div>
+          <div class="pow-chip"><img id="iconPowSpread" alt="散彈" /><span>三管散彈</span></div>
+          <div class="pow-chip"><img id="iconPowLaser" alt="雷射" /><span>高能雷射</span></div>
+          <div class="pow-chip"><img id="iconPowMissile" alt="飛彈" /><span>雙聯飛彈</span></div>
+          <div class="pow-chip"><img id="iconPowWingman" alt="僚機" /><span>雙僚機</span></div>
+          <div class="pow-chip"><img id="iconPowRepair" alt="維修" /><span>維修箱</span></div>
+          <div class="pow-chip"><img id="iconPowRoll" alt="渦輪" /><span>翻滾渦輪</span></div>
+        </div>
       </div>
       <button class="primary-btn" id="startBtn">出擊開始</button>
     </div>
@@ -499,7 +541,7 @@
   <div class="touch-bar">
     <button class="pad-btn" id="btnLeft">◀ 左</button>
     <button class="pad-btn" id="btnRight">右 ▶</button>
-    <button class="pad-btn fire-btn" id="btnFire">🔥 連射</button>
+    <button class="pad-btn fire-btn auto-on" id="btnFire">🔥 自動連射:開</button>
     <button class="pad-btn roll-btn" id="btnRoll">🌀 翻滾</button>
   </div>
 </div>
@@ -507,12 +549,13 @@
 <script>
 (() => {
   // ==============================
-  // Web Audio 合成音效引擎
+  // Web Audio 合成音效引擎（強化重低音與爆炸轟鳴）
   // ==============================
   class SoundEngine {
     constructor() {
       this.ctx = null;
       this.muted = false;
+      this.noiseBuffer = null;
     }
 
     ensureContext() {
@@ -525,6 +568,16 @@
         }
         if (this.ctx.state === 'suspended') {
           this.ctx.resume().catch(() => {});
+        }
+        if (!this.noiseBuffer && this.ctx.sampleRate) {
+          const sr = this.ctx.sampleRate;
+          const len = sr * 1.5;
+          const buf = this.ctx.createBuffer(1, len, sr);
+          const data = buf.getChannelData(0);
+          for (let i = 0; i < len; i++) {
+            data[i] = Math.random() * 2 - 1;
+          }
+          this.noiseBuffer = buf;
         }
         return this.ctx;
       } catch (_) {
@@ -543,39 +596,77 @@
       if (!ctx) return;
       try {
         const now = ctx.currentTime;
-        const osc = ctx.createOscillator();
+        const jitter = 0.96 + Math.random() * 0.08;
+
+        const osc1 = ctx.createOscillator();
+        const osc2 = ctx.createOscillator();
         const gain = ctx.createGain();
 
         if (weaponType === 'laser') {
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(1180, now);
-          osc.frequency.exponentialRampToValueAtTime(320, now + 0.08);
-          gain.gain.setValueAtTime(0.06, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.085);
-        } else if (weaponType === 'missile') {
-          osc.type = 'triangle';
-          osc.frequency.setValueAtTime(420, now);
-          osc.frequency.exponentialRampToValueAtTime(780, now + 0.09);
-          gain.gain.setValueAtTime(0.065, now);
+          osc1.type = 'sawtooth';
+          osc2.type = 'sine';
+          osc1.frequency.setValueAtTime(1480 * jitter, now);
+          osc1.frequency.exponentialRampToValueAtTime(340, now + 0.09);
+          osc2.frequency.setValueAtTime(2200 * jitter, now);
+          osc2.frequency.exponentialRampToValueAtTime(480, now + 0.09);
+          gain.gain.setValueAtTime(0.095, now);
           gain.gain.exponentialRampToValueAtTime(0.001, now + 0.095);
+        } else if (weaponType === 'missile') {
+          osc1.type = 'triangle';
+          osc2.type = 'sawtooth';
+          osc1.frequency.setValueAtTime(520 * jitter, now);
+          osc1.frequency.exponentialRampToValueAtTime(980, now + 0.1);
+          osc2.frequency.setValueAtTime(260, now);
+          osc2.frequency.exponentialRampToValueAtTime(140, now + 0.1);
+          gain.gain.setValueAtTime(0.105, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.105);
         } else if (weaponType === 'spread') {
-          osc.type = 'sawtooth';
-          osc.frequency.setValueAtTime(520, now);
-          osc.frequency.exponentialRampToValueAtTime(150, now + 0.075);
-          gain.gain.setValueAtTime(0.06, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+          osc1.type = 'square';
+          osc2.type = 'sawtooth';
+          osc1.frequency.setValueAtTime(640 * jitter, now);
+          osc1.frequency.exponentialRampToValueAtTime(145, now + 0.085);
+          osc2.frequency.setValueAtTime(320 * jitter, now);
+          osc2.frequency.exponentialRampToValueAtTime(95, now + 0.085);
+          gain.gain.setValueAtTime(0.095, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
         } else {
-          osc.type = 'square';
-          osc.frequency.setValueAtTime(680, now);
-          osc.frequency.exponentialRampToValueAtTime(190, now + 0.06);
-          gain.gain.setValueAtTime(0.05, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
+          osc1.type = 'square';
+          osc2.type = 'triangle';
+          osc1.frequency.setValueAtTime(920 * jitter, now);
+          osc1.frequency.exponentialRampToValueAtTime(210, now + 0.068);
+          osc2.frequency.setValueAtTime(460 * jitter, now);
+          osc2.frequency.exponentialRampToValueAtTime(130, now + 0.068);
+          gain.gain.setValueAtTime(0.095, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.072);
         }
 
+        osc1.connect(gain);
+        osc2.connect(gain);
+        gain.connect(ctx.destination);
+
+        osc1.start(now);
+        osc2.start(now);
+        osc1.stop(now + 0.11);
+        osc2.stop(now + 0.11);
+      } catch (_) {}
+    }
+
+    playFlakPop() {
+      const ctx = this.ensureContext();
+      if (!ctx) return;
+      try {
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(195, now);
+        osc.frequency.exponentialRampToValueAtTime(48, now + 0.16);
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
         osc.connect(gain);
         gain.connect(ctx.destination);
         osc.start(now);
-        osc.stop(now + 0.1);
+        osc.stop(now + 0.18);
       } catch (_) {}
     }
 
@@ -588,48 +679,58 @@
         const gain = ctx.createGain();
         osc.type = 'triangle';
         osc.frequency.setValueAtTime(220, now);
-        osc.frequency.exponentialRampToValueAtTime(880, now + 0.22);
-        osc.frequency.exponentialRampToValueAtTime(340, now + 0.45);
-        gain.gain.setValueAtTime(0.14, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.46);
+        osc.frequency.exponentialRampToValueAtTime(920, now + 0.35);
+        osc.frequency.exponentialRampToValueAtTime(320, now + 0.72);
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.74);
         osc.connect(gain);
         gain.connect(ctx.destination);
         osc.start(now);
-        osc.stop(now + 0.47);
+        osc.stop(now + 0.75);
       } catch (_) {}
     }
 
+    // 雙層爆炸音效：重低音衝擊振盪器 + 高能量爆裂噪聲
     playExplosion(large = false) {
       const ctx = this.ensureContext();
       if (!ctx) return;
       try {
         const now = ctx.currentTime;
-        const duration = large ? 0.38 : 0.16;
-        const sampleRate = ctx.sampleRate || 44100;
-        const bufferSize = Math.max(1, Math.floor(sampleRate * duration));
-        const buffer = ctx.createBuffer(1, bufferSize, sampleRate);
-        const data = buffer.getChannelData(0);
-        for (let i = 0; i < bufferSize; i++) {
-          data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferSize, 1.5);
+        const duration = large ? 0.58 : 0.28;
+
+        // 1. 重低音衝擊波（保證任何設備都能聽出明顯爆炸悶響）
+        const subOsc = ctx.createOscillator();
+        const subGain = ctx.createGain();
+        subOsc.type = 'sawtooth';
+        subOsc.frequency.setValueAtTime(large ? 135 : 175, now);
+        subOsc.frequency.exponentialRampToValueAtTime(28, now + duration * 0.9);
+        subGain.gain.setValueAtTime(large ? 0.32 : 0.22, now);
+        subGain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        subOsc.connect(subGain);
+        subGain.connect(ctx.destination);
+        subOsc.start(now);
+        subOsc.stop(now + duration + 0.02);
+
+        // 2. 寬頻金屬爆裂噪聲
+        if (this.noiseBuffer) {
+          const noise = ctx.createBufferSource();
+          noise.buffer = this.noiseBuffer;
+
+          const filter = ctx.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(large ? 950 : 1450, now);
+          filter.frequency.exponentialRampToValueAtTime(110, now + duration);
+
+          const nGain = ctx.createGain();
+          nGain.gain.setValueAtTime(large ? 0.36 : 0.24, now);
+          nGain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+          noise.connect(filter);
+          filter.connect(nGain);
+          nGain.connect(ctx.destination);
+          noise.start(now, Math.random() * 0.4, duration);
+          noise.stop(now + duration + 0.02);
         }
-
-        const noise = ctx.createBufferSource();
-        noise.buffer = buffer;
-
-        const filter = ctx.createBiquadFilter();
-        filter.type = 'lowpass';
-        filter.frequency.setValueAtTime(large ? 480 : 950, now);
-        filter.frequency.exponentialRampToValueAtTime(80, now + duration);
-
-        const gain = ctx.createGain();
-        gain.gain.setValueAtTime(large ? 0.22 : 0.1, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-
-        noise.connect(filter);
-        filter.connect(gain);
-        gain.connect(ctx.destination);
-        noise.start(now);
-        noise.stop(now + duration);
       } catch (_) {}
     }
 
@@ -645,7 +746,7 @@
           osc.type = 'triangle';
           const t = now + idx * 0.055;
           osc.frequency.setValueAtTime(freq, t);
-          gain.gain.setValueAtTime(0.11, t);
+          gain.gain.setValueAtTime(0.14, t);
           gain.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
           osc.connect(gain);
           gain.connect(ctx.destination);
@@ -656,23 +757,7 @@
     }
 
     playPlayerHit() {
-      const ctx = this.ensureContext();
-      if (!ctx) return;
       this.playExplosion(true);
-      try {
-        const now = ctx.currentTime;
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(280, now);
-        osc.frequency.exponentialRampToValueAtTime(65, now + 0.35);
-        gain.gain.setValueAtTime(0.14, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(now);
-        osc.stop(now + 0.37);
-      } catch (_) {}
     }
 
     playStageClear() {
@@ -687,7 +772,7 @@
           osc.type = 'square';
           const t = now + i * 0.09;
           osc.frequency.setValueAtTime(freq, t);
-          gain.gain.setValueAtTime(0.075, t);
+          gain.gain.setValueAtTime(0.1, t);
           gain.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
           osc.connect(gain);
           gain.connect(ctx.destination);
@@ -699,304 +784,1649 @@
   }
 
   // ==============================
-  // 1941 / 1943 風格精細 SVG 圖庫
+  // 全場景高精細寫實光影渲染引擎
   // ==============================
-  function svgToDataUrl(svgMarkup) {
-    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgMarkup.trim());
+  function makeOffscreen(w, h) {
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    return c;
   }
 
-  function svgToImage(svgMarkup) {
-    const img = new Image();
-    img.src = svgToDataUrl(svgMarkup);
-    return img;
+  function makeShadowFromSprite(spriteCanvas) {
+    const s = makeOffscreen(spriteCanvas.width, spriteCanvas.height);
+    const g = s.getContext('2d');
+    g.drawImage(spriteCanvas, 0, 0);
+    g.globalCompositeOperation = 'source-in';
+    g.fillStyle = 'rgba(4, 12, 24, 0.42)';
+    g.fillRect(0, 0, s.width, s.height);
+    g.globalCompositeOperation = 'source-over';
+    return s;
   }
 
-  const SVG_SOURCES = {
-    // 1. P-38 閃電式（高光金屬＋鉚釘線＋雙尾桁）
-    P38: `
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-        <defs>
-          <linearGradient id="p38Metal" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stop-color="#90a4ae"/>
-            <stop offset="35%" stop-color="#ffffff"/>
-            <stop offset="70%" stop-color="#cfd8dc"/>
-            <stop offset="100%" stop-color="#607d8b"/>
-          </linearGradient>
-          <linearGradient id="p38Wing" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#ffffff"/>
-            <stop offset="65%" stop-color="#cfd8dc"/>
-            <stop offset="100%" stop-color="#78909c"/>
-          </linearGradient>
-        </defs>
-        <!-- 雙尾桁 -->
-        <path d="M35 34 L45 34 L46 105 L34 105 Z" fill="url(#p38Metal)" stroke="#1c2833" stroke-width="2.2"/>
-        <path d="M83 34 L93 34 L94 105 L82 105 Z" fill="url(#p38Metal)" stroke="#1c2833" stroke-width="2.2"/>
-        <!-- 水平尾翼與紅尾舵 -->
-        <path d="M22 94 L106 94 L101 106 L27 106 Z" fill="url(#p38Wing)" stroke="#1c2833" stroke-width="2.2"/>
-        <path d="M36 86 L44 86 L43 112 L37 112 Z" fill="#d32f2f" stroke="#1c2833" stroke-width="1.4"/>
-        <path d="M84 86 L92 86 L91 112 L85 112 Z" fill="#d32f2f" stroke="#1c2833" stroke-width="1.4"/>
-        <!-- 主機翼與面板縫線 -->
-        <path d="M8 55 L120 55 L113 73 L15 73 Z" fill="url(#p38Wing)" stroke="#1c2833" stroke-width="2.4"/>
-        <line x1="20" y1="64" x2="108" y2="64" stroke="#546e7a" stroke-width="1" stroke-dasharray="4 3"/>
-        <!-- 紅條與星徽 -->
-        <rect x="14" y="57" width="16" height="5" fill="#e53935"/>
-        <rect x="98" y="57" width="16" height="5" fill="#e53935"/>
-        <circle cx="25" cy="67" r="5.2" fill="#1565c0" stroke="#ffffff" stroke-width="1.2"/>
-        <polygon points="25,63.2 26.3,65.8 29.2,66 27,67.9 27.7,70.7 25,69.2 22.3,70.7 23,67.9 20.8,66 23.7,65.8" fill="#ffffff"/>
-        <circle cx="103" cy="67" r="5.2" fill="#1565c0" stroke="#ffffff" stroke-width="1.2"/>
-        <polygon points="103,63.2 104.3,65.8 107.2,66 105,67.9 105.7,70.7 103,69.2 100.3,70.7 101,67.9 98.8,66 101.7,65.8" fill="#ffffff"/>
-        <!-- 雙引擎紅機鼻 -->
-        <path d="M35 34 Q40 16 45 34 Z" fill="#e53935" stroke="#1c2833" stroke-width="1.6"/>
-        <path d="M83 34 Q88 16 93 34 Z" fill="#e53935" stroke="#1c2833" stroke-width="1.6"/>
-        <!-- 中央座艙機身 -->
-        <path d="M64 12 L72 38 L71 87 L57 87 L56 38 Z" fill="url(#p38Metal)" stroke="#1c2833" stroke-width="2.4"/>
-        <path d="M64 12 L69 24 L59 24 Z" fill="#e53935"/>
-        <!-- 座艙反光罩 -->
-        <ellipse cx="64" cy="46" rx="4.8" ry="10" fill="#29b6f6" stroke="#0d47a1" stroke-width="1.5"/>
-        <ellipse cx="62.5" cy="43" rx="1.6" ry="4.5" fill="#e1f5fe" opacity="0.85"/>
-      </svg>
-    `,
+  function drawCylindricalBody(g, x, yTop, yBot, rTop, rMid, rBot, palette) {
+    const yMid = (yTop + yBot) * 0.44;
+    const maxR = Math.max(rTop, rMid, rBot);
+    const grad = g.createLinearGradient(x - maxR, 0, x + maxR, 0);
+    grad.addColorStop(0.0, palette.dark);
+    grad.addColorStop(0.28, palette.mid);
+    grad.addColorStop(0.46, palette.light);
+    grad.addColorStop(0.68, palette.mid);
+    grad.addColorStop(1.0, palette.shadow);
 
-    // 2. P-51 野馬式（銀翼光影＋紅黃棋盤機鼻＋藍色翼標）
-    P51: `
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-        <defs>
-          <linearGradient id="p51Silver" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#ffffff"/>
-            <stop offset="50%" stop-color="#cfd8dc"/>
-            <stop offset="100%" stop-color="#607d8b"/>
-          </linearGradient>
-        </defs>
-        <path d="M36 95 L92 95 L85 107 L43 107 Z" fill="url(#p51Silver)" stroke="#1c2833" stroke-width="2.2"/>
-        <path d="M10 51 L118 54 L111 73 L17 73 Z" fill="url(#p51Silver)" stroke="#1c2833" stroke-width="2.4"/>
-        <rect x="17" y="56" width="14" height="13" rx="2" fill="#1565c0" stroke="#ffffff" stroke-width="1.2"/>
-        <rect x="97" y="56" width="14" height="13" rx="2" fill="#1565c0" stroke="#ffffff" stroke-width="1.2"/>
-        <path d="M64 10 L74 34 L72 108 L64 117 L56 108 L54 34 Z" fill="url(#p51Silver)" stroke="#1c2833" stroke-width="2.4"/>
-        <path d="M64 10 L72 27 L56 27 Z" fill="#fdd835"/>
-        <rect x="56" y="27" width="16" height="8" fill="#e53935"/>
-        <line x1="56" y1="31" x2="72" y2="31" stroke="#fdd835" stroke-width="2" stroke-dasharray="3 3"/>
-        <ellipse cx="64" cy="54" rx="5.2" ry="11.5" fill="#29b6f6" stroke="#0d47a1" stroke-width="1.5"/>
-        <ellipse cx="62.5" cy="51" rx="1.7" ry="5" fill="#e1f5fe" opacity="0.85"/>
-      </svg>
-    `,
+    g.fillStyle = grad;
+    g.beginPath();
+    g.moveTo(x - rTop, yTop);
+    g.quadraticCurveTo(x - rMid, yMid, x - rBot, yBot);
+    g.lineTo(x + rBot, yBot);
+    g.quadraticCurveTo(x + rMid, yMid, x + rTop, yTop);
+    g.closePath();
+    g.fill();
 
-    // 3. F-16 戰隼式（立體三角翼＋掛載飛彈＋氣泡座艙高光）
-    F16: `
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-        <defs>
-          <linearGradient id="f16Hull" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stop-color="#607d8b"/>
-            <stop offset="45%" stop-color="#eceff1"/>
-            <stop offset="100%" stop-color="#546e7a"/>
-          </linearGradient>
-        </defs>
-        <path d="M34 92 L94 92 L87 109 L41 109 Z" fill="#78909c" stroke="#101820" stroke-width="2.2"/>
-        <path d="M14 74 L53 43 L75 43 L114 74 L114 83 L14 83 Z" fill="#90a4ae" stroke="#101820" stroke-width="2.4"/>
-        <!-- 翼下飛彈掛架 -->
-        <rect x="30" y="72" width="5" height="18" rx="1.5" fill="#cfd8dc" stroke="#263238" stroke-width="1"/>
-        <rect x="93" y="72" width="5" height="18" rx="1.5" fill="#cfd8dc" stroke="#263238" stroke-width="1"/>
-        <!-- 翼尖空對空飛彈 -->
-        <rect x="11" y="60" width="4.5" height="26" rx="2" fill="#ffffff" stroke="#d32f2f" stroke-width="1.2"/>
-        <rect x="112.5" y="60" width="4.5" height="26" rx="2" fill="#ffffff" stroke="#d32f2f" stroke-width="1.2"/>
-        <!-- 主機身 -->
-        <path d="M64 8 L74 39 L73 107 L55 107 L54 39 Z" fill="url(#f16Hull)" stroke="#101820" stroke-width="2.4"/>
-        <!-- 座艙罩 -->
-        <ellipse cx="64" cy="39" rx="5.8" ry="14" fill="#ffb300" stroke="#263238" stroke-width="1.5"/>
-        <ellipse cx="62.2" cy="35" rx="1.8" ry="6" fill="#fff8e1" opacity="0.85"/>
-      </svg>
-    `,
+    g.strokeStyle = 'rgba(15, 23, 42, 0.32)';
+    g.lineWidth = 0.95;
+    for (let i = 1; i < 5; i++) {
+      const t = i / 5;
+      const py = yTop + (yBot - yTop) * t;
+      const curR = rMid * (1 - Math.abs(t - 0.45) * 0.35);
+      g.beginPath();
+      g.moveTo(x - curR * 0.88, py);
+      g.lineTo(x + curR * 0.88, py);
+      g.stroke();
+    }
+  }
 
-    // 4. F-22 猛禽式（隱形菱形翼＋雙傾斜垂尾＋金屬光澤）
-    F22: `
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-        <defs>
-          <linearGradient id="f22Stealth" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#78909c"/>
-            <stop offset="50%" stop-color="#455a64"/>
-            <stop offset="100%" stop-color="#263238"/>
-          </linearGradient>
-        </defs>
-        <path d="M28 96 L100 96 L91 113 L37 113 Z" fill="#37474f" stroke="#0d1318" stroke-width="2.2"/>
-        <path d="M8 74 L49 41 L79 41 L120 74 L107 87 L21 87 Z" fill="url(#f22Stealth)" stroke="#0d1318" stroke-width="2.5"/>
-        <path d="M64 7 L78 38 L77 107 L51 107 L50 38 Z" fill="url(#f22Stealth)" stroke="#0d1318" stroke-width="2.5"/>
-        <path d="M64 7 L73 34 L55 34 Z" fill="#263238"/>
-        <ellipse cx="64" cy="38" rx="6.2" ry="13.5" fill="#ffd54f" stroke="#263238" stroke-width="1.6"/>
-        <ellipse cx="62" cy="34" rx="2" ry="6" fill="#fffde7" opacity="0.8"/>
-      </svg>
-    `,
+  function drawSculptedWing(g, pts, palette) {
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    pts.forEach(([px, py]) => {
+      if (px < minX) minX = px;
+      if (px > maxX) maxX = px;
+      if (py < minY) minY = py;
+      if (py > maxY) maxY = py;
+    });
 
-    // 5. F-35 閃電 II（隱形機身＋青色座艙反光）
-    F35: `
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-        <defs>
-          <linearGradient id="f35Grad" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#607d8b"/>
-            <stop offset="60%" stop-color="#37474f"/>
-            <stop offset="100%" stop-color="#1c252c"/>
-          </linearGradient>
-        </defs>
-        <path d="M30 95 L98 95 L89 111 L39 111 Z" fill="#37474f" stroke="#0d1318" stroke-width="2.2"/>
-        <path d="M12 72 L47 43 L81 43 L116 72 L105 85 L23 85 Z" fill="url(#f35Grad)" stroke="#0d1318" stroke-width="2.4"/>
-        <path d="M64 9 L77 38 L75 107 L53 107 L51 38 Z" fill="url(#f35Grad)" stroke="#0d1318" stroke-width="2.4"/>
-        <ellipse cx="64" cy="39" rx="6.2" ry="12.5" fill="#26c6da" stroke="#004d40" stroke-width="1.6"/>
-        <ellipse cx="62" cy="35" rx="2" ry="5.5" fill="#e0f7fa" opacity="0.85"/>
-      </svg>
-    `,
+    const wingGrad = g.createLinearGradient(0, minY, 0, maxY);
+    wingGrad.addColorStop(0.0, palette.light);
+    wingGrad.addColorStop(0.32, palette.mid);
+    wingGrad.addColorStop(0.78, palette.dark);
+    wingGrad.addColorStop(1.0, palette.shadow);
 
-    // 僚機
-    wingman: `
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-        <path d="M14 64 L53 43 L75 43 L114 64 L107 77 L21 77 Z" fill="#42a5f5" stroke="#0d47a1" stroke-width="2.2"/>
-        <path d="M64 15 L72 42 L71 97 L57 97 L56 42 Z" fill="#e3f2fd" stroke="#0d47a1" stroke-width="2.2"/>
-        <ellipse cx="64" cy="46" rx="4.5" ry="9" fill="#ffe082" stroke="#0d47a1" stroke-width="1.3"/>
-      </svg>
-    `,
+    g.fillStyle = wingGrad;
+    g.beginPath();
+    pts.forEach(([px, py], idx) => {
+      if (idx === 0) g.moveTo(px, py);
+      else g.lineTo(px, py);
+    });
+    g.closePath();
+    g.fill();
 
-    // 一般敵機（1941/1943 海軍藍機翼＋金屬機身）
-    enemyBlue: `
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-        <defs>
-          <linearGradient id="eBlueG" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#748ffc"/>
-            <stop offset="100%" stop-color="#2b45a8"/>
-          </linearGradient>
-        </defs>
-        <path d="M34 21 L94 21 L87 34 L41 34 Z" fill="#4c6ef5" stroke="#111827" stroke-width="2.2"/>
-        <path d="M10 51 L118 51 L106 70 L22 70 Z" fill="url(#eBlueG)" stroke="#111827" stroke-width="2.5"/>
-        <line x1="18" y1="60" x2="110" y2="60" stroke="#dbe4ff" stroke-width="1.2" opacity="0.6"/>
-        <path d="M55 17 L73 17 L71 97 L64 116 L57 97 Z" fill="#91a7ff" stroke="#111827" stroke-width="2.5"/>
-        <ellipse cx="64" cy="72" rx="5.5" ry="9.5" fill="#ffd43b" stroke="#111827" stroke-width="1.5"/>
-      </svg>
-    `,
+    g.strokeStyle = 'rgba(15, 23, 42, 0.62)';
+    g.lineWidth = 1.15;
+    g.stroke();
 
-    // 紅色編隊機（全滅掉 POW）
-    enemyRed: `
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-        <defs>
-          <linearGradient id="eRedG" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#ff8787"/>
-            <stop offset="100%" stop-color="#b51717"/>
-          </linearGradient>
-        </defs>
-        <path d="M32 19 L96 19 L89 33 L39 33 Z" fill="#fa5252" stroke="#240505" stroke-width="2.2"/>
-        <path d="M8 49 L120 49 L107 70 L21 70 Z" fill="url(#eRedG)" stroke="#240505" stroke-width="2.6"/>
-        <rect x="16" y="54" width="16" height="6" fill="#ffd43b"/>
-        <rect x="96" y="54" width="16" height="6" fill="#ffd43b"/>
-        <path d="M54 15 L74 15 L72 97 L64 118 L56 97 Z" fill="#ff4747" stroke="#240505" stroke-width="2.6"/>
-        <ellipse cx="64" cy="72" rx="5.8" ry="10" fill="#ffe066" stroke="#240505" stroke-width="1.6"/>
-      </svg>
-    `,
+    const sheen = g.createLinearGradient(minX, 0, maxX, 0);
+    sheen.addColorStop(0.0, 'rgba(255,255,255,0)');
+    sheen.addColorStop(0.35, 'rgba(255,255,255,0.22)');
+    sheen.addColorStop(0.5, 'rgba(255,255,255,0.05)');
+    sheen.addColorStop(0.7, 'rgba(255,255,255,0.2)');
+    sheen.addColorStop(1.0, 'rgba(255,255,255,0)');
+    g.fillStyle = sheen;
+    g.fill();
+  }
 
-    // 中型四引擎轟炸機
-    bomber: `
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 128">
-        <defs>
-          <linearGradient id="bWingG" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#868e96"/>
-            <stop offset="60%" stop-color="#495057"/>
-            <stop offset="100%" stop-color="#212529"/>
-          </linearGradient>
-        </defs>
-        <path d="M42 15 L118 15 L109 29 L51 29 Z" fill="#495057" stroke="#111827" stroke-width="2.4"/>
-        <path d="M6 47 L154 47 L143 70 L17 70 Z" fill="url(#bWingG)" stroke="#111827" stroke-width="2.8"/>
-        <rect x="26" y="40" width="13" height="35" rx="4" fill="#212529" stroke="#ced4da" stroke-width="1.5"/>
-        <rect x="51" y="40" width="13" height="35" rx="4" fill="#212529" stroke="#ced4da" stroke-width="1.5"/>
-        <rect x="96" y="40" width="13" height="35" rx="4" fill="#212529" stroke="#ced4da" stroke-width="1.5"/>
-        <rect x="121" y="40" width="13" height="35" rx="4" fill="#212529" stroke="#ced4da" stroke-width="1.5"/>
-        <path d="M67 11 L93 11 L95 99 L80 120 L65 99 Z" fill="#5c6770" stroke="#111827" stroke-width="2.8"/>
-        <rect x="72" y="68" width="16" height="19" rx="4" fill="#ffd43b" stroke="#111827" stroke-width="1.6"/>
-      </svg>
-    `,
+  function drawCanopy(g, x, y, rx, ry, tint = '#0f2942') {
+    const cGrad = g.createRadialGradient(x - rx * 0.3, y - ry * 0.25, 0.5, x, y, Math.max(rx, ry));
+    cGrad.addColorStop(0, '#7dd3fc');
+    cGrad.addColorStop(0.35, '#1d4ed8');
+    cGrad.addColorStop(0.75, tint);
+    cGrad.addColorStop(1, '#06101e');
 
-    // 魔王 1：大和級重型戰列艦（1941/1943 艦體甲板＋三聯主砲＋破浪尾跡）
-    boss_battleship: `
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160">
-        <defs>
-          <linearGradient id="deckGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#a1887f"/>
-            <stop offset="50%" stop-color="#8d6e63"/>
-            <stop offset="100%" stop-color="#5d4037"/>
-          </linearGradient>
-          <linearGradient id="hullGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#78909c"/>
-            <stop offset="100%" stop-color="#263238"/>
-          </linearGradient>
-        </defs>
-        <!-- 船尾尾跡與破浪 -->
-        <path d="M75 18 Q120 8 165 18 L185 45 L55 45 Z" fill="rgba(225, 245, 254, 0.22)"/>
-        <ellipse cx="120" cy="84" rx="112" ry="48" fill="rgba(200, 240, 255, 0.25)"/>
-        <!-- 外鋼甲艦體 -->
-        <path d="M14 82 Q62 46 120 46 Q178 46 226 82 Q178 118 120 118 Q62 118 14 82 Z" fill="url(#hullGrad)" stroke="#0d171d" stroke-width="3.2"/>
-        <!-- 柚木甲板與拼接線 -->
-        <path d="M30 82 Q70 55 120 55 Q170 55 210 82 Q170 109 120 109 Q70 109 30 82 Z" fill="url(#deckGrad)" stroke="#3e2723" stroke-width="1.8"/>
-        <line x1="65" y1="62" x2="65" y2="102" stroke="#4e342e" stroke-width="1.2" stroke-dasharray="4 3"/>
-        <line x1="175" y1="62" x2="175" y2="102" stroke="#4e342e" stroke-width="1.2" stroke-dasharray="4 3"/>
-        <!-- 中央艦橋指揮塔 -->
-        <rect x="96" y="60" width="48" height="40" rx="6" fill="#37474f" stroke="#eceff1" stroke-width="2.2"/>
-        <rect x="106" y="68" width="28" height="24" rx="4" fill="#d32f2f" stroke="#ffd54f" stroke-width="1.6"/>
-        <!-- 左右三聯裝 46cm 主砲塔 -->
-        <circle cx="56" cy="82" r="12.5" fill="#263238" stroke="#eceff1" stroke-width="2.2"/>
-        <rect x="28" y="76" width="26" height="3.2" fill="#eceff1"/>
-        <rect x="28" y="80.5" width="26" height="3.2" fill="#eceff1"/>
-        <rect x="28" y="85" width="26" height="3.2" fill="#eceff1"/>
+    g.fillStyle = cGrad;
+    g.beginPath();
+    g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+    g.fill();
 
-        <circle cx="184" cy="82" r="12.5" fill="#263238" stroke="#eceff1" stroke-width="2.2"/>
-        <rect x="186" y="76" width="26" height="3.2" fill="#eceff1"/>
-        <rect x="186" y="80.5" width="26" height="3.2" fill="#eceff1"/>
-        <rect x="186" y="85" width="26" height="3.2" fill="#eceff1"/>
+    g.strokeStyle = '#cbd5e1';
+    g.lineWidth = 0.9;
+    g.stroke();
+  }
 
-        <!-- 艦首防空副砲 -->
-        <circle cx="120" cy="122" r="9.5" fill="#b71c1c" stroke="#ffd54f" stroke-width="2"/>
-      </svg>
-    `,
+  function drawPropBlur(g, x, y, radius) {
+    const pGrad = g.createRadialGradient(x, y, 1, x, y, radius);
+    pGrad.addColorStop(0, 'rgba(255,255,255,0.75)');
+    pGrad.addColorStop(0.55, 'rgba(226,232,240,0.32)');
+    pGrad.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = pGrad;
+    g.beginPath();
+    g.ellipse(x, y, radius, 3.0, 0, 0, Math.PI * 2);
+    g.fill();
+  }
 
-    // 魔王 2：雙身空中要塞
-    boss_fortress: `
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 145">
-        <path d="M10 46 L210 46 L192 76 L28 76 Z" fill="#37474f" stroke="#ff5252" stroke-width="2.5"/>
-        <path d="M36 96 L184 96 L168 114 L52 114 Z" fill="#455a64" stroke="#b0bec5" stroke-width="2"/>
-        <path d="M72 16 L90 16 L92 122 L81 134 L70 122 Z" fill="#263238" stroke="#ff7043" stroke-width="2.5"/>
-        <path d="M130 16 L148 16 L150 122 L139 134 L128 122 Z" fill="#263238" stroke="#ff7043" stroke-width="2.5"/>
-        <rect x="88" y="42" width="44" height="44" rx="8" fill="#b71c1c" stroke="#ffd740" stroke-width="2.5"/>
-        <circle cx="110" cy="64" r="11" fill="#ffeb3b"/>
-      </svg>
-    `,
+  function drawUSRoundel(g, x, y, r) {
+    g.fillStyle = '#1e3a8a';
+    g.beginPath();
+    g.arc(x, y, r, 0, Math.PI * 2);
+    g.fill();
 
-    // 魔王 3：太平洋航空母艦（飛行甲板跑道＋艦島＋起降標線）
-    boss_carrier: `
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 155">
-        <ellipse cx="120" cy="80" rx="112" ry="44" fill="rgba(200, 240, 255, 0.24)"/>
-        <polygon points="16,58 218,52 226,104 24,110" fill="#37474f" stroke="#cfd8dc" stroke-width="3"/>
-        <line x1="28" y1="82" x2="212" y2="78" stroke="#ffd54f" stroke-width="3.2" stroke-dasharray="14 8"/>
-        <line x1="28" y1="67" x2="212" y2="63" stroke="#ffffff" stroke-width="1.6"/>
-        <line x1="28" y1="97" x2="212" y2="93" stroke="#ffffff" stroke-width="1.6"/>
-        <rect x="122" y="34" width="40" height="20" rx="4" fill="#c62828" stroke="#ffd54f" stroke-width="2"/>
-        <polygon points="56,80 72,74 72,86" fill="#ff5252"/>
-        <polygon points="90,79 106,73 106,85" fill="#ff5252"/>
-      </svg>
-    `,
+    g.fillStyle = '#ffffff';
+    g.fillRect(x - r * 1.45, y - r * 0.35, r * 2.9, r * 0.7);
+    g.beginPath();
+    g.arc(x, y, r * 0.72, 0, Math.PI * 2);
+    g.fill();
 
-    // 魔王 4：超音速隱形戰略轟炸機
-    boss_stealth: `
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 140">
-        <polygon points="110,12 212,72 174,102 142,84 110,114 78,84 46,102 8,72" fill="#1c252c" stroke="#00e5ff" stroke-width="2.6"/>
-        <polygon points="110,26 176,68 110,94 44,68" fill="#263238" stroke="#ff4081" stroke-width="1.8"/>
-        <circle cx="110" cy="64" r="14" fill="#d500f9" stroke="#00e5ff" stroke-width="2.5"/>
-        <circle cx="110" cy="64" r="6" fill="#ffffff"/>
-      </svg>
-    `
+    g.fillStyle = '#dc2626';
+    g.fillRect(x - r * 1.45, y - r * 0.14, r * 2.9, r * 0.28);
+  }
+
+  function drawHinamaru(g, x, y, r) {
+    g.fillStyle = '#ffffff';
+    g.beginPath();
+    g.arc(x, y, r, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = '#dc2626';
+    g.beginPath();
+    g.arc(x, y, r * 0.76, 0, Math.PI * 2);
+    g.fill();
+  }
+
+  function renderFighterOffscreen(planeKey, isSideFighter = false) {
+    const c = makeOffscreen(180, 180);
+    const g = c.getContext('2d');
+    g.save();
+    g.translate(90, 90);
+
+    const silverMetal = { light: '#ffffff', mid: '#d8e1eb', dark: '#94a3b8', shadow: '#475569' };
+    const tacticalGrey = { light: '#cbd5e1', mid: '#8896a6', dark: '#52606d', shadow: '#27303f' };
+    const stealthSlate = { light: '#9fb3c8', mid: '#627d98', dark: '#334e68', shadow: '#102a43' };
+
+    if (planeKey === 'P38' && !isSideFighter) {
+      drawSculptedWing(g, [
+        [-68, -6], [-24, -14], [24, -14], [68, -6],
+        [64, 5], [22, 10], [-22, 10], [-64, 5]
+      ], silverMetal);
+
+      g.strokeStyle = 'rgba(15, 23, 42, 0.35)';
+      g.lineWidth = 0.9;
+      g.beginPath();
+      g.moveTo(-60, 2);
+      g.lineTo(-26, 5);
+      g.moveTo(60, 2);
+      g.lineTo(26, 5);
+      g.stroke();
+
+      drawSculptedWing(g, [
+        [-32, 42], [32, 42], [29, 51], [-29, 51]
+      ], silverMetal);
+
+      [-23, 23].forEach((bx) => {
+        drawCylindricalBody(g, bx, -42, 52, 5.2, 6.4, 3.6, silverMetal);
+        g.fillStyle = '#dc2626';
+        g.beginPath();
+        g.moveTo(bx - 4.8, -42);
+        g.lineTo(bx + 4.8, -42);
+        g.lineTo(bx, -54);
+        g.closePath();
+        g.fill();
+
+        g.fillStyle = '#ffffff';
+        g.fillRect(bx - 4.8, -42, 9.6, 3.2);
+        drawPropBlur(g, bx, -52, 16);
+
+        g.fillStyle = '#1e293b';
+        g.fillRect(bx - 2.4, 6, 4.8, 12);
+        g.strokeStyle = '#94a3b8';
+        g.lineWidth = 0.8;
+        g.strokeRect(bx - 2.4, 6, 4.8, 12);
+      });
+
+      drawCylindricalBody(g, 0, -32, 6, 6.2, 8.2, 4.5, silverMetal);
+      g.fillStyle = '#1e293b';
+      g.fillRect(-2.5, -39, 1.4, 7);
+      g.fillRect(1.1, -39, 1.4, 7);
+      g.fillRect(-0.7, -41, 1.4, 9);
+
+      drawCanopy(g, 0, -16, 4.2, 10.5);
+      drawUSRoundel(g, -46, -2, 5.2);
+      drawUSRoundel(g, 46, -2, 5.2);
+    } else if (planeKey === 'P51' || isSideFighter) {
+      drawSculptedWing(g, [
+        [-64, -4], [-12, -13], [12, -13], [64, -4],
+        [58, 8], [14, 13], [-14, 13], [-58, 8]
+      ], silverMetal);
+
+      g.strokeStyle = 'rgba(15, 23, 42, 0.35)';
+      g.lineWidth = 0.9;
+      g.beginPath();
+      g.moveTo(-54, 4);
+      g.lineTo(-16, 8);
+      g.moveTo(54, 4);
+      g.lineTo(16, 8);
+      g.stroke();
+
+      drawSculptedWing(g, [
+        [-22, 36], [22, 36], [18, 46], [-18, 46]
+      ], silverMetal);
+
+      drawCylindricalBody(g, 0, -48, 48, 5.5, 7.6, 3.5, silverMetal);
+
+      g.fillStyle = '#dc2626';
+      g.beginPath();
+      g.moveTo(-4.6, -48);
+      g.lineTo(4.6, -48);
+      g.lineTo(0, -57);
+      g.closePath();
+      g.fill();
+
+      g.fillStyle = '#facc15';
+      g.fillRect(-5.8, -46, 11.6, 4.5);
+
+      [-28, -23, 23, 28].forEach((sx, idx) => {
+        g.fillStyle = idx % 2 === 0 ? '#0f172a' : '#f8fafc';
+        g.fillRect(sx - 2.2, -9, 4.4, 18);
+      });
+
+      drawCanopy(g, 0, -8, 4.0, 11.0);
+      drawPropBlur(g, 0, -56, 19);
+      drawUSRoundel(g, -44, 1, 5.0);
+      drawUSRoundel(g, 44, 1, 5.0);
+    } else if (planeKey === 'F16') {
+      drawSculptedWing(g, [
+        [-54, 10], [-14, -22], [14, -22], [54, 10],
+        [48, 22], [12, 22], [-12, 22], [-48, 22]
+      ], tacticalGrey);
+
+      drawSculptedWing(g, [
+        [-26, 34], [26, 34], [22, 47], [-22, 47]
+      ], tacticalGrey);
+
+      drawCylindricalBody(g, 0, -54, 48, 3.5, 8.2, 5.2, tacticalGrey);
+
+      g.fillStyle = '#334155';
+      g.beginPath();
+      g.moveTo(-4.2, -40);
+      g.lineTo(4.2, -40);
+      g.lineTo(0, -58);
+      g.closePath();
+      g.fill();
+
+      drawCanopy(g, 0, -22, 4.4, 12.5, '#78350f');
+
+      [-56, 56].forEach((mx) => {
+        g.fillStyle = '#f8fafc';
+        g.fillRect(mx - 1.5, 2, 3, 24);
+        g.fillStyle = '#dc2626';
+        g.fillRect(mx - 1.5, -1, 3, 3);
+        g.fillStyle = '#475569';
+        g.fillRect(mx - 2.6, 20, 5.2, 3);
+      });
+
+      g.fillStyle = '#1e293b';
+      g.fillRect(-4.5, 47, 9, 6);
+    } else if (planeKey === 'F22') {
+      drawSculptedWing(g, [
+        [0, -56], [13, -24], [60, 10], [32, 24],
+        [24, 46], [-24, 46], [-32, 24], [-60, 10], [-13, -24]
+      ], stealthSlate);
+
+      drawCylindricalBody(g, 0, -52, 44, 4.0, 11.5, 8.5, stealthSlate);
+
+      g.fillStyle = 'rgba(15, 23, 42, 0.24)';
+      g.beginPath();
+      g.moveTo(-26, -4);
+      g.lineTo(-48, 12);
+      g.lineTo(-28, 20);
+      g.closePath();
+      g.fill();
+
+      g.beginPath();
+      g.moveTo(26, -4);
+      g.lineTo(48, 12);
+      g.lineTo(28, 20);
+      g.closePath();
+      g.fill();
+
+      drawCanopy(g, 0, -22, 4.6, 12.0, '#713f12');
+
+      g.strokeStyle = '#e2e8f0';
+      g.lineWidth = 1.4;
+      g.beginPath();
+      g.moveTo(-12, 22);
+      g.lineTo(-24, 48);
+      g.moveTo(12, 22);
+      g.lineTo(24, 48);
+      g.stroke();
+    } else {
+      drawSculptedWing(g, [
+        [0, -55], [13, -22], [56, 10], [28, 22],
+        [26, 46], [-26, 46], [-28, 22], [-56, 10], [-13, -22]
+      ], tacticalGrey);
+
+      drawCylindricalBody(g, 0, -52, 45, 4.2, 11.2, 7.8, tacticalGrey);
+
+      g.strokeStyle = 'rgba(226, 232, 240, 0.45)';
+      g.lineWidth = 1.1;
+      g.beginPath();
+      g.moveTo(-11, -18);
+      g.lineTo(-11, 42);
+      g.moveTo(11, -18);
+      g.lineTo(11, 42);
+      g.stroke();
+
+      drawCanopy(g, 0, -21, 4.8, 11.8);
+    }
+
+    g.restore();
+    return c;
+  }
+
+  function renderEnemyOffscreen(kind) {
+    const c = makeOffscreen(200, 200);
+    const g = c.getContext('2d');
+    g.save();
+    g.translate(100, 100);
+
+    const redPalette = { light: '#fca5a5', mid: '#dc2626', dark: '#991b1b', shadow: '#450a0a' };
+    const navyPalette = { light: '#cbd5e1', mid: '#64748b', dark: '#334155', shadow: '#0f172a' };
+    const mediumPalette = { light: '#d9f99d', mid: '#65a30d', dark: '#3f6212', shadow: '#1a2e05' };
+    const heavyPalette = { light: '#a3b18a', mid: '#586942', dark: '#3a472a', shadow: '#1c2414' };
+
+    if (kind === 'large') {
+      drawSculptedWing(g, [
+        [-84, -6], [-13, -17], [13, -17], [84, -6],
+        [78, 11], [13, 17], [-13, 17], [-78, 11]
+      ], heavyPalette);
+
+      drawSculptedWing(g, [
+        [-31, -56], [31, -56], [26, -42], [-26, -42]
+      ], heavyPalette);
+
+      drawCylindricalBody(g, 0, -64, 68, 5.5, 10.2, 7.2, heavyPalette);
+
+      g.fillStyle = '#eab308';
+      g.fillRect(-74, 9, 60, 2.4);
+      g.fillRect(14, 9, 60, 2.4);
+
+      [-54, -27, 27, 54].forEach((ex) => {
+        drawCylindricalBody(g, ex, -14, 17, 4.2, 5.2, 4.0, navyPalette);
+        drawPropBlur(g, ex, 19, 11.5);
+      });
+
+      drawCanopy(g, 0, 48, 5.6, 10.5, '#1e293b');
+      drawHinamaru(g, -65, 1, 6.2);
+      drawHinamaru(g, 65, 1, 6.2);
+      g.restore();
+      return c;
+    }
+
+    if (kind === 'medium') {
+      drawSculptedWing(g, [
+        [-64, -5], [-11, -14], [11, -14], [64, -5],
+        [58, 9], [11, 14], [-11, 14], [-58, 9]
+      ], mediumPalette);
+
+      drawSculptedWing(g, [
+        [-24, -48], [24, -48], [19, -35], [-19, -35]
+      ], mediumPalette);
+
+      drawCylindricalBody(g, 0, -54, 56, 4.2, 8.2, 5.8, mediumPalette);
+
+      [-25, 25].forEach((ex) => {
+        drawCylindricalBody(g, ex, -13, 17, 4.0, 5.0, 3.8, navyPalette);
+        drawPropBlur(g, ex, 19, 12);
+      });
+
+      drawCanopy(g, 0, 20, 4.2, 11.0, '#0f172a');
+      drawHinamaru(g, -45, 1, 5.4);
+      drawHinamaru(g, 45, 1, 5.4);
+      g.restore();
+      return c;
+    }
+
+    const pal = kind === 'red' ? redPalette : navyPalette;
+
+    drawSculptedWing(g, [
+      [-52, -5], [-10, -12], [10, -12], [52, -5],
+      [46, 7], [10, 12], [-10, 12], [-46, 7]
+    ], pal);
+
+    drawSculptedWing(g, [
+      [-19, -40], [19, -40], [15, -29], [-15, -29]
+    ], pal);
+
+    drawCylindricalBody(g, 0, -45, 47, 3.6, 7.0, 5.2, pal);
+
+    g.fillStyle = '#0f172a';
+    g.beginPath();
+    g.arc(0, 43, 5.0, 0, Math.PI * 2);
+    g.fill();
+
+    drawPropBlur(g, 0, 49, 15);
+    drawCanopy(g, 0, 6, 3.5, 9.8, '#0f172a');
+
+    drawHinamaru(g, -31, 0, 5.0);
+    drawHinamaru(g, 31, 0, 5.0);
+
+    g.restore();
+    return c;
+  }
+
+  // ==============================
+  // 寫實軍艦雙層砲塔與高射砲繪製（動態旋轉）
+  // ==============================
+  function drawDynamicTurret(ctx, x, y, aimAngle, scale = 1.0) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+    ctx.rotate(aimAngle - Math.PI / 2);
+
+    // 砲塔投射在甲板上的立體陰影
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.52)';
+    ctx.beginPath();
+    ctx.ellipse(2.5, 3.5, 18, 22, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 三聯裝主砲管＋防盾防水帆布＋砲口制退環
+    [-6, 0, 6].forEach((bx) => {
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(bx - 1.7, 9, 3.8, 30);
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillRect(bx - 1.7, 9, 1.9, 30);
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(bx - 2.3, 36, 4.6, 3.5);
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(bx - 2.4, 9, 4.8, 5);
+    });
+
+    // 裝甲砲塔外殼
+    const tGrad = ctx.createLinearGradient(-16, 0, 16, 0);
+    tGrad.addColorStop(0, '#475569');
+    tGrad.addColorStop(0.5, '#cbd5e1');
+    tGrad.addColorStop(1, '#334155');
+    ctx.fillStyle = tGrad;
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 1.5;
+
+    ctx.beginPath();
+    ctx.moveTo(-11, 12);
+    ctx.lineTo(-16, -10);
+    ctx.lineTo(-7, -18);
+    ctx.lineTo(7, -18);
+    ctx.lineTo(16, -10);
+    ctx.lineTo(11, 12);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // 光學測距儀橫桿
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillRect(-18, -6, 36, 4.2);
+    ctx.strokeRect(-18, -6, 36, 4.2);
+    ctx.restore();
+  }
+
+  // 航空母艦兩舷雙聯裝防空高射砲座（動態旋轉追蹤玩家）
+  function drawCarrierAATurret(ctx, x, y, aimAngle) {
+    ctx.save();
+    ctx.translate(x, y);
+
+    // 圓形防空砲座圍欄
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.5)';
+    ctx.beginPath();
+    ctx.arc(1.5, 2, 9.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#475569';
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.arc(0, 0, 8.8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.rotate(aimAngle - Math.PI / 2);
+
+    // 雙聯裝高射砲管
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(-3.4, 2, 2.2, 13);
+    ctx.fillRect(1.2, 2, 2.2, 13);
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillRect(-3.4, 2, 1.1, 13);
+    ctx.fillRect(1.2, 2, 1.1, 13);
+
+    // 砲盾
+    ctx.fillStyle = '#94a3b8';
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.roundRect(-5.2, -4.5, 10.4, 8.5, 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  // ==============================
+  // 大和號戰列艦重製（真實勺形球鼻艏＋裝甲甲板＋水線陰影，不再像魚形）
+  // ==============================
+  function renderYamatoVerticalOffscreen() {
+    const c = makeOffscreen(260, 600);
+    const g = c.getContext('2d');
+    g.save();
+    g.translate(130, 295);
+
+    // 1. 艦體破浪白沫與V型尾流
+    const wakeGrad = g.createRadialGradient(0, 10, 48, 0, 0, 285);
+    wakeGrad.addColorStop(0, 'rgba(240, 249, 255, 0.82)');
+    wakeGrad.addColorStop(0.62, 'rgba(186, 230, 253, 0.36)');
+    wakeGrad.addColorStop(1, 'rgba(186, 230, 253, 0)');
+    g.fillStyle = wakeGrad;
+    g.beginPath();
+    g.ellipse(0, 5, 74, 282, 0, 0, Math.PI * 2);
+    g.fill();
+
+    // 艦艏（朝下）破浪白線
+    g.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+    g.lineWidth = 3.6;
+    g.beginPath();
+    g.moveTo(0, 272);
+    g.quadraticCurveTo(-44, 200, -56, 75);
+    g.moveTo(0, 272);
+    g.quadraticCurveTo(44, 200, 56, 75);
+    g.stroke();
+
+    // 2. 真實戰艦水線船殼（長直舯部裝甲帶＋漸縮勺形艦艏＋寬圓巡洋艦艦艉）
+    const drawBattleshipHull = (sx, sy) => {
+      g.beginPath();
+      // 艦艏尖端（朝下 +Y）
+      g.moveTo(0, 266 * sy);
+      // 右舷前部內凹（大和級特有的勺形艦艏線條）
+      g.bezierCurveTo(14 * sx, 225 * sy, 34 * sx, 165 * sy, 46 * sx, 95 * sy);
+      // 右舷舯部寬大裝甲帶（近乎平直，展現厚重感）
+      g.lineTo(50 * sx, -75 * sy);
+      // 右舷艦艉漸收
+      g.bezierCurveTo(46 * sx, -155 * sy, 34 * sx, -215 * sy, 18 * sx, -248 * sy);
+      // 圓弧艦艉
+      g.quadraticCurveTo(0, -256 * sy, -18 * sx, -248 * sy);
+      // 左舷艦艉至舯部
+      g.bezierCurveTo(-34 * sx, -215 * sy, -46 * sx, -155 * sy, -50 * sx, -75 * sy);
+      g.lineTo(-46 * sx, 95 * sy);
+      // 左舷勺形艦艏
+      g.bezierCurveTo(-34 * sx, 165 * sy, -14 * sx, 225 * sy, 0, 266 * sy);
+      g.closePath();
+    };
+
+    // 水線陰影外緣
+    g.fillStyle = 'rgba(4, 15, 32, 0.55)';
+    drawBattleshipHull(1.06, 1.02);
+    g.fill();
+
+    // 吳海軍工廠暗灰鋼鐵船體漸層
+    const hullGrad = g.createLinearGradient(-52, 0, 52, 0);
+    hullGrad.addColorStop(0.0, '#1e293b');
+    hullGrad.addColorStop(0.22, '#475569');
+    hullGrad.addColorStop(0.5, '#94a3b8');
+    hullGrad.addColorStop(0.78, '#475569');
+    hullGrad.addColorStop(1.0, '#0f172a');
+
+    g.fillStyle = hullGrad;
+    drawBattleshipHull(1.0, 1.0);
+    g.fill();
+    g.strokeStyle = '#090d16';
+    g.lineWidth = 2.4;
+    g.stroke();
+
+    // 舷側裝甲板接縫刻線
+    g.strokeStyle = 'rgba(15, 23, 42, 0.55)';
+    g.lineWidth = 1.2;
+    drawBattleshipHull(0.92, 0.985);
+    g.stroke();
+
+    // 3. 柚木甲板區域（裁切在內舷之內）
+    g.save();
+    drawBattleshipHull(0.84, 0.96);
+    g.clip();
+
+    const woodGrad = g.createLinearGradient(-42, 0, 42, 0);
+    woodGrad.addColorStop(0, '#85643a');
+    woodGrad.addColorStop(0.5, '#c8a97e');
+    woodGrad.addColorStop(1, '#75562e');
+    g.fillStyle = woodGrad;
+    g.fillRect(-48, -260, 96, 530);
+
+    // 柚木甲板木條拼縫
+    g.strokeStyle = 'rgba(58, 36, 14, 0.28)';
+    g.lineWidth = 0.85;
+    for (let x = -40; x <= 40; x += 3.5) {
+      g.beginPath();
+      g.moveTo(x, -255);
+      g.lineTo(x, 265);
+      g.stroke();
+    }
+
+    // 艦艏鐵甲防浪板與錨鏈軌
+    g.fillStyle = '#64748b';
+    g.fillRect(-36, 178, 72, 92);
+    g.strokeStyle = '#1e293b';
+    g.lineWidth = 1.6;
+    g.beginPath();
+    g.moveTo(-4, 245);
+    g.lineTo(-11, 188);
+    g.moveTo(4, 245);
+    g.lineTo(11, 188);
+    g.stroke();
+    // 艦艏防浪堤（V字型擋水板）
+    g.strokeStyle = '#334155';
+    g.lineWidth = 2.5;
+    g.beginPath();
+    g.moveTo(-22, 184);
+    g.lineTo(0, 198);
+    g.lineTo(22, 184);
+    g.stroke();
+
+    // 艦艉水上飛機飛行甲板（灰色鐵甲＋雙軌彈射器＋機庫天窗）
+    g.fillStyle = '#64748b';
+    g.fillRect(-38, -252, 76, 102);
+    g.strokeStyle = '#b91c1c';
+    g.lineWidth = 1.6;
+    g.beginPath();
+    g.moveTo(-18, -160);
+    g.lineTo(-12, -230);
+    g.moveTo(18, -160);
+    g.lineTo(12, -230);
+    g.stroke();
+
+    // 艦艉大型起重吊車臂
+    g.strokeStyle = '#cbd5e1';
+    g.lineWidth = 2.4;
+    g.beginPath();
+    g.moveTo(0, -244);
+    g.lineTo(14, -196);
+    g.stroke();
+
+    for (let row = 0; row < 2; row++) {
+      for (let col = 0; col < 4; col++) {
+        g.fillStyle = '#1e293b';
+        g.fillRect(-14 + col * 7.5, -222 + row * 9, 5.5, 6.5);
+        g.strokeStyle = '#94a3b8';
+        g.lineWidth = 0.8;
+        g.strokeRect(-14 + col * 7.5, -222 + row * 9, 5.5, 6.5);
+      }
+    }
+    g.restore();
+
+    // 4. 中央上層建築（多重裝甲層級＋陰影＋煙囪＋防空砲群）
+    g.fillStyle = 'rgba(15, 23, 42, 0.5)';
+    g.beginPath();
+    g.ellipse(3.5, -14, 34, 70, 0, 0, Math.PI * 2);
+    g.fill();
+
+    // 第一層指揮甲板
+    const superGrad = g.createLinearGradient(-25, 0, 25, 0);
+    superGrad.addColorStop(0, '#334155');
+    superGrad.addColorStop(0.5, '#94a3b8');
+    superGrad.addColorStop(1, '#1e293b');
+    g.fillStyle = superGrad;
+    g.strokeStyle = '#0f172a';
+    g.lineWidth = 1.6;
+    g.beginPath();
+    g.roundRect(-24, -74, 48, 114, 11);
+    g.fill();
+    g.stroke();
+
+    // 前艦橋寶塔（多層階梯圓盤＋高處測距儀）
+    [19, 14.5, 10, 5.5].forEach((r, idx) => {
+      g.fillStyle = idx % 2 === 0 ? '#64748b' : '#cbd5e1';
+      g.beginPath();
+      g.arc(0, 14, r, 0, Math.PI * 2);
+      g.fill();
+      g.stroke();
+    });
+
+    // 傾斜大煙囪
+    g.fillStyle = '#475569';
+    g.beginPath();
+    g.ellipse(0, -22, 11.5, 16, 0, 0, Math.PI * 2);
+    g.fill();
+    g.stroke();
+    g.fillStyle = '#0f172a';
+    g.beginPath();
+    g.ellipse(0, -24, 7.5, 10.5, 0, 0, Math.PI * 2);
+    g.fill();
+
+    // 兩舷副砲塔（15.5cm 三聯裝）與高射砲座
+    [-31, 31].forEach((sx) => {
+      g.fillStyle = '#64748b';
+      g.strokeStyle = '#0f172a';
+      g.lineWidth = 1.3;
+      g.beginPath();
+      g.arc(sx, -12, 9.5, 0, Math.PI * 2);
+      g.fill();
+      g.stroke();
+      g.fillStyle = '#e2e8f0';
+      g.fillRect(sx + (sx > 0 ? 4 : -13), -14, 9, 4);
+    });
+
+    for (let py = -68; py <= 46; py += 16) {
+      [-29, 29].forEach((px) => {
+        if (Math.abs(py + 12) < 12) return;
+        g.fillStyle = '#334155';
+        g.strokeStyle = '#0f172a';
+        g.lineWidth = 1.1;
+        g.beginPath();
+        g.arc(px, py, 5.2, 0, Math.PI * 2);
+        g.fill();
+        g.stroke();
+      });
+    }
+
+    g.restore();
+    return c;
+  }
+
+  // ==============================
+  // 加賀號航空母艦重製（超大型非對稱飛行甲板＋外飄鋼骨支架＋艦島＋起降標線）
+  // ==============================
+  function renderKagaVerticalOffscreen() {
+    const c = makeOffscreen(300, 620);
+    const g = c.getContext('2d');
+    g.save();
+    g.translate(150, 305);
+
+    // 1. 巨型航母破浪尾流
+    const wakeGrad = g.createRadialGradient(0, 10, 62, 0, 0, 295);
+    wakeGrad.addColorStop(0, 'rgba(240, 249, 255, 0.85)');
+    wakeGrad.addColorStop(0.65, 'rgba(186, 230, 253, 0.38)');
+    wakeGrad.addColorStop(1, 'rgba(186, 230, 253, 0)');
+    g.fillStyle = wakeGrad;
+    g.beginPath();
+    g.ellipse(0, 5, 92, 292, 0, 0, Math.PI * 2);
+    g.fill();
+
+    // 2. 下層鋼鐵船殼（比飛行甲板略窄，形成真實航母「外飄甲板懸空感」）
+    g.fillStyle = '#1e293b';
+    g.strokeStyle = '#090d16';
+    g.lineWidth = 2.4;
+    g.beginPath();
+    g.moveTo(0, 276);
+    g.quadraticCurveTo(44, 240, 54, 175);
+    g.lineTo(54, -185);
+    g.quadraticCurveTo(42, -245, 0, -268);
+    g.quadraticCurveTo(-42, -245, -54, -185);
+    g.lineTo(-54, 175);
+    g.quadraticCurveTo(-44, 240, 0, 276);
+    g.closePath();
+    g.fill();
+    g.stroke();
+
+    // 3. 外飄支撐鋼架與救生艇掛架（露在飛行甲板外側的結構細節）
+    for (let sy = -205; sy <= 200; sy += 26) {
+      [-62, 62].forEach((sx) => {
+        g.fillStyle = '#334155';
+        g.strokeStyle = '#0f172a';
+        g.lineWidth = 1.2;
+        g.fillRect(sx - 6, sy - 5, 12, 10);
+        g.strokeRect(sx - 6, sy - 5, 12, 10);
+      });
+    }
+
+    // 4. 飛行甲板投射在船殼上的立體陰影
+    g.fillStyle = 'rgba(4, 10, 20, 0.55)';
+    g.beginPath();
+    g.roundRect(-56, -242, 118, 496, 8);
+    g.fill();
+
+    // 5. 加賀號大型全通式飛行甲板（艦艏微收、艦艉寬闊，非死板長方形）
+    const drawFlightDeck = () => {
+      g.beginPath();
+      // 艦艏前端（朝下 +Y，略微收窄並帶圓角）
+      g.moveTo(-40, 246);
+      g.lineTo(40, 246);
+      g.lineTo(56, 175);
+      // 右舷外飄寬甲板（預留艦島底座空間）
+      g.lineTo(62, -195);
+      // 艦艉寬大著艦區（朝上 -Y）
+      g.lineTo(54, -244);
+      g.lineTo(-54, -244);
+      g.lineTo(-62, -195);
+      g.lineTo(-56, 175);
+      g.closePath();
+    };
+
+    const deckGrad = g.createLinearGradient(-60, 0, 60, 0);
+    deckGrad.addColorStop(0, '#8c693e');
+    deckGrad.addColorStop(0.5, '#d6b88d');
+    deckGrad.addColorStop(1, '#856238');
+    g.fillStyle = deckGrad;
+    drawFlightDeck();
+    g.fill();
+    g.strokeStyle = '#1e293b';
+    g.lineWidth = 2.2;
+    g.stroke();
+
+    // 6. 甲板細部結構（裁切於飛行甲板內）
+    g.save();
+    drawFlightDeck();
+    g.clip();
+
+    // 柚木甲板縱向木紋與伸縮縫
+    g.strokeStyle = 'rgba(58, 36, 14, 0.24)';
+    g.lineWidth = 0.85;
+    for (let x = -54; x <= 54; x += 4.0) {
+      g.beginPath();
+      g.moveTo(x, -245);
+      g.lineTo(x, 248);
+      g.stroke();
+    }
+
+    // 橫向膨脹接縫黑線
+    g.strokeStyle = 'rgba(30, 41, 59, 0.45)';
+    g.lineWidth = 1.4;
+    [-165, -75, 25, 125].forEach((ey) => {
+      g.beginPath();
+      g.moveTo(-62, ey);
+      g.lineTo(62, ey);
+      g.stroke();
+    });
+
+    // 艦艏（下方）起飛跑道白虛線與引導箭頭
+    g.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+    g.lineWidth = 2.2;
+    g.setLineDash([12, 9]);
+    g.beginPath();
+    g.moveTo(-42, -225);
+    g.lineTo(-42, 225);
+    g.moveTo(42, -225);
+    g.lineTo(42, 225);
+    g.moveTo(0, -225);
+    g.lineTo(0, 225);
+    g.stroke();
+    g.setLineDash([]);
+
+    // 起飛方向大白箭頭（朝艦艏 +Y）
+    g.strokeStyle = '#ffffff';
+    g.lineWidth = 3.0;
+    g.beginPath();
+    g.moveTo(-16, 198);
+    g.lineTo(0, 226);
+    g.lineTo(16, 198);
+    g.stroke();
+
+    // 艦艏大型日之丸識別徽
+    g.fillStyle = '#ffffff';
+    g.beginPath();
+    g.arc(0, 152, 23, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = '#dc2626';
+    g.beginPath();
+    g.arc(0, 152, 19.5, 0, Math.PI * 2);
+    g.fill();
+
+    // 前中後三座大型飛機升降機（帶鋼框與防滑紋）
+    [82, -32, -148].forEach((ly) => {
+      g.fillStyle = 'rgba(71, 85, 105, 0.44)';
+      g.strokeStyle = '#1e293b';
+      g.lineWidth = 2.0;
+      g.fillRect(-20, ly - 17, 40, 34);
+      g.strokeRect(-20, ly - 17, 40, 34);
+
+      g.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+      g.lineWidth = 1;
+      g.beginPath();
+      g.moveTo(-20, ly - 17);
+      g.lineTo(20, ly + 17);
+      g.moveTo(20, ly - 17);
+      g.lineTo(-20, ly + 17);
+      g.stroke();
+    });
+
+    // 艦艉（上方）阻攔索（橫向鋼索）
+    g.strokeStyle = '#0f172a';
+    g.lineWidth = 1.6;
+    for (let ay = -218; ay <= -178; ay += 8) {
+      g.beginPath();
+      g.moveTo(-44, ay);
+      g.lineTo(44, ay);
+      g.stroke();
+    }
+
+    // 艦艉紅白相間著艦識別帶
+    for (let rx = -46; rx <= 40; rx += 8.6) {
+      g.fillStyle = Math.abs(Math.round(rx / 8.6)) % 2 === 0 ? '#dc2626' : '#ffffff';
+      g.fillRect(rx, -242, 5.6, 15);
+    }
+    g.restore();
+
+    // 7. 艦島上層建築（位於艦體中段側舷，含艦橋、高射指揮儀、向後傾倒的大煙囪與陰影）
+    g.fillStyle = 'rgba(15, 23, 42, 0.5)';
+    g.beginPath();
+    g.roundRect(-64, -22, 26, 78, 7);
+    g.fill();
+
+    const islandGrad = g.createLinearGradient(-68, 0, -42, 0);
+    islandGrad.addColorStop(0, '#334155');
+    islandGrad.addColorStop(0.5, '#94a3b8');
+    islandGrad.addColorStop(1, '#475569');
+    g.fillStyle = islandGrad;
+    g.strokeStyle = '#0f172a';
+    g.lineWidth = 1.8;
+    g.beginPath();
+    g.roundRect(-67, -26, 25, 76, 6);
+    g.fill();
+    g.stroke();
+
+    // 艦橋羅經室（朝艦艏 +Y）
+    g.fillStyle = '#cbd5e1';
+    g.fillRect(-64, 34, 19, 12);
+    g.strokeRect(-64, 34, 19, 12);
+    g.fillStyle = '#0f172a';
+    g.fillRect(-62, 41, 15, 3.5);
+
+    // 射擊指揮塔與雷達桅杆
+    g.fillStyle = '#64748b';
+    g.beginPath();
+    g.arc(-54.5, 16, 9, 0, Math.PI * 2);
+    g.fill();
+    g.stroke();
+
+    // 向舷外排煙的大型煙囪口
+    g.fillStyle = '#1e293b';
+    g.beginPath();
+    g.ellipse(-56, -10, 7.5, 11, 0, 0, Math.PI * 2);
+    g.fill();
+    g.stroke();
+
+    g.restore();
+    return c;
+  }
+
+  function renderAyakoBomberOffscreen() {
+    const c = makeOffscreen(460, 290);
+    const g = c.getContext('2d');
+    g.save();
+    g.translate(230, 140);
+
+    const oliveArmor = { light: '#b5c99a', mid: '#6a8249', dark: '#3f4f2a', shadow: '#1b2412' };
+    const wingSub = { light: '#97a97c', mid: '#526638', dark: '#2f3d1e', shadow: '#131a0c' };
+    const engineMetal = { light: '#cbd5e1', mid: '#64748b', dark: '#1e293b', shadow: '#090d16' };
+
+    drawSculptedWing(g, [
+      [-212, -14], [-18, -36], [18, -36], [212, -14],
+      [198, 22], [22, 32], [-22, 32], [-198, 22]
+    ], oliveArmor);
+
+    drawSculptedWing(g, [
+      [-190, 15], [-24, 24], [-24, 32], [-194, 22]
+    ], wingSub);
+    drawSculptedWing(g, [
+      [24, 24], [190, 15], [194, 22], [24, 32]
+    ], wingSub);
+
+    g.strokeStyle = 'rgba(15, 23, 42, 0.35)';
+    g.lineWidth = 1.1;
+    [-155, -125, -90, -56, 56, 90, 125, 155].forEach((rx) => {
+      g.beginPath();
+      g.moveTo(rx, -20);
+      g.lineTo(rx * 0.96, 22);
+      g.stroke();
+    });
+
+    g.fillStyle = '#facc15';
+    g.beginPath();
+    g.moveTo(-198, 18);
+    g.lineTo(-24, 28);
+    g.lineTo(-24, 32);
+    g.lineTo(-198, 22);
+    g.closePath();
+    g.fill();
+
+    g.beginPath();
+    g.moveTo(198, 18);
+    g.lineTo(24, 28);
+    g.lineTo(24, 32);
+    g.lineTo(198, 22);
+    g.closePath();
+    g.fill();
+
+    drawSculptedWing(g, [
+      [-76, -106], [76, -106], [62, -80], [-62, -80]
+    ], oliveArmor);
+
+    [-64, 64].forEach((vx) => {
+      g.fillStyle = '#334155';
+      g.strokeStyle = '#0f172a';
+      g.lineWidth = 1.4;
+      g.fillRect(vx - 3.5, -112, 7, 34);
+      g.strokeRect(vx - 3.5, -112, 7, 34);
+    });
+
+    drawCylindricalBody(g, 0, -120, 118, 8.5, 20.5, 15.0, oliveArmor);
+
+    g.fillStyle = '#dc2626';
+    g.fillRect(-15, -56, 30, 6);
+    g.fillStyle = '#f8fafc';
+    g.fillRect(-15, -50, 30, 2.5);
+
+    [-148, -100, -52, 52, 100, 148].forEach((ex) => {
+      const soot = g.createLinearGradient(0, -12, 0, -40);
+      soot.addColorStop(0, 'rgba(15, 23, 42, 0.62)');
+      soot.addColorStop(1, 'rgba(15, 23, 42, 0)');
+      g.fillStyle = soot;
+      g.fillRect(ex - 7.5, -40, 15, 28);
+
+      drawCylindricalBody(g, ex, -24, 34, 8.5, 10.5, 8.5, oliveArmor);
+      drawCylindricalBody(g, ex, 26, 38, 8.5, 8.8, 7.2, engineMetal);
+
+      g.strokeStyle = '#0f172a';
+      g.lineWidth = 1.4;
+      g.beginPath();
+      g.moveTo(ex - 8.5, 26);
+      g.lineTo(ex + 8.5, 26);
+      g.stroke();
+
+      const prop = g.createRadialGradient(ex, 40, 2, ex, 40, 22);
+      prop.addColorStop(0, 'rgba(255,255,255,0.82)');
+      prop.addColorStop(0.55, 'rgba(203,213,225,0.32)');
+      prop.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = prop;
+      g.beginPath();
+      g.arc(ex, 40, 22, 0, Math.PI * 2);
+      g.fill();
+
+      g.fillStyle = '#f8fafc';
+      g.beginPath();
+      g.arc(ex, 40, 4.0, 0, Math.PI * 2);
+      g.fill();
+    });
+
+    const noseGrad = g.createRadialGradient(-4, 92, 2, 0, 96, 22);
+    noseGrad.addColorStop(0, '#7dd3fc');
+    noseGrad.addColorStop(0.55, '#1e3a8a');
+    noseGrad.addColorStop(1, '#090d16');
+    g.fillStyle = noseGrad;
+    g.beginPath();
+    g.ellipse(0, 96, 14.5, 22, 0, 0, Math.PI * 2);
+    g.fill();
+    g.strokeStyle = '#cbd5e1';
+    g.lineWidth = 1.4;
+    g.stroke();
+
+    g.strokeStyle = '#94a3b8';
+    g.lineWidth = 1.2;
+    g.beginPath();
+    g.moveTo(0, 75);
+    g.lineTo(0, 117);
+    g.moveTo(-13, 90);
+    g.lineTo(13, 90);
+    g.moveTo(-11, 103);
+    g.lineTo(11, 103);
+    g.stroke();
+
+    drawHinamaru(g, -174, 2, 13);
+    drawHinamaru(g, 174, 2, 13);
+
+    g.restore();
+    return c;
+  }
+
+  function renderStealthBossOffscreen() {
+    const c = makeOffscreen(420, 230);
+    const g = c.getContext('2d');
+    g.save();
+    g.translate(210, 112);
+
+    const stealthPrimary = { light: '#cbd5e1', mid: '#64748b', dark: '#334155', shadow: '#0f172a' };
+    const stealthDark = { light: '#94a3b8', mid: '#475569', dark: '#1e293b', shadow: '#090d16' };
+
+    drawSculptedWing(g, [
+      [0, 82], [190, -34], [140, -66], [84, -44],
+      [40, -74], [0, -52], [-40, -74], [-84, -44],
+      [-140, -66], [-190, -34]
+    ], stealthPrimary);
+
+    drawSculptedWing(g, [
+      [0, 56], [128, -24], [72, -42], [0, -18], [-72, -42], [-128, -24]
+    ], stealthDark);
+
+    drawCylindricalBody(g, 0, -58, 76, 8, 22, 10, stealthPrimary);
+
+    [-28, 28].forEach((ix) => {
+      drawCylindricalBody(g, ix, -48, 24, 8, 10, 7, stealthDark);
+      g.fillStyle = '#38bdf8';
+      g.fillRect(ix - 7, 22, 14, 3);
+
+      const flame = g.createLinearGradient(0, -48, 0, -82);
+      flame.addColorStop(0, 'rgba(56, 189, 248, 0.92)');
+      flame.addColorStop(0.5, 'rgba(14, 165, 233, 0.45)');
+      flame.addColorStop(1, 'rgba(14, 165, 233, 0)');
+      g.fillStyle = flame;
+      g.beginPath();
+      g.moveTo(ix - 6, -48);
+      g.lineTo(ix, -84);
+      g.lineTo(ix + 6, -48);
+      g.closePath();
+      g.fill();
+    });
+
+    g.strokeStyle = 'rgba(56, 189, 248, 0.72)';
+    g.lineWidth = 1.6;
+    g.beginPath();
+    g.moveTo(-165, -32);
+    g.lineTo(-42, 42);
+    g.moveTo(165, -32);
+    g.lineTo(42, 42);
+    g.stroke();
+
+    const goldCanopy = g.createRadialGradient(-4, 24, 2, 0, 28, 18);
+    goldCanopy.addColorStop(0, '#fef08a');
+    goldCanopy.addColorStop(0.45, '#d97706');
+    goldCanopy.addColorStop(0.85, '#78350f');
+    goldCanopy.addColorStop(1, '#1c1917');
+    g.fillStyle = goldCanopy;
+    g.beginPath();
+    g.ellipse(0, 28, 10.5, 20, 0, 0, Math.PI * 2);
+    g.fill();
+    g.strokeStyle = '#fde68a';
+    g.lineWidth = 1.2;
+    g.stroke();
+
+    const coreGlow = g.createRadialGradient(0, -8, 2, 0, -8, 16);
+    coreGlow.addColorStop(0, '#ffffff');
+    coreGlow.addColorStop(0.45, '#38bdf8');
+    coreGlow.addColorStop(1, 'rgba(56, 189, 248, 0)');
+    g.fillStyle = coreGlow;
+    g.beginPath();
+    g.arc(0, -8, 16, 0, Math.PI * 2);
+    g.fill();
+
+    [-106, 106].forEach((mx) => {
+      g.fillStyle = '#1e293b';
+      g.strokeStyle = '#94a3b8';
+      g.lineWidth = 1.2;
+      g.fillRect(mx - 7, -26, 14, 24);
+      g.strokeRect(mx - 7, -26, 14, 24);
+      g.fillStyle = '#ef4444';
+      g.beginPath();
+      g.arc(mx, -8, 3.5, 0, Math.PI * 2);
+      g.fill();
+    });
+
+    g.restore();
+    return c;
+  }
+
+  function renderPowerupSprite(type) {
+    const c = makeOffscreen(96, 96);
+    const g = c.getContext('2d');
+    g.save();
+    g.translate(48, 48);
+
+    const auraColor =
+      type === 'upgrade' ? 'rgba(255, 204, 51, 0.42)' :
+      type === 'spread' ? 'rgba(251, 146, 60, 0.42)' :
+      type === 'laser' ? 'rgba(56, 189, 248, 0.45)' :
+      type === 'missile' ? 'rgba(192, 132, 252, 0.42)' :
+      type === 'wingman' ? 'rgba(96, 165, 250, 0.42)' :
+      type === 'repair' ? 'rgba(74, 222, 128, 0.42)' :
+      'rgba(45, 212, 191, 0.45)';
+
+    const aura = g.createRadialGradient(0, 0, 6, 0, 0, 38);
+    aura.addColorStop(0, auraColor);
+    aura.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    g.fillStyle = aura;
+    g.beginPath();
+    g.arc(0, 0, 38, 0, Math.PI * 2);
+    g.fill();
+
+    if (type === 'upgrade') {
+      g.rotate(-0.22);
+      [-1, 1].forEach((dir) => {
+        g.save();
+        g.scale(dir, 1);
+        const wingGrad = g.createLinearGradient(8, -14, 34, 14);
+        wingGrad.addColorStop(0, '#ffffff');
+        wingGrad.addColorStop(1, '#cbd5e1');
+        g.fillStyle = wingGrad;
+        g.strokeStyle = '#0f172a';
+        g.lineWidth = 1.6;
+        g.beginPath();
+        g.moveTo(10, -8);
+        g.lineTo(34, -14);
+        g.lineTo(31, -4);
+        g.lineTo(28, 3);
+        g.lineTo(24, 9);
+        g.lineTo(10, 6);
+        g.closePath();
+        g.fill();
+        g.stroke();
+
+        g.fillStyle = '#dc2626';
+        g.beginPath();
+        g.moveTo(11, -5);
+        g.lineTo(28, -9);
+        g.lineTo(25, -2);
+        g.lineTo(11, 2);
+        g.closePath();
+        g.fill();
+        g.restore();
+      });
+
+      const medalGrad = g.createLinearGradient(-13, -13, 13, 13);
+      medalGrad.addColorStop(0, '#fef08a');
+      medalGrad.addColorStop(0.5, '#f59e0b');
+      medalGrad.addColorStop(1, '#b45309');
+      g.fillStyle = medalGrad;
+      g.strokeStyle = '#0f172a';
+      g.lineWidth = 1.8;
+      g.beginPath();
+      g.arc(0, 0, 14, 0, Math.PI * 2);
+      g.fill();
+      g.stroke();
+
+      g.fillStyle = '#b91c1c';
+      g.beginPath();
+      g.arc(0, 0, 10.5, 0, Math.PI * 2);
+      g.fill();
+
+      g.fillStyle = '#fde047';
+      g.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const r = i % 2 === 0 ? 7.5 : 3.2;
+        const a = (i * Math.PI) / 5 - Math.PI / 2;
+        if (i === 0) g.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+        else g.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+      }
+      g.closePath();
+      g.fill();
+    } else if (type === 'spread') {
+      [-11, 0, 11].forEach((bx, idx) => {
+        const yOff = idx === 1 ? -4 : 0;
+        const barrelGrad = g.createLinearGradient(bx - 3, 0, bx + 3, 0);
+        barrelGrad.addColorStop(0, '#475569');
+        barrelGrad.addColorStop(0.5, '#f8fafc');
+        barrelGrad.addColorStop(1, '#1e293b');
+        g.fillStyle = barrelGrad;
+        g.strokeStyle = '#0f172a';
+        g.lineWidth = 1.2;
+        g.fillRect(bx - 2.6, -24 + yOff, 5.2, 22);
+        g.strokeRect(bx - 2.6, -24 + yOff, 5.2, 22);
+
+        g.fillStyle = '#facc15';
+        g.beginPath();
+        g.moveTo(bx - 2.6, -24 + yOff);
+        g.lineTo(bx + 2.6, -24 + yOff);
+        g.lineTo(bx, -30 + yOff);
+        g.closePath();
+        g.fill();
+      });
+
+      const podGrad = g.createLinearGradient(-18, -4, 18, 22);
+      podGrad.addColorStop(0, '#fb923c');
+      podGrad.addColorStop(0.5, '#ea580c');
+      podGrad.addColorStop(1, '#7c2d12');
+      g.fillStyle = podGrad;
+      g.strokeStyle = '#0f172a';
+      g.lineWidth = 1.6;
+      g.beginPath();
+      g.roundRect(-18, -4, 36, 24, 5);
+      g.fill();
+      g.stroke();
+
+      g.fillStyle = '#cbd5e1';
+      g.fillRect(-19, 3, 38, 4.5);
+      g.strokeRect(-19, 3, 38, 4.5);
+    } else if (type === 'laser') {
+      g.rotate(Math.PI / 4);
+      const frameGrad = g.createLinearGradient(-18, -18, 18, 18);
+      frameGrad.addColorStop(0, '#e2e8f0');
+      frameGrad.addColorStop(0.5, '#64748b');
+      frameGrad.addColorStop(1, '#1e293b');
+      g.fillStyle = frameGrad;
+      g.strokeStyle = '#0f172a';
+      g.lineWidth = 1.6;
+      g.beginPath();
+      g.roundRect(-17, -17, 34, 34, 7);
+      g.fill();
+      g.stroke();
+
+      const coreGrad = g.createRadialGradient(0, 0, 2, 0, 0, 14);
+      coreGrad.addColorStop(0, '#ffffff');
+      coreGrad.addColorStop(0.45, '#38bdf8');
+      coreGrad.addColorStop(1, '#0369a1');
+      g.fillStyle = coreGrad;
+      g.beginPath();
+      g.arc(0, 0, 12.5, 0, Math.PI * 2);
+      g.fill();
+      g.strokeStyle = '#bae6fd';
+      g.lineWidth = 1.3;
+      g.stroke();
+
+      g.strokeStyle = '#ffffff';
+      g.lineWidth = 2;
+      g.beginPath();
+      g.moveTo(-14, 0);
+      g.lineTo(14, 0);
+      g.moveTo(0, -14);
+      g.lineTo(0, 14);
+      g.stroke();
+    } else if (type === 'missile') {
+      g.fillStyle = '#475569';
+      g.strokeStyle = '#0f172a';
+      g.lineWidth = 1.4;
+      g.fillRect(-18, -3, 36, 7);
+      g.strokeRect(-18, -3, 36, 7);
+
+      [-11, 11].forEach((mx) => {
+        g.fillStyle = '#dc2626';
+        g.beginPath();
+        g.moveTo(mx - 6, 22);
+        g.lineTo(mx + 6, 22);
+        g.lineTo(mx, 10);
+        g.closePath();
+        g.fill();
+        g.stroke();
+
+        const mGrad = g.createLinearGradient(mx - 4, 0, mx + 4, 0);
+        mGrad.addColorStop(0, '#cbd5e1');
+        mGrad.addColorStop(0.45, '#ffffff');
+        mGrad.addColorStop(1, '#64748b');
+        g.fillStyle = mGrad;
+        g.fillRect(mx - 3.6, -16, 7.2, 36);
+        g.strokeRect(mx - 3.6, -16, 7.2, 36);
+
+        g.fillStyle = '#ef4444';
+        g.beginPath();
+        g.moveTo(mx - 3.6, -16);
+        g.lineTo(mx + 3.6, -16);
+        g.lineTo(mx, -26);
+        g.closePath();
+        g.fill();
+        g.stroke();
+
+        g.fillStyle = '#0f172a';
+        g.fillRect(mx - 3.6, -4, 7.2, 3);
+      });
+    } else if (type === 'wingman') {
+      const miniPlane = renderFighterOffscreen('P51', true);
+      g.drawImage(miniPlane, -42, -26, 48, 48);
+      g.drawImage(miniPlane, -6, -22, 48, 48);
+    } else if (type === 'repair') {
+      g.strokeStyle = '#cbd5e1';
+      g.lineWidth = 3;
+      g.beginPath();
+      g.roundRect(-9, -22, 18, 8, 3);
+      g.stroke();
+
+      const boxGrad = g.createLinearGradient(-20, -16, 20, 18);
+      boxGrad.addColorStop(0, '#4d7c0f');
+      boxGrad.addColorStop(0.5, '#365314');
+      boxGrad.addColorStop(1, '#1a2e05');
+      g.fillStyle = boxGrad;
+      g.strokeStyle = '#0f172a';
+      g.lineWidth = 1.8;
+      g.beginPath();
+      g.roundRect(-21, -15, 42, 32, 5);
+      g.fill();
+      g.stroke();
+
+      g.fillStyle = '#94a3b8';
+      g.fillRect(-15, -16, 5, 5);
+      g.fillRect(10, -16, 5, 5);
+
+      g.fillStyle = '#ffffff';
+      g.beginPath();
+      g.arc(0, 1, 11.5, 0, Math.PI * 2);
+      g.fill();
+
+      g.fillStyle = '#dc2626';
+      g.fillRect(-3, -7, 6, 16);
+      g.fillRect(-8, -2, 16, 6);
+    } else {
+      const rimGrad = g.createLinearGradient(-18, -18, 18, 18);
+      rimGrad.addColorStop(0, '#67e8f9');
+      rimGrad.addColorStop(0.5, '#0284c7');
+      rimGrad.addColorStop(1, '#1e3a8a');
+      g.fillStyle = rimGrad;
+      g.strokeStyle = '#0f172a';
+      g.lineWidth = 1.8;
+      g.beginPath();
+      g.arc(0, 0, 18, 0, Math.PI * 2);
+      g.fill();
+      g.stroke();
+
+      g.fillStyle = '#0f172a';
+      g.beginPath();
+      g.arc(0, 0, 12.5, 0, Math.PI * 2);
+      g.fill();
+
+      g.fillStyle = '#e0f2fe';
+      for (let i = 0; i < 6; i++) {
+        g.save();
+        g.rotate((i * Math.PI) / 3);
+        g.beginPath();
+        g.moveTo(0, 0);
+        g.lineTo(11, -3);
+        g.lineTo(9, 3);
+        g.closePath();
+        g.fill();
+        g.restore();
+      }
+
+      g.fillStyle = '#facc15';
+      g.beginPath();
+      g.arc(0, 0, 4, 0, Math.PI * 2);
+      g.fill();
+    }
+
+    g.restore();
+    return c;
+  }
+
+  // ==============================
+  // 自然寫實熱帶島嶼渲染（有機叢林筆觸，告別圓球向量感）
+  // ==============================
+  function renderIslandOffscreen(rx, ry, seed = 1) {
+    const pad = 58;
+    const w = Math.ceil((rx + pad) * 2);
+    const h = Math.ceil((ry + pad) * 2);
+    const c = makeOffscreen(w, h);
+    const g = c.getContext('2d');
+    const cx = w / 2;
+    const cy = h / 2;
+
+    const buildCoastPath = (scaleR, wobbleAmp, phaseOffset) => {
+      g.beginPath();
+      const steps = 48;
+      for (let i = 0; i <= steps; i++) {
+        const a = (i / steps) * Math.PI * 2;
+        const n =
+          Math.sin(a * 3 + seed + phaseOffset) * wobbleAmp +
+          Math.cos(a * 5 - seed * 1.7) * (wobbleAmp * 0.55) +
+          Math.sin(a * 8 + seed * 2.3) * (wobbleAmp * 0.25);
+        const px = cx + Math.cos(a) * (rx * scaleR + n);
+        const py = cy + Math.sin(a) * (ry * scaleR + n * 0.72);
+        if (i === 0) g.moveTo(px, py);
+        else g.lineTo(px, py);
+      }
+      g.closePath();
+    };
+
+    // 1. 深海珊瑚礁盤漸層
+    const reefGrad = g.createRadialGradient(cx, cy, rx * 0.35, cx, cy, rx + 46);
+    reefGrad.addColorStop(0.0, 'rgba(45, 212, 191, 0.76)');
+    reefGrad.addColorStop(0.45, 'rgba(34, 211, 238, 0.42)');
+    reefGrad.addColorStop(0.78, 'rgba(14, 165, 233, 0.16)');
+    reefGrad.addColorStop(1.0, 'rgba(14, 165, 233, 0)');
+    g.fillStyle = reefGrad;
+    buildCoastPath(1.48, 8, 0.4);
+    g.fill();
+
+    // 2. 淺灘碧綠環礁
+    g.fillStyle = 'rgba(94, 234, 212, 0.44)';
+    buildCoastPath(1.16, 6.2, 0.2);
+    g.fill();
+
+    // 3. 拍岸白色碎浪線
+    g.strokeStyle = 'rgba(240, 249, 255, 0.8)';
+    g.lineWidth = 2.0;
+    buildCoastPath(1.02, 4.8, 0.1);
+    g.stroke();
+
+    // 4. 金黃白沙灘
+    const sandGrad = g.createRadialGradient(cx - 10, cy - 8, 4, cx, cy, rx * 0.94);
+    sandGrad.addColorStop(0, '#fef9c3');
+    sandGrad.addColorStop(0.68, '#fde68a');
+    sandGrad.addColorStop(1, '#d6bc7c');
+    g.fillStyle = sandGrad;
+    buildCoastPath(0.95, 4.5, 0);
+    g.fill();
+    g.strokeStyle = 'rgba(161, 130, 68, 0.55)';
+    g.lineWidth = 1.1;
+    g.stroke();
+
+    // 5. 不規則原始林地基層（非正圓形）
+    g.fillStyle = '#1f360a';
+    buildCoastPath(0.77, 5.4, 0.65);
+    g.fill();
+
+    // 6. 自然有機雨林樹冠紋理（使用不規則多葉片群簇與光影疊層，避免圓球向量感）
+    const drawOrganicFoliageCluster = (fx, fy, size, baseColor, hiColor) => {
+      // 叢林底影
+      g.fillStyle = 'rgba(12, 24, 4, 0.52)';
+      g.beginPath();
+      for (let k = 0; k < 7; k++) {
+        const ka = (k / 7) * Math.PI * 2 + fx * 0.1;
+        const kr = size * (0.65 + ((k * 3) % 4) * 0.14);
+        const px = fx + 2.2 + Math.cos(ka) * kr;
+        const py = fy + 2.6 + Math.sin(ka) * kr;
+        if (k === 0) g.moveTo(px, py);
+        else g.lineTo(px, py);
+      }
+      g.closePath();
+      g.fill();
+
+      // 主體不規則樹葉叢
+      g.fillStyle = baseColor;
+      g.beginPath();
+      for (let k = 0; k < 9; k++) {
+        const ka = (k / 9) * Math.PI * 2 + fy * 0.13;
+        const kr = size * (0.62 + ((k * 5) % 5) * 0.11);
+        const px = fx + Math.cos(ka) * kr;
+        const py = fy + Math.sin(ka) * kr;
+        if (k === 0) g.moveTo(px, py);
+        else g.lineTo(px, py);
+      }
+      g.closePath();
+      g.fill();
+
+      // 陽光斜照葉梢高光
+      g.fillStyle = hiColor;
+      g.beginPath();
+      for (let k = 0; k < 6; k++) {
+        const ka = (k / 6) * Math.PI * 2 + 0.4;
+        const kr = size * (0.36 + (k % 3) * 0.1);
+        const px = fx - size * 0.22 + Math.cos(ka) * kr;
+        const py = fy - size * 0.22 + Math.sin(ka) * kr;
+        if (k === 0) g.moveTo(px, py);
+        else g.lineTo(px, py);
+      }
+      g.closePath();
+      g.fill();
+    };
+
+    const foliagePairs = [
+      ['#365314', '#65a30d'],
+      ['#3f6212', '#84cc16'],
+      ['#2d4a10', '#4d7c0f'],
+      ['#4d7c0f', '#a3e635']
+    ];
+
+    for (let i = 0; i < 64; i++) {
+      const ang = i * 2.39996 + seed;
+      const dist = Math.sqrt((i + 0.3) / 64);
+      const jitterX = Math.sin(i * 4.1 + seed) * 3.2;
+      const jitterY = Math.cos(i * 3.7 - seed) * 2.5;
+      const tx = cx + Math.cos(ang) * rx * 0.63 * dist + jitterX;
+      const ty = cy + Math.sin(ang) * ry * 0.57 * dist + jitterY;
+      const tr = 4.6 + (i % 4) * 2.0;
+      const [baseCol, hiCol] = foliagePairs[i % foliagePairs.length];
+      drawOrganicFoliageCluster(tx, ty, tr, baseCol, hiCol);
+    }
+
+    // 7. 島嶼中央火山岩脊高點（不規則岩塊）
+    const ridgeGrad = g.createLinearGradient(cx - 16, cy - 12, cx + 16, cy + 12);
+    ridgeGrad.addColorStop(0, '#a8a29e');
+    ridgeGrad.addColorStop(0.5, '#78716c');
+    ridgeGrad.addColorStop(1, '#44403c');
+    g.fillStyle = ridgeGrad;
+    g.beginPath();
+    g.moveTo(cx - rx * 0.24, cy - ry * 0.06);
+    g.lineTo(cx - rx * 0.08, cy - ry * 0.2);
+    g.lineTo(cx + rx * 0.16, cy - ry * 0.12);
+    g.lineTo(cx + rx * 0.2, cy + ry * 0.08);
+    g.lineTo(cx - rx * 0.04, cy + ry * 0.16);
+    g.closePath();
+    g.fill();
+
+    return c;
+  }
+
+  const POW_SPRITES = {
+    upgrade: renderPowerupSprite('upgrade'),
+    spread: renderPowerupSprite('spread'),
+    laser: renderPowerupSprite('laser'),
+    missile: renderPowerupSprite('missile'),
+    wingman: renderPowerupSprite('wingman'),
+    repair: renderPowerupSprite('repair'),
+    roll: renderPowerupSprite('roll')
   };
 
-  const PLANE_SPRITES = {};
-  Object.keys(SVG_SOURCES).forEach((key) => {
-    PLANE_SPRITES[key] = svgToImage(SVG_SOURCES[key]);
-  });
+  const SPRITES = {
+    P38: renderFighterOffscreen('P38', false),
+    P51: renderFighterOffscreen('P51', false),
+    F16: renderFighterOffscreen('F16', false),
+    F22: renderFighterOffscreen('F22', false),
+    F35: renderFighterOffscreen('F35', false),
+    wingman: renderFighterOffscreen('P51', true),
+    enemySmallBlue: renderEnemyOffscreen('blue'),
+    enemySmallRed: renderEnemyOffscreen('red'),
+    enemyMedium: renderEnemyOffscreen('medium'),
+    enemyLarge: renderEnemyOffscreen('large'),
+    boss_battleship: renderYamatoVerticalOffscreen(),
+    boss_fortress: renderAyakoBomberOffscreen(),
+    boss_carrier: renderKagaVerticalOffscreen(),
+    boss_stealth: renderStealthBossOffscreen(),
+    islandSmall: renderIslandOffscreen(46, 30, 1.3),
+    islandLarge: renderIslandOffscreen(64, 42, 2.7)
+  };
 
-  document.getElementById('thumbP38').src = svgToDataUrl(SVG_SOURCES.P38);
-  document.getElementById('thumbP51').src = svgToDataUrl(SVG_SOURCES.P51);
-  document.getElementById('thumbF16').src = svgToDataUrl(SVG_SOURCES.F16);
-  document.getElementById('thumbF22').src = svgToDataUrl(SVG_SOURCES.F22);
-  document.getElementById('thumbF35').src = svgToDataUrl(SVG_SOURCES.F35);
+  const SHADOWS = {
+    P38: makeShadowFromSprite(SPRITES.P38),
+    P51: makeShadowFromSprite(SPRITES.P51),
+    F16: makeShadowFromSprite(SPRITES.F16),
+    F22: makeShadowFromSprite(SPRITES.F22),
+    F35: makeShadowFromSprite(SPRITES.F35),
+    wingman: makeShadowFromSprite(SPRITES.wingman),
+    enemySmallBlue: makeShadowFromSprite(SPRITES.enemySmallBlue),
+    enemySmallRed: makeShadowFromSprite(SPRITES.enemySmallRed),
+    enemyMedium: makeShadowFromSprite(SPRITES.enemyMedium),
+    enemyLarge: makeShadowFromSprite(SPRITES.enemyLarge),
+    boss_fortress: makeShadowFromSprite(SPRITES.boss_fortress),
+    boss_stealth: makeShadowFromSprite(SPRITES.boss_stealth)
+  };
+
+  document.getElementById('thumbP38').src = SPRITES.P38.toDataURL();
+  document.getElementById('thumbP51').src = SPRITES.P51.toDataURL();
+  document.getElementById('thumbF16').src = SPRITES.F16.toDataURL();
+  document.getElementById('thumbF22').src = SPRITES.F22.toDataURL();
+  document.getElementById('thumbF35').src = SPRITES.F35.toDataURL();
+
+  document.getElementById('iconPowUpgrade').src = POW_SPRITES.upgrade.toDataURL();
+  document.getElementById('iconPowSpread').src = POW_SPRITES.spread.toDataURL();
+  document.getElementById('iconPowLaser').src = POW_SPRITES.laser.toDataURL();
+  document.getElementById('iconPowMissile').src = POW_SPRITES.missile.toDataURL();
+  document.getElementById('iconPowWingman').src = POW_SPRITES.wingman.toDataURL();
+  document.getElementById('iconPowRepair').src = POW_SPRITES.repair.toDataURL();
+  document.getElementById('iconPowRoll').src = POW_SPRITES.roll.toDataURL();
 
   const AIRCRAFT_SPECS = {
     P38: {
@@ -1071,6 +2501,7 @@
   const hudLivesRoll = document.getElementById('hudLivesRoll');
   const btnMute = document.getElementById('btnMute');
   const btnPause = document.getElementById('btnPause');
+  const btnFire = document.getElementById('btnFire');
   const overlay = document.getElementById('overlay');
   const overlayTitle = document.getElementById('overlayTitle');
   const overlayDesc = document.getElementById('overlayDesc');
@@ -1085,7 +2516,7 @@
   const bannerTitle = document.getElementById('bannerTitle');
   const bannerSub = document.getElementById('bannerSub');
 
-  const HIGH_SCORE_KEY = 'arcade_1942_high_score_v2';
+  const HIGH_SCORE_KEY = 'arcade_1942_high_score_v13';
   let highScore = Number(localStorage.getItem(HIGH_SCORE_KEY) || 0) || 0;
 
   const LOGICAL_W = 480;
@@ -1109,40 +2540,44 @@
 
   let selectedPlane = 'P38';
   let selectedMode = 'arcade';
+  let autoFireEnabled = true;
   let state = 'menu';
   let score = 0;
   let stage = 1;
   let stageProgress = 0;
-  let stageGoal = 4200;
+  let stageGoal = 9500;
   let bossSpawned = false;
   let bannerTimer = 0;
   let screenShake = 0;
+  let seaPhase = 0;
 
-  // 1941/1943 風格海浪與珊瑚礁島嶼
-  const waveLines = Array.from({ length: 22 }, (_, i) => ({
+  const waveLines = Array.from({ length: 56 }, (_, i) => ({
     x: (i * 53) % LOGICAL_W,
-    y: (i * 38) % LOGICAL_H,
-    len: 16 + (i % 4) * 7,
-    speed: 68 + (i % 3) * 18
+    y: (i * 31) % LOGICAL_H,
+    len: 16 + (i % 5) * 8,
+    amp: 1.5 + (i % 3) * 0.8,
+    phase: i * 0.9,
+    speed: 62 + (i % 4) * 16,
+    layer: i % 2
   }));
 
   const islands = [
-    { x: 105, y: 140, rx: 48, ry: 34, rot: -0.25, speed: 34 },
-    { x: 365, y: 460, rx: 62, ry: 42, rot: 0.32, speed: 34 }
+    { x: 325, y: 185, sprite: SPRITES.islandSmall, speed: 34 },
+    { x: 235, y: 470, sprite: SPRITES.islandLarge, speed: 34 }
   ];
 
   const player = {
     x: LOGICAL_W / 2,
     y: LOGICAL_H - 110,
-    w: 48,
-    h: 48,
+    w: 52,
+    h: 52,
     speed: 315,
     lives: 3,
     hp: 100,
     maxHp: 100,
     rolls: 3,
     rollTimer: 0,
-    rollDuration: 0.52,
+    rollDuration: 0.78,
     invulnTimer: 0,
     fireCooldown: 0,
     weaponType: 'vulcan',
@@ -1154,11 +2589,14 @@
   let bullets = [];
   let enemyBullets = [];
   let enemies = [];
+  let deckOps = []; // 航母甲板艦載機起飛與降落動畫佇列
   let powerups = [];
   let particles = [];
+  let shockwaves = [];
   let floatingTexts = [];
-  let waveSpawnTimer = 0.8;
+  let waveSpawnTimer = 0.6;
   let waveCounter = 0;
+  let redSquadTimer = 7.5;
 
   const keys = new Set();
   const touchFlags = { left: false, right: false, fire: false };
@@ -1181,6 +2619,7 @@
 
   aircraftGrid.querySelectorAll('.plane-card').forEach((card) => {
     card.addEventListener('click', () => {
+      sfx.ensureContext();
       selectedPlane = card.dataset.plane;
       syncSelectionUI();
     });
@@ -1188,6 +2627,7 @@
 
   modeSwitch.querySelectorAll('.mode-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
+      sfx.ensureContext();
       selectedMode = btn.dataset.mode;
       syncSelectionUI();
     });
@@ -1224,8 +2664,9 @@
   function updateHud() {
     hudScore.textContent = score.toLocaleString();
     hudWeapon.textContent = `${WEAPON_LABELS[player.weaponType]} Lv.${player.weaponLevel}`;
-    hudStage.textContent = String(stage);
-    const invTag = player.rollTimer > 0 ? ' [無敵]' : '';
+    const pct = bossSpawned ? 'BOSS' : `${Math.min(99, Math.floor((stageProgress / stageGoal) * 100))}%`;
+    hudStage.textContent = `${stage} · ${pct}`;
+    const invTag = player.rollTimer > 0 ? ' [翻滾無敵]' : '';
 
     hudLivesRoll.classList.remove('roll', 'hp-ok', 'hp-mid', 'hp-low');
     if (selectedMode === 'hp') {
@@ -1247,22 +2688,23 @@
     score = 0;
     stage = 1;
     stageProgress = 0;
-    stageGoal = 4200;
+    stageGoal = 9500;
     bossSpawned = false;
     screenShake = 0;
     waveCounter = 0;
-    waveSpawnTimer = 0.6;
+    waveSpawnTimer = 0.5;
+    redSquadTimer = 6.5;
     pointerDragId = null;
 
     player.x = LOGICAL_W / 2;
-    player.y = LOGICAL_H - 112;
+    player.y = LOGICAL_H - 96;
     player.speed = spec.speed;
     player.lives = 3;
     player.maxHp = spec.maxHp;
     player.hp = spec.maxHp;
     player.rolls = spec.rolls;
     player.rollTimer = 0;
-    player.rollDuration = selectedPlane === 'P51' ? 0.65 : 0.52;
+    player.rollDuration = selectedPlane === 'P51' ? 0.92 : 0.78;
     player.invulnTimer = 1.2;
     player.fireCooldown = 0;
     player.weaponType = spec.defaultWeapon;
@@ -1273,13 +2715,15 @@
     bullets = [];
     enemyBullets = [];
     enemies = [];
+    deckOps = [];
     powerups = [];
     particles = [];
+    shockwaves = [];
     floatingTexts = [];
 
     updateHud();
     const modeNote = selectedMode === 'hp' ? `血條模式 (${spec.maxHp} HP)` : '街機一擊必殺';
-    showStageBanner(`STAGE 1 · ${spec.name}`, `${modeNote} — 殲滅敵軍海空編隊`);
+    showStageBanner(`STAGE 1 · ${spec.name}`, `${modeNote} — 擊破前段紅機編隊奪取裝備！`);
   }
 
   function startGame() {
@@ -1317,6 +2761,7 @@
     state = 'gameover';
     pointerDragId = null;
     enemyBullets = [];
+    deckOps = [];
     btnPause.textContent = '❚❚';
     const spec = AIRCRAFT_SPECS[selectedPlane];
     const modeLabel = selectedMode === 'hp' ? '血條模式' : '街機一擊必殺';
@@ -1350,72 +2795,231 @@
 
     player.rolls -= 1;
     player.rollTimer = player.rollDuration;
-    player.invulnTimer = Math.max(player.invulnTimer, player.rollDuration + 0.12);
+    player.invulnTimer = Math.max(player.invulnTimer, player.rollDuration + 0.16);
     sfx.playRoll();
     updateHud();
 
     floatingTexts.push({
       x: player.x,
-      y: player.y - 28,
+      y: player.y - 34,
       text: 'LOOP ROLL!',
-      life: 0.65,
-      maxLife: 0.65,
+      life: 0.72,
+      maxLife: 0.72,
       color: '#4dd0e1'
     });
+  }
+
+  function spawnRedSupplySquad() {
+    waveCounter += 1;
+    const diffScale = 1 + (stage - 1) * 0.2;
+    const squadId = `red_sq_${waveCounter}_${Date.now()}`;
+    const style = waveCounter % 3;
+
+    for (let i = 0; i < 4; i++) {
+      let sx, sy, vx, vy, turnRate = 0, turnDuration = 0;
+      if (style === 0) {
+        const offsetsX = [-78, -26, 26, 78];
+        const offsetsY = [-30, -56, -56, -30];
+        sx = LOGICAL_W / 2 + offsetsX[i];
+        sy = offsetsY[i];
+        vx = (i < 2 ? -12 : 12);
+        vy = 104 + stage * 4;
+      } else if (style === 1) {
+        sx = 48 + i * 32;
+        sy = -32 - i * 28;
+        vx = 72;
+        vy = 98 + stage * 4;
+        turnRate = -0.35;
+        turnDuration = 1.6;
+      } else {
+        sx = LOGICAL_W - 48 - i * 32;
+        sy = -32 - i * 28;
+        vx = -72;
+        vy = 98 + stage * 4;
+        turnRate = 0.35;
+        turnDuration = 1.6;
+      }
+
+      enemies.push({
+        sizeTier: 'small',
+        type: 'small',
+        isNaval: false,
+        x: sx,
+        y: sy,
+        w: 44,
+        h: 44,
+        vx,
+        vy,
+        turnRate,
+        turnDuration,
+        hp: Math.round(2 * diffScale),
+        maxHp: Math.round(2 * diffScale),
+        score: 200,
+        isRed: true,
+        squadId,
+        shootTimer: 1.05 + i * 0.25,
+        smokeTimer: 0
+      });
+    }
   }
 
   function spawnFormation() {
     waveCounter += 1;
     const diffScale = 1 + (stage - 1) * 0.22;
-    const isRedSquad = waveCounter % 2 === 0;
-    const squadId = `sq_${waveCounter}_${Date.now()}`;
+    const roll = Math.random();
 
-    if (waveCounter % 5 === 0) {
+    if (roll < 0.22) {
+      const sideEntry = Math.random() < 0.55;
+      let sx, sy, ang, spd;
+      if (sideEntry) {
+        const fromLeft = Math.random() < 0.5;
+        sx = fromLeft ? -55 : LOGICAL_W + 55;
+        sy = 75 + Math.random() * 145;
+        const targetX = LOGICAL_W * (0.25 + Math.random() * 0.5);
+        const targetY = LOGICAL_H * 0.78;
+        ang = Math.atan2(targetY - sy, targetX - sx);
+        spd = 72 + Math.min(26, stage * 4);
+      } else {
+        sx = LOGICAL_W * (0.2 + Math.random() * 0.6);
+        sy = -60;
+        const targetX = LOGICAL_W * (0.2 + Math.random() * 0.6);
+        ang = Math.atan2(LOGICAL_H - sy, targetX - sx);
+        spd = 66 + Math.min(24, stage * 4);
+      }
+
       enemies.push({
-        type: 'bomber',
+        sizeTier: 'large',
+        type: 'large',
         isNaval: false,
-        x: LOGICAL_W * (0.25 + Math.random() * 0.5),
-        y: -52,
-        w: 84,
-        h: 64,
-        vx: (Math.random() < 0.5 ? -1 : 1) * 48,
-        vy: 64 + Math.min(35, stage * 4),
-        hp: Math.round(14 * diffScale),
-        maxHp: Math.round(14 * diffScale),
-        score: 450,
-        isRed: isRedSquad,
-        squadId: isRedSquad ? squadId : null,
-        shootTimer: 1.1,
-        hitFlash: 0
+        x: sx,
+        y: sy,
+        w: 112,
+        h: 98,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd,
+        turnRate: (Math.random() - 0.5) * 0.18,
+        turnDuration: 2.5,
+        hp: Math.round(15 * diffScale),
+        maxHp: Math.round(15 * diffScale),
+        score: 550,
+        isRed: false,
+        squadId: null,
+        shootTimer: 1.0,
+        smokeTimer: 0
       });
       return;
     }
 
-    const pattern = waveCounter % 3;
-    const count = 4;
-    const startX = pattern === 0 ? 75 : pattern === 1 ? LOGICAL_W - 75 : 105;
-    const stepX = pattern === 2 ? 88 : 0;
+    if (roll < 0.48) {
+      const fromLeft = Math.random() < 0.5;
+      for (let i = 0; i < 2; i++) {
+        const sx = fromLeft ? -45 - i * 52 : LOGICAL_W + 45 + i * 52;
+        const sy = 65 + Math.random() * 160 + i * 55;
+        const targetX = fromLeft ? LOGICAL_W + 60 : -60;
+        const targetY = sy + 180 + Math.random() * 140;
+        const ang = Math.atan2(targetY - sy, targetX - sx);
+        const spd = 115 + stage * 5;
+        enemies.push({
+          sizeTier: 'medium',
+          type: 'medium',
+          isNaval: false,
+          x: sx,
+          y: sy,
+          w: 78,
+          h: 68,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd,
+          turnRate: fromLeft ? 0.22 : -0.22,
+          turnDuration: 2.0,
+          hp: Math.round(6 * diffScale),
+          maxHp: Math.round(6 * diffScale),
+          score: 260,
+          isRed: false,
+          squadId: null,
+          shootTimer: 0.9 + i * 0.3,
+          smokeTimer: 0
+        });
+      }
+      return;
+    }
+
+    const sector = Math.floor(Math.random() * 7);
+    const count = 3 + (Math.random() < 0.5 ? 1 : 0);
 
     for (let i = 0; i < count; i++) {
-      const ex = pattern === 2 ? startX + i * stepX : startX;
-      const ey = -34 - i * 44;
+      let sx, sy, ang, spd, turnRate = 0, turnDuration = 0;
+
+      if (sector === 0) {
+        sx = -32 - i * 40;
+        sy = 120 + Math.random() * 160;
+        ang = -0.15 + (Math.random() - 0.5) * 0.25;
+        spd = 148 + stage * 5;
+        turnRate = 0.75;
+        turnDuration = 1.9;
+      } else if (sector === 1) {
+        sx = LOGICAL_W + 32 + i * 40;
+        sy = 120 + Math.random() * 160;
+        ang = Math.PI + 0.15 + (Math.random() - 0.5) * 0.25;
+        spd = 148 + stage * 5;
+        turnRate = -0.75;
+        turnDuration = 1.9;
+      } else if (sector === 2) {
+        const leftSide = (waveCounter + i) % 2 === 0;
+        sx = leftSide ? 55 + i * 24 : LOGICAL_W - 55 - i * 24;
+        sy = LOGICAL_H + 34 + i * 36;
+        ang = -Math.PI / 2 + (leftSide ? 0.14 : -0.14);
+        spd = 185 + stage * 5;
+        turnRate = leftSide ? 1.55 : -1.55;
+        turnDuration = 2.05;
+      } else if (sector === 3) {
+        sx = -32 - i * 38;
+        sy = LOGICAL_H * (0.55 + Math.random() * 0.22);
+        ang = -0.55;
+        spd = 155 + stage * 5;
+        turnRate = 0.85;
+        turnDuration = 2.2;
+      } else if (sector === 4) {
+        sx = LOGICAL_W + 32 + i * 38;
+        sy = LOGICAL_H * (0.55 + Math.random() * 0.22);
+        ang = -Math.PI + 0.55;
+        spd = 155 + stage * 5;
+        turnRate = -0.85;
+        turnDuration = 2.2;
+      } else if (sector === 5) {
+        sx = 30 + i * 34;
+        sy = -32 - i * 34;
+        ang = Math.PI * 0.34;
+        spd = 145 + stage * 5;
+        turnRate = 0.28;
+        turnDuration = 1.8;
+      } else {
+        sx = LOGICAL_W - 30 - i * 34;
+        sy = -32 - i * 34;
+        ang = Math.PI * 0.66;
+        spd = 145 + stage * 5;
+        turnRate = -0.28;
+        turnDuration = 1.8;
+      }
+
       enemies.push({
-        type: pattern === 1 ? 'swooper' : 'fighter',
+        sizeTier: 'small',
+        type: 'small',
         isNaval: false,
-        x: ex,
-        y: ey,
+        x: sx,
+        y: sy,
         w: 44,
         h: 44,
-        vx: pattern === 0 ? 75 : pattern === 1 ? -85 : 0,
-        vy: 135 + stage * 10,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd,
+        turnRate,
+        turnDuration,
         hp: Math.round(2 * diffScale),
         maxHp: Math.round(2 * diffScale),
-        score: isRedSquad ? 180 : 100,
-        isRed: isRedSquad,
-        squadId: isRedSquad ? squadId : null,
-        shootTimer: 0.9 + i * 0.28,
-        phase: i * 0.7,
-        hitFlash: 0
+        score: 120,
+        isRed: false,
+        squadId: null,
+        shootTimer: 0.95 + i * 0.28,
+        smokeTimer: 0
       });
     }
   }
@@ -1423,64 +3027,74 @@
   function spawnBoss() {
     bossSpawned = true;
     const bossIndex = (stage - 1) % 4;
-    const bossHp = Math.round(70 + stage * 34);
+    const baseHp = Math.round(115 + stage * 48);
 
     const bossConfigs = [
       {
-        bossVariant: 'boss_battleship',
-        title: `STAGE ${stage} · 大和級戰列艦`,
-        sub: '海面巨艦來襲！注意三聯裝主砲扇形齊射',
+        bossVariant: 'battleship',
+        bossName: 'BOSS: 大和號戰列艦',
+        title: `STAGE ${stage} · 大和號戰列艦`,
+        sub: '超厚裝甲巨艦登場！集中火力擊毀艦橋與主砲塔',
         isNaval: true,
-        w: 184,
-        h: 104,
-        vx: 46 + stage * 5,
-        vy: 34,
-        targetY: 120
+        w: 220,
+        h: 510,
+        hpMult: 2.55,
+        vx: 36 + stage * 4,
+        vy: 38,
+        targetY: 235
       },
       {
-        bossVariant: 'boss_fortress',
-        title: `STAGE ${stage} · 雙身空中要塞`,
-        sub: '重裝飛行堡壘來襲！善用翻滾穿越交叉火網',
+        bossVariant: 'fortress',
+        bossName: 'BOSS: 亞也虎 (AYAKO)',
+        title: `STAGE ${stage} · 亞也虎超重型轟炸機`,
+        sub: '六引擎空中巨無霸來襲！旋轉機砲塔＋高空防空破片彈',
         isNaval: false,
-        w: 168,
-        h: 108,
-        vx: 78 + stage * 8,
-        vy: 44,
-        targetY: 112
+        w: 375,
+        h: 235,
+        hpMult: 2.3,
+        vx: 58 + stage * 6,
+        vy: 42,
+        targetY: 175
       },
       {
-        bossVariant: 'boss_carrier',
-        title: `STAGE ${stage} · 太平洋航空母艦`,
-        sub: '海面航母來襲！甲板將持續起飛護衛艦載機',
+        bossVariant: 'carrier',
+        bossName: 'BOSS: 加賀號航空母艦',
+        title: `STAGE ${stage} · 加賀號航空母艦`,
+        sub: '巨型航母登場！飛行甲板艦載機起降＋旋轉防空砲群',
         isNaval: true,
-        w: 192,
-        h: 102,
-        vx: 42 + stage * 5,
-        vy: 32,
-        targetY: 122
+        w: 256,
+        h: 550,
+        hpMult: 2.5,
+        vx: 32 + stage * 4,
+        vy: 36,
+        targetY: 245
       },
       {
-        bossVariant: 'boss_stealth',
-        title: `STAGE ${stage} · 隱形戰略轟炸機`,
-        sub: '超音速飛翼魔王來襲！高速橫移與電漿環形彈幕',
+        bossVariant: 'stealth',
+        bossName: 'BOSS: 超音速隱形飛翼',
+        title: `STAGE ${stage} · 超音速隱形飛翼`,
+        sub: '隱形戰略機來襲！高速橫移＋電漿散射與追蹤飛彈',
         isNaval: false,
-        w: 172,
-        h: 102,
-        vx: 115 + stage * 10,
-        vy: 50,
-        targetY: 110
+        w: 350,
+        h: 185,
+        hpMult: 2.35,
+        vx: 95 + stage * 7,
+        vy: 48,
+        targetY: 162
       }
     ];
 
     const cfg = bossConfigs[bossIndex];
-    showStageBanner(cfg.title, cfg.sub, 2.3);
+    const bossHp = Math.round(baseHp * cfg.hpMult);
+    showStageBanner(cfg.title, cfg.sub, 2.4);
 
     enemies.push({
       type: 'boss',
       bossVariant: cfg.bossVariant,
+      bossName: cfg.bossName,
       isNaval: cfg.isNaval,
       x: LOGICAL_W / 2,
-      y: -90,
+      y: cfg.isNaval ? -290 : -140,
       w: cfg.w,
       h: cfg.h,
       vx: cfg.vx,
@@ -1488,37 +3102,122 @@
       targetY: cfg.targetY,
       hp: bossHp,
       maxHp: bossHp,
-      score: 3000 * stage,
+      score: 4500 * stage,
       isRed: true,
       squadId: null,
-      shootTimer: 1.0,
-      auxTimer: 2.6,
+      shootTimer: 1.1,
+      flakTimer: 1.8,
+      missileTimer: 2.6,
+      auxTimer: 1.6,
+      landTimer: 3.4,
       spreadAngle: 0,
-      hitFlash: 0
+      smokeTimer: 0
     });
   }
 
-  function handleEnemyDestroyed(enemy) {
-    const isLarge = enemy.type === 'bomber' || enemy.type === 'boss';
-    sfx.playExplosion(isLarge);
-    screenShake = isLarge ? 0.3 : 0.08;
-
-    const colors = enemy.isRed
-      ? ['#ff4d4d', '#ffd859', '#ff922b', '#ffffff']
-      : ['#ffd859', '#ff922b', '#e67700', '#ffffff'];
-    const pCount = isLarge ? 28 : 12;
-    for (let i = 0; i < pCount; i++) {
-      const ang = (Math.PI * 2 * i) / pCount + (Math.random() - 0.5) * 0.4;
-      const spd = (isLarge ? 70 : 45) + Math.random() * 130;
+  function spawnHitSparks(x, y, isNaval) {
+    const count = isNaval ? 6 : 4;
+    for (let i = 0; i < count; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const spd = 50 + Math.random() * 110;
       particles.push({
-        x: enemy.x,
-        y: enemy.y,
+        shape: 'spark',
+        x: x + (Math.random() - 0.5) * 8,
+        y: y + (Math.random() - 0.5) * 8,
         vx: Math.cos(ang) * spd,
         vy: Math.sin(ang) * spd,
-        r: (isLarge ? 5.5 : 3) + Math.random() * 4,
-        life: 0.35 + Math.random() * 0.35,
-        maxLife: 0.7,
-        color: colors[i % colors.length]
+        r: 2.2 + Math.random() * 1.8,
+        life: 0.16 + Math.random() * 0.12,
+        maxLife: 0.28,
+        color: i % 2 === 0 ? '#ffffff' : '#fb923c'
+      });
+    }
+  }
+
+  function emitDamageSmokeAndFire(e, dt) {
+    if (e.hp >= e.maxHp * 0.72) return;
+    if (e.type !== 'boss' && e.type !== 'large') return;
+
+    e.smokeTimer = (e.smokeTimer || 0) - dt;
+    const damageRatio = 1 - e.hp / e.maxHp;
+    const interval = Math.max(0.035, 0.13 - damageRatio * 0.09);
+
+    if (e.smokeTimer <= 0) {
+      e.smokeTimer = interval;
+      const firePoints = e.isNaval
+        ? [[0, -100], [0, -10], [0, 85], [-22, 30], [22, -50]]
+        : e.type === 'boss'
+          ? [[-95, 5], [0, -15], [95, 5], [-45, 20], [45, 20]]
+          : [[-28, 0], [28, 0]];
+
+      const activeSpots = damageRatio > 0.65 ? firePoints.length : damageRatio > 0.45 ? 2 : 1;
+      for (let s = 0; s < activeSpots; s++) {
+        const [ox, oy] = firePoints[s % firePoints.length];
+        const px = e.x + ox + (Math.random() - 0.5) * 14;
+        const py = e.y + oy + (Math.random() - 0.5) * 14;
+
+        particles.push({
+          shape: 'smoke',
+          x: px,
+          y: py,
+          vx: (Math.random() - 0.5) * 26 + 10,
+          vy: -38 - Math.random() * 28,
+          r: 6.5 + damageRatio * 5.5,
+          life: 0.55 + Math.random() * 0.35,
+          maxLife: 0.9,
+          color: Math.random() < 0.65 ? 'rgba(30, 41, 59, 0.78)' : 'rgba(71, 85, 105, 0.68)'
+        });
+
+        if (damageRatio > 0.38) {
+          particles.push({
+            shape: 'fire',
+            x: px,
+            y: py,
+            vx: (Math.random() - 0.5) * 22,
+            vy: -24 - Math.random() * 22,
+            r: 4.0 + damageRatio * 3.8,
+            life: 0.22 + Math.random() * 0.16,
+            maxLife: 0.38,
+            color: Math.random() < 0.5 ? '#ef4444' : '#f97316'
+          });
+        }
+      }
+    }
+  }
+
+  function handleEnemyDestroyed(enemy) {
+    const isLarge = enemy.type === 'large' || enemy.type === 'boss';
+    sfx.playExplosion(isLarge);
+    screenShake = isLarge ? 0.35 : enemy.type === 'medium' ? 0.16 : 0.08;
+
+    shockwaves.push({
+      x: enemy.x,
+      y: enemy.y,
+      r: 8,
+      maxR: isLarge ? 125 : enemy.type === 'medium' ? 68 : 42,
+      life: isLarge ? 0.45 : 0.28,
+      maxLife: isLarge ? 0.45 : 0.28,
+      color: isLarge ? '#fde047' : '#fb923c'
+    });
+
+    const colors = ['#ffffff', '#fef08a', '#fb923c', '#ef4444', '#475569'];
+    const pCount = isLarge ? 48 : enemy.type === 'medium' ? 24 : 14;
+    for (let i = 0; i < pCount; i++) {
+      const ang = (Math.PI * 2 * i) / pCount + (Math.random() - 0.5) * 0.45;
+      const spd = (isLarge ? 70 : 42) + Math.random() * 150;
+      const isDebris = i % 4 === 0;
+      particles.push({
+        shape: isDebris ? 'debris' : 'fire',
+        rot: Math.random() * Math.PI * 2,
+        rotSpd: (Math.random() - 0.5) * 14,
+        x: enemy.x + (enemy.type === 'boss' ? (Math.random() - 0.5) * enemy.w * 0.65 : 0),
+        y: enemy.y + (enemy.type === 'boss' ? (Math.random() - 0.5) * enemy.h * 0.55 : 0),
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd,
+        r: (isLarge ? 6.8 : 3.5) + Math.random() * 3.5,
+        life: 0.42 + Math.random() * 0.35,
+        maxLife: 0.77,
+        color: isDebris ? '#334155' : colors[i % (colors.length - 1)]
       });
     }
 
@@ -1536,34 +3235,28 @@
         powerups.push({
           x: enemy.x,
           y: enemy.y,
-          vy: 82,
-          r: 19,
+          vy: 78,
+          r: 22,
+          phase: 0,
           type: chosen
-        });
-        floatingTexts.push({
-          x: enemy.x,
-          y: enemy.y - 22,
-          text: 'POW!',
-          life: 0.85,
-          maxLife: 0.85,
-          color: '#ff6b6b'
         });
       }
     }
 
     if (enemy.type === 'boss') {
       enemyBullets = [];
+      deckOps = [];
       sfx.playStageClear();
       stage += 1;
       stageProgress = 0;
-      stageGoal = Math.round(stageGoal * 1.2);
+      stageGoal = Math.round(stageGoal * 1.15);
       bossSpawned = false;
       player.rolls = Math.min(5, player.rolls + 1);
       if (selectedMode === 'hp') {
-        player.hp = Math.min(player.maxHp, player.hp + 30);
+        player.hp = Math.min(player.maxHp, player.hp + 35);
       }
       updateHud();
-      showStageBanner(`STAGE ${stage}`, '海空防線突破！翻滾次數 +1', 2.0);
+      showStageBanner(`STAGE ${stage}`, '首領擊破！翻滾次數 +1', 2.0);
     }
   }
 
@@ -1615,11 +3308,12 @@
         const ang = (Math.PI * 2 * i) / 14;
         const spd = 50 + Math.random() * 110;
         particles.push({
+          shape: 'fire',
           x: player.x,
           y: player.y,
           vx: Math.cos(ang) * spd,
           vy: Math.sin(ang) * spd,
-          r: 3.5 + Math.random() * 3,
+          r: 4,
           life: 0.35 + Math.random() * 0.2,
           maxLife: 0.55,
           color: i % 2 === 0 ? '#ff6b6b' : '#ffd859'
@@ -1653,15 +3347,28 @@
     player.rollTimer = 0;
     enemyBullets = [];
 
+    shockwaves.push({
+      x: player.x,
+      y: player.y,
+      r: 8,
+      maxR: 75,
+      life: 0.35,
+      maxLife: 0.35,
+      color: '#ff6b6b'
+    });
+
     for (let i = 0; i < 24; i++) {
       const ang = (Math.PI * 2 * i) / 24;
       const spd = 60 + Math.random() * 150;
       particles.push({
+        shape: i % 3 === 0 ? 'debris' : 'fire',
+        rot: Math.random() * 6,
+        rotSpd: 10,
         x: player.x,
         y: player.y,
         vx: Math.cos(ang) * spd,
         vy: Math.sin(ang) * spd,
-        r: 4 + Math.random() * 4,
+        r: 4.5,
         life: 0.45 + Math.random() * 0.3,
         maxLife: 0.75,
         color: i % 2 === 0 ? '#ffd859' : '#ff4d4d'
@@ -1676,7 +3383,7 @@
       player.respawnTimer = 1.1;
       player.invulnTimer = 0;
       player.x = LOGICAL_W / 2;
-      player.y = LOGICAL_H - 112;
+      player.y = LOGICAL_H - 110;
     }
   }
 
@@ -1690,15 +3397,15 @@
 
     if (wt === 'vulcan') {
       if (lv === 1) {
-        bullets.push({ kind: 'vulcan', x: player.x - 9, y: player.y - 20, vx: 0, vy: -660, dmg: 1.0 * mult });
-        bullets.push({ kind: 'vulcan', x: player.x + 9, y: player.y - 20, vx: 0, vy: -660, dmg: 1.0 * mult });
+        bullets.push({ kind: 'vulcan', x: player.x - 11, y: player.y - 22, vx: 0, vy: -660, dmg: 1.0 * mult });
+        bullets.push({ kind: 'vulcan', x: player.x + 11, y: player.y - 22, vx: 0, vy: -660, dmg: 1.0 * mult });
       } else if (lv === 2) {
-        bullets.push({ kind: 'vulcan', x: player.x - 12, y: player.y - 18, vx: 0, vy: -700, dmg: 1.25 * mult });
-        bullets.push({ kind: 'vulcan', x: player.x, y: player.y - 24, vx: 0, vy: -700, dmg: 1.25 * mult });
-        bullets.push({ kind: 'vulcan', x: player.x + 12, y: player.y - 18, vx: 0, vy: -700, dmg: 1.25 * mult });
+        bullets.push({ kind: 'vulcan', x: player.x - 15, y: player.y - 20, vx: 0, vy: -700, dmg: 1.25 * mult });
+        bullets.push({ kind: 'vulcan', x: player.x, y: player.y - 26, vx: 0, vy: -700, dmg: 1.25 * mult });
+        bullets.push({ kind: 'vulcan', x: player.x + 15, y: player.y - 20, vx: 0, vy: -700, dmg: 1.25 * mult });
       } else {
-        [-14, -5, 5, 14].forEach((ox) => {
-          bullets.push({ kind: 'vulcan', x: player.x + ox, y: player.y - 20, vx: ox * 2.5, vy: -720, dmg: 1.35 * mult });
+        [-17, -6, 6, 17].forEach((ox) => {
+          bullets.push({ kind: 'vulcan', x: player.x + ox, y: player.y - 22, vx: ox * 2.5, vy: -720, dmg: 1.35 * mult });
         });
       }
     } else if (wt === 'spread') {
@@ -1707,33 +3414,33 @@
         bullets.push({
           kind: 'spread',
           x: player.x,
-          y: player.y - 20,
+          y: player.y - 22,
           vx: Math.sin(ang) * 620,
           vy: -Math.cos(ang) * 620,
           dmg: (lv >= 3 ? 1.15 : 1.0) * mult
         });
       });
     } else if (wt === 'laser') {
-      const offsets = lv === 1 ? [0] : lv === 2 ? [-9, 9] : [-14, 0, 14];
+      const offsets = lv === 1 ? [0] : lv === 2 ? [-11, 11] : [-16, 0, 16];
       offsets.forEach((ox) => {
         bullets.push({
           kind: 'laser',
           x: player.x + ox,
-          y: player.y - 26,
+          y: player.y - 28,
           vx: 0,
           vy: -880,
           dmg: (lv === 1 ? 2.1 : lv === 2 ? 1.75 : 1.65) * mult
         });
       });
     } else if (wt === 'missile') {
-      bullets.push({ kind: 'vulcan', x: player.x - 8, y: player.y - 20, vx: 0, vy: -660, dmg: 0.95 * mult });
-      bullets.push({ kind: 'vulcan', x: player.x + 8, y: player.y - 20, vx: 0, vy: -660, dmg: 0.95 * mult });
-      const mOffsets = lv === 1 ? [-18, 18] : lv === 2 ? [-22, 0, 22] : [-24, -10, 10, 24];
+      bullets.push({ kind: 'vulcan', x: player.x - 11, y: player.y - 22, vx: 0, vy: -660, dmg: 0.95 * mult });
+      bullets.push({ kind: 'vulcan', x: player.x + 11, y: player.y - 22, vx: 0, vy: -660, dmg: 0.95 * mult });
+      const mOffsets = lv === 1 ? [-19, 19] : lv === 2 ? [-23, 0, 23] : [-25, -10, 10, 25];
       mOffsets.forEach((ox) => {
         bullets.push({
           kind: 'missile',
           x: player.x + ox,
-          y: player.y - 12,
+          y: player.y - 14,
           vx: ox * 4,
           vy: -420,
           dmg: 1.45 * mult
@@ -1742,12 +3449,48 @@
     }
 
     if (player.hasSideFighters) {
-      bullets.push({ kind: 'vulcan', x: player.x - 36, y: player.y - 8, vx: 0, vy: -640, dmg: 0.95 * mult });
-      bullets.push({ kind: 'vulcan', x: player.x + 36, y: player.y - 8, vx: 0, vy: -640, dmg: 0.95 * mult });
+      bullets.push({ kind: 'vulcan', x: player.x - 45, y: player.y - 10, vx: 0, vy: -640, dmg: 0.95 * mult });
+      bullets.push({ kind: 'vulcan', x: player.x + 45, y: player.y - 10, vx: 0, vy: -640, dmg: 0.95 * mult });
     }
   }
 
+  function fireNavalFlak(originX, originY) {
+    const aimX = player.x + (Math.random() - 0.5) * 90;
+    const aimY = Math.max(280, Math.min(LOGICAL_H - 90, player.y - 35 + (Math.random() - 0.5) * 60));
+    const ang = Math.atan2(aimY - originY, aimX - originX);
+    const spd = 275;
+    const dist = Math.hypot(aimX - originX, aimY - originY);
+    enemyBullets.push({
+      kind: 'flak',
+      x: originX,
+      y: originY,
+      vx: Math.cos(ang) * spd,
+      vy: Math.sin(ang) * spd,
+      fuse: dist / spd,
+      r: 6.5,
+      dmg: 22
+    });
+  }
+
+  function fireNavalSAM(originX, originY, initVx) {
+    enemyBullets.push({
+      kind: 'sam',
+      x: originX,
+      y: originY,
+      vx: initVx,
+      vy: 135,
+      life: 3.4,
+      hp: 2,
+      r: 7,
+      dmg: 26
+    });
+  }
+
+  let hudSyncTimer = 0;
+
   function update(dt) {
+    seaPhase += dt;
+
     if (bannerTimer > 0) {
       bannerTimer -= dt;
       if (bannerTimer <= 0) {
@@ -1759,8 +3502,15 @@
       screenShake = Math.max(0, screenShake - dt);
     }
 
-    const scrollSpeed = state === 'playing' ? 115 + stage * 8 : 55;
-    stageProgress += (state === 'playing' ? scrollSpeed : 0) * dt;
+    const scrollSpeed = state === 'playing' && !bossSpawned ? 115 + stage * 8 : 55;
+    if (state === 'playing' && !bossSpawned) {
+      stageProgress += scrollSpeed * dt;
+      hudSyncTimer -= dt;
+      if (hudSyncTimer <= 0) {
+        hudSyncTimer = 0.25;
+        updateHud();
+      }
+    }
 
     waveLines.forEach((w) => {
       w.y += w.speed * dt;
@@ -1772,16 +3522,23 @@
 
     islands.forEach((isl) => {
       isl.y += isl.speed * dt;
-      if (isl.y - isl.ry > LOGICAL_H + 50) {
-        isl.y = -isl.ry - 50;
-        isl.x = 85 + Math.random() * (LOGICAL_W - 170);
+      if (isl.y - isl.sprite.height * 0.5 > LOGICAL_H + 60) {
+        isl.y = -isl.sprite.height * 0.5 - 60;
+        isl.x = 110 + Math.random() * (LOGICAL_W - 220);
       }
     });
+
+    for (let i = shockwaves.length - 1; i >= 0; i--) {
+      const sw = shockwaves[i];
+      sw.life -= dt;
+      if (sw.life <= 0) shockwaves.splice(i, 1);
+    }
 
     for (let i = particles.length - 1; i >= 0; i--) {
       const p = particles[i];
       p.x += p.vx * dt;
       p.y += p.vy * dt;
+      if (p.rot !== undefined && p.rotSpd) p.rot += p.rotSpd * dt;
       p.life -= dt;
       if (p.life <= 0) particles.splice(i, 1);
     }
@@ -1805,6 +3562,21 @@
     if (player.rollTimer > 0) {
       const prevRoll = player.rollTimer;
       player.rollTimer = Math.max(0, player.rollTimer - dt);
+      if (Math.random() < 0.75) {
+        [-28, 28].forEach((wx) => {
+          particles.push({
+            shape: 'smoke',
+            x: player.x + wx,
+            y: player.y + 8,
+            vx: (Math.random() - 0.5) * 24,
+            vy: 85 + Math.random() * 45,
+            r: 3.4,
+            life: 0.25,
+            maxLife: 0.25,
+            color: 'rgba(224, 242, 254, 0.85)'
+          });
+        });
+      }
       if (prevRoll > 0 && player.rollTimer === 0) {
         updateHud();
       }
@@ -1828,14 +3600,14 @@
       player.x += dx * spd * dt;
       player.y += dy * spd * dt;
 
-      const padX = 28;
-      const padTop = 34;
+      const padX = 36;
+      const padTop = 38;
       const padBottom = 38;
       player.x = Math.max(padX, Math.min(LOGICAL_W - padX, player.x));
       player.y = Math.max(padTop, Math.min(LOGICAL_H - padBottom, player.y));
 
       player.fireCooldown -= dt;
-      const wantsFire = keys.has('Space') || keys.has('KeyZ') || touchFlags.fire || pointerDragId !== null;
+      const wantsFire = autoFireEnabled || keys.has('Space') || keys.has('KeyZ') || touchFlags.fire || pointerDragId !== null;
       if (wantsFire && player.fireCooldown <= 0) {
         const baseCd = AIRCRAFT_SPECS[selectedPlane].fireRate;
         player.fireCooldown = player.weaponType === 'spread' ? baseCd * 1.35 : baseCd;
@@ -1847,38 +3619,128 @@
       if (stageProgress >= stageGoal) {
         spawnBoss();
       } else {
+        redSquadTimer -= dt;
+        if (redSquadTimer <= 0) {
+          spawnRedSupplySquad();
+          redSquadTimer = 11.5;
+        }
+
         waveSpawnTimer -= dt;
         if (waveSpawnTimer <= 0) {
           spawnFormation();
-          waveSpawnTimer = Math.max(1.15, 2.15 - stage * 0.12);
+          waveSpawnTimer = Math.max(1.45, 2.35 - stage * 0.12);
+        }
+      }
+    }
+
+    // 更新航母飛行甲板上的起降艦載機動態
+    const carrierBoss = enemies.find((e) => e.type === 'boss' && e.bossVariant === 'carrier');
+    if (!carrierBoss) {
+      deckOps = [];
+    } else {
+      for (let i = deckOps.length - 1; i >= 0; i--) {
+        const op = deckOps[i];
+        op.t += dt / op.duration;
+        if (op.mode === 'takeoff') {
+          // 沿飛行甲板從艦艉(-130)向艦艏(+210)加速滑跑並拉起升空
+          const ease = op.t * op.t;
+          op.relX = op.laneX * (1 - ease * 0.35);
+          op.relY = -125 + ease * 345;
+          op.scale = 0.56 + Math.max(0, (op.t - 0.52) / 0.48) * 0.44;
+          if (op.t >= 1) {
+            // 正式離艦升空，轉化為可被擊落的空戰敵機
+            const worldX = carrierBoss.x + op.relX;
+            const worldY = carrierBoss.y + op.relY;
+            const aimAng = Math.atan2(player.y - worldY, player.x - worldX);
+            const spd = 148 + stage * 5;
+            enemies.push({
+              sizeTier: 'small',
+              type: 'small',
+              isNaval: false,
+              x: worldX,
+              y: worldY,
+              w: 44,
+              h: 44,
+              vx: Math.cos(aimAng) * spd,
+              vy: Math.sin(aimAng) * spd,
+              turnRate: 0,
+              turnDuration: 0,
+              hp: 2,
+              maxHp: 2,
+              score: 160,
+              isRed: op.isRed,
+              squadId: null,
+              shootTimer: 0.85,
+              smokeTimer: 0
+            });
+            deckOps.splice(i, 1);
+          }
+        } else {
+          // 降落進場：從高空後方進場，對準艦艉(-230)觸艦著陸並滑行至停機位(-85)
+          const easeOut = 1 - (1 - op.t) * (1 - op.t);
+          op.relX = op.startOffsetX * (1 - easeOut);
+          op.relY = -360 + easeOut * 275;
+          op.scale = 1.0 - Math.min(1, op.t / 0.65) * 0.44;
+          // 著艦瞬間產生輪胎摩擦白煙
+          if (Math.abs(op.t - 0.62) < 0.04 && Math.random() < 0.7) {
+            particles.push({
+              shape: 'smoke',
+              x: carrierBoss.x + op.relX,
+              y: carrierBoss.y + op.relY,
+              vx: (Math.random() - 0.5) * 20,
+              vy: -18,
+              r: 4.5,
+              life: 0.3,
+              maxLife: 0.3,
+              color: 'rgba(255, 255, 255, 0.85)'
+            });
+          }
+          if (op.t >= 1) {
+            deckOps.splice(i, 1);
+          }
         }
       }
     }
 
     for (let i = bullets.length - 1; i >= 0; i--) {
       const b = bullets[i];
-      if (b.kind === 'missile' && enemies.length > 0) {
-        let nearest = null;
-        let minDist = Infinity;
-        for (let k = 0; k < enemies.length; k++) {
-          const e = enemies[k];
-          if (e.y < -20) continue;
-          const d = (e.x - b.x) ** 2 + (e.y - b.y) ** 2;
-          if (d < minDist) {
-            minDist = d;
-            nearest = e;
-          }
+      if (b.kind === 'missile') {
+        if (Math.random() < 0.75) {
+          particles.push({
+            shape: 'smoke',
+            x: b.x + (Math.random() - 0.5) * 4,
+            y: b.y + 8,
+            vx: (Math.random() - 0.5) * 14,
+            vy: 35,
+            r: 2.8,
+            life: 0.2,
+            maxLife: 0.2,
+            color: 'rgba(241, 245, 249, 0.72)'
+          });
         }
-        if (nearest) {
-          const targetAng = Math.atan2(nearest.y - b.y, nearest.x - b.x);
-          const curAng = Math.atan2(b.vy, b.vx);
-          let diff = targetAng - curAng;
-          while (diff > Math.PI) diff -= Math.PI * 2;
-          while (diff < -Math.PI) diff += Math.PI * 2;
-          const nextAng = curAng + Math.max(-6.5 * dt, Math.min(6.5 * dt, diff));
-          const speed = 540;
-          b.vx = Math.cos(nextAng) * speed;
-          b.vy = Math.sin(nextAng) * speed;
+        if (enemies.length > 0) {
+          let nearest = null;
+          let minDist = Infinity;
+          for (let k = 0; k < enemies.length; k++) {
+            const e = enemies[k];
+            if (e.y < -20) continue;
+            const d = (e.x - b.x) ** 2 + (e.y - b.y) ** 2;
+            if (d < minDist) {
+              minDist = d;
+              nearest = e;
+            }
+          }
+          if (nearest) {
+            const targetAng = Math.atan2(nearest.y - b.y, nearest.x - b.x);
+            const curAng = Math.atan2(b.vy, b.vx);
+            let diff = targetAng - curAng;
+            while (diff > Math.PI) diff -= Math.PI * 2;
+            while (diff < -Math.PI) diff += Math.PI * 2;
+            const nextAng = curAng + Math.max(-6.5 * dt, Math.min(6.5 * dt, diff));
+            const speed = 540;
+            b.vx = Math.cos(nextAng) * speed;
+            b.vy = Math.sin(nextAng) * speed;
+          }
         }
       }
 
@@ -1891,71 +3753,152 @@
 
     for (let i = enemies.length - 1; i >= 0; i--) {
       const e = enemies[i];
-      if (e.hitFlash > 0) e.hitFlash = Math.max(0, e.hitFlash - dt);
 
       if (e.type === 'boss') {
         if (e.y < e.targetY) {
           e.y += e.vy * dt;
         } else {
           e.x += e.vx * dt;
-          const margin = e.w * 0.45;
+          const margin = e.isNaval ? 132 : Math.min(LOGICAL_W * 0.42, e.w * 0.44);
           if (e.x < margin || e.x > LOGICAL_W - margin) {
             e.vx *= -1;
             e.x = Math.max(margin, Math.min(LOGICAL_W - margin, e.x));
           }
         }
 
-        if (e.bossVariant === 'boss_carrier' && e.y >= e.targetY) {
+        if (e.isNaval && e.y > 40) {
+          e.flakTimer -= dt;
+          if (e.flakTimer <= 0) {
+            e.flakTimer = Math.max(1.35, 2.05 - stage * 0.08);
+            fireNavalFlak(e.x - 42, e.y - 10);
+            fireNavalFlak(e.x + 42, e.y + 20);
+          }
+
+          e.missileTimer -= dt;
+          if (e.missileTimer <= 0) {
+            e.missileTimer = Math.max(2.1, 3.1 - stage * 0.12);
+            fireNavalSAM(e.x - 36, e.y - 140, -95);
+            fireNavalSAM(e.x + 36, e.y - 140, 95);
+          }
+        }
+
+        if (!e.isNaval && e.y > 40) {
+          e.flakTimer -= dt;
+          if (e.flakTimer <= 0) {
+            e.flakTimer = Math.max(1.6, 2.4 - stage * 0.08);
+            fireNavalFlak(e.x, e.y + 30);
+          }
+          if (e.bossVariant === 'stealth') {
+            e.missileTimer -= dt;
+            if (e.missileTimer <= 0) {
+              e.missileTimer = Math.max(2.2, 3.2 - stage * 0.12);
+              fireNavalSAM(e.x - 95, e.y, -85);
+              fireNavalSAM(e.x + 95, e.y, 85);
+            }
+          }
+        }
+
+        // 加賀號航母：甲板艦載機起飛與降落排程
+        if (e.bossVariant === 'carrier' && e.y >= e.targetY - 30) {
           e.auxTimer -= dt;
           if (e.auxTimer <= 0) {
-            e.auxTimer = Math.max(2.6, 4.0 - stage * 0.2);
-            [-36, 36].forEach((ox) => {
-              enemies.push({
-                type: 'fighter',
-                isNaval: false,
-                x: e.x + ox,
-                y: e.y + 10,
-                w: 40,
-                h: 40,
-                vx: ox * 1.4,
-                vy: 155,
-                hp: 2,
-                maxHp: 2,
-                score: 120,
-                isRed: false,
-                squadId: null,
-                shootTimer: 1.0,
-                phase: 0,
-                hitFlash: 0
-              });
+            e.auxTimer = Math.max(2.2, 3.4 - stage * 0.15);
+            const lane = Math.random() < 0.5 ? -20 : 20;
+            deckOps.push({
+              mode: 'takeoff',
+              t: 0,
+              duration: 1.45,
+              laneX: lane,
+              relX: lane,
+              relY: -125,
+              scale: 0.56,
+              isRed: Math.random() < 0.55
+            });
+          }
+
+          e.landTimer -= dt;
+          if (e.landTimer <= 0) {
+            e.landTimer = 4.2;
+            deckOps.push({
+              mode: 'land',
+              t: 0,
+              duration: 1.85,
+              startOffsetX: (Math.random() - 0.5) * 80,
+              relX: 0,
+              relY: -360,
+              scale: 1.0,
+              isRed: false
             });
           }
         }
       } else {
+        if (e.turnDuration && e.turnDuration > 0 && e.turnRate) {
+          e.turnDuration -= dt;
+          const spd = Math.hypot(e.vx, e.vy);
+          const ang = Math.atan2(e.vy, e.vx) + e.turnRate * dt;
+          e.vx = Math.cos(ang) * spd;
+          e.vy = Math.sin(ang) * spd;
+        }
         e.x += e.vx * dt;
         e.y += e.vy * dt;
-        if (e.type === 'bomber' || e.type === 'fighter') {
-          if (e.x < 34 || e.x > LOGICAL_W - 34) {
-            e.vx *= -1;
-          }
-        } else if (e.type === 'swooper') {
-          e.phase += dt * 3.4;
-          e.x += Math.cos(e.phase) * 90 * dt;
-        }
       }
 
+      emitDamageSmokeAndFire(e, dt);
+
       e.shootTimer -= dt;
-      if (e.shootTimer <= 0 && e.y > 24 && e.y < LOGICAL_H * 0.74) {
+      if (e.shootTimer <= 0 && e.y > 24 && e.y < LOGICAL_H * 0.78) {
         if (e.type === 'boss') {
-          if (e.bossVariant === 'boss_battleship') {
-            e.shootTimer = Math.max(0.85, 1.35 - stage * 0.06);
-            [-54, 54].forEach((turretX) => {
-              for (let k = -2; k <= 2; k++) {
-                const ang = Math.PI / 2 + k * 0.2 + Math.sin(e.spreadAngle) * 0.15;
-                const spd = 190 + stage * 12;
+          if (e.bossVariant === 'battleship') {
+            e.shootTimer = Math.max(1.05, 1.55 - stage * 0.06);
+            [116, 74, -132].forEach((tyOff) => {
+              const ty = e.y + tyOff;
+              const baseAng = Math.atan2(player.y - ty, player.x - e.x);
+              [-0.18, 0, 0.18].forEach((spread) => {
+                const ang = baseAng + spread;
+                const spd = 175 + stage * 10;
                 enemyBullets.push({
-                  x: e.x + turretX,
-                  y: e.y + 16,
+                  kind: 'shell',
+                  x: e.x + Math.cos(ang) * 24,
+                  y: ty + Math.sin(ang) * 24,
+                  vx: Math.cos(ang) * spd,
+                  vy: Math.sin(ang) * spd,
+                  r: 6,
+                  dmg: 24
+                });
+              });
+            });
+          } else if (e.bossVariant === 'carrier') {
+            // 加賀號兩舷 6 座旋轉防空高射砲開火
+            e.shootTimer = Math.max(0.95, 1.4 - stage * 0.06);
+            [-115, 0, 115].forEach((syOff) => {
+              const sy = e.y + syOff;
+              [-54, 54].forEach((sxOff) => {
+                const sx = e.x + sxOff;
+                const ang = Math.atan2(player.y - sy, player.x - sx);
+                const spd = 168 + stage * 10;
+                enemyBullets.push({
+                  kind: 'shell',
+                  x: sx + Math.cos(ang) * 12,
+                  y: sy + Math.sin(ang) * 12,
+                  vx: Math.cos(ang) * spd,
+                  vy: Math.sin(ang) * spd,
+                  r: 5.5,
+                  dmg: 22
+                });
+              });
+            });
+          } else if (e.bossVariant === 'fortress') {
+            e.shootTimer = Math.max(0.85, 1.3 - stage * 0.06);
+            [-135, 0, 135].forEach((gunX) => {
+              const gy = e.y + (gunX === 0 ? 52 : 12);
+              const baseAng = Math.atan2(player.y - gy, player.x - (e.x + gunX));
+              for (let k = -1; k <= 1; k++) {
+                const ang = baseAng + k * 0.18;
+                const spd = 175 + stage * 10;
+                enemyBullets.push({
+                  kind: 'shell',
+                  x: e.x + gunX,
+                  y: gy,
                   vx: Math.cos(ang) * spd,
                   vy: Math.sin(ang) * spd,
                   r: 5.5,
@@ -1963,35 +3906,19 @@
                 });
               }
             });
-            e.spreadAngle += 0.7;
-          } else if (e.bossVariant === 'boss_stealth') {
-            e.shootTimer = Math.max(0.8, 1.25 - stage * 0.05);
-            const ringCount = 10;
-            for (let k = 0; k < ringCount; k++) {
-              const ang = e.spreadAngle + (Math.PI * 2 * k) / ringCount;
-              const spd = 185 + stage * 12;
-              enemyBullets.push({
-                x: e.x,
-                y: e.y + 18,
-                vx: Math.cos(ang) * spd,
-                vy: Math.sin(ang) * spd,
-                r: 5,
-                dmg: 22
-              });
-            }
-            e.spreadAngle += 0.35;
           } else {
-            e.shootTimer = Math.max(0.65, 1.15 - stage * 0.06);
+            e.shootTimer = Math.max(0.8, 1.25 - stage * 0.06);
             const count = 7;
             const baseSpread = Math.sin(e.spreadAngle) * 0.25;
             e.spreadAngle += 0.6;
             for (let k = 0; k < count; k++) {
               const frac = (k / (count - 1)) - 0.5;
               const ang = Math.PI / 2 + frac * 1.15 + baseSpread;
-              const spd = 195 + stage * 13;
+              const spd = 170 + stage * 11;
               enemyBullets.push({
-                x: e.x,
-                y: e.y + 30,
+                kind: 'shell',
+                x: e.x + frac * 180,
+                y: e.y + 24,
                 vx: Math.cos(ang) * spd,
                 vy: Math.sin(ang) * spd,
                 r: 5.5,
@@ -1999,30 +3926,47 @@
               });
             }
           }
-        } else if (e.type === 'bomber') {
-          e.shootTimer = 1.5;
-          [-0.22, 0, 0.22].forEach((offset) => {
-            const ang = Math.PI / 2 + offset;
-            const spd = 185 + stage * 10;
+        } else if (e.type === 'large') {
+          e.shootTimer = 1.45;
+          [-0.24, 0, 0.24].forEach((offset) => {
+            const ang = Math.atan2(player.y - e.y, player.x - e.x) + offset;
+            const spd = 165 + stage * 10;
             enemyBullets.push({
+              kind: 'shell',
               x: e.x,
-              y: e.y + 24,
+              y: e.y + 20,
               vx: Math.cos(ang) * spd,
               vy: Math.sin(ang) * spd,
               r: 5,
               dmg: 20
             });
           });
+        } else if (e.type === 'medium') {
+          e.shootTimer = 1.55;
+          [-0.12, 0.12].forEach((offset) => {
+            const ang = Math.atan2(player.y - e.y, player.x - e.x) + offset;
+            const spd = 160 + stage * 10;
+            enemyBullets.push({
+              kind: 'shell',
+              x: e.x,
+              y: e.y + 16,
+              vx: Math.cos(ang) * spd,
+              vy: Math.sin(ang) * spd,
+              r: 4.8,
+              dmg: 18
+            });
+          });
         } else {
           e.shootTimer = 1.65 + Math.random() * 0.6;
           const ang = Math.atan2(player.y - e.y, player.x - e.x);
-          const spd = 175 + stage * 12;
+          const spd = 155 + stage * 10;
           enemyBullets.push({
+            kind: 'shell',
             x: e.x,
-            y: e.y + 16,
+            y: e.y + 12,
             vx: Math.cos(ang) * spd,
             vy: Math.sin(ang) * spd,
-            r: 4.5,
+            r: 4.6,
             dmg: 16
           });
         }
@@ -2032,12 +3976,12 @@
       for (let j = bullets.length - 1; j >= 0; j--) {
         const b = bullets[j];
         if (
-          Math.abs(b.x - e.x) < e.w * 0.48 &&
-          Math.abs(b.y - e.y) < e.h * 0.48
+          Math.abs(b.x - e.x) < e.w * 0.44 &&
+          Math.abs(b.y - e.y) < e.h * 0.44
         ) {
           bullets.splice(j, 1);
           e.hp -= b.dmg;
-          e.hitFlash = 0.07;
+          spawnHitSparks(b.x, b.y, e.isNaval);
           addScore(15);
           if (e.hp <= 0) {
             enemies.splice(i, 1);
@@ -2053,10 +3997,10 @@
         !e.isNaval &&
         player.respawnTimer <= 0 &&
         player.rollTimer <= 0 &&
-        Math.abs(player.x - e.x) < (e.w + player.w) * 0.34 &&
-        Math.abs(player.y - e.y) < (e.h + player.h) * 0.34
+        Math.abs(player.x - e.x) < (e.w + player.w) * 0.32 &&
+        Math.abs(player.y - e.y) < (e.h + player.h) * 0.32
       ) {
-        const ramDmg = e.type === 'boss' ? 35 : e.type === 'bomber' ? 28 : 18;
+        const ramDmg = e.type === 'boss' ? 35 : e.type === 'large' ? 28 : e.type === 'medium' ? 22 : 18;
         if (e.type !== 'boss') {
           enemies.splice(i, 1);
           handleEnemyDestroyed(e);
@@ -2066,17 +4010,114 @@
         continue;
       }
 
-      if (e.y > LOGICAL_H + 90) {
+      if (e.y > LOGICAL_H + 190 || e.y < -340 || e.x < -190 || e.x > LOGICAL_W + 190) {
         enemies.splice(i, 1);
       }
     }
 
     for (let i = enemyBullets.length - 1; i >= 0; i--) {
       const eb = enemyBullets[i];
-      eb.x += eb.vx * dt;
-      eb.y += eb.vy * dt;
 
-      if (eb.y < -20 || eb.y > LOGICAL_H + 20 || eb.x < -20 || eb.x > LOGICAL_W + 20) {
+      if (eb.kind === 'flak') {
+        eb.x += eb.vx * dt;
+        eb.y += eb.vy * dt;
+        eb.fuse -= dt;
+        if (eb.fuse <= 0) {
+          sfx.playFlakPop();
+          shockwaves.push({
+            x: eb.x,
+            y: eb.y,
+            r: 4,
+            maxR: 32,
+            life: 0.22,
+            maxLife: 0.22,
+            color: '#f97316'
+          });
+          for (let p = 0; p < 10; p++) {
+            const pa = (Math.PI * 2 * p) / 10;
+            particles.push({
+              shape: 'smoke',
+              x: eb.x,
+              y: eb.y,
+              vx: Math.cos(pa) * 55,
+              vy: Math.sin(pa) * 55,
+              r: 6,
+              life: 0.32,
+              maxLife: 0.32,
+              color: p % 2 === 0 ? '#1e293b' : '#f97316'
+            });
+          }
+          for (let k = 0; k < 6; k++) {
+            const shrapAng = (Math.PI * 2 * k) / 6 + 0.25;
+            const shrapSpd = 148 + stage * 8;
+            enemyBullets.push({
+              kind: 'shell',
+              x: eb.x,
+              y: eb.y,
+              vx: Math.cos(shrapAng) * shrapSpd,
+              vy: Math.sin(shrapAng) * shrapSpd,
+              r: 4.5,
+              dmg: 16
+            });
+          }
+          enemyBullets.splice(i, 1);
+          continue;
+        }
+      } else if (eb.kind === 'sam') {
+        eb.life -= dt;
+        if (eb.life <= 0) {
+          enemyBullets.splice(i, 1);
+          continue;
+        }
+        const targetAng = Math.atan2(player.y - eb.y, player.x - eb.x);
+        const curAng = Math.atan2(eb.vy, eb.vx);
+        let diff = targetAng - curAng;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        const turnRate = 2.35;
+        const nextAng = curAng + Math.max(-turnRate * dt, Math.min(turnRate * dt, diff));
+        const samSpd = 215 + stage * 8;
+        eb.vx = Math.cos(nextAng) * samSpd;
+        eb.vy = Math.sin(nextAng) * samSpd;
+        eb.x += eb.vx * dt;
+        eb.y += eb.vy * dt;
+
+        if (Math.random() < 0.65) {
+          particles.push({
+            shape: 'smoke',
+            x: eb.x - Math.cos(nextAng) * 10,
+            y: eb.y - Math.sin(nextAng) * 10,
+            vx: (Math.random() - 0.5) * 18,
+            vy: -25,
+            r: 3.2,
+            life: 0.24,
+            maxLife: 0.24,
+            color: 'rgba(226, 232, 240, 0.65)'
+          });
+        }
+
+        let shotDown = false;
+        for (let j = bullets.length - 1; j >= 0; j--) {
+          const b = bullets[j];
+          if (Math.hypot(b.x - eb.x, b.y - eb.y) < 15) {
+            bullets.splice(j, 1);
+            eb.hp -= b.dmg;
+            if (eb.hp <= 0) {
+              sfx.playExplosion(false);
+              addScore(80, eb.x, eb.y, '攔截 +80');
+              enemyBullets.splice(i, 1);
+              shotDown = true;
+              break;
+            }
+          }
+        }
+        if (shotDown) continue;
+      } else {
+        eb.x += eb.vx * dt;
+        eb.y += eb.vy * dt;
+      }
+
+      if (eb.y < -30 || eb.y > LOGICAL_H + 30 || eb.x < -30 || eb.x > LOGICAL_W + 30) {
         enemyBullets.splice(i, 1);
         continue;
       }
@@ -2094,12 +4135,13 @@
 
     for (let i = powerups.length - 1; i >= 0; i--) {
       const pu = powerups[i];
+      pu.phase += dt * 4.2;
       pu.y += pu.vy * dt;
       pu.x += Math.sin(pu.y * 0.03) * 32 * dt;
 
       if (player.respawnTimer <= 0) {
         const distSq = (pu.x - player.x) ** 2 + (pu.y - player.y) ** 2;
-        const pickR = pu.r + 22;
+        const pickR = pu.r + 24;
         if (distSq <= pickR * pickR) {
           powerups.splice(i, 1);
           applyPowerup(pu);
@@ -2107,243 +4149,348 @@
         }
       }
 
-      if (pu.y > LOGICAL_H + 40) {
+      if (pu.y > LOGICAL_H + 45) {
         powerups.splice(i, 1);
       }
     }
   }
 
-  // ==============================
-  // 1941/1943 風格海面與珊瑚礁島嶼繪製
-  // ==============================
   function drawBackground() {
-    const grad = ctx.createLinearGradient(0, 0, 0, LOGICAL_H);
-    grad.addColorStop(0, '#082642');
-    grad.addColorStop(0.5, '#0f3f69');
-    grad.addColorStop(1, '#082540');
-    ctx.fillStyle = grad;
+    const seaGrad = ctx.createLinearGradient(0, 0, 0, LOGICAL_H);
+    seaGrad.addColorStop(0.0, '#052652');
+    seaGrad.addColorStop(0.45, '#0a4388');
+    seaGrad.addColorStop(1.0, '#041e42');
+    ctx.fillStyle = seaGrad;
     ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
 
-    // 太平洋珊瑚礁小島（淺灘 → 沙灘 → 熱帶林地 → 山脊）
-    islands.forEach((isl) => {
-      ctx.save();
-      ctx.translate(isl.x, isl.y);
-      ctx.rotate(isl.rot);
+    const glintGrad = ctx.createRadialGradient(LOGICAL_W * 0.65, LOGICAL_H * 0.25, 20, LOGICAL_W * 0.5, LOGICAL_H * 0.4, 340);
+    glintGrad.addColorStop(0, 'rgba(56, 189, 248, 0.14)');
+    glintGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+    ctx.fillStyle = glintGrad;
+    ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
 
-      // 外圈淺水珊瑚礁光暈
-      ctx.beginPath();
-      ctx.ellipse(0, 0, isl.rx + 18, isl.ry + 14, 0, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(77, 208, 225, 0.20)';
-      ctx.fill();
-
-      // 岸邊拍浪白沫
-      ctx.beginPath();
-      ctx.ellipse(0, 0, isl.rx + 6, isl.ry + 4, 0, 0, Math.PI * 2);
-      ctx.strokeStyle = 'rgba(235, 252, 255, 0.55)';
-      ctx.lineWidth = 2.5;
-      ctx.stroke();
-
-      // 金黃沙灘
-      ctx.beginPath();
-      ctx.ellipse(0, 0, isl.rx + 2, isl.ry + 1, 0, 0, Math.PI * 2);
-      ctx.fillStyle = '#e6cc8a';
-      ctx.fill();
-
-      // 熱帶植被底層
-      ctx.beginPath();
-      ctx.ellipse(-2, -1, isl.rx * 0.84, isl.ry * 0.82, 0.15, 0, Math.PI * 2);
-      ctx.fillStyle = '#2b6e44';
-      ctx.fill();
-
-      // 深綠林冠與山脊高光
-      ctx.beginPath();
-      ctx.ellipse(-6, -4, isl.rx * 0.54, isl.ry * 0.5, -0.1, 0, Math.PI * 2);
-      ctx.fillStyle = '#3d915a';
-      ctx.fill();
-
-      ctx.beginPath();
-      ctx.ellipse(-10, -7, isl.rx * 0.25, isl.ry * 0.22, 0, 0, Math.PI * 2);
-      ctx.fillStyle = '#68b67b';
-      ctx.fill();
-
-      ctx.restore();
-    });
-
-    // 海浪反光線
-    ctx.strokeStyle = 'rgba(180, 232, 255, 0.22)';
-    ctx.lineWidth = 2;
     waveLines.forEach((w) => {
+      const sway = Math.sin(seaPhase * 2.2 + w.phase) * w.amp;
+      ctx.strokeStyle = w.layer === 0 ? 'rgba(4, 24, 54, 0.38)' : 'rgba(186, 230, 253, 0.22)';
+      ctx.lineWidth = w.layer === 0 ? 2.0 : 1.3;
       ctx.beginPath();
-      ctx.moveTo(w.x - w.len * 0.5, w.y);
-      ctx.quadraticCurveTo(w.x, w.y - 4, w.x + w.len * 0.5, w.y);
+      ctx.moveTo(w.x, w.y + (w.layer === 0 ? 2 : 0));
+      ctx.quadraticCurveTo(w.x + w.len * 0.5, w.y + sway, w.x + w.len, w.y + (w.layer === 0 ? 2 : 0));
       ctx.stroke();
+    });
+
+    islands.forEach((isl) => {
+      ctx.drawImage(
+        isl.sprite,
+        Math.round(isl.x - isl.sprite.width / 2),
+        Math.round(isl.y - isl.sprite.height / 2)
+      );
     });
   }
 
-  function drawSprite(img, x, y, w, h, scale = 1, alpha = 1) {
-    if (!img || !img.complete || img.naturalWidth === 0) return false;
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.scale(scale, scale);
-    ctx.globalAlpha = alpha;
-    ctx.drawImage(img, -w / 2, -h / 2, w, h);
-    ctx.restore();
-    return true;
+  function drawJetAfterburner(ctx, x, y, width, length) {
+    const flicker = 0.85 + Math.random() * 0.35;
+    const outer = ctx.createLinearGradient(0, y, 0, y + length * flicker);
+    outer.addColorStop(0, 'rgba(56, 189, 248, 0.95)');
+    outer.addColorStop(0.55, 'rgba(249, 115, 22, 0.65)');
+    outer.addColorStop(1, 'rgba(249, 115, 22, 0)');
+    ctx.fillStyle = outer;
+    ctx.beginPath();
+    ctx.moveTo(x - width, y);
+    ctx.lineTo(x, y + length * flicker);
+    ctx.lineTo(x + width, y);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.moveTo(x - width * 0.45, y);
+    ctx.lineTo(x, y + length * 0.48 * flicker);
+    ctx.lineTo(x + width * 0.45, y);
+    ctx.closePath();
+    ctx.fill();
   }
 
-  function drawPlayerPlane(x, y, scale = 1, alpha = 1, isSideFighter = false) {
-    const sprite = isSideFighter ? PLANE_SPRITES.wingman : PLANE_SPRITES[selectedPlane];
-    const size = isSideFighter ? 40 : 60;
+  function drawPlayerPlane(x, y, alpha = 1, isSideFighter = false) {
+    const key = isSideFighter ? 'wingman' : selectedPlane;
+    const sprite = SPRITES[key];
+    const shadow = SHADOWS[key];
+    const drawW = isSideFighter ? 66 : 98;
+    const drawH = isSideFighter ? 66 : 98;
 
-    // 1941/1943 飛行高度投影陰影（偏移右下方）
-    if (sprite && sprite.complete && sprite.naturalWidth > 0) {
+    let loopOffsetY = 0;
+    let loopScaleX = 1;
+    let loopScaleY = 1;
+    let shadowOffsetMult = 1;
+
+    if (!isSideFighter && player.rollTimer > 0) {
+      const p = 1 - player.rollTimer / player.rollDuration;
+      const theta = p * Math.PI * 2;
+      loopOffsetY = -Math.sin(theta) * 34;
+      loopScaleY = Math.cos(theta);
+      loopScaleX = 1 + Math.sin(p * Math.PI) * 0.26;
+      shadowOffsetMult = 1 + Math.sin(p * Math.PI) * 0.85;
+    }
+
+    const renderY = y + loopOffsetY;
+
+    if (shadow) {
       ctx.save();
-      ctx.translate(x + (isSideFighter ? 10 : 16) * scale, y + (isSideFighter ? 14 : 22) * scale);
-      ctx.scale(scale, scale);
-      ctx.globalAlpha = alpha * 0.28;
-      ctx.drawImage(sprite, -size / 2, -size / 2, size, size);
+      ctx.translate(x + 15 * shadowOffsetMult, y + 22 * shadowOffsetMult);
+      ctx.scale(loopScaleX * 0.92, Math.max(0.25, Math.abs(loopScaleY)) * 0.92);
+      ctx.globalAlpha = alpha * (player.rollTimer > 0 ? 0.45 : 0.72);
+      ctx.drawImage(shadow, -drawW / 2, -drawH / 2, drawW, drawH);
       ctx.restore();
     }
 
     if (!isSideFighter && player.rollTimer > 0) {
+      const p = 1 - player.rollTimer / player.rollDuration;
       ctx.save();
-      ctx.translate(x, y);
+      ctx.strokeStyle = `rgba(125, 211, 252, ${0.85 - p * 0.55})`;
+      ctx.lineWidth = 2.6;
       ctx.beginPath();
-      ctx.arc(0, 0, 30, 0, Math.PI * 2);
-      ctx.strokeStyle = 'rgba(77, 208, 225, 0.88)';
-      ctx.lineWidth = 3;
+      ctx.ellipse(x, renderY, 34 + p * 18, 22 + p * 12, 0, 0, Math.PI * 2);
       ctx.stroke();
+
+      if (sprite) {
+        ctx.globalAlpha = 0.28;
+        ctx.translate(x, renderY + 14);
+        ctx.scale(loopScaleX * 0.95, loopScaleY * 0.95);
+        ctx.drawImage(sprite, -drawW / 2, -drawH / 2, drawW, drawH);
+      }
       ctx.restore();
     }
 
-    drawSprite(sprite, x, y, size, size, scale, alpha);
-
-    // 螺旋槳機型顯示半透明槳盤
-    if (isSideFighter || selectedPlane === 'P38' || selectedPlane === 'P51') {
+    if (sprite) {
       ctx.save();
-      ctx.translate(x, y - (isSideFighter ? 17 : 25) * scale);
-      ctx.scale(scale, scale);
-      ctx.globalAlpha = alpha * 0.75;
-      const propW = 11 + Math.sin(performance.now() * 0.06) * 5;
-      ctx.strokeStyle = '#fff3bf';
-      ctx.lineWidth = 2.2;
-      ctx.beginPath();
-      ctx.moveTo(-propW, 0);
-      ctx.lineTo(propW, 0);
-      ctx.stroke();
-      ctx.restore();
-    } else {
-      // 噴射機動態尾焰
-      ctx.save();
-      ctx.translate(x, y + 29 * scale);
-      ctx.scale(scale, scale);
-      ctx.globalAlpha = alpha * 0.9;
-      const flameLen = 9 + Math.sin(performance.now() * 0.08) * 5;
-      ctx.fillStyle = selectedPlane === 'F22' ? '#4dd0e1' : '#ff8a65';
-      ctx.beginPath();
-      ctx.moveTo(-4, 0);
-      ctx.lineTo(4, 0);
-      ctx.lineTo(0, flameLen);
-      ctx.closePath();
-      ctx.fill();
-      ctx.restore();
-    }
+      ctx.translate(x, renderY);
+      const safeScaleY = Math.abs(loopScaleY) < 0.14 ? (loopScaleY >= 0 ? 0.14 : -0.14) : loopScaleY;
+      ctx.scale(loopScaleX, safeScaleY);
+      ctx.globalAlpha = alpha;
 
-    if (!isSideFighter && selectedMode === 'hp') {
-      const bw = 46;
-      const bh = 5;
-      const bx = x - bw / 2;
-      const by = y + 32;
-      const ratio = Math.max(0, player.hp / player.maxHp);
-      ctx.save();
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
-      ctx.fillRect(bx, by, bw, bh);
-      ctx.fillStyle = ratio > 0.55 ? '#51cf66' : ratio > 0.25 ? '#ffcc33' : '#ff4747';
-      ctx.fillRect(bx, by, bw * ratio, bh);
-      ctx.restore();
-    }
-  }
+      if (!isSideFighter) {
+        if (selectedPlane === 'F16') {
+          drawJetAfterburner(ctx, 0, 26, 4.2, 20);
+        } else if (selectedPlane === 'F22') {
+          drawJetAfterburner(ctx, -6.5, 25, 4.5, 22);
+          drawJetAfterburner(ctx, 6.5, 25, 4.5, 22);
+        } else if (selectedPlane === 'F35') {
+          drawJetAfterburner(ctx, 0, 25, 4.8, 21);
+        }
+      }
 
-  function drawEnemy(e) {
-    let sprite = PLANE_SPRITES.enemyBlue;
-    let drawW = 50;
-    let drawH = 50;
-
-    if (e.type === 'boss') {
-      sprite = PLANE_SPRITES[e.bossVariant] || PLANE_SPRITES.boss_fortress;
-      drawW = e.w + 20;
-      drawH = e.h + 20;
-    } else if (e.type === 'bomber') {
-      sprite = PLANE_SPRITES.bomber;
-      drawW = 108;
-      drawH = 86;
-    } else if (e.isRed) {
-      sprite = PLANE_SPRITES.enemyRed;
-      drawW = 52;
-      drawH = 52;
-    }
-
-    // 空中敵機加上投影陰影
-    if (!e.isNaval && sprite && sprite.complete && sprite.naturalWidth > 0) {
-      ctx.save();
-      ctx.translate(e.x + 12, e.y + 18);
-      ctx.globalAlpha = 0.24;
       ctx.drawImage(sprite, -drawW / 2, -drawH / 2, drawW, drawH);
       ctx.restore();
     }
 
-    drawSprite(sprite, e.x, e.y, drawW, drawH, 1, 1);
+    if (!isSideFighter && selectedMode === 'hp') {
+      const bw = 54;
+      const bh = 6;
+      const bx = x - bw / 2;
+      const by = y + 38;
+      const ratio = Math.max(0, player.hp / player.maxHp);
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
+      ctx.fillRect(bx, by, bw, bh);
+      ctx.fillStyle = ratio > 0.55 ? '#51cf66' : ratio > 0.25 ? '#ffcc33' : '#ff4747';
+      ctx.fillRect(bx, by, bw * ratio, bh);
+    }
+  }
 
-    if (e.hitFlash > 0) {
+  function drawEnemy(e) {
+    let key = 'enemySmallBlue';
+    let drawW = 74;
+    let drawH = 74;
+    let rotAngle = 0;
+
+    if (e.type === 'boss') {
+      key = `boss_${e.bossVariant}`;
+      drawW = e.w;
+      drawH = e.h;
+    } else if (e.type === 'large') {
+      key = 'enemyLarge';
+      drawW = 132;
+      drawH = 132;
+      rotAngle = Math.atan2(e.vy, e.vx) - Math.PI / 2;
+    } else if (e.type === 'medium') {
+      key = 'enemyMedium';
+      drawW = 94;
+      drawH = 94;
+      rotAngle = Math.atan2(e.vy, e.vx) - Math.PI / 2;
+    } else {
+      key = e.isRed ? 'enemySmallRed' : 'enemySmallBlue';
+      drawW = e.isRed ? 76 : 72;
+      drawH = e.isRed ? 76 : 72;
+      rotAngle = Math.atan2(e.vy, e.vx) - Math.PI / 2;
+    }
+
+    const sprite = SPRITES[key] || SPRITES.enemySmallBlue;
+    const shadow = SHADOWS[key];
+
+    if (!e.isNaval && shadow) {
+      ctx.save();
+      ctx.translate(e.x + 15, e.y + 22);
+      ctx.rotate(rotAngle);
+      ctx.globalAlpha = 0.68;
+      ctx.drawImage(shadow, -drawW / 2, -drawH / 2, drawW, drawH);
+      ctx.restore();
+    }
+
+    if (sprite) {
       ctx.save();
       ctx.translate(e.x, e.y);
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
-      ctx.beginPath();
-      ctx.arc(0, 0, drawW * 0.3, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.rotate(rotAngle);
+      ctx.drawImage(sprite, -drawW / 2, -drawH / 2, drawW, drawH);
+
+      // 大和號戰列艦：艦首雙主砲塔＋艦艉主砲塔即時旋轉瞄準玩家
+      if (e.type === 'boss' && e.bossVariant === 'battleship') {
+        const aim1 = Math.atan2(player.y - (e.y + 116), player.x - e.x);
+        const aim2 = Math.atan2(player.y - (e.y + 74), player.x - e.x);
+        const aim3 = Math.atan2(player.y - (e.y - 132), player.x - e.x);
+        drawDynamicTurret(ctx, 0, 116, aim1, 1.0);
+        drawDynamicTurret(ctx, 0, 74, aim2, 1.0);
+        drawDynamicTurret(ctx, 0, -132, aim3, 1.0);
+      }
+
+      // 加賀號航空母艦：兩舷 6 座高射砲台即時旋轉追蹤玩家＋甲板起降艦載機渲染
+      if (e.type === 'boss' && e.bossVariant === 'carrier') {
+        [-115, 0, 115].forEach((syOff) => {
+          [-54, 54].forEach((sxOff) => {
+            const aim = Math.atan2(player.y - (e.y + syOff), player.x - (e.x + sxOff));
+            drawCarrierAATurret(ctx, sxOff, syOff, aim);
+          });
+        });
+
+        // 甲板停放待命的艦載零戰（艦艏左右兩側停機坪）
+        const parkedSprite = SPRITES.enemySmallRed;
+        [[-22, 128], [22, 128], [-22, 92]].forEach(([px, py]) => {
+          ctx.drawImage(parkedSprite, px - 18, py - 18, 36, 36);
+        });
+
+        // 動態起飛與降落中的艦載機（含隨高度變化的地面投影）
+        deckOps.forEach((op) => {
+          const opSprite = op.isRed ? SPRITES.enemySmallRed : SPRITES.enemySmallBlue;
+          const opShadow = op.isRed ? SHADOWS.enemySmallRed : SHADOWS.enemySmallBlue;
+          const size = 64 * op.scale;
+          const altitudeOffset = Math.max(0, (op.scale - 0.56) * 32);
+
+          if (opShadow) {
+            ctx.save();
+            ctx.globalAlpha = 0.45;
+            ctx.drawImage(
+              opShadow,
+              op.relX + altitudeOffset * 0.7 - size / 2,
+              op.relY + altitudeOffset - size / 2,
+              size,
+              size
+            );
+            ctx.restore();
+          }
+          ctx.drawImage(opSprite, op.relX - size / 2, op.relY - size / 2, size, size);
+        });
+      }
+
+      if (e.type === 'boss' && e.bossVariant === 'fortress') {
+        [-135, 0, 135].forEach((gx) => {
+          const gy = gx === 0 ? 48 : 10;
+          const aim = Math.atan2(player.y - (e.y + gy), player.x - (e.x + gx));
+          drawDynamicTurret(ctx, gx, gy, aim, 0.56);
+        });
+      }
       ctx.restore();
     }
 
     if (e.type === 'boss') {
-      const bw = 120;
-      const bh = 7;
+      const bw = 270;
+      const bh = 15;
+      const bx = LOGICAL_W / 2 - bw / 2;
+      const by = 34;
+
       ctx.save();
-      ctx.translate(e.x, e.y);
-      ctx.fillStyle = 'rgba(0,0,0,0.7)';
-      ctx.fillRect(-bw / 2, -e.h * 0.62, bw, bh);
-      ctx.fillStyle = e.isNaval ? '#4dd0e1' : '#ff4d4d';
-      ctx.fillRect(-bw / 2, -e.h * 0.62, bw * Math.max(0, e.hp / e.maxHp), bh);
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = 'bold 12px "Noto Sans TC", sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(e.bossName || 'BOSS', bx, by - 6);
+
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#fde047';
+      ctx.fillText(`${Math.max(0, Math.ceil(e.hp))} / ${e.maxHp}`, bx + bw, by - 6);
+
+      ctx.fillStyle = 'rgba(7, 17, 29, 0.9)';
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(bx - 3, by - 3, bw + 6, bh + 6, 7);
+      ctx.fill();
+      ctx.stroke();
+
+      const ratio = Math.max(0, e.hp / e.maxHp);
+      const hpGrad = ctx.createLinearGradient(bx, 0, bx + bw, 0);
+      hpGrad.addColorStop(0, '#dc2626');
+      hpGrad.addColorStop(0.5, '#f97316');
+      hpGrad.addColorStop(1, '#facc15');
+      ctx.fillStyle = hpGrad;
+      ctx.beginPath();
+      ctx.roundRect(bx, by, bw * ratio, bh, 4);
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.45)';
+      ctx.lineWidth = 1.2;
+      for (let seg = 1; seg < 10; seg++) {
+        const sx = bx + (bw / 10) * seg;
+        ctx.beginPath();
+        ctx.moveTo(sx, by);
+        ctx.lineTo(sx, by + bh);
+        ctx.stroke();
+      }
       ctx.restore();
     }
   }
 
   function drawPowerup(pu) {
-    const styleMap = {
-      upgrade: { bg: '#ff4d4d', border: '#ffd859', text: 'POW' },
-      spread: { bg: '#f76707', border: '#ffe066', text: '散彈' },
-      laser: { bg: '#1098ad', border: '#99e9f2', text: '雷射' },
-      missile: { bg: '#7950f2', border: '#d0bfff', text: '飛彈' },
-      wingman: { bg: '#1c7ed6', border: '#a5d8ff', text: '僚機' },
-      repair: { bg: '#2b8a3e', border: '#8ce99a', text: '+HP' },
-      roll: { bg: '#c92a2a', border: '#ffa8a8', text: '+R' }
-    };
-    const st = styleMap[pu.type] || styleMap.upgrade;
+    const sprite = POW_SPRITES[pu.type] || POW_SPRITES.upgrade;
+    const pulse = 1 + Math.sin(pu.phase || 0) * 0.08;
+    const wobble = Math.sin((pu.phase || 0) * 0.7) * 0.14;
+    const size = 58 * pulse;
 
     ctx.save();
     ctx.translate(pu.x, pu.y);
-    ctx.fillStyle = st.bg;
-    ctx.strokeStyle = st.border;
-    ctx.lineWidth = 2.5;
+
+    ctx.strokeStyle = 'rgba(226, 232, 240, 0.85)';
+    ctx.lineWidth = 1.05;
+    [-16, -7, 7, 16].forEach((sx) => {
+      ctx.beginPath();
+      ctx.moveTo(sx, -22);
+      ctx.lineTo(sx * 0.28, -9);
+      ctx.stroke();
+    });
+
+    const chuteGrad = ctx.createLinearGradient(-18, -36, 18, -20);
+    chuteGrad.addColorStop(0.0, '#cbd5e1');
+    chuteGrad.addColorStop(0.35, '#ffffff');
+    chuteGrad.addColorStop(0.75, '#e2e8f0');
+    chuteGrad.addColorStop(1.0, '#64748b');
+    ctx.fillStyle = chuteGrad;
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 1.2;
     ctx.beginPath();
-    ctx.arc(0, 0, pu.r, 0, Math.PI * 2);
+    ctx.arc(0, -21, 18, Math.PI, 0);
+    ctx.quadraticCurveTo(9, -24, 0, -21);
+    ctx.quadraticCurveTo(-9, -24, -18, -21);
+    ctx.closePath();
     ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 10.5px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(st.text, 0, 1);
+    ctx.strokeStyle = 'rgba(71, 85, 105, 0.45)';
+    ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    ctx.moveTo(-7, -22);
+    ctx.quadraticCurveTo(-5, -33, 0, -39);
+    ctx.moveTo(7, -22);
+    ctx.quadraticCurveTo(5, -33, 0, -39);
+    ctx.stroke();
+
+    ctx.rotate(wobble);
+    ctx.drawImage(sprite, -size / 2, -size / 2 + 5, size, size);
     ctx.restore();
   }
 
@@ -2370,62 +4517,181 @@
         Math.floor(performance.now() / 65) % 2 === 0;
 
       if (!blinkSkip) {
-        let rollScale = 1;
-        if (player.rollTimer > 0) {
-          const progress = 1 - player.rollTimer / player.rollDuration;
-          rollScale = 0.72 + Math.sin(progress * Math.PI) * 0.45;
-        }
-        drawPlayerPlane(player.x, player.y, rollScale, 1, false);
+        drawPlayerPlane(player.x, player.y, 1, false);
         if (player.hasSideFighters) {
-          drawPlayerPlane(player.x - 36, player.y + 8, 0.72, 0.95, true);
-          drawPlayerPlane(player.x + 36, player.y + 8, 0.72, 0.95, true);
+          drawPlayerPlane(player.x - 46, player.y + 8, 0.95, true);
+          drawPlayerPlane(player.x + 46, player.y + 8, 0.95, true);
         }
       }
     }
 
     bullets.forEach((b) => {
+      const ang = Math.atan2(b.vy, b.vx) + Math.PI / 2;
+      ctx.save();
+      ctx.translate(b.x, b.y);
+      ctx.rotate(ang);
+
       if (b.kind === 'laser') {
-        ctx.fillStyle = '#3bc9db';
-        ctx.fillRect(b.x - 2.5, b.y - 16, 5, 24);
-        ctx.fillStyle = '#e3fafc';
-        ctx.fillRect(b.x - 1, b.y - 16, 2, 24);
+        const lGrad = ctx.createLinearGradient(0, -18, 0, 18);
+        lGrad.addColorStop(0, '#ffffff');
+        lGrad.addColorStop(0.4, '#38bdf8');
+        lGrad.addColorStop(1, 'rgba(14, 165, 233, 0)');
+        ctx.fillStyle = lGrad;
+        ctx.fillRect(-3.5, -18, 7, 34);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(-1.3, -18, 2.6, 30);
       } else if (b.kind === 'missile') {
-        ctx.save();
-        ctx.translate(b.x, b.y);
-        ctx.rotate(Math.atan2(b.vy, b.vx) + Math.PI / 2);
-        ctx.fillStyle = '#ff922b';
-        ctx.fillRect(-2.5, -8, 5, 14);
-        ctx.fillStyle = '#fff3bf';
-        ctx.fillRect(-1.5, 4, 3, 5);
-        ctx.restore();
-      } else if (b.kind === 'spread') {
+        ctx.fillStyle = '#f97316';
         ctx.beginPath();
-        ctx.arc(b.x, b.y, 4, 0, Math.PI * 2);
-        ctx.fillStyle = '#ffd43b';
+        ctx.moveTo(-3, 10);
+        ctx.lineTo(0, 19 + Math.random() * 5);
+        ctx.lineTo(3, 10);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(-2.4, -7, 4.8, 17);
+        ctx.fillStyle = '#dc2626';
+        ctx.beginPath();
+        ctx.moveTo(-2.4, -7);
+        ctx.lineTo(2.4, -7);
+        ctx.lineTo(0, -13);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(-4.2, 5, 8.4, 3);
+      } else if (b.kind === 'spread') {
+        const sGrad = ctx.createRadialGradient(0, -2, 1, 0, 0, 7);
+        sGrad.addColorStop(0, '#ffffff');
+        sGrad.addColorStop(0.5, '#facc15');
+        sGrad.addColorStop(1, 'rgba(234, 88, 12, 0)');
+        ctx.fillStyle = sGrad;
+        ctx.beginPath();
+        ctx.arc(0, 0, 7, 0, Math.PI * 2);
         ctx.fill();
       } else {
-        ctx.fillStyle = '#fff3bf';
-        ctx.fillRect(b.x - 2.2, b.y - 9, 4.4, 14);
+        const bGrad = ctx.createLinearGradient(0, -11, 0, 12);
+        bGrad.addColorStop(0, '#ffffff');
+        bGrad.addColorStop(0.35, '#fde047');
+        bGrad.addColorStop(0.75, '#f97316');
+        bGrad.addColorStop(1, 'rgba(249, 115, 22, 0)');
+        ctx.fillStyle = bGrad;
+        ctx.beginPath();
+        ctx.moveTo(0, -11);
+        ctx.lineTo(2.8, -3);
+        ctx.lineTo(1.8, 12);
+        ctx.lineTo(-1.8, 12);
+        ctx.lineTo(-2.8, -3);
+        ctx.closePath();
+        ctx.fill();
       }
+      ctx.restore();
     });
 
     enemyBullets.forEach((eb) => {
+      if (eb.kind === 'flak') {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(251, 146, 60, 0.72)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(eb.x, eb.y, 11, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(eb.x, eb.y, 6.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#f97316';
+        ctx.beginPath();
+        ctx.arc(eb.x, eb.y, 3.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      } else if (eb.kind === 'sam') {
+        const ang = Math.atan2(eb.vy, eb.vx);
+        ctx.save();
+        ctx.translate(eb.x, eb.y);
+        ctx.rotate(ang);
+
+        ctx.fillStyle = '#fb923c';
+        ctx.beginPath();
+        ctx.moveTo(-10, -3);
+        ctx.lineTo(-20 - Math.random() * 6, 0);
+        ctx.lineTo(-10, 3);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(-10, -2.5, 16, 5);
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath();
+        ctx.moveTo(6, -2.5);
+        ctx.lineTo(13, 0);
+        ctx.lineTo(6, 2.5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#dc2626';
+        ctx.fillRect(-10, -5, 4, 10);
+        ctx.restore();
+      } else {
+        const ang = Math.atan2(eb.vy, eb.vx);
+        ctx.save();
+        ctx.translate(eb.x, eb.y);
+        ctx.rotate(ang);
+
+        const tail = ctx.createLinearGradient(-14, 0, 5, 0);
+        tail.addColorStop(0, 'rgba(239, 68, 68, 0)');
+        tail.addColorStop(1, 'rgba(239, 68, 68, 0.72)');
+        ctx.fillStyle = tail;
+        ctx.beginPath();
+        ctx.moveTo(-14, -2.5);
+        ctx.lineTo(4, -4.5);
+        ctx.lineTo(4, 4.5);
+        ctx.lineTo(-14, 2.5);
+        ctx.closePath();
+        ctx.fill();
+
+        const core = ctx.createRadialGradient(1, 0, 0.5, 0, 0, eb.r * 1.4);
+        core.addColorStop(0, '#ffffff');
+        core.addColorStop(0.45, '#fde047');
+        core.addColorStop(0.8, '#ef4444');
+        core.addColorStop(1, 'rgba(239, 68, 68, 0)');
+        ctx.fillStyle = core;
+        ctx.beginPath();
+        ctx.arc(0, 0, eb.r * 1.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    });
+
+    shockwaves.forEach((sw) => {
+      const p = 1 - sw.life / sw.maxLife;
+      ctx.save();
+      ctx.globalAlpha = (1 - p) * 0.85;
+      ctx.strokeStyle = sw.color;
+      ctx.lineWidth = 3 * (1 - p) + 1;
       ctx.beginPath();
-      ctx.arc(eb.x, eb.y, eb.r, 0, Math.PI * 2);
-      ctx.fillStyle = '#ff6b6b';
-      ctx.fill();
-      ctx.strokeStyle = '#fff5f5';
-      ctx.lineWidth = 1.5;
+      ctx.arc(sw.x, sw.y, sw.r + (sw.maxR - sw.r) * p, 0, Math.PI * 2);
       ctx.stroke();
+      ctx.restore();
     });
 
     particles.forEach((p) => {
       ctx.save();
       ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
       ctx.fillStyle = p.color;
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-      ctx.fill();
+      if (p.shape === 'debris') {
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot || 0);
+        ctx.fillRect(-p.r * 0.7, -p.r * 0.35, p.r * 1.4, p.r * 0.7);
+      } else if (p.shape === 'spark') {
+        ctx.translate(p.x, p.y);
+        ctx.rotate(Math.atan2(p.vy, p.vx));
+        ctx.fillRect(-p.r * 1.6, -1.2, p.r * 3.2, 2.4);
+      } else {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
       ctx.restore();
     });
 
@@ -2457,6 +4723,7 @@
   requestAnimationFrame(loop);
 
   window.addEventListener('keydown', (e) => {
+    sfx.ensureContext();
     if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(e.code)) {
       e.preventDefault();
     }
@@ -2498,8 +4765,8 @@
     lastPointerX = e.clientX;
     lastPointerY = e.clientY;
 
-    player.x = Math.max(28, Math.min(LOGICAL_W - 28, player.x + dxLogical));
-    player.y = Math.max(34, Math.min(LOGICAL_H - 38, player.y + dyLogical));
+    player.x = Math.max(36, Math.min(LOGICAL_W - 36, player.x + dxLogical));
+    player.y = Math.max(38, Math.min(LOGICAL_H - 38, player.y + dyLogical));
   });
 
   function releasePointer(e) {
@@ -2528,7 +4795,14 @@
 
   bindHoldButton(document.getElementById('btnLeft'), 'left');
   bindHoldButton(document.getElementById('btnRight'), 'right');
-  bindHoldButton(document.getElementById('btnFire'), 'fire');
+
+  btnFire.addEventListener('click', (e) => {
+    e.preventDefault();
+    sfx.ensureContext();
+    autoFireEnabled = !autoFireEnabled;
+    btnFire.textContent = autoFireEnabled ? '🔥 自動連射:開' : '🔥 自動連射:關';
+    btnFire.classList.toggle('auto-on', autoFireEnabled);
+  });
 
   document.getElementById('btnRoll').addEventListener('pointerdown', (e) => {
     e.preventDefault();
