@@ -437,11 +437,12 @@
       background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 8px 14px;
+      padding: 7px 12px;
       display: flex;
       align-items: center;
-      gap: 14px;
+      gap: 12px;
       backdrop-filter: blur(8px);
+      white-space: nowrap;
     }
 
     .hp-num {
@@ -589,80 +590,141 @@
       justify-content: center;
       backdrop-filter: blur(4px);
     }
+    .touch-btn.active {
+      background: rgba(245, 158, 11, 0.78);
+      border-color: var(--accent);
+      color: #111827;
+    }
 
     #btn-touch-fire {
-      right: 24px;
-      bottom: 84px;
-      width: 86px;
-      height: 86px;
-      background: rgba(239, 68, 68, 0.52);
-      border-color: rgba(252, 165, 165, 0.75);
-      font-size: 14px;
+      right: 18px;
+      bottom: 18px;
+      width: 78px;
+      height: 78px;
+      background: rgba(239, 68, 68, 0.56);
+      border-color: rgba(252, 165, 165, 0.8);
+      font-size: 13px;
     }
 
     #btn-touch-fire.firing {
-      background: rgba(239, 68, 68, 0.85);
+      background: rgba(239, 68, 68, 0.88);
       transform: scale(0.95);
     }
 
     #btn-touch-reload {
-      right: 122px;
-      bottom: 86px;
-      width: 52px;
-      height: 52px;
-      font-size: 12px;
+      right: 108px;
+      bottom: 20px;
+      width: 46px;
+      height: 46px;
+      font-size: 11px;
     }
 
     #btn-touch-jump {
-      right: 34px;
-      bottom: 184px;
-      width: 52px;
-      height: 52px;
-      font-size: 12px;
+      right: 20px;
+      bottom: 108px;
+      width: 46px;
+      height: 46px;
+      font-size: 11px;
+    }
+
+    #btn-touch-crouch {
+      right: 78px;
+      bottom: 96px;
+      width: 46px;
+      height: 46px;
+      font-size: 11px;
     }
 
     #btn-touch-scope {
-      right: 122px;
-      bottom: 212px;
+      right: 132px;
+      bottom: 84px;
+      width: 46px;
+      height: 46px;
+      font-size: 11px;
+      display: none;
+    }
+
+    #btn-touch-smoke {
+      right: 164px;
+      bottom: 20px;
+      width: 40px;
+      height: 40px;
+      font-size: 11px;
+      background: rgba(100, 116, 139, 0.72);
+    }
+
+    #btn-touch-flash {
+      right: 164px;
+      bottom: 68px;
+      width: 40px;
+      height: 40px;
+      font-size: 11px;
+      background: rgba(250, 204, 21, 0.52);
+    }
+
+    #btn-touch-he {
+      right: 132px;
+      bottom: 138px;
+      width: 40px;
+      height: 40px;
+      font-size: 11px;
+      background: rgba(239, 68, 68, 0.55);
+    }
+
+    #btn-touch-molo {
+      right: 82px;
+      bottom: 150px;
+      width: 40px;
+      height: 40px;
+      font-size: 11px;
+      background: rgba(249, 115, 22, 0.62);
+    }
+
+    #btn-touch-plant {
+      right: 20px;
+      bottom: 164px;
       width: 52px;
       height: 52px;
       font-size: 11px;
-      display: none;
-    }
-    #btn-touch-smoke {
-      right: 184px;
-      bottom: 86px;
-      width: 48px;
-      height: 48px;
-      font-size: 11px;
-      background: rgba(100, 116, 139, 0.65);
-    }
-    #btn-touch-flash {
-      right: 184px;
-      bottom: 144px;
-      width: 48px;
-      height: 48px;
-      font-size: 11px;
-      background: rgba(250, 204, 21, 0.45);
-    }
-    #btn-touch-crouch {
-      left: 24px;
-      bottom: 24px;
-      width: 54px;
-      height: 40px;
-      border-radius: 10px;
-      font-size: 11px;
-    }
-    #btn-touch-plant {
-      right: 122px;
-      bottom: 150px;
-      width: 60px;
-      height: 60px;
-      font-size: 12px;
-      background: rgba(245, 158, 11, 0.65);
+      background: rgba(245, 158, 11, 0.72);
       border-color: var(--accent);
       display: none;
     }
+
+    /* Clean Non-Overlapping Touch Mode HUD */
+    body.is-touch .bottom-right-dock {
+      position: fixed;
+      top: 52px;
+      right: 10px;
+      bottom: auto;
+      flex-direction: row !important;
+      align-items: center !important;
+      gap: 6px;
+    }
+    body.is-touch .slot-bar {
+      margin-bottom: 0;
+      max-width: none !important;
+    }
+    body.is-touch #slot-smoke,
+    body.is-touch #slot-flash,
+    body.is-touch #slot-he,
+    body.is-touch #slot-molo {
+      display: none;
+    }
+    body.is-touch .ammo-card {
+      padding: 4px 10px;
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+    }
+    body.is-touch .weapon-name { display: none; }
+    body.is-touch .ammo-count { font-size: 16px; }
+    body.is-touch .killfeed { margin-top: 86px; }
+    body.is-touch .bottom-left-stack { max-width: 172px; }
+    body.is-touch .hp-card { padding: 6px 10px; gap: 8px; }
+    body.is-touch .hp-num { font-size: 20px; }
+    body.is-touch #alive-status-wrap { display: none; }
+    body.is-touch .velocity-card { min-width: 160px; padding: 6px 10px; }
 
     /* CS Buy Menu */
     #buy-menu {
@@ -770,9 +832,9 @@
       background: rgba(10, 14, 20, 0.82);
       backdrop-filter: blur(10px);
       display: flex;
-      align-items: center;
+      align-items: flex-start;
       justify-content: center;
-      padding: 16px;
+      padding: 12px;
       z-index: 20;
       overflow-y: auto;
     }
@@ -783,9 +845,10 @@
       background: #161d27;
       border: 1px solid rgba(255, 255, 255, 0.14);
       border-radius: 16px;
-      max-width: 600px;
+      max-width: 640px;
       width: 100%;
-      padding: 20px 24px;
+      margin: auto;
+      padding: 16px 18px;
       box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
     }
 
@@ -817,19 +880,23 @@
 
     .mode-switch {
       display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 8px;
-      margin-bottom: 14px;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 7px;
+      margin-bottom: 12px;
     }
 
     .mode-card {
       background: rgba(255, 255, 255, 0.04);
       border: 1.5px solid rgba(255, 255, 255, 0.12);
       border-radius: 10px;
-      padding: 10px 12px;
+      padding: 8px 10px;
       cursor: pointer;
       text-align: left;
       color: var(--text);
+    }
+    .diff-group {
+      display: flex;
+      gap: 6px;
     }
 
     .mode-card.active {
@@ -1048,7 +1115,7 @@
               <span class="stat-label">經濟</span>
               <div style="font-size:15px;font-weight:800;color:#4ade80;font-variant-numeric:tabular-nums;" id="money-num">$2,700</div>
             </div>
-            <div>
+            <div id="alive-status-wrap">
               <span class="stat-label">狀態</span>
               <div style="font-size:12px;font-weight:700;" id="alive-status">作戰中</div>
             </div>
@@ -1062,7 +1129,7 @@
           </div>
         </div>
 
-        <div style="display:flex;flex-direction:column;align-items:flex-end;">
+        <div class="bottom-right-dock" style="display:flex;flex-direction:column;align-items:flex-end;">
           <div class="slot-bar" style="flex-wrap:wrap;max-width:340px;">
             <button type="button" class="slot-pill active" id="slot-ak">1 主武器</button>
             <button type="button" class="slot-pill" id="slot-deagle">2 沙鷹</button>
@@ -1096,6 +1163,8 @@
       <button type="button" class="touch-btn" id="btn-touch-smoke">煙霧</button>
       <button type="button" class="touch-btn" id="btn-touch-flash">閃光</button>
       <button type="button" class="touch-btn" id="btn-touch-crouch">蹲下</button>
+      <button type="button" class="touch-btn" id="btn-touch-he">雷</button>
+      <button type="button" class="touch-btn" id="btn-touch-molo">火</button>
     </div>
 
     <div id="toast-msg"></div>
@@ -1216,12 +1285,24 @@
 
         <div class="mode-switch">
           <button type="button" class="mode-card active" id="mode-battle">
-            <strong>3v3 爆破對戰（你+2 AI vs 3 CT）</strong>
-            <span>進攻 A/B 點裝包或殲滅 CT，先贏 5 回合獲勝</span>
+            <strong>3v3 爆破對戰</strong>
+            <span>你+2 AI vs 3 CT，先贏 5 回合</span>
+          </button>
+          <button type="button" class="mode-card" id="mode-comp5v5">
+            <strong>5v5 競技（含手槍局）</strong>
+            <span>你+4 AI vs 5 CT，首局 $800 起手</span>
+          </button>
+          <button type="button" class="mode-card" id="mode-retake">
+            <strong>殘局回防 Retake</strong>
+            <span>扮演 CT，35 秒內清點拆除 C4</span>
+          </button>
+          <button type="button" class="mode-card" id="mode-dm">
+            <strong>死鬥 Deathmatch</strong>
+            <span>120 秒無限重生高強度對槍</span>
           </button>
           <button type="button" class="mode-card" id="mode-range">
-            <strong>自由靶場練習（靜態 / 橫移靶）</strong>
-            <span>專注練習急停準星與右側白牆 30 發壓槍軌跡</span>
+            <strong>自由靶場練習</strong>
+            <span>急停準星與右側白牆彈道練習</span>
           </button>
         </div>
 
@@ -1240,6 +1321,14 @@
           <div class="setting-row">
             <label for="sens-slider">瞄準靈敏度：<strong id="sens-val">1.0</strong></label>
             <input id="sens-slider" type="range" min="0.3" max="2.5" step="0.1" value="1.0" />
+          </div>
+          <div class="setting-row">
+            <span>AI 電腦難易度</span>
+            <div class="diff-group">
+              <button type="button" class="toggle-btn" id="diff-easy">簡單</button>
+              <button type="button" class="toggle-btn active" id="diff-normal">普通</button>
+              <button type="button" class="toggle-btn" id="diff-pro">職業級</button>
+            </div>
           </div>
           <div class="setting-row">
             <span>手機虛擬搖桿與開火鍵</span>
@@ -1274,7 +1363,11 @@
       const isTouchCapable = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
 
       const state = {
-        mode: 'battle', // 'battle' | 'range'
+        mode: 'battle', // 'battle' | 'comp5v5' | 'retake' | 'dm' | 'range'
+        playerTeam: 'T',
+        difficulty: 'normal', // 'easy' | 'normal' | 'pro'
+        roundNumber: 1,
+        dmTimer: 120,
         playing: false,
         locked: false,
         touchMode: isTouchCapable,
@@ -1373,6 +1466,12 @@
       const toastMsg = document.getElementById('toast-msg');
       const modeBattleBtn = document.getElementById('mode-battle');
       const modeRangeBtn = document.getElementById('mode-range');
+      const modeCompBtn = document.getElementById('mode-comp5v5');
+      const modeRetakeBtn = document.getElementById('mode-retake');
+      const modeDmBtn = document.getElementById('mode-dm');
+      const diffEasyBtn = document.getElementById('diff-easy');
+      const diffNormalBtn = document.getElementById('diff-normal');
+      const diffProBtn = document.getElementById('diff-pro');
       const btnStrafe = document.getElementById('btn-strafe');
       const btnInfAmmo = document.getElementById('btn-inf-ammo');
       const btnSound = document.getElementById('btn-sound');
@@ -1417,6 +1516,8 @@
       const btnTouchSmoke = document.getElementById('btn-touch-smoke');
       const btnTouchFlash = document.getElementById('btn-touch-flash');
       const btnTouchCrouch = document.getElementById('btn-touch-crouch');
+      const btnTouchHe = document.getElementById('btn-touch-he');
+      const btnTouchMolo = document.getElementById('btn-touch-molo');
       const velNum = document.getElementById('vel-num');
       const velBadge = document.getElementById('vel-badge');
       const velFill = document.getElementById('vel-fill');
@@ -1447,6 +1548,7 @@
         if (state.touchSetting === 'auto') state.touchMode = isTouchCapable;
         else state.touchMode = state.touchSetting === 'on';
         touchControls.classList.toggle('active', state.playing && state.touchMode);
+        document.body.classList.toggle('is-touch', state.touchMode);
         btnTouchToggle.textContent =
           state.touchSetting === 'auto' ? (isTouchCapable ? '自動（已啟用）' : '自動（未啟用）') :
           state.touchSetting === 'on' ? '強制開啟' : '強制關閉';
@@ -2536,55 +2638,74 @@
         agents.forEach(a => scene.remove(a.mesh.root));
         agents.length = 0;
 
-        if (state.mode === 'battle') {
-          // 2 T AI Teammates
+        if (state.mode === 'battle' || state.mode === 'comp5v5') {
+          const is5 = state.mode === 'comp5v5';
+          const tCount = is5 ? 4 : 2;
+          const ctCount = is5 ? 5 : 3;
           const tRoutes = [
             [WAYPOINTS.A_LANE, WAYPOINTS.A_SITE],
-            [WAYPOINTS.B_LANE, WAYPOINTS.B_SITE]
+            [WAYPOINTS.B_LANE, WAYPOINTS.B_SITE],
+            [WAYPOINTS.MID_SOUTH, WAYPOINTS.A_SITE],
+            [WAYPOINTS.MID_SOUTH, WAYPOINTS.B_SITE]
           ];
-          for (let i = 0; i < 2; i++) {
+          for (let i = 0; i < tCount; i++) {
             const id = 'T_AI_' + (i + 1);
             const mesh = buildCharacterMesh('T', id);
             agents.push({
-              id,
-              name: '隊友 Bot ' + (i + 1),
-              team: 'T',
-              mesh,
-              hp: 100,
-              alive: true,
-              pos: new THREE.Vector3(-3 + i * 6, 0, 18),
-              route: tRoutes[i],
-              routeIdx: 0,
-              fireCooldown: 0.5,
-              reactDelay: 0.25,
-              strafePhase: Math.random() * 6
+              id, name: '隊友 Bot ' + (i + 1), team: 'T', mesh, hp: 100, alive: true,
+              pos: new THREE.Vector3(-6 + i * 3.5, 0, 18),
+              route: tRoutes[i % tRoutes.length], routeIdx: 0, fireCooldown: 0.5, strafePhase: Math.random() * 6
             });
           }
 
-          // 3 CT AI Enemies
           const ctGuards = [
             { pos: new THREE.Vector3(14, 0, -17), route: [WAYPOINTS.A_SITE] },
             { pos: new THREE.Vector3(0, 0, -14), route: [WAYPOINTS.MID_NORTH] },
-            { pos: new THREE.Vector3(-14, 0, -17), route: [WAYPOINTS.B_SITE] }
+            { pos: new THREE.Vector3(-14, 0, -17), route: [WAYPOINTS.B_SITE] },
+            { pos: new THREE.Vector3(11, 0, -10), route: [WAYPOINTS.A_LANE] },
+            { pos: new THREE.Vector3(-11, 0, -10), route: [WAYPOINTS.B_LANE] }
           ];
-          for (let i = 0; i < 3; i++) {
+          for (let i = 0; i < ctCount; i++) {
             const id = 'CT_AI_' + (i + 1);
             const mesh = buildCharacterMesh('CT', id);
             agents.push({
-              id,
-              name: 'CT Bot ' + (i + 1),
-              team: 'CT',
-              mesh,
-              hp: 100,
-              alive: true,
-              pos: ctGuards[i].pos.clone(),
-              route: ctGuards[i].route,
-              routeIdx: 0,
-              fireCooldown: 0.5,
-              reactDelay: 0.35,
-              strafePhase: Math.random() * 6
+              id, name: 'CT Bot ' + (i + 1), team: 'CT', mesh, hp: 100, alive: true,
+              pos: ctGuards[i].pos.clone(), route: ctGuards[i].route, routeIdx: 0, fireCooldown: 0.5, strafePhase: Math.random() * 6
             });
           }
+        } else if (state.mode === 'retake') {
+          // 1 CT AI Teammate + 3 T AI Defenders guarding the planted bomb
+          const site = state.plantedSite || 'A';
+          const siteVec = sitePositions[site];
+          const ctMate = buildCharacterMesh('CT', 'CT_ALLY_1');
+          agents.push({
+            id: 'CT_ALLY_1', name: 'CT 隊友', team: 'CT', mesh: ctMate, hp: 100, alive: true,
+            pos: new THREE.Vector3(4, 0, -21), route: [siteVec], routeIdx: 0, fireCooldown: 0.4, strafePhase: 0
+          });
+          for (let i = 0; i < 3; i++) {
+            const id = 'T_DEF_' + (i + 1);
+            const mesh = buildCharacterMesh('T', id);
+            const offset = new THREE.Vector3((i - 1) * 3.5, 0, (i % 2 === 0 ? -2.2 : 2.2));
+            agents.push({
+              id, name: '守包 T ' + (i + 1), team: 'T', mesh, hp: 100, alive: true,
+              pos: siteVec.clone().add(offset), route: [siteVec], routeIdx: 0, fireCooldown: 0.45, strafePhase: Math.random() * 6
+            });
+          }
+        } else if (state.mode === 'dm') {
+          const dmSpots = [
+            new THREE.Vector3(-14, 0, -14), new THREE.Vector3(14, 0, -14),
+            new THREE.Vector3(0, 0, -12), new THREE.Vector3(-14, 0, 5),
+            new THREE.Vector3(14, 0, 5), new THREE.Vector3(0, 0, 8)
+          ];
+          dmSpots.forEach((sp, i) => {
+            const id = 'DM_' + i;
+            const mesh = buildCharacterMesh('CT', id);
+            agents.push({
+              id, name: '死鬥敵軍 ' + (i + 1), team: 'CT', mesh, hp: 100, alive: true,
+              pos: sp.clone(), route: [WAYPOINTS.MID_NORTH, WAYPOINTS.MID_SOUTH], routeIdx: 0,
+              fireCooldown: 0.6, respawnTimer: 0, strafePhase: Math.random() * 6
+            });
+          });
         } else {
           // Range Mode: 6 CT targets in front of T Spawn
           const rangeSpots = [
@@ -2665,50 +2786,64 @@
       }
 
       function startNewRound() {
-        state.roundPhase = 'active';
+        state.roundPhase = state.mode === 'retake' ? 'planted' : 'active';
         state.roundTimer = 90;
         state.c4Timer = 35;
-        state.plantedSite = null;
         state.plantProgress = 0;
         c4Mesh.visible = false;
         roundTimerEl.classList.remove('planted');
 
         state.playerHp = 100;
         state.playerAlive = true;
-        state.akAmmo = 30;
-        state.awpAmmo = 5;
-        state.smokeCount = 1;
-        state.flashCount = 2;
-        state.heCount = 1;
-        state.moloCount = 1;
+        state.reloading = false;
+        reloadBanner.style.display = 'none';
+
+        // 5v5 Pistol Round ($800 on round 1 -> Deagle only unless bought!)
+        if (state.mode === 'comp5v5' && state.roundNumber === 1) {
+          state.primaryWeapon = 'ak47';
+          state.weapon = 'deagle';
+          state.deagleAmmo = 7;
+          state.smokeCount = 0; state.flashCount = 1; state.heCount = 0; state.moloCount = 0;
+        } else {
+          state.akAmmo = 30; state.m4Ammo = 20; state.p90Ammo = 50; state.awpAmmo = 5; state.deagleAmmo = 7;
+          state.smokeCount = 1; state.flashCount = 2; state.heCount = 1; state.moloCount = 1;
+        }
+        switchWeapon(state.weapon === 'deagle' && state.mode === 'comp5v5' && state.roundNumber === 1 ? 'deagle' : state.primaryWeapon);
+
         fireZones.forEach(fz => scene.remove(fz.mesh));
         fireZones.length = 0;
-        state.flashBlind = 0;
-        state.weapon = 'ak47';
-        setScope(false);
-        weaponGroup.visible = true;
-        awpGroup.visible = false;
-        knifeGroup.visible = false;
-        weaponNameEl.textContent = 'AK-47';
-        state.ammo = 30;
-        state.maxAmmo = 30;
-        state.reloading = false;
         smokeVolumes.forEach(sv => scene.remove(sv.mesh));
         smokeVolumes.length = 0;
-        updateSlotUI();
-        reloadBanner.style.display = 'none';
-        weaponGroup.visible = true;
 
-        camera.position.set(0, 1.7, 19);
-        state.yaw = 0;
+        if (state.mode === 'retake') {
+          const site = Math.random() < 0.5 ? 'A' : 'B';
+          state.plantedSite = site;
+          state.c4Pos.copy(sitePositions[site]).setY(0.06);
+          c4Mesh.position.copy(state.c4Pos);
+          c4Mesh.visible = true;
+          roundTimerEl.classList.add('planted');
+          camera.position.set(0, 1.7, -20);
+          state.yaw = Math.PI;
+        } else {
+          state.plantedSite = null;
+          camera.position.set(0, 1.7, 19);
+          state.yaw = 0;
+        }
         state.pitch = 0;
         state.velocity.set(0, 0, 0);
 
         initAgents();
         updateStatsUI();
+        updateSlotUI();
 
-        if (state.mode === 'battle') {
+        if (state.mode === 'comp5v5') {
+          showAnnouncement(state.roundNumber === 1 ? '5v5 手槍局' : `第 ${state.roundNumber} 回合`, state.roundNumber === 1 ? '首局 $800 起手，利用沙漠之鷹突破防線！' : '5v5 競技爆破：按 B 開啟軍火商店', 2.3);
+        } else if (state.mode === 'battle') {
           showAnnouncement('回合開始', '突破防線殲滅 CT，或於 A / B 點安裝 C4', 2.2);
+        } else if (state.mode === 'retake') {
+          showAnnouncement(`殘局回防：${state.plantedSite} 點已裝包！`, '扮演 CT，35 秒內清點並長按 E 拆除 C4', 2.5);
+        } else if (state.mode === 'dm') {
+          showAnnouncement('死鬥模式開始', '120 秒無限重生，盡情練槍！', 2.0);
         }
       }
 
@@ -2721,16 +2856,19 @@
         scoreTEl.textContent = state.scoreT;
         scoreCTEl.textContent = state.scoreCT;
 
-        const matchOver = state.scoreT >= 5 || state.scoreCT >= 5;
+        state.roundNumber++;
+        const winTarget = state.mode === 'comp5v5' ? 7 : 5;
+        const matchOver = state.scoreT >= winTarget || state.scoreCT >= winTarget;
         if (matchOver) {
           showAnnouncement(
-            state.scoreT >= 5 ? 'T 方獲得最終勝利！' : 'CT 方獲得最終勝利！',
+            state.scoreT >= winTarget ? 'T 方獲得最終勝利！' : 'CT 方獲得最終勝利！',
             `${reason} — 比分 ${state.scoreT} : ${state.scoreCT}（即將重置新賽局）`,
             3.0
           );
           setTimeout(() => {
             state.scoreT = 0;
             state.scoreCT = 0;
+            state.roundNumber = 1;
             scoreTEl.textContent = '0';
             scoreCTEl.textContent = '0';
           }, 3000);
@@ -3081,6 +3219,8 @@
       btnTouchScope.addEventListener('touchstart', (e) => { e.preventDefault(); setScope(!state.scoped); }, { passive: false });
       btnTouchSmoke.addEventListener('touchstart', (e) => { e.preventDefault(); throwGrenade('smoke'); }, { passive: false });
       btnTouchFlash.addEventListener('touchstart', (e) => { e.preventDefault(); throwGrenade('flash'); }, { passive: false });
+      btnTouchHe.addEventListener('touchstart', (e) => { e.preventDefault(); throwGrenade('he'); }, { passive: false });
+      btnTouchMolo.addEventListener('touchstart', (e) => { e.preventDefault(); throwGrenade('molo'); }, { passive: false });
       btnTouchCrouch.addEventListener('touchstart', (e) => { e.preventDefault(); state.crouching = !state.crouching; btnTouchCrouch.classList.toggle('active', state.crouching); }, { passive: false });
 
       btnStart.addEventListener('click', () => {
@@ -3095,23 +3235,41 @@
         }
       });
 
-      modeBattleBtn.addEventListener('click', () => {
-        state.mode = 'battle';
-        modeBattleBtn.classList.add('active');
-        modeRangeBtn.classList.remove('active');
-        matchBanner.style.display = 'flex';
-        hpCard.style.display = 'flex';
-        startNewRound();
-      });
+      function selectMode(m) {
+        state.mode = m;
+        state.scoreT = 0; state.scoreCT = 0; state.roundNumber = 1;
+        scoreTEl.textContent = '0'; scoreCTEl.textContent = '0';
+        [modeBattleBtn, modeCompBtn, modeRetakeBtn, modeDmBtn, modeRangeBtn].forEach(b => b.classList.remove('active'));
+        if (m === 'battle') modeBattleBtn.classList.add('active');
+        else if (m === 'comp5v5') modeCompBtn.classList.add('active');
+        else if (m === 'retake') modeRetakeBtn.classList.add('active');
+        else if (m === 'dm') modeDmBtn.classList.add('active');
+        else modeRangeBtn.classList.add('active');
 
-      modeRangeBtn.addEventListener('click', () => {
-        state.mode = 'range';
-        modeRangeBtn.classList.add('active');
-        modeBattleBtn.classList.remove('active');
-        matchBanner.style.display = 'flex';
-        hpCard.style.display = 'none';
+        state.playerTeam = m === 'retake' ? 'CT' : 'T';
+        hpCard.style.display = m === 'range' ? 'none' : 'flex';
+        if (m === 'comp5v5') state.money = 800;
+        else state.money = 2700;
+        if (m === 'dm') state.dmTimer = 120;
         startNewRound();
-      });
+      }
+
+      modeBattleBtn.addEventListener('click', () => selectMode('battle'));
+      modeCompBtn.addEventListener('click', () => selectMode('comp5v5'));
+      modeRetakeBtn.addEventListener('click', () => selectMode('retake'));
+      modeDmBtn.addEventListener('click', () => selectMode('dm'));
+      modeRangeBtn.addEventListener('click', () => selectMode('range'));
+
+      function setDifficulty(d) {
+        state.difficulty = d;
+        [diffEasyBtn, diffNormalBtn, diffProBtn].forEach(b => b.classList.remove('active'));
+        if (d === 'easy') diffEasyBtn.classList.add('active');
+        else if (d === 'pro') diffProBtn.classList.add('active');
+        else diffNormalBtn.classList.add('active');
+      }
+      diffEasyBtn.addEventListener('click', () => setDifficulty('easy'));
+      diffNormalBtn.addEventListener('click', () => setDifficulty('normal'));
+      diffProBtn.addEventListener('click', () => setDifficulty('pro'));
 
       btnTouchToggle.addEventListener('click', () => {
         const order = ['auto', 'on', 'off'];
@@ -3262,7 +3420,7 @@
 
       let dmgIndTimeout = null;
       function damagePlayer(dmg, attackerName, attackerPos) {
-        if (!state.playerAlive || state.mode !== 'battle') return;
+        if (!state.playerAlive || state.mode === 'range') return;
         let finalDmg = dmg;
         if (state.playerArmor > 0) {
           finalDmg = Math.round(dmg * 0.55);
@@ -3381,7 +3539,7 @@
 
         const interactables = [...worldMeshes];
         agents.forEach(a => {
-          if (a.alive && a.team === 'CT') {
+          if (a.alive && a.team !== state.playerTeam) {
             interactables.push(a.mesh.head, a.mesh.helmet, a.mesh.goggles, a.mesh.torso, ...a.mesh.leftLeg.children, ...a.mesh.rightLeg.children);
           }
         });
@@ -3458,16 +3616,20 @@
       function updateBattleAI(dt) {
         // Build list of alive participants
         const tActors = [];
-        if (state.playerAlive) {
+        if (state.playerAlive && state.playerTeam === 'T') {
           tActors.push({ isPlayer: true, pos: camera.position.clone().setY(0), name: '你' });
         }
         agents.filter(a => a.team === 'T' && a.alive).forEach(a => tActors.push({ isPlayer: false, agent: a, pos: a.pos }));
-        const ctActors = agents.filter(a => a.team === 'CT' && a.alive);
+        const ctActors = [];
+        if (state.playerAlive && state.playerTeam === 'CT') {
+          ctActors.push({ isPlayer: true, pos: camera.position.clone().setY(0), name: '你' });
+        }
+        agents.filter(a => a.team === 'CT' && a.alive).forEach(a => ctActors.push({ isPlayer: false, agent: a, pos: a.pos }));
 
-        // Check round win conditions
-        if (state.roundPhase !== 'ended') {
+        // Check round win conditions (skip in Deathmatch)
+        if (state.mode !== 'dm' && state.roundPhase !== 'ended') {
           if (ctActors.length === 0) {
-            endRound('T', '已全數殲滅 CT 防守方');
+            endRound('T', 'CT 防守方已全數陣亡');
             return;
           }
           if (tActors.length === 0 && state.roundPhase === 'active') {
@@ -3499,7 +3661,7 @@
               const d = eyeFrom.distanceTo(targetEye);
               if (d < 34 && d < nearestDist && hasLineOfSight(eyeFrom, targetEye)) {
                 nearestDist = d;
-                nearestEnemy = { isPlayer: false, agent: c, pos: c.pos };
+                nearestEnemy = c;
               }
             }
           }
@@ -3516,13 +3678,19 @@
             a.pos.x += Math.cos(a.mesh.root.rotation.y) * strafe;
             resolveCircleAABB(a.pos, 0.45);
 
+            const diffCfg = state.difficulty === 'easy'
+              ? { cdBase: 0.55, cdRand: 0.35, accMul: 0.55, hsChance: 0.06, spd: 2.5 }
+              : state.difficulty === 'pro'
+              ? { cdBase: 0.16, cdRand: 0.14, accMul: 1.45, hsChance: 0.34, spd: 4.0 }
+              : { cdBase: 0.28, cdRand: 0.22, accMul: 1.0, hsChance: 0.18, spd: 3.3 };
+
             a.fireCooldown -= dt;
             if (a.fireCooldown <= 0) {
-              a.fireCooldown = 0.28 + Math.random() * 0.22;
+              a.fireCooldown = diffCfg.cdBase + Math.random() * diffCfg.cdRand;
               playGunshot(0.14);
-              const hitChance = Math.max(0.18, 0.55 - nearestDist * 0.014);
+              const hitChance = Math.min(0.9, Math.max(0.12, (0.55 - nearestDist * 0.014) * diffCfg.accMul));
               if (Math.random() < hitChance) {
-                const dmg = Math.random() < 0.18 ? 42 : 22;
+                const dmg = Math.random() < diffCfg.hsChance ? 44 : 22;
                 if (nearestEnemy.isPlayer) {
                   damagePlayer(dmg, a.name, a.pos);
                 } else {
@@ -3547,7 +3715,8 @@
             const dist = toGoal.length();
             if (dist > 1.2) {
               toGoal.normalize();
-              a.pos.addScaledVector(toGoal, 3.3 * dt);
+              const moveSpd = state.difficulty === 'easy' ? 2.5 : state.difficulty === 'pro' ? 4.0 : 3.3;
+              a.pos.addScaledVector(toGoal, moveSpd * dt);
               resolveCircleAABB(a.pos, 0.45);
               a.mesh.root.rotation.y = Math.atan2(-toGoal.x, -toGoal.z);
               a.strafePhase += dt * 8.5;
@@ -3719,12 +3888,18 @@
         if (!state.onGround) state.velocity.y -= 15.0 * dt;
 
         if (state.playerAlive) {
-          const targetEyeY = isCrouch ? 1.15 : 1.7;
-          camera.position.addScaledVector(state.velocity, dt);
-          if (camera.position.y <= targetEyeY) {
-            camera.position.y = THREE.MathUtils.lerp(camera.position.y, targetEyeY, dt * 14);
-            state.velocity.y = 0;
-            state.onGround = true;
+          const targetEyeY = isCrouch ? 1.12 : 1.7;
+          camera.position.x += state.velocity.x * dt;
+          camera.position.z += state.velocity.z * dt;
+          if (!state.onGround) {
+            camera.position.y += state.velocity.y * dt;
+            if (camera.position.y <= targetEyeY) {
+              camera.position.y = targetEyeY;
+              state.velocity.y = 0;
+              state.onGround = true;
+            }
+          } else {
+            camera.position.y = THREE.MathUtils.lerp(camera.position.y, targetEyeY, Math.min(1, dt * 14));
           }
           resolveCircleAABB(camera.position, 0.45);
 
@@ -3830,7 +4005,7 @@
         chLines.forEach(line => line.classList.toggle('moving', !isAccurate));
 
         // Player C4 Planting & Mode Loops
-        if (state.mode === 'battle' && state.playing) {
+        if ((state.mode === 'battle' || state.mode === 'comp5v5' || state.mode === 'retake') && state.playing) {
           if (state.roundPhase === 'active') {
             state.roundTimer -= dt;
             const m = Math.floor(Math.max(0, state.roundTimer) / 60);
@@ -3850,7 +4025,7 @@
             if (nearSite) {
               actionBanner.style.display = 'block';
               actionBanner.textContent = state.touchMode ? `在 ${nearSite} 點按住「裝包」安裝 C4` : `在 ${nearSite} 點按住 E 鍵安裝 C4`;
-              btnTouchPlant.style.display = 'flex';
+              btnTouchPlant.textContent = '裝包'; btnTouchPlant.style.display = 'flex';
               if (keys['KeyE'] || touchState.planting) {
                 state.plantProgress += dt / 2.6;
                 plantProgressWrap.style.display = 'block';
@@ -3880,6 +4055,32 @@
               c4Led.visible = !c4Led.visible;
               state.c4BeepTimer = Math.max(0.16, state.c4Timer / 35);
             }
+            // Player defusal in Retake mode
+            if (state.playerTeam === 'CT' && state.playerAlive && camera.position.distanceTo(state.c4Pos) < 3.0) {
+              actionBanner.style.display = 'block';
+              actionBanner.textContent = state.touchMode ? '按住「拆包」拆除 C4' : '按住 E 鍵拆除 C4';
+              btnTouchPlant.textContent = '拆包';
+              btnTouchPlant.textContent = '裝包'; btnTouchPlant.style.display = 'flex';
+              if (keys['KeyE'] || touchState.planting) {
+                state.plantProgress += dt / 2.8;
+                plantProgressWrap.style.display = 'block';
+                plantProgressFill.style.width = Math.min(100, state.plantProgress * 100) + '%';
+                if (state.plantProgress >= 1) {
+                  plantProgressWrap.style.display = 'none';
+                  actionBanner.style.display = 'none';
+                  btnTouchPlant.style.display = 'none';
+                  endRound('CT', '你成功拆除了 C4 炸彈！');
+                }
+              } else {
+                state.plantProgress = 0;
+                plantProgressWrap.style.display = 'none';
+              }
+            } else if (state.playerTeam === 'CT') {
+              state.plantProgress = 0;
+              actionBanner.style.display = 'none';
+              plantProgressWrap.style.display = 'none';
+              btnTouchPlant.style.display = 'none';
+            }
             if (state.c4Timer <= 0) {
               endRound('T', 'C4 炸彈成功引爆！');
             }
@@ -3888,6 +4089,33 @@
             if (state.roundEndTimer <= 0) startNewRound();
           }
 
+          updateBattleAI(dt);
+        } else if (state.mode === 'dm' && state.playing) {
+          state.dmTimer -= dt;
+          const m = Math.floor(Math.max(0, state.dmTimer) / 60);
+          const sec = Math.floor(Math.max(0, state.dmTimer) % 60);
+          roundTimerEl.textContent = `0${m}:${sec < 10 ? '0' + sec : sec}`;
+          if (state.dmTimer <= 0) {
+            showAnnouncement('死鬥結束！', `總擊殺 ${state.kills}・爆頭率 ${statHsRate.textContent}`, 3.5);
+            state.dmTimer = 120;
+            startNewRound();
+          }
+          // Respawn dead DM bots or dead player
+          if (!state.playerAlive) {
+            state.playerHp = 100; state.playerArmor = 100; state.playerAlive = true;
+            camera.position.set((Math.random() - 0.5) * 24, 1.7, 16);
+            switchWeapon(state.primaryWeapon);
+          }
+          agents.forEach(a => {
+            if (!a.alive) {
+              a.respawnTimer = (a.respawnTimer || 1.8) - dt;
+              if (a.respawnTimer <= 0) {
+                a.alive = true; a.hp = 100; a.mesh.root.visible = true;
+                a.pos.set((Math.random() - 0.5) * 28, 0, -18 + Math.random() * 24);
+                a.mesh.root.position.copy(a.pos);
+              }
+            }
+          });
           updateBattleAI(dt);
         } else if (state.mode === 'range') {
           actionBanner.style.display = 'none';
@@ -3932,7 +4160,7 @@
           if (fz.tickTimer <= 0) {
             fz.tickTimer = 0.3;
             agents.forEach(a => {
-              if (a.alive && a.team === 'CT' && a.pos.distanceTo(fz.pos) <= fz.radius) {
+              if (a.alive && a.team !== state.playerTeam && a.pos.distanceTo(fz.pos) <= fz.radius) {
                 a.hp -= 12;
                 if (a.hp <= 0) {
                   a.alive = false; a.mesh.root.visible = false; a.respawnTimer = 1.1;
@@ -3993,6 +4221,39 @@
         drawRadar();
         renderer.render(scene, camera);
       }
+
+      function refreshSceneResources() {
+        scene.traverse((obj) => {
+          if (obj.material) {
+            const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+            mats.forEach((m) => {
+              if (m.map) m.map.needsUpdate = true;
+              if (m.normalMap) m.normalMap.needsUpdate = true;
+              if (m.roughnessMap) m.roughnessMap.needsUpdate = true;
+              m.needsUpdate = true;
+            });
+          }
+        });
+        renderer.shadowMap.needsUpdate = true;
+      }
+
+      renderer.domElement.addEventListener('webglcontextlost', (e) => {
+        e.preventDefault();
+        state.isFiring = false;
+      }, false);
+
+      renderer.domElement.addEventListener('webglcontextrestored', () => {
+        refreshSceneResources();
+        prevTime = performance.now();
+      }, false);
+
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) {
+          prevTime = performance.now();
+          state.isFiring = false;
+          refreshSceneResources();
+        }
+      });
 
       window.addEventListener('resize', () => {
         camera.aspect = window.innerWidth / window.innerHeight;
