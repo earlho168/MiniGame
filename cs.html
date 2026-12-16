@@ -50,6 +50,38 @@
       height: 100%;
     }
 
+    /* Player Death Screen */
+    #death-screen {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(circle, rgba(127, 29, 29, 0.25) 30%, rgba(15, 0, 0, 0.85) 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transition: opacity 0.25s ease-out;
+      z-index: 11;
+    }
+    #death-screen.active { opacity: 1; }
+    #death-screen h2 {
+      margin: 0 0 6px;
+      font-size: 28px;
+      font-weight: 900;
+      color: #fca5a5;
+      text-shadow: 0 2px 14px rgba(239, 68, 68, 0.9);
+      letter-spacing: 0.08em;
+    }
+    #death-screen p {
+      margin: 0;
+      font-size: 14px;
+      color: #fecaca;
+      background: rgba(0, 0, 0, 0.55);
+      padding: 4px 14px;
+      border-radius: 999px;
+    }
+
     /* Flashbang Whiteout */
     #flash-overlay {
       position: absolute;
@@ -1042,6 +1074,7 @@
   <div id="game-container">
     <div id="damage-flash"></div>
     <div id="flash-overlay"></div>
+    <div id="death-screen"><h2 id="death-title">你已被擊倒</h2><p id="death-sub">即將進入觀戰視角</p></div>
     <div id="awp-scope"></div>
 
     <div id="hud">
@@ -1331,6 +1364,10 @@
             </div>
           </div>
           <div class="setting-row">
+            <span>陀螺儀體感轉頭（手機）</span>
+            <button type="button" class="toggle-btn" id="btn-gyro">陀螺儀：關閉</button>
+          </div>
+          <div class="setting-row">
             <span>手機虛擬搖桿與開火鍵</span>
             <button type="button" class="toggle-btn" id="btn-touch-toggle">自動偵測</button>
           </div>
@@ -1371,6 +1408,8 @@
         playing: false,
         locked: false,
         touchMode: isTouchCapable,
+        gyroEnabled: false,
+        deathAnimTimer: 0,
         touchSetting: 'auto', // 'auto' | 'on' | 'off'
         kills: 0,
         headshots: 0,
@@ -1504,6 +1543,9 @@
       const ammoCur = document.getElementById('ammo-cur');
       const weaponNameEl = document.querySelector('.weapon-name');
       const flashOverlay = document.getElementById('flash-overlay');
+      const deathScreen = document.getElementById('death-screen');
+      const deathSub = document.getElementById('death-sub');
+      const btnGyro = document.getElementById('btn-gyro');
       const awpScopeEl = document.getElementById('awp-scope');
       const slotAk = document.getElementById('slot-ak');
       const slotDeagle = document.getElementById('slot-deagle');
@@ -2396,7 +2438,7 @@
             a.hp -= dmg;
             triggerHitmarker(false);
             if (a.hp <= 0) {
-              a.alive = false; a.mesh.root.visible = false; a.respawnTimer = 1.1;
+              killAgent(a, false);
               state.kills++; state.money += 300;
               pushKillFeed('你 (HE 手榴彈)', a.name, false);
             }
@@ -2440,10 +2482,6 @@
         // Check AI flash
         agents.forEach(a => {
           if (!a.alive) return;
-          if (a.blindTimer && a.blindTimer > 0) {
-            a.blindTimer -= dt;
-            return;
-          }
           const aEye = a.pos.clone().setY(1.65);
           const d = aEye.distanceTo(pos);
           if (d < 22 && hasLineOfSight(aEye, pos)) {
@@ -2795,6 +2833,9 @@
 
         state.playerHp = 100;
         state.playerAlive = true;
+        state.deathAnimTimer = 0;
+        deathScreen.classList.remove('active');
+        camera.rotation.z = 0;
         state.reloading = false;
         reloadBanner.style.display = 'none';
 
@@ -3271,6 +3312,60 @@
       diffNormalBtn.addEventListener('click', () => setDifficulty('normal'));
       diffProBtn.addEventListener('click', () => setDifficulty('pro'));
 
+      let lastGyroAlpha = null, lastGyroBeta = null, lastGyroGamma = null;
+      function handleDeviceOrientation(e) {
+        if (!state.gyroEnabled || !state.playing || !state.playerAlive) {
+          lastGyroAlpha = null; lastGyroBeta = null; lastGyroGamma = null;
+          return;
+        }
+        if (e.alpha === null || e.beta === null) return;
+        if (lastGyroAlpha === null) {
+          lastGyroAlpha = e.alpha; lastGyroBeta = e.beta; lastGyroGamma = e.gamma || 0;
+          return;
+        }
+        let dAlpha = ((e.alpha - lastGyroAlpha + 540) % 360) - 180;
+        let dBeta = e.beta - lastGyroBeta;
+        let dGamma = (e.gamma || 0) - lastGyroGamma;
+        lastGyroAlpha = e.alpha; lastGyroBeta = e.beta; lastGyroGamma = e.gamma || 0;
+
+        // Ignore huge sensor jumps
+        if (Math.abs(dAlpha) > 25 || Math.abs(dBeta) > 25) return;
+
+        const angle = (window.screen && window.screen.orientation && window.screen.orientation.angle) || window.orientation || 0;
+        const sens = (state.scoped ? 0.008 : 0.018) * state.sensitivity;
+        if (angle === 90) {
+          state.yaw += dAlpha * sens;
+          state.pitch -= dGamma * sens;
+        } else if (angle === -90 || angle === 270) {
+          state.yaw += dAlpha * sens;
+          state.pitch += dGamma * sens;
+        } else {
+          state.yaw += dAlpha * sens;
+          state.pitch += dBeta * sens;
+        }
+        state.pitch = Math.max(-1.45, Math.min(1.45, state.pitch));
+      }
+      window.addEventListener('deviceorientation', handleDeviceOrientation);
+
+      btnGyro.addEventListener('click', () => {
+        if (!state.gyroEnabled && typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+          DeviceOrientationEvent.requestPermission().then(res => {
+            if (res === 'granted') {
+              state.gyroEnabled = true;
+              btnGyro.textContent = '陀螺儀：開啟';
+              btnGyro.classList.add('active');
+            } else {
+              showToast('未取得陀螺儀感測器權限');
+            }
+          }).catch(() => showToast('無法啟用陀螺儀'));
+        } else {
+          state.gyroEnabled = !state.gyroEnabled;
+          lastGyroAlpha = null;
+          btnGyro.textContent = state.gyroEnabled ? '陀螺儀：開啟' : '陀螺儀：關閉';
+          btnGyro.classList.toggle('active', state.gyroEnabled);
+        }
+      });
+
       btnTouchToggle.addEventListener('click', () => {
         const order = ['auto', 'on', 'off'];
         state.touchSetting = order[(order.indexOf(state.touchSetting) + 1) % order.length];
@@ -3409,6 +3504,19 @@
       }
 
       let hitmarkerTimeout = null;
+      function killAgent(agent, isHeadshot) {
+        if (!agent.alive) return;
+        agent.alive = false;
+        agent.dying = true;
+        agent.deathTimer = 0.55;
+        agent.respawnTimer = 1.35;
+        const burstPos = agent.pos.clone().setY(isHeadshot ? 1.7 : 1.15);
+        spawnImpactParticles(burstPos, new THREE.Vector3(0, 1, 0), isHeadshot ? 'spark' : 'blood');
+        if (isHeadshot) {
+          spawnImpactParticles(burstPos, new THREE.Vector3(0, 0.5, 0), 'blood');
+        }
+      }
+
       function triggerHitmarker(isHeadshot) {
         hitmarker.classList.remove('active', 'headshot');
         void hitmarker.offsetWidth;
@@ -3444,11 +3552,18 @@
         if (state.playerHp <= 0) {
           state.playerHp = 0;
           state.playerAlive = false;
+          state.deathAnimTimer = 1.4;
           state.isFiring = false;
           weaponGroup.visible = false;
+          m4Group.visible = false;
+          p90Group.visible = false;
           awpGroup.visible = false;
+          deagleGroup.visible = false;
           knifeGroup.visible = false;
           setScope(false);
+          playAwpShot();
+          deathSub.textContent = `被 ${attackerName} 擊倒`;
+          deathScreen.classList.add('active');
           pushKillFeed(attackerName, '你', false);
         }
         updateStatsUI();
@@ -3474,7 +3589,7 @@
               agent.hp -= 55;
               triggerHitmarker(false);
               if (agent.hp <= 0) {
-                agent.alive = false; agent.mesh.root.visible = false; agent.respawnTimer = 1.1;
+                killAgent(agent, false);
                 state.kills++; pushKillFeed('你 (小刀)', agent.name, false);
               }
             }
@@ -3570,9 +3685,7 @@
               else playBodyHit();
 
               if (agent.hp <= 0) {
-                agent.alive = false;
-                agent.mesh.root.visible = false;
-                agent.respawnTimer = 1.1;
+                killAgent(agent, isHead);
                 state.kills++;
                 state.money += 300;
                 if (isHead) state.headshots++;
@@ -3641,6 +3754,10 @@
         // Update each AI Agent
         agents.forEach(a => {
           if (!a.alive) return;
+          if (a.blindTimer && a.blindTimer > 0) {
+            a.blindTimer -= dt;
+            return;
+          }
 
           const eyeFrom = a.pos.clone().setY(1.65);
           let nearestEnemy = null;
@@ -3696,8 +3813,7 @@
                 } else {
                   nearestEnemy.agent.hp -= dmg;
                   if (nearestEnemy.agent.hp <= 0) {
-                    nearestEnemy.agent.alive = false;
-                    nearestEnemy.agent.mesh.root.visible = false;
+                    killAgent(nearestEnemy.agent, dmg >= 40);
                     pushKillFeed(a.name, nearestEnemy.agent.name, dmg >= 40);
                   }
                 }
@@ -3912,10 +4028,19 @@
               state.stepTimer = 0.34;
             }
           }
+        } else if (state.deathAnimTimer > 0) {
+          state.deathAnimTimer -= dt;
+          camera.position.y = THREE.MathUtils.lerp(camera.position.y, 0.42, dt * 6);
+          camera.rotation.z = THREE.MathUtils.lerp(camera.rotation.z, 0.42, dt * 6);
+          if (state.deathAnimTimer <= 0) {
+            deathScreen.classList.remove('active');
+            camera.rotation.z = 0;
+          }
         } else {
           // Spectate camera overview when dead
           camera.position.set(0, 12, 12);
           state.pitch = -0.55;
+          camera.rotation.z = 0;
         }
 
         // Reload & Firing
@@ -4102,7 +4227,7 @@
           }
           // Respawn dead DM bots or dead player
           if (!state.playerAlive) {
-            state.playerHp = 100; state.playerArmor = 100; state.playerAlive = true;
+            state.playerHp = 100; state.playerArmor = 100; state.playerAlive = true; state.deathAnimTimer = 0; deathScreen.classList.remove('active'); camera.rotation.z = 0;
             camera.position.set((Math.random() - 0.5) * 24, 1.7, 16);
             switchWeapon(state.primaryWeapon);
           }
@@ -4110,7 +4235,7 @@
             if (!a.alive) {
               a.respawnTimer = (a.respawnTimer || 1.8) - dt;
               if (a.respawnTimer <= 0) {
-                a.alive = true; a.hp = 100; a.mesh.root.visible = true;
+                a.alive = true; a.dying = false; a.hp = 100; a.mesh.root.visible = true; a.mesh.root.rotation.x = 0; a.mesh.root.position.y = 0;
                 a.pos.set((Math.random() - 0.5) * 28, 0, -18 + Math.random() * 24);
                 a.mesh.root.position.copy(a.pos);
               }
@@ -4126,8 +4251,11 @@
               a.respawnTimer -= dt;
               if (a.respawnTimer <= 0) {
                 a.alive = true;
+                a.dying = false;
                 a.hp = 100;
                 a.mesh.root.visible = true;
+                a.mesh.root.rotation.x = 0;
+                a.mesh.root.position.y = 0;
               }
             } else if (state.strafingBots) {
               a.strafePhase += dt * a.strafeSpeed;
@@ -4146,11 +4274,11 @@
           g.fuse -= dt;
           if (g.fuse <= 0) {
             scene.remove(g.mesh);
+            activeGrenades.splice(i, 1);
             if (g.type === 'smoke') spawnSmokeCloud(g.pos);
             else if (g.type === 'he') triggerHE(g.pos);
             else if (g.type === 'molo') triggerMolotov(g.pos);
             else triggerFlashbang(g.pos);
-            activeGrenades.splice(i, 1);
           }
         }
         for (let i = fireZones.length - 1; i >= 0; i--) {
@@ -4163,7 +4291,7 @@
               if (a.alive && a.team !== state.playerTeam && a.pos.distanceTo(fz.pos) <= fz.radius) {
                 a.hp -= 12;
                 if (a.hp <= 0) {
-                  a.alive = false; a.mesh.root.visible = false; a.respawnTimer = 1.1;
+                  killAgent(a, false);
                   state.kills++; state.money += 300;
                   pushKillFeed('你 (燃燒彈)', a.name, false);
                   updateStatsUI();
@@ -4217,6 +4345,19 @@
           pt.mesh.position.addScaledVector(pt.vel, dt);
           if (pt.life <= 0) { scene.remove(pt.mesh); particles.splice(i, 1); }
         }
+
+        agents.forEach(a => {
+          if (a.dying) {
+            a.deathTimer -= dt;
+            const p = Math.min(1, 1 - Math.max(0, a.deathTimer) / 0.55);
+            a.mesh.root.rotation.x = -p * (Math.PI / 2);
+            a.mesh.root.position.y = p * 0.14;
+            if (a.deathTimer <= 0) {
+              a.dying = false;
+              a.mesh.root.visible = false;
+            }
+          }
+        });
 
         drawRadar();
         renderer.render(scene, camera);
