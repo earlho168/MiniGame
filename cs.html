@@ -3347,22 +3347,43 @@
       }
       window.addEventListener('deviceorientation', handleDeviceOrientation);
 
+      let gyroDataSeen = false;
+      window.addEventListener('deviceorientation', (e) => {
+        if (e.alpha !== null || e.beta !== null) gyroDataSeen = true;
+      }, { once: false });
+
+      function activateGyro() {
+        state.gyroEnabled = true;
+        lastGyroAlpha = null;
+        btnGyro.textContent = '陀螺儀：開啟';
+        btnGyro.classList.add('active');
+        setTimeout(() => {
+          if (state.gyroEnabled && !gyroDataSeen) {
+            showToast('目前瀏覽器（如 content:// 本機開啟）封鎖了陀螺儀，請改用 HTTPS 網頁或右半螢幕滑動');
+          }
+        }, 700);
+      }
+
       btnGyro.addEventListener('click', () => {
-        if (!state.gyroEnabled && typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+        if (state.gyroEnabled) {
+          state.gyroEnabled = false;
+          lastGyroAlpha = null;
+          btnGyro.textContent = '陀螺儀：關閉';
+          btnGyro.classList.remove('active');
+          return;
+        }
+        if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
           DeviceOrientationEvent.requestPermission().then(res => {
             if (res === 'granted') {
-              state.gyroEnabled = true;
-              btnGyro.textContent = '陀螺儀：開啟';
-              btnGyro.classList.add('active');
+              activateGyro();
             } else {
-              showToast('未取得陀螺儀感測器權限');
+              showToast('瀏覽器拒絕陀螺儀權限（需在 HTTPS 網站開啟並允許動作感測器）');
             }
-          }).catch(() => showToast('無法啟用陀螺儀'));
+          }).catch(() => {
+            showToast('無法請求陀螺儀權限（需透過 HTTPS 網站開啟）');
+          });
         } else {
-          state.gyroEnabled = !state.gyroEnabled;
-          lastGyroAlpha = null;
-          btnGyro.textContent = state.gyroEnabled ? '陀螺儀：開啟' : '陀螺儀：關閉';
-          btnGyro.classList.toggle('active', state.gyroEnabled);
+          activateGyro();
         }
       });
 
