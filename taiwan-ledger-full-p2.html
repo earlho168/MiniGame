@@ -1,3 +1,2525 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>台帳通 — 台灣複式個人記帳系統（Phase 1 完整架構）</title>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --surface: #ffffff;
+    --surface-2: #f8fafc;
+    --ink: #0f172a;
+    --ink-muted: #64748b;
+    --line: #e2e8f0;
+    --primary: #0f766e;
+    --primary-strong: #115e59;
+    --primary-soft: #ccfbf1;
+    --danger: #dc2626;
+    --danger-soft: #fee2e2;
+    --warn: #d97706;
+    --warn-soft: #fef3c7;
+    --info: #0284c7;
+    --info-soft: #e0f2fe;
+    --purple: #7c3aed;
+    --purple-soft: #ede9fe;
+    --radius: 14px;
+    --shadow: 0 2px 12px rgba(15, 23, 42, 0.06);
+  }
+  [data-theme="dark"] {
+    --bg: #0b1120;
+    --surface: #1e293b;
+    --surface-2: #0f172a;
+    --ink: #f1f5f9;
+    --ink-muted: #94a3b8;
+    --line: #334155;
+    --primary: #14b8a6;
+    --primary-strong: #2dd4bf;
+    --primary-soft: rgba(20, 184, 166, 0.18);
+    --danger-soft: rgba(220, 38, 38, 0.22);
+    --warn-soft: rgba(217, 119, 6, 0.22);
+    --info-soft: rgba(2, 132, 199, 0.22);
+    --purple-soft: rgba(124, 58, 237, 0.22);
+    --shadow: 0 2px 14px rgba(0, 0, 0, 0.35);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; height: 100dvh; overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", "PingFang TC", sans-serif;
+    background: var(--bg); color: var(--ink);
+  }
+  .num { font-variant-numeric: tabular-nums; }
+  .app {
+    display: flex; flex-direction: column; height: 100dvh; max-width: 600px; margin: 0 auto;
+    background: var(--bg); position: relative; box-shadow: 0 0 36px rgba(0,0,0,0.12);
+  }
+  header {
+    background: #0f766e; color: #fff; padding: 10px 14px;
+    display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; gap: 8px;
+  }
+  [data-theme="dark"] header { background: #134e4a; }
+  header h1 { margin: 0; font-size: 16.5px; font-weight: 800; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .h-pill { font-size: 10px; background: rgba(255,255,255,0.2); padding: 2px 7px; border-radius: 99px; font-weight: 600; }
+  .h-actions { display: flex; gap: 5px; }
+  .icon-btn {
+    background: rgba(255,255,255,0.16); border: none; color: #fff; min-width: 34px; height: 34px;
+    border-radius: 9px; font-size: 15px; cursor: pointer; display: grid; place-items: center; padding: 0 7px;
+  }
+  .icon-btn:active { opacity: 0.7; }
+
+  .sandbox-banner {
+    background: #7c3aed; color: #fff; font-size: 12px; font-weight: 700; padding: 7px 12px;
+    display: none; align-items: center; justify-content: space-between; gap: 8px; flex-shrink: 0;
+  }
+  .sandbox-banner.show { display: flex; }
+  .sandbox-banner button {
+    background: #fff; color: #6d28d9; border: none; border-radius: 6px; padding: 4px 9px; font-size: 11px; font-weight: 800; cursor: pointer;
+  }
+
+  main { flex: 1; overflow-y: auto; padding: 12px 12px 86px; -webkit-overflow-scrolling: touch; }
+  .view { display: none; }
+  .view.active { display: block; }
+
+  .card {
+    background: var(--surface); border-radius: var(--radius); padding: 14px; margin-bottom: 12px;
+    box-shadow: var(--shadow); border: 1px solid var(--line);
+  }
+  .card-title {
+    font-size: 13px; font-weight: 700; color: var(--ink-muted); margin: 0 0 10px;
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  }
+  .title-left { display: flex; align-items: center; gap: 5px; }
+  .q-help {
+    display: inline-grid; place-items: center; width: 17px; height: 17px; border-radius: 50%;
+    border: 1px solid var(--ink-muted); background: transparent; color: var(--ink-muted);
+    font-size: 10.5px; font-weight: 800; cursor: pointer; padding: 0; line-height: 1;
+  }
+  .hero-amt { font-size: 30px; font-weight: 800; letter-spacing: -0.5px; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .stat {
+    background: var(--surface-2); border-radius: 10px; padding: 9px 10px; border: 1px solid var(--line);
+  }
+  .stat .lbl { font-size: 11px; color: var(--ink-muted); margin-bottom: 3px; display: flex; align-items: center; gap: 4px; }
+  .stat .val { font-size: 15px; font-weight: 700; }
+
+  .alert {
+    padding: 9px 12px; border-radius: 10px; font-size: 12px; margin-bottom: 9px;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; font-weight: 600; line-height: 1.45;
+  }
+  .alert.danger { background: var(--danger-soft); color: #b91c1c; border: 1px solid rgba(220,38,38,0.3); }
+  [data-theme="dark"] .alert.danger { color: #fca5a5; }
+  .alert.warn { background: var(--warn-soft); color: #b45309; border: 1px solid rgba(217,119,6,0.3); }
+  [data-theme="dark"] .alert.warn { color: #fcd34d; }
+  .alert.ok { background: var(--primary-soft); color: var(--primary-strong); border: 1px solid rgba(15,118,110,0.25); }
+  .alert.info { background: var(--info-soft); color: #0369a1; border: 1px solid rgba(2,132,199,0.3); }
+  [data-theme="dark"] .alert.info { color: #7dd3fc; }
+
+  .row {
+    display: flex; align-items: center; justify-content: space-between; padding: 10px 0;
+    border-bottom: 1px solid var(--line); gap: 8px;
+  }
+  .row:last-child { border-bottom: none; }
+  .row.clickable { cursor: pointer; }
+  .row.clickable:active { opacity: 0.7; }
+  .row-left { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+  .avatar {
+    width: 34px; height: 34px; border-radius: 10px; color: #fff; font-size: 12.5px; font-weight: 700;
+    display: grid; place-items: center; flex-shrink: 0;
+  }
+  .row-main { min-width: 0; flex: 1; }
+  .row-title { font-size: 13.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row-sub { font-size: 11.2px; color: var(--ink-muted); margin-top: 2px; line-height: 1.35; }
+  .row-right { text-align: right; flex-shrink: 0; }
+  .row-val { font-size: 14px; font-weight: 800; white-space: nowrap; }
+  .pos { color: #059669; }
+  .neg { color: #dc2626; }
+  [data-theme="dark"] .pos { color: #34d399; }
+  [data-theme="dark"] .neg { color: #f87171; }
+  .muted { color: var(--ink-muted); }
+
+  .tag {
+    display: inline-block; font-size: 10px; padding: 1.5px 6px; border-radius: 6px;
+    background: var(--bg); color: var(--ink-muted); margin-left: 3px; font-weight: 700; vertical-align: middle;
+  }
+  .tag.teal { background: var(--primary-soft); color: var(--primary-strong); }
+  .tag.red { background: var(--danger-soft); color: #dc2626; }
+  .tag.blue { background: var(--info-soft); color: #0284c7; }
+  .tag.purple { background: var(--purple-soft); color: var(--purple); }
+  .tag.amber { background: var(--warn-soft); color: #d97706; }
+
+  nav.bottom-nav {
+    position: absolute; bottom: 0; left: 0; right: 0; height: 64px; background: var(--surface);
+    border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(5, 1fr);
+    align-items: center; padding-bottom: env(safe-area-inset-bottom); z-index: 20;
+  }
+  .nav-btn {
+    border: none; background: transparent; color: var(--ink-muted); font-size: 11px; min-height: 48px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer;
+  }
+  .nav-btn.active { color: var(--primary); font-weight: 800; }
+  .nav-btn .ico { font-size: 19px; line-height: 1; }
+  .fab {
+    width: 50px; height: 50px; border-radius: 50%; background: var(--primary); color: #fff;
+    border: none; font-size: 27px; display: grid; place-items: center;
+    margin: -18px auto 0; box-shadow: 0 5px 15px rgba(15,118,110,0.45); cursor: pointer;
+  }
+  .fab:active { transform: scale(0.94); }
+
+  .btn {
+    border: none; border-radius: 10px; padding: 10px 14px; font-size: 13.5px; font-weight: 700;
+    cursor: pointer; background: var(--primary); color: #fff; min-height: 42px;
+  }
+  .btn.secondary { background: var(--surface-2); color: var(--ink); border: 1px solid var(--line); }
+  .btn.danger { background: var(--danger); color: #fff; }
+  .btn.purple { background: var(--purple); color: #fff; }
+  .btn.sm { padding: 5px 10px; font-size: 11.5px; border-radius: 8px; min-height: 30px; }
+  .btn.block { width: 100%; }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .seg {
+    display: grid; grid-template-columns: repeat(3, 1fr); background: var(--bg);
+    padding: 3px; border-radius: 10px; gap: 3px; margin-bottom: 10px;
+  }
+  .seg button {
+    border: none; background: transparent; padding: 8px; border-radius: 8px; font-size: 13px;
+    font-weight: 700; color: var(--ink-muted); cursor: pointer; min-height: 36px;
+  }
+  .seg button.active { background: var(--surface); color: var(--primary); box-shadow: 0 1px 3px rgba(0,0,0,0.12); }
+
+  .field { margin-bottom: 10px; }
+  .field label { display: flex; align-items: center; gap: 4px; font-size: 11.8px; color: var(--ink-muted); margin-bottom: 4px; font-weight: 700; }
+  .field input, .field select, .field textarea {
+    width: 100%; padding: 9px 10px; border-radius: 10px; border: 1px solid var(--line);
+    font-size: 14px; background: var(--surface); color: var(--ink); font-family: inherit;
+  }
+  .check-line { display: flex; align-items: center; gap: 8px; font-size: 12.5px; margin: 6px 0; cursor: pointer; }
+  .check-line input { width: 17px; height: 17px; margin: 0; accent-color: var(--primary); }
+
+  /* Merchant Grid */
+  .m-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin-bottom: 10px; }
+  .m-btn {
+    border: 1.5px solid var(--line); background: var(--surface); border-radius: 11px;
+    padding: 7px 4px; text-align: center; cursor: pointer; font-size: 11px; font-weight: 700; color: var(--ink);
+  }
+  .m-btn.active { border-color: var(--primary); background: var(--primary-soft); color: var(--primary-strong); }
+  .m-btn .mb { width: 26px; height: 26px; border-radius: 8px; margin: 0 auto 3px; color: #fff; display: grid; place-items: center; font-size: 11.5px; }
+
+  /* Modal / Sheet */
+  .backdrop {
+    position: fixed; inset: 0; background: rgba(15,23,42,0.58); z-index: 60;
+    display: none; align-items: flex-end; justify-content: center;
+  }
+  .backdrop.center { align-items: center; padding: 14px; }
+  .backdrop.open { display: flex; }
+  .sheet {
+    background: var(--surface); width: 100%; max-width: 600px; max-height: 92dvh;
+    border-radius: 18px 18px 0 0; display: flex; flex-direction: column; overflow: hidden;
+    border: 1px solid var(--line);
+  }
+  .backdrop.center .sheet { border-radius: 18px; max-width: 520px; }
+  .sheet-head {
+    padding: 12px 15px; border-bottom: 1px solid var(--line);
+    display: flex; align-items: center; justify-content: space-between; font-weight: 800; font-size: 15px; flex-shrink: 0;
+  }
+  .sheet-body { overflow-y: auto; padding: 12px 15px 22px; flex: 1; }
+
+  .amt-disp {
+    background: var(--surface-2); border: 1.5px solid var(--primary); border-radius: 12px;
+    padding: 9px 14px; text-align: right; font-size: 25px; font-weight: 800; margin-bottom: 6px;
+    min-height: 48px; word-break: break-all;
+  }
+  .preview-bar {
+    font-size: 11.5px; background: var(--info-soft); color: #0369a1; padding: 6px 10px;
+    border-radius: 8px; margin-bottom: 7px; font-weight: 700; line-height: 1.4;
+  }
+  [data-theme="dark"] .preview-bar { color: #7dd3fc; }
+  .chips { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
+  .chip {
+    background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 99px;
+    padding: 4px 10px; font-size: 11.5px; font-weight: 700; cursor: pointer;
+  }
+  .keypad { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-top: 8px; }
+  .keypad button {
+    padding: 11px 0; font-size: 16.5px; font-weight: 700; border-radius: 10px;
+    border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); cursor: pointer; min-height: 46px;
+  }
+  .keypad button.op { background: var(--bg); color: var(--primary-strong); }
+  .keypad button.submit { background: var(--primary); color: #fff; border: none; grid-column: span 4; font-size: 15px; }
+
+  details.box { background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; margin-bottom: 8px; }
+  details.box summary { cursor: pointer; font-size: 12.5px; font-weight: 700; color: var(--primary); list-style: none; display: flex; justify-content: space-between; align-items: center; }
+  details.box summary::after { content: "▾"; }
+  details.box[open] summary::after { content: "▴"; }
+  details.box .inner { padding-top: 8px; border-top: 1px dashed var(--line); margin-top: 8px; font-size: 12.5px; line-height: 1.55; }
+
+  /* Fullscreen Onboarding Wizard */
+  .onboarding {
+    position: fixed; inset: 0; background: var(--bg); z-index: 90;
+    display: none; flex-direction: column; overflow: hidden;
+  }
+  .onboarding.open { display: flex; }
+  .ob-inner {
+    flex: 1; max-width: 580px; width: 100%; margin: 0 auto; overflow-y: auto; padding: 18px 16px 28px;
+  }
+  .ob-steps-bar { display: flex; gap: 6px; margin-bottom: 14px; }
+  .ob-dot { flex: 1; height: 5px; border-radius: 99px; background: var(--line); }
+  .ob-dot.done { background: var(--primary); }
+  .ob-choice {
+    border: 2px solid var(--line); border-radius: 14px; padding: 14px; background: var(--surface);
+    margin-bottom: 10px; cursor: pointer; text-align: left; width: 100%; color: var(--ink);
+  }
+  .ob-choice:active, .ob-choice:hover { border-color: var(--primary); }
+  .ob-choice h3 { margin: 0 0 4px; font-size: 15px; color: var(--primary); }
+  .ob-choice p { margin: 0; font-size: 12.5px; color: var(--ink-muted); line-height: 1.45; }
+
+  /* Spotlight Overlay */
+  .spot-overlay { position: fixed; inset: 0; z-index: 110; display: none; }
+  .spot-overlay.open { display: block; }
+  .spot-click-shield { position: fixed; inset: 0; background: transparent; }
+  .spot-ring {
+    position: fixed; border-radius: 14px; border: 3px solid #2dd4bf;
+    box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.72), 0 0 18px rgba(45, 212, 191, 0.85);
+    transition: all 0.25s ease; pointer-events: none;
+  }
+  .spot-tip {
+    position: fixed; left: 12px; right: 12px; max-width: 460px; margin: 0 auto;
+    background: var(--surface); color: var(--ink); border-radius: 16px; padding: 14px 16px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.4); border: 1.5px solid var(--primary); z-index: 112;
+  }
+  .spot-badge { font-size: 10.5px; font-weight: 800; color: var(--primary); text-transform: uppercase; margin-bottom: 4px; }
+  .spot-tip h4 { margin: 0 0 6px; font-size: 15.5px; }
+  .spot-tip p { margin: 0 0 12px; font-size: 12.8px; line-height: 1.55; color: var(--ink-muted); }
+  .spot-foot { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+
+  /* Journal entry table */
+  .j-tbl { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 6px; }
+  .j-tbl th, .j-tbl td { padding: 6px 4px; border-bottom: 1px solid var(--line); text-align: left; }
+  .j-tbl th { color: var(--ink-muted); font-weight: 700; }
+  .j-tbl td.r, .j-tbl th.r { text-align: right; }
+
+  /* Toast */
+  .toast {
+    position: fixed; bottom: 76px; left: 50%; transform: translateX(-50%);
+    background: #1e293b; color: #fff; padding: 10px 14px; border-radius: 12px;
+    font-size: 12.5px; display: none; align-items: center; gap: 10px; z-index: 100;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.3); max-width: 92%;
+  }
+  .toast.show { display: flex; }
+  .toast button { background: #2dd4bf; border: none; color: #0f172a; font-weight: 800; padding: 4px 10px; border-radius: 6px; cursor: pointer; font-size: 11.5px; }
+  .empty-box { text-align: center; padding: 20px 10px; color: var(--ink-muted); font-size: 13px; line-height: 1.6; }
+</style>
+</head>
+
+
+<body>
+<div class="app">
+  <header>
+    <h1>台帳通 <span class="h-pill">Phase 1 · 49表</span></h1>
+    <div class="h-actions">
+      <button class="icon-btn" id="btnOpenTourTop" title="互動教學導覽">🎓</button>
+      <button class="icon-btn" id="btnMask" title="隱藏或顯示金額">👁</button>
+      <button class="icon-btn" id="btnTheme" title="切換淺色/深色">🌙</button>
+    </div>
+  </header>
+
+  <div class="sandbox-banner" id="sandboxBanner">
+    <span>🧪 沙盒教學練習中（異動將於結束後自動清除）</span>
+    <button id="btnExitSandbox">結束並清除沙盒</button>
+  </div>
+
+  <main>
+    <!-- TAB 1: 總覽 -->
+    <section id="view-home" class="view active">
+      <div id="alertArea"></div>
+
+      <div class="card" id="cardSafeCash">
+        <div class="card-title">
+          <span class="title-left">安全可動用現金 <button class="q-help" data-help="safe_cash">?</button></span>
+          <span class="tag teal">嚴格流動層</span>
+        </div>
+        <div class="hero-amt num" id="heroSafeCash">$0</div>
+        <div style="font-size:11.8px;color:var(--ink-muted);margin:4px 0 12px;" id="heroCashSub">總流動現金 $0 − 待保留負債 $0</div>
+        <div class="grid-2">
+          <div class="stat">
+            <div class="lbl">流動淨資產 <button class="q-help" data-help="net_worth">?</button></div>
+            <div class="val num" id="statNetWorth">$0</div>
+          </div>
+          <div class="stat">
+            <div class="lbl">本月實際生活費</div>
+            <div class="val num neg" id="statMonthExp">$0</div>
+          </div>
+          <div class="stat">
+            <div class="lbl">本月實際總收入</div>
+            <div class="val num pos" id="statMonthInc">$0</div>
+          </div>
+          <div class="stat">
+            <div class="lbl">非現金福利池 <button class="q-help" data-help="non_cash">?</button></div>
+            <div class="val num" id="statNonCash">$0</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span class="title-left">本月生活費預算 <span id="budgetMonthLbl"></span></span>
+          <span class="num" id="budgetPct">0%</span>
+        </div>
+        <div style="height:10px;background:var(--bg);border-radius:99px;overflow:hidden;">
+          <div id="budgetBar" style="height:100%;width:0%;background:var(--primary);transition:width .3s;"></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--ink-muted);margin-top:6px;">
+          <span>已花 <b class="num" id="budgetUsed">$0</b></span>
+          <span>目標上限 <b class="num" id="budgetLimit">$0</b></span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>最近已過帳傳票（點擊檢視借貸明細）</span>
+          <button class="btn sm secondary" onclick="TZApp.switchTab('ledger')">全部帳本</button>
+        </div>
+        <div id="homeRecent"></div>
+      </div>
+
+      <div class="card" id="cardModules">
+        <div class="card-title">
+          <span>系統架構模組進度（TaiwanLedgerDB v2）</span>
+          <span class="tag blue">49 Stores 就緒</span>
+        </div>
+        <div id="homeModules" style="font-size:12.2px;line-height:1.65;"></div>
+      </div>
+
+      <div id="phase2Mount"></div>
+      <div id="phase3Mount"></div>
+      <div id="phase4Mount"></div>
+    </section>
+
+    <!-- TAB 2: 帳戶與對帳 -->
+    <section id="view-accounts" class="view">
+      <div class="card">
+        <div class="card-title">
+          <span class="title-left">流動現金與銀行帳戶 <button class="q-help" data-help="reconcile">?</button></span>
+          <button class="btn sm" id="btnAddAcct">＋ 新增帳戶</button>
+        </div>
+        <div id="acctLiquid"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">
+          <span class="title-left">非現金福利／禮券／兌換卡 <button class="q-help" data-help="non_cash">?</button></span>
+          <span class="tag purple">不計入現金</span>
+        </div>
+        <div id="acctNonCash"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">
+          <span>信用卡與貸款負債</span>
+          <span class="tag red">扣除淨資產</span>
+        </div>
+        <div id="acctDebt"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: 複式帳本 -->
+    <section id="view-ledger" class="view">
+      <div class="card">
+        <div class="card-title">
+          <span class="title-left">不可變複式帳本明細 <button class="q-help" data-help="reversal">?</button></span>
+          <span id="ledCount" class="muted">0 筆</span>
+        </div>
+        <div class="field">
+          <input type="text" id="ledSearch" placeholder="搜尋摘要、發票號碼、標籤…" oninput="TZApp.renderLedger()" />
+        </div>
+        <div class="grid-3" style="margin-bottom:8px;">
+          <select id="ledFilterKind" onchange="TZApp.renderLedger()">
+            <option value="ALL">全部類型</option>
+            <option value="EXPENSE">支出</option>
+            <option value="INCOME">收入</option>
+            <option value="TRANSFER">搬錢</option>
+            <option value="REVERSAL">紅字沖銷</option>
+            <option value="ADJUSTMENT">對帳調帳</option>
+            <option value="OPENING">開帳傳票</option>
+          </select>
+          <select id="ledFilterStatus" onchange="TZApp.renderLedger()">
+            <option value="ALL">全部狀態</option>
+            <option value="POSTED">已過帳</option>
+            <option value="RECONCILED">已對帳鎖定</option>
+          </select>
+          <select id="ledFilterTax" onchange="TZApp.renderLedger()">
+            <option value="ALL">全部註記</option>
+            <option value="MED">醫療報稅</option>
+            <option value="INV">有發票號</option>
+          </select>
+        </div>
+        <div id="ledList"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: 教學、假日、加密備份與設定 -->
+    <section id="view-more" class="view">
+      <div class="card" id="cardTutorialHub">
+        <div class="card-title">
+          <span>🎓 從無到有互動教學中心（12 堂全架構）</span>
+          <span class="tag teal" id="tutProgress">0 / 12 完成</span>
+        </div>
+        <div class="grid-2" style="margin-bottom:10px;">
+          <button class="btn" id="btnStartTour">啟動實機聚光燈導覽</button>
+          <button class="btn purple" id="btnStartSandbox">開啟沙盒練習記帳</button>
+        </div>
+        <div id="tutCards"></div>
+      </div>
+
+      <div class="card" id="cardHolidays">
+        <div class="card-title">
+          <span class="title-left">台灣國定假日／休市與營業日順延器 <button class="q-help" data-help="holiday_shift">?</button></span>
+        </div>
+        <div class="grid-2" style="margin-bottom:8px;">
+          <input type="date" id="holTestDate" />
+          <button class="btn sm secondary" id="btnTestHol">試算 T+2 與繳款順延</button>
+        </div>
+        <div id="holTestOut" style="font-size:12px;margin-bottom:10px;"></div>
+        <details class="box">
+          <summary>管理／新增自訂假日或颱風休市日</summary>
+          <div class="inner">
+            <div class="grid-2">
+              <div class="field"><label>日期</label><input type="date" id="holDate" /></div>
+              <div class="field"><label>說明</label><input type="text" id="holLabel" placeholder="例：春節休市 / 颱風假" /></div>
+            </div>
+            <label class="check-line"><input type="checkbox" id="holBankOpen" /> 銀行當日營業（補班）</label>
+            <label class="check-line"><input type="checkbox" id="holTwseOpen" /> 台股當日開市</label>
+            <button class="btn sm block" id="btnAddHol" style="margin-top:6px;">儲存假日設定</button>
+            <div id="holList" style="margin-top:8px;max-height:170px;overflow-y:auto;"></div>
+          </div>
+        </details>
+      </div>
+
+      <div class="card" id="cardBackup">
+        <div class="card-title">
+          <span class="title-left">AES-256-GCM 加密備份與還原 <button class="q-help" data-help="backup">?</button></span>
+        </div>
+        <div class="field">
+          <label>加密密碼（匯出／還原加密備份用，至少 6 碼）</label>
+          <input type="password" id="bakPass" placeholder="輸入你的專屬備份密碼" />
+        </div>
+        <div class="grid-2" style="margin-bottom:8px;">
+          <button class="btn" id="btnExportEnc">匯出加密備份 (.tzbk)</button>
+          <button class="btn secondary" onclick="document.getElementById('bakImportFile').click()">還原加密／JSON 檔</button>
+          <input type="file" id="bakImportFile" accept=".json,.tzbk" style="display:none" />
+        </div>
+        <button class="btn secondary block sm" id="btnExportPlain">匯出明文 JSON（除錯檢查用）</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>帳本管理與偏好設定</span></div>
+        <div class="grid-2" style="margin-bottom:8px;">
+          <div class="field"><label>月度預算上限 ($)</label><input type="number" id="setBudget" min="0" /></div>
+          <div class="field"><label>台股漲跌配色</label>
+            <select id="setTwColor">
+              <option value="TW">紅漲綠跌（台灣）</option>
+              <option value="US">綠漲紅跌（國際）</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn sm block" id="btnSavePref" style="margin-bottom:10px;">儲存偏好設定</button>
+        <div class="grid-2" style="margin-bottom:8px;">
+          <button class="btn sm secondary" id="btnRerunOb">重開從無到有精靈</button>
+          <button class="btn sm secondary" id="btnShowDemo">載入台灣示範帳本</button>
+        </div>
+        <button class="btn sm danger block" id="btnWipeAll">徹底清空資料庫並回到初始畫面</button>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="home" id="navHome"><span class="ico">📊</span><span>總覽</span></button>
+    <button class="nav-btn" data-tab="accounts" id="navAccounts"><span class="ico">💳</span><span>帳戶</span></button>
+    <button class="fab" id="btnOpenSheet" title="新增複式交易">＋</button>
+    <button class="nav-btn" data-tab="ledger" id="navLedger"><span class="ico">📒</span><span>帳本</span></button>
+    <button class="nav-btn" data-tab="more" id="navMore"><span class="ico">🎓</span><span>教學/更多</span></button>
+  </nav>
+</div>
+
+<!-- 記帳 Modal Sheet -->
+<div class="backdrop" id="txSheet">
+  <div class="sheet">
+    <div class="sheet-head">
+      <span id="txSheetTitle">新增複式交易</span>
+      <button class="btn sm secondary" id="btnCloseSheet">關閉</button>
+    </div>
+    <div class="sheet-body">
+      <div class="seg" id="txKindSeg">
+        <button type="button" data-kind="EXPENSE" class="active">支出</button>
+        <button type="button" data-kind="INCOME">收入</button>
+        <button type="button" data-kind="TRANSFER">搬錢</button>
+      </div>
+
+      <div id="txMerchantSec">
+        <div class="m-grid" id="txMerchantGrid"></div>
+      </div>
+
+      <div class="amt-disp num" id="txAmtDisp">$0</div>
+      <div class="preview-bar" id="txPreview">輸入金額並選擇支付渠道／帳戶</div>
+      <div class="chips" id="txQuickChips"></div>
+
+      <div class="grid-2" id="txToolRow">
+        <div class="field">
+          <label>支付渠道 <button type="button" class="q-help" data-help="tool_vs_acct">?</button></label>
+          <select id="txTool"></select>
+        </div>
+        <div class="field">
+          <label id="lblFromAcct">實際扣款帳戶</label>
+          <select id="txFromAcct"></select>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label id="lblToAcct">消費分類科目</label>
+          <select id="txToAcct"></select>
+        </div>
+        <div class="field">
+          <label>日期</label>
+          <input type="date" id="txDate" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label>摘要 / 備註</label>
+        <input type="text" id="txTitle" placeholder="選填，預設帶入商家或科目名稱" />
+      </div>
+
+      <details class="box">
+        <summary>展開進階（發票號碼／代收不計回饋／跨行手續費／報稅）</summary>
+        <div class="inner">
+          <div class="grid-2">
+            <div class="field">
+              <label>電子發票號碼 <button type="button" class="q-help" data-help="invoice_no">?</button></label>
+              <input type="text" id="txInvoiceNo" placeholder="AA12345678" maxlength="10" />
+            </div>
+            <div class="field">
+              <label>不計回饋金額（代收/菸）</label>
+              <input type="number" id="txExclAmt" min="0" value="0" />
+            </div>
+          </div>
+          <div id="txFeeWrap" style="display:none;">
+            <div class="field">
+              <label>跨行轉帳手續費 ($)</label>
+              <input type="number" id="txFeeAmt" min="0" value="0" />
+            </div>
+          </div>
+          <label class="check-line"><input type="checkbox" id="txIsTaxMed" /> 標記列入綜所稅「醫療及生育費」收據</label>
+          <div style="font-size:11px;color:var(--ink-muted);" id="txIdempNote">冪等鍵自動產生：防止連點造成雙重入帳。</div>
+        </div>
+      </details>
+
+      <div class="keypad" id="txKeypad">
+        <button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button><button type="button" data-k="C" class="op">C</button>
+        <button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button><button type="button" data-k="/" class="op">÷</button>
+        <button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button><button type="button" data-k="*" class="op">×</button>
+        <button type="button" data-k="0">0</button><button type="button" data-k=".">.</button><button type="button" data-k="-" class="op">−</button><button type="button" data-k="+" class="op">+</button>
+        <button type="button" data-k="BACK" class="op">⌫</button><button type="button" data-k="(">(</button><button type="button" data-k=")">)</button><button type="button" data-k="=" class="op">=</button>
+        <button type="button" data-k="SAVE" class="submit">驗證借貸平衡並過帳寫入 IndexedDB</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 新增帳戶 Modal -->
+<div class="backdrop center" id="acctModal">
+  <div class="sheet">
+    <div class="sheet-head"><span>新增帳戶</span><button class="btn sm secondary" onclick="TZApp.closeModal('acctModal')">取消</button></div>
+    <div class="sheet-body">
+      <div class="field"><label>帳戶名稱</label><input type="text" id="newAcctName" placeholder="例：國泰 CUBE、玉山活存、家樂福禮券" /></div>
+      <div class="grid-2">
+        <div class="field"><label>帳戶類型</label>
+          <select id="newAcctType">
+            <option value="CASH">現金錢包</option>
+            <option value="BANK">銀行／數位活存</option>
+            <option value="E_WALLET">電支儲值錢包</option>
+            <option value="STORED_CARD">電子票證（悠遊卡等）</option>
+            <option value="GIFT_VALUE_CARD">禮物卡／代金卡（非現金）</option>
+            <option value="GIFT_VOUCHER">商品兌換卡（非現金）</option>
+            <option value="CREDIT_CARD">信用卡（負債）</option>
+            <option value="LOAN">房貸／信貸／車貸（負債）</option>
+          </select>
+        </div>
+        <div class="field"><label>目前真實餘額／已欠款 ($)</label><input type="number" id="newAcctInit" value="0" min="0" /></div>
+      </div>
+      <div id="newAcctBankExtra" style="display:none;">
+        <div class="grid-2">
+          <div class="field"><label>銀行 3 碼代碼</label><input type="text" id="newAcctInst" placeholder="例：808 / 807" maxlength="3" /></div>
+          <div class="field"><label>每月免費跨轉次數</label><input type="number" id="newAcctQuota" value="0" min="0" /></div>
+        </div>
+      </div>
+      <div id="newAcctCardExtra" style="display:none;">
+        <div class="grid-2">
+          <div class="field"><label>結帳日 (1–31)</label><input type="number" id="newAcctCycle" value="15" min="1" max="31" /></div>
+          <div class="field"><label>繳款日 (1–31)</label><input type="number" id="newAcctDue" value="28" min="1" max="31" /></div>
+        </div>
+      </div>
+      <div id="newAcctEasyExtra" style="display:none;">
+        <label class="check-line"><input type="checkbox" id="newAcctAutoload" /> 開通自動加值 ($500 倍數)</label>
+        <div class="field"><label>自動加值綁定信用卡</label><select id="newAcctAutoloadSrc"></select></div>
+        <label class="check-line"><input type="checkbox" id="newAcctAllowNeg" checked /> 允許進站/單次負餘額透支（上限 -$60）</label>
+      </div>
+      <button class="btn block" id="btnSaveAcct" style="margin-top:8px;">建立帳戶（餘額非 $0 自動產生開帳傳票）</button>
+    </div>
+  </div>
+</div>
+
+<!-- 對帳單核對 Modal -->
+<div class="backdrop" id="recModal">
+  <div class="sheet">
+    <div class="sheet-head"><span id="recTitle">對帳單核對</span><button class="btn sm secondary" onclick="TZApp.closeModal('recModal')">關閉</button></div>
+    <div class="sheet-body">
+      <div class="grid-2">
+        <div class="field"><label>對帳單截止日</label><input type="date" id="recStmtDate" /></div>
+        <div class="field"><label>對帳單結存餘額 ($)</label><input type="number" id="recStmtBal" value="0" /></div>
+      </div>
+      <div class="stat" style="margin-bottom:10px;">
+        <div style="display:flex;justify-content:space-between;font-size:12.5px;"><span>已勾選＋前期對帳餘額</span><b class="num" id="recCalcBal">$0</b></div>
+        <div style="display:flex;justify-content:space-between;font-size:13px;margin-top:4px;"><span>核對差額</span><b class="num" id="recDiff">$0</b></div>
+      </div>
+      <div id="recLines" style="max-height:240px;overflow-y:auto;border:1px solid var(--line);border-radius:10px;padding:6px 10px;margin-bottom:10px;"></div>
+      <div class="grid-2">
+        <button class="btn" id="recBtnLock" disabled>差額為 $0，鎖定對帳</button>
+        <button class="btn secondary" id="recBtnAdj">產生差額調整分錄</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 傳票借貸明細與紅字沖銷 Modal -->
+<div class="backdrop center" id="jdModal">
+  <div class="sheet">
+    <div class="sheet-head"><span>傳票借貸明細與稽核</span><button class="btn sm secondary" onclick="TZApp.closeModal('jdModal')">關閉</button></div>
+    <div class="sheet-body">
+      <div id="jdBody"></div>
+      <div style="display:flex;gap:8px;margin-top:12px;">
+        <button class="btn danger block" id="jdBtnReverse">建立紅字沖銷傳票（保留原紀錄）</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 欄位 ? 白話微卡 Modal -->
+<div class="backdrop center" id="helpModal">
+  <div class="sheet">
+    <div class="sheet-head"><span id="helpTitle">名詞說明</span><button class="btn sm secondary" onclick="TZApp.closeModal('helpModal')">懂了</button></div>
+    <div class="sheet-body" id="helpBody" style="font-size:13.5px;line-height:1.65;"></div>
+  </div>
+</div>
+
+<!-- 從無到有開帳精靈（全螢幕） -->
+<div class="onboarding" id="onboardingModal">
+  <header>
+    <h1>台帳通 <span class="h-pill">從無到有初始化精靈</span></h1>
+  </header>
+  <div class="ob-inner">
+    <div class="ob-steps-bar" id="obDots"></div>
+
+    <!-- Step 0: 選擇起手式 -->
+    <div id="obStep0">
+      <h2 style="margin:6px 0 6px;font-size:21px;">歡迎使用台帳通</h2>
+      <p style="margin:0 0 14px;font-size:13.5px;color:var(--ink-muted);line-height:1.55;">
+        這是一套依照生產級複式記帳規格打造的離線個人財務系統，所有資料僅儲存在你的瀏覽器 <b>IndexedDB（49 張資料表）</b>。請選擇你的開始方式：
+      </p>
+      <button class="ob-choice" onclick="TZApp.obGo(1)">
+        <h3>🌱 從無到有建立我的真實帳本（推薦）</h3>
+        <p>從 $0 開始，由精靈引導填入你的現金、銀行、信用卡與期初餘額，自動生成借貸平衡的開帳傳票，並提供 12 堂聚光燈教學。</p>
+      </button>
+      <button class="ob-choice" id="obBtnDemo">
+        <h3>🧪 載入台灣示範帳本（先體驗再清空）</h3>
+        <p>自動建立玉山／永豐、悠遊卡、禮物卡、超商代收拆分與醫療報稅範例，可直接啟動互動導覽體驗完整複式架構。</p>
+      </button>
+      <button class="ob-choice" onclick="document.getElementById('bakImportFile').click()">
+        <h3>🔐 從加密備份檔 (.tzbk) 還原</h3>
+        <p>如果你先前已匯出過 AES-256-GCM 加密備份或 JSON 備份，直接還原所有帳務與教學進度。</p>
+      </button>
+    </div>
+
+    <!-- Step 1: 成員與偏好 -->
+    <div id="obStep1" style="display:none;">
+      <h2 style="margin:4px 0 8px;font-size:19px;">步驟 1 / 4：基本偏好與成員</h2>
+      <div class="card">
+        <div class="field"><label>主要記帳者稱呼</label><input type="text" id="obMemberName" value="本人" /></div>
+        <div class="field"><label>台股漲跌配色習慣</label>
+          <select id="obTwColor">
+            <option value="TW">紅漲綠跌（台灣慣例）</option>
+            <option value="US">綠漲紅跌（國際慣例）</option>
+          </select>
+        </div>
+        <div class="field"><label>預計每月生活費預算 ($)</label><input type="number" id="obBudget" value="25000" min="0" /></div>
+      </div>
+      <div class="grid-2">
+        <button class="btn secondary" onclick="TZApp.obGo(0)">上一步</button>
+        <button class="btn" onclick="TZApp.obGo(2)">下一步：流動資產</button>
+      </div>
+    </div>
+
+    <!-- Step 2: 流動帳戶 -->
+    <div id="obStep2" style="display:none;">
+      <h2 style="margin:4px 0 6px;font-size:19px;">步驟 2 / 4：填入你現在真實的現金與銀行</h2>
+      <p style="font-size:12.5px;color:var(--ink-muted);margin:0 0 10px;">填寫「當下真實餘額」，系統會統一寫入平衡的期初開帳權益，不會當成這個月的收入。</p>
+      <div class="card">
+        <div id="obBankList"></div>
+        <button class="btn sm secondary block" id="obAddBank" style="margin-top:8px;">＋ 增加一個銀行／電支／票證</button>
+      </div>
+      <div class="grid-2">
+        <button class="btn secondary" onclick="TZApp.obGo(1)">上一步</button>
+        <button class="btn" onclick="TZApp.obGo(3)">下一步：信用卡與禮券</button>
+      </div>
+    </div>
+
+    <!-- Step 3: 信用卡與禮券 -->
+    <div id="obStep3" style="display:none;">
+      <h2 style="margin:4px 0 6px;font-size:19px;">步驟 3 / 4：信用卡目前未繳與非現金禮券</h2>
+      <p style="font-size:12.5px;color:var(--ink-muted);margin:0 0 10px;">「目前未繳卡費」會自動作為負債保留；「受贈禮券」會獨立放進非現金福利池，不灌水現金。</p>
+      <div class="card">
+        <div id="obCardList"></div>
+        <button class="btn sm secondary block" id="obAddCard" style="margin-top:8px;">＋ 增加信用卡／禮券帳戶</button>
+      </div>
+      <div class="grid-2">
+        <button class="btn secondary" onclick="TZApp.obGo(2)">上一步</button>
+        <button class="btn" onclick="TZApp.obGo(4)">下一步：確認開帳</button>
+      </div>
+    </div>
+
+    <!-- Step 4: 確認開帳平衡式 -->
+    <div id="obStep4" style="display:none;">
+      <h2 style="margin:4px 0 8px;font-size:19px;">步驟 4 / 4：核對期初開帳平衡式</h2>
+      <div class="card" id="obSummary"></div>
+      <label class="check-line" style="margin-bottom:12px;">
+        <input type="checkbox" id="obLaunchTour" checked /> 完成開帳後立即啟動實機聚光燈導覽（推薦新手）
+      </label>
+      <div class="grid-2">
+        <button class="btn secondary" onclick="TZApp.obGo(3)">上一步</button>
+        <button class="btn" id="obBtnFinish">建立開帳傳票並啟用系統</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 聚光燈導覽 -->
+<div class="spot-overlay" id="spotOverlay">
+  <div class="spot-click-shield"></div>
+  <div class="spot-ring" id="spotRing"></div>
+  <div class="spot-tip" id="spotTip">
+    <div class="spot-badge" id="spotBadge">教學導覽</div>
+    <h4 id="spotTitle">標題</h4>
+    <p id="spotDesc">內容</p>
+    <div class="spot-foot">
+      <button class="btn sm secondary" id="spotClose">跳過</button>
+      <span class="num" style="font-size:11.5px;color:var(--ink-muted);" id="spotProg">1 / 1</span>
+      <div style="display:flex;gap:5px;">
+        <button class="btn sm secondary" id="spotPrev">上一步</button>
+        <button class="btn sm" id="spotNext">下一步</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Undo Toast -->
+<div class="toast" id="toast">
+  <span id="toastMsg">已完成</span>
+  <button id="toastBtn" style="display:none;">復原</button>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =====================================================================
+   * 0. 定點整數工具、XSS 防護、安全四則運算解析器（禁用 eval / Function）
+   * ===================================================================== */
+  const DB_NAME = 'TaiwanLedgerDB';
+  const DB_VER = 2; // 全架構 49 個 Stores 一次到位，後續 Phase 2-4 無痛掛載
+
+  const toMinor = (v) => Math.round((Number(v) || 0) * 100);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+  const uid = (p = 'id') => `${p}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+  const todayISO = () => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  };
+
+  function safeEvalExpr(input) {
+    const expr = String(input || '').replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-').replace(/\s+/g, '');
+    if (!expr) return 0;
+    const tokens = [];
+    let i = 0;
+    while (i < expr.length) {
+      const ch = expr[i];
+      if ((ch >= '0' && ch <= '9') || ch === '.') {
+        let num = '';
+        while (i < expr.length && ((expr[i] >= '0' && expr[i] <= '9') || expr[i] === '.')) num += expr[i++];
+        const n = Number(num);
+        if (!Number.isFinite(n)) return 0;
+        tokens.push({ t: 'num', v: n });
+      } else if ('+-*/()'.includes(ch)) {
+        if (ch === '-' && (tokens.length === 0 || (tokens[tokens.length - 1].t === 'op' && tokens[tokens.length - 1].v !== ')'))) {
+          tokens.push({ t: 'num', v: 0 });
+        }
+        tokens.push({ t: 'op', v: ch });
+        i++;
+      } else { i++; }
+    }
+    while (tokens.length && tokens[tokens.length - 1].t === 'op' && tokens[tokens.length - 1].v !== ')') tokens.pop();
+    const prec = { '+': 1, '-': 1, '*': 2, '/': 2 };
+    const out = [], ops = [];
+    for (const tk of tokens) {
+      if (tk.t === 'num') out.push(tk.v);
+      else if (tk.v === '(') ops.push('(');
+      else if (tk.v === ')') {
+        while (ops.length && ops[ops.length - 1] !== '(') out.push(ops.pop());
+        ops.pop();
+      } else {
+        while (ops.length && ops[ops.length - 1] !== '(' && prec[ops[ops.length - 1]] >= prec[tk.v]) out.push(ops.pop());
+        ops.push(tk.v);
+      }
+    }
+    while (ops.length) { const op = ops.pop(); if (op !== '(') out.push(op); }
+    const st = [];
+    for (const item of out) {
+      if (typeof item === 'number') st.push(item);
+      else {
+        const b = st.pop() ?? 0, a = st.pop() ?? 0;
+        if (item === '+') st.push(a + b);
+        else if (item === '-') st.push(a - b);
+        else if (item === '*') st.push(a * b);
+        else if (item === '/') st.push(b === 0 ? 0 : a / b);
+      }
+    }
+    const res = st.pop() ?? 0;
+    return Number.isFinite(res) && res >= 0 ? Math.round(res) : 0;
+  }
+
+  /* =====================================================================
+   * 1. 全架構 49 個 IndexedDB Object Stores（完整覆蓋 FSD/TDD 規格）
+   * ===================================================================== */
+  const STORE_SPECS = [
+    ['settings', 'key'],
+    ['taiwan_holidays', 'cal_date'],
+    ['regulatory_params', 'id'],
+    ['members', 'id'],
+    ['currencies', 'code'],
+    ['fx_rates', 'id'],
+    ['accounts', 'id', [['by_coa', 'coa_type']]],
+    ['bank_details', 'account_id'],
+    ['journal_headers', 'id', [['by_date', 'tx_date'], ['by_idemp', 'idempotency_key', { unique: false }]]],
+    ['journal_lines', 'id', [['by_journal', 'journal_id'], ['by_account', 'account_id']]],
+    ['audit_logs', 'id', [], { autoIncrement: true }],
+    ['attachments', 'id'],
+    ['merchants', 'id'],
+    ['payment_tools', 'id'],
+    ['payment_tool_bindings', 'id'],
+    ['commuter_passes', 'id'],
+    ['voucher_lots', 'id'],
+    ['invoices', 'id', [['by_no', 'invoice_no']]],
+    ['invoice_items', 'id', [['by_inv', 'invoice_id']]],
+    ['invoice_draws', 'period_ym'],
+    ['credit_cards', 'account_id'],
+    ['card_plan_history', 'id'],
+    ['reward_cap_groups', 'id'],
+    ['reward_rules', 'id'],
+    ['reward_evaluations', 'id'],
+    ['card_installments', 'id'],
+    ['point_wallets', 'id'],
+    ['point_lots', 'id', [['by_wallet', 'wallet_id']]],
+    ['point_ledger', 'id'],
+    ['loans', 'account_id'],
+    ['salary_profiles', 'id'],
+    ['insurance_policies', 'id'],
+    ['insurance_claims', 'id'],
+    ['securities', 'id'],
+    ['stock_trades', 'id'],
+    ['stock_lots', 'id'],
+    ['corporate_actions', 'id'],
+    ['real_estates', 'id'],
+    ['vehicle_tax_brackets', 'id'],
+    ['vehicles', 'id'],
+    ['fuel_logs', 'id', [['by_vehicle', 'vehicle_id']]],
+    ['maintenance_schedules', 'id'],
+    ['utility_meters', 'id'],
+    ['budgets', 'id'],
+    ['sinking_funds', 'id'],
+    ['recurring_rules', 'id'],
+    ['reconciliation_batches', 'id'],
+    ['import_staging', 'id'],
+    ['tutorial_progress', 'module_id'],
+  ];
+
+  let db = null;
+  function openDB() {
+    return new Promise((resolve, reject) => {
+      const req = indexedDB.open(DB_NAME, DB_VER);
+      req.onupgradeneeded = (e) => {
+        const d = e.target.result;
+        for (const [name, keyPath, indexes = [], extra = {}] of STORE_SPECS) {
+          if (!d.objectStoreNames.contains(name)) {
+            const st = d.createObjectStore(name, { keyPath, ...extra });
+            for (const [idxName, idxField, opts = {}] of indexes) {
+              st.createIndex(idxName, idxField, opts);
+            }
+          }
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  const idbGetAll = (store) => new Promise((res, rej) => {
+    const r = db.transaction(store, 'readonly').objectStore(store).getAll();
+    r.onsuccess = () => res(r.result || []);
+    r.onerror = () => rej(r.error);
+  });
+
+  const idbPutBatch = (ops) => {
+    if (!ops || !ops.length) return Promise.resolve();
+    const names = [...new Set(ops.map(o => o.store))];
+    return new Promise((res, rej) => {
+      const tx = db.transaction(names, 'readwrite');
+      for (const op of ops) {
+        const st = tx.objectStore(op.store);
+        if (op.type === 'delete') st.delete(op.key);
+        else st.put(op.value);
+      }
+      tx.oncomplete = () => res();
+      tx.onerror = () => rej(tx.error);
+    });
+  };
+
+  const idbClearAll = () => new Promise((res, rej) => {
+    const names = Array.from(db.objectStoreNames);
+    const tx = db.transaction(names, 'readwrite');
+    for (const n of names) tx.objectStore(n).clear();
+    tx.oncomplete = () => res();
+    tx.onerror = () => rej(tx.error);
+  });
+
+  /* =====================================================================
+   * 2. 系統狀態與基準參照資料（從無到有模式亦需之會計科目與支付渠道）
+   * ===================================================================== */
+  const state = {
+    masked: false,
+    sandbox: false,
+    theme: 'light',
+    twColor: 'TW',
+    budgetMinor: 2500000,
+    txKind: 'EXPENSE',
+    expr: '0',
+    selMerchant: '711',
+    lastUndoId: null,
+    recAcctId: null,
+    jdCurId: null,
+    toastTimer: null,
+    obStep: 0,
+    obBanks: [
+      { name: '現金錢包', subtype: 'CASH', init: 0, inst: '', quota: 0 },
+      { name: '常用活存／薪轉戶', subtype: 'BANK', init: 0, inst: '808', quota: 5 },
+      { name: '悠遊卡(通勤)', subtype: 'STORED_CARD', init: 0, inst: '', quota: 0 },
+    ],
+    obCards: [
+      { name: '主力信用卡', subtype: 'CREDIT_CARD', init: 0, cycle: 15, due: 28 },
+    ],
+    // 快取
+    settings: {},
+    accounts: [],
+    bankDetails: [],
+    creditCards: [],
+    merchants: [],
+    paymentTools: [],
+    journalHeaders: [],
+    journalLines: [],
+    holidays: [],
+    tutorialProgress: [],
+  };
+
+  async function seedBaseReference() {
+    const existingAccts = await idbGetAll('accounts');
+    const ops = [];
+
+    // 確保基本幣別存在
+    const currs = await idbGetAll('currencies');
+    if (!currs.length) {
+      ops.push(
+        { store: 'currencies', value: { code: 'TWD', symbol: '$', minor_scale: 100, display_dp: 0 } },
+        { store: 'currencies', value: { code: 'USD', symbol: 'US$', minor_scale: 100, display_dp: 2 } },
+        { store: 'currencies', value: { code: 'JPY', symbol: '¥', minor_scale: 100, display_dp: 0 } }
+      );
+    }
+
+    // 基礎會計科目（不含任何真實金額，從無到有必備）
+    const baseAccts = [
+      { id: 'eq_opening', name: '期初開帳權益', coa_type: 'EQUITY', subtype: 'OPENING_EQUITY', tier: 'NONE' },
+      { id: 'inc_salary', name: '薪資收入', coa_type: 'INCOME', subtype: 'INCOME_CAT', tier: 'NONE' },
+      { id: 'inc_bonus', name: '獎金／津貼', coa_type: 'INCOME', subtype: 'INCOME_CAT', tier: 'NONE' },
+      { id: 'inc_gift', name: '受贈禮券收入', coa_type: 'INCOME', subtype: 'INCOME_CAT', tier: 'NONE' },
+      { id: 'inc_reward', name: '回饋／其他收入', coa_type: 'INCOME', subtype: 'INCOME_CAT', tier: 'NONE' },
+      { id: 'exp_food', name: '餐飲／超商', coa_type: 'EXPENSE', subtype: 'EXPENSE_CAT', tier: 'NONE' },
+      { id: 'exp_drink', name: '飲料咖啡', coa_type: 'EXPENSE', subtype: 'EXPENSE_CAT', tier: 'NONE' },
+      { id: 'exp_transit', name: '通勤交通', coa_type: 'EXPENSE', subtype: 'EXPENSE_CAT', tier: 'NONE' },
+      { id: 'exp_fuel', name: '愛車油資', coa_type: 'EXPENSE', subtype: 'EXPENSE_CAT', tier: 'NONE' },
+      { id: 'exp_medical', name: '醫療保健', coa_type: 'EXPENSE', subtype: 'EXPENSE_CAT', tier: 'NONE' },
+      { id: 'exp_grocery', name: '日用品／量販', coa_type: 'EXPENSE', subtype: 'EXPENSE_CAT', tier: 'NONE' },
+      { id: 'exp_utility', name: '水電瓦斯／代收', coa_type: 'EXPENSE', subtype: 'EXPENSE_CAT', tier: 'NONE' },
+      { id: 'exp_bank_fee', name: '銀行跨轉手續費', coa_type: 'EXPENSE', subtype: 'EXPENSE_CAT', tier: 'NONE' },
+      { id: 'exp_adjust', name: '對帳調整損益', coa_type: 'EXPENSE', subtype: 'EXPENSE_CAT', tier: 'NONE' },
+      { id: 'exp_other', name: '其他生活雜支', coa_type: 'EXPENSE', subtype: 'EXPENSE_CAT', tier: 'NONE' },
+    ];
+    const exSet = new Set(existingAccts.map(a => a.id));
+    for (const a of baseAccts) {
+      if (!exSet.has(a.id)) ops.push({ store: 'accounts', value: { ...a, created_at: new Date().toISOString() } });
+    }
+
+    // 支付渠道主檔（嚴格與扣款帳戶解耦！）
+    const tools = await idbGetAll('payment_tools');
+    if (!tools.length) {
+      [
+        { id: 'CASH', name: '現金直付', tool_type: 'CASH', allowed_subtypes: ['CASH'] },
+        { id: 'LINEPAY', name: 'LINE Pay（純渠道）', tool_type: 'CHANNEL_ONLY', allowed_subtypes: ['CREDIT_CARD', 'BANK'] },
+        { id: 'APPLEPAY', name: 'Apple/Google Pay（純渠道）', tool_type: 'CHANNEL_ONLY', allowed_subtypes: ['CREDIT_CARD'] },
+        { id: 'PXPAY', name: '全支付（混合錢包）', tool_type: 'HYBRID_WALLET', allowed_subtypes: ['E_WALLET', 'CREDIT_CARD', 'BANK'] },
+        { id: 'JKOPAY', name: '街口支付（混合錢包）', tool_type: 'HYBRID_WALLET', allowed_subtypes: ['E_WALLET', 'CREDIT_CARD', 'BANK'] },
+        { id: 'EASYCARD', name: '悠遊卡／票證', tool_type: 'STORED_CARD', allowed_subtypes: ['STORED_CARD'] },
+        { id: 'CARD', name: '實體刷卡／感應', tool_type: 'CHANNEL_ONLY', allowed_subtypes: ['CREDIT_CARD'] },
+        { id: 'GIFT', name: '禮券／兌換卡核銷', tool_type: 'GIFT', allowed_subtypes: ['GIFT_VALUE_CARD', 'GIFT_VOUCHER'] },
+      ].forEach(v => ops.push({ store: 'payment_tools', value: v }));
+    }
+
+    // 台灣常用商家九宮格模板（不含虛構帳戶，自動匹配使用者建立的第一個對應工具）
+    const mers = await idbGetAll('merchants');
+    if (!mers.length) {
+      [
+        { id: '711', name: '7-11', exp: 'exp_food', tool: 'EASYCARD', badge: '7', color: '#007b4e', quick: [35, 55, 65, 99, 120] },
+        { id: 'family', name: '全家', exp: 'exp_food', tool: 'PXPAY', badge: 'FM', color: '#0068b7', quick: [45, 69, 89, 110] },
+        { id: 'dining', name: '餐廳', exp: 'exp_food', tool: 'LINEPAY', badge: '餐', color: '#ea580c', quick: [120, 180, 250, 450] },
+        { id: 'drink', name: '飲料咖啡', exp: 'exp_drink', tool: 'GIFT', badge: '咖', color: '#78350f', quick: [40, 55, 65, 85] },
+        { id: 'medical', name: '診所／醫院', exp: 'exp_medical', tool: 'CASH', badge: '醫', color: '#dc2626', isMedical: true, quick: [150, 200, 350, 550] },
+        { id: 'transit', name: '捷運／交通', exp: 'exp_transit', tool: 'EASYCARD', badge: '捷', color: '#0284c7', quick: [20, 25, 30, 45] },
+        { id: 'fuel', name: '加油', exp: 'exp_fuel', tool: 'CARD', badge: '油', color: '#15803d', quick: [100, 120, 150, 800] },
+        { id: 'pxmart', name: '全聯', exp: 'exp_grocery', tool: 'PXPAY', badge: '聯', color: '#004b97', quick: [180, 320, 500, 850] },
+      ].forEach(v => ops.push({ store: 'merchants', value: v }));
+    }
+
+    // 固定國定假日預設（可自行擴充農曆春節連假與颱風休市）
+    const hols = await idbGetAll('taiwan_holidays');
+    if (!hols.length) {
+      for (const yr of [2026, 2027]) {
+        [
+          [`${yr}-01-01`, '中華民國開國紀念日'],
+          [`${yr}-02-28`, '和平紀念日'],
+          [`${yr}-04-04`, '兒童節'],
+          [`${yr}-04-05`, '民族掃墓節'],
+          [`${yr}-05-01`, '勞動節（銀行/股市休市參考）'],
+          [`${yr}-10-10`, '國慶日'],
+        ].forEach(([cal_date, label]) => {
+          ops.push({ store: 'taiwan_holidays', value: { cal_date, is_bank_open: 0, is_twse_open: 0, label } });
+        });
+      }
+    }
+
+    // 版本化法規參數占位架構（提示年度官方公告為準，絕不寫死過時門檻）
+    const regs = await idbGetAll('regulatory_params');
+    if (!regs.length) {
+      ops.push({
+        store: 'regulatory_params',
+        value: {
+          id: 'STOCK_TAX_BASE', domain: 'STOCK_TAX', effective_from: '2026-01-01', effective_to: null,
+          payload_json: JSON.stringify({ broker_fee_rate_e6: 1425, stock_tax_e6: 3000, etf_tax_e6: 1000 }),
+          source_note: '基準框架參數，Phase 3 支援依年度法規公告編輯更新'
+        }
+      });
+    }
+
+    await idbPutBatch(ops);
+  }
+
+  /* =====================================================================
+   * 3. 台灣營業日與 T+2 順延引擎
+   * ===================================================================== */
+  function getHolidayMap() {
+    const m = new Map();
+    for (const h of state.holidays) m.set(h.cal_date, h);
+    return m;
+  }
+  function parseLocalISO(iso) {
+    const [y, m, d] = iso.split('-').map(Number);
+    return new Date(y, m - 1, d);
+  }
+  function fmtLocalISO(d) {
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+  function shiftBusinessDay(iso, market = 'BANK', dir = 'NEXT') {
+    const hmap = getHolidayMap();
+    const d = parseLocalISO(iso);
+    for (let i = 0; i < 60; i++) {
+      const s = fmtLocalISO(d);
+      const sp = hmap.get(s);
+      const isWeekend = d.getDay() === 0 || d.getDay() === 6;
+      const open = sp ? (market === 'BANK' ? sp.is_bank_open === 1 : sp.is_twse_open === 1) : !isWeekend;
+      if (open) return s;
+      d.setDate(d.getDate() + (dir === 'NEXT' ? 1 : -1));
+    }
+    return iso;
+  }
+  function addTwseSettlementDays(iso, n = 2) {
+    const hmap = getHolidayMap();
+    const d = parseLocalISO(iso);
+    let cnt = 0;
+    while (cnt < n) {
+      d.setDate(d.getDate() + 1);
+      const s = fmtLocalISO(d);
+      const sp = hmap.get(s);
+      const open = sp ? sp.is_twse_open === 1 : (d.getDay() !== 0 && d.getDay() !== 6);
+      if (open) cnt++;
+    }
+    return fmtLocalISO(d);
+  }
+
+  /* =====================================================================
+   * 4. 複式記帳核心（借貸驗證、冪等鍵、不可變紅字沖銷、稽核軌跡）
+   * ===================================================================== */
+  async function postJournal({ tx_date, kind, title, lines, tool_id = null, merchant_id = null, invoice_no = '', is_tax_med = false, reverses_id = null, idempotency_key = null, status = 'POSTED', is_sandbox = false }) {
+    if (!Array.isArray(lines) || lines.length < 2) throw new Error('複式傳票至少需要 2 條分錄明細');
+    for (const l of lines) {
+      if (!Number.isInteger(l.amount_minor) || l.amount_minor <= 0) throw new Error('分錄金額必須為正整數最小單位');
+    }
+    const dr = lines.filter(l => l.side === 'DEBIT').reduce((s, l) => s + l.amount_minor, 0);
+    const cr = lines.filter(l => l.side === 'CREDIT').reduce((s, l) => s + l.amount_minor, 0);
+    if (dr !== cr) throw new Error(`借貸不平衡阻擋寫入！借方=${dr} 貸方=${cr}`);
+
+    if (idempotency_key) {
+      const dup = state.journalHeaders.find(h => h.idempotency_key === idempotency_key);
+      if (dup) throw new Error('偵測到重複提交（冪等防護），未重複入帳');
+    }
+
+    const jid = uid('jr');
+    const header = {
+      id: jid,
+      idempotency_key: idempotency_key || uid('idem'),
+      tx_date: tx_date || todayISO(),
+      tx_time: new Date().toTimeString().slice(0, 5),
+      kind, title, tool_id, merchant_id,
+      invoice_no: (invoice_no || '').toUpperCase().trim(),
+      is_tax_med: !!is_tax_med,
+      status, total_minor: dr,
+      reverses_id, reversed_by: null,
+      is_sandbox: !!is_sandbox,
+      created_at: new Date().toISOString(),
+    };
+    const lineRows = lines.map((l, idx) => ({
+      id: uid('jl'), journal_id: jid, line_no: idx + 1,
+      account_id: l.account_id, side: l.side,
+      amount_minor: l.amount_minor,
+      eligible_reward: l.eligible_reward !== false,
+      reconcile_state: 'UNRECONCILED',
+      reconcile_batch_id: null,
+      line_memo: l.line_memo || '',
+      is_sandbox: !!is_sandbox,
+    }));
+    const ops = [
+      { store: 'journal_headers', value: header },
+      ...lineRows.map(value => ({ store: 'journal_lines', value })),
+      { store: 'audit_logs', value: { entity_type: 'JOURNAL', entity_id: jid, action: 'POST', after_json: JSON.stringify({ kind, title, dr, sandbox: !!is_sandbox }), created_at: new Date().toISOString() } }
+    ];
+    if (reverses_id) {
+      const orig = state.journalHeaders.find(h => h.id === reverses_id);
+      if (orig) ops.push({ store: 'journal_headers', value: { ...orig, reversed_by: jid } });
+    }
+    await idbPutBatch(ops);
+    return jid;
+  }
+
+  async function reverseJournal(journalId) {
+    const orig = state.journalHeaders.find(h => h.id === journalId);
+    if (!orig) throw new Error('找不到原傳票');
+    if (orig.reversed_by) throw new Error('此傳票已被沖銷，無法重複沖銷');
+    if (orig.kind === 'REVERSAL') throw new Error('紅字沖銷傳票不可再次反向沖銷');
+    const origLines = state.journalLines.filter(l => l.journal_id === journalId);
+    if (origLines.some(l => l.reconcile_state === 'RECONCILED')) {
+      if (!confirm('此傳票已包含「已對帳鎖定」分錄，仍將保留原紀錄並於今日建立紅字沖銷傳票進行修正，確定嗎？')) return null;
+    }
+    const revLines = origLines.map(l => ({
+      account_id: l.account_id,
+      side: l.side === 'DEBIT' ? 'CREDIT' : 'DEBIT',
+      amount_minor: l.amount_minor,
+      line_memo: `沖銷：${orig.title}`,
+    }));
+    return await postJournal({
+      tx_date: todayISO(),
+      kind: 'REVERSAL',
+      title: `紅字沖銷｜${orig.title}`,
+      reverses_id: orig.id,
+      lines: revLines,
+      is_sandbox: orig.is_sandbox,
+    });
+  }
+
+  function computeBalances() {
+    const bal = {};
+    const amap = {};
+    for (const a of state.accounts) { bal[a.id] = 0; amap[a.id] = a; }
+    for (const l of state.journalLines) {
+      const h = state.journalHeaders.find(x => x.id === l.journal_id);
+      if (!h || h.status === 'DRAFT' || h.status === 'VOIDED') continue;
+      const a = amap[l.account_id];
+      if (!a) continue;
+      const normalDr = (a.coa_type === 'ASSET' || a.coa_type === 'EXPENSE');
+      const delta = (l.side === 'DEBIT') ? (normalDr ? 1 : -1) : (normalDr ? -1 : 1);
+      bal[l.account_id] += delta * l.amount_minor;
+    }
+    return bal;
+  }
+
+  function fmtMoney(minor, showSign = false) {
+    if (state.masked) return '$••••';
+    const v = Math.round((minor || 0) / 100);
+    const abs = Math.abs(v).toLocaleString('zh-TW');
+    if (v < 0) return `-$${abs}`;
+    return showSign && v > 0 ? `+$${abs}` : `$${abs}`;
+  }
+
+  function tierForSubtype(subtype) {
+    if (['CASH', 'BANK', 'E_WALLET', 'STORED_CARD'].includes(subtype)) return 'LIQUID_CASH';
+    if (['GIFT_VALUE_CARD', 'GIFT_VOUCHER', 'PREPAID_ASSET'].includes(subtype)) return 'NON_CASH_PERK';
+    if (['CREDIT_CARD', 'LOAN'].includes(subtype)) return 'LIABILITY';
+    return 'NONE';
+  }
+  function coaForSubtype(subtype) {
+    if (['CREDIT_CARD', 'LOAN'].includes(subtype)) return 'LIABILITY';
+    return 'ASSET';
+  }
+  function badgeForSubtype(subtype) {
+    return { CASH: '$', BANK: '銀', E_WALLET: '電', STORED_CARD: '悠', GIFT_VALUE_CARD: '禮', GIFT_VOUCHER: '券', CREDIT_CARD: '卡', LOAN: '貸' }[subtype] || '帳';
+  }
+  function colorForSubtype(subtype) {
+    return { CASH: '#0f766e', BANK: '#0369a1', E_WALLET: '#1e3a8a', STORED_CARD: '#0284c7', GIFT_VALUE_CARD: '#db2777', GIFT_VOUCHER: '#92400e', CREDIT_CARD: '#dc2626', LOAN: '#475569' }[subtype] || '#475569';
+  }
+
+  /* =====================================================================
+   * 5. 載入全狀態 & 台灣示範帳本生成器
+   * ===================================================================== */
+  async function loadAll() {
+    const [sets, accts, banks, cards, mers, tools, jh, jl, hols, tut] = await Promise.all([
+      idbGetAll('settings'), idbGetAll('accounts'), idbGetAll('bank_details'),
+      idbGetAll('credit_cards'), idbGetAll('merchants'), idbGetAll('payment_tools'),
+      idbGetAll('journal_headers'), idbGetAll('journal_lines'), idbGetAll('taiwan_holidays'),
+      idbGetAll('tutorial_progress')
+    ]);
+    state.settings = {};
+    for (const s of sets) state.settings[s.key] = s.value;
+    state.theme = state.settings.theme || 'light';
+    state.twColor = state.settings.tw_color || 'TW';
+    state.budgetMinor = Number(state.settings.budget_minor || 2500000);
+    document.documentElement.setAttribute('data-theme', state.theme);
+    document.getElementById('btnTheme').textContent = state.theme === 'dark' ? '☀️' : '🌙';
+
+    state.accounts = accts;
+    state.bankDetails = banks;
+    state.creditCards = cards;
+    state.merchants = mers;
+    state.paymentTools = tools;
+    state.journalHeaders = jh.sort((a, b) => (b.tx_date + b.created_at).localeCompare(a.tx_date + a.created_at));
+    state.journalLines = jl;
+    state.holidays = hols.sort((a, b) => a.cal_date.localeCompare(b.cal_date));
+    state.tutorialProgress = tut;
+  }
+
+  async function loadTaiwanDemoBook() {
+    await idbClearAll();
+    await seedBaseReference();
+    const ops = [
+      { store: 'settings', value: { key: 'onboarding_done', value: '1' } },
+      { store: 'settings', value: { key: 'budget_minor', value: String(toMinor(25000)) } },
+      { store: 'settings', value: { key: 'tw_color', value: 'TW' } },
+      { store: 'members', value: { id: 'm_self', name: '本人', relation: 'SELF', is_default: 1 } },
+      { store: 'accounts', value: { id: 'cash', name: '現金錢包', coa_type: 'ASSET', subtype: 'CASH', tier: 'LIQUID_CASH', badge: '$', color: '#0f766e' } },
+      { store: 'accounts', value: { id: 'bank_esun', name: '玉山數位活存', coa_type: 'ASSET', subtype: 'BANK', tier: 'LIQUID_CASH', badge: '玉', color: '#007c76', institution_code: '808', note: '交割專戶' } },
+      { store: 'bank_details', value: { account_id: 'bank_esun', is_salary_acct: 0, is_settlement: 1, free_xfer_quota: 5, free_xfer_used: 2, default_xfer_fee_minor: 1500 } },
+      { store: 'accounts', value: { id: 'bank_sino', name: '永豐薪轉戶', coa_type: 'ASSET', subtype: 'BANK', tier: 'LIQUID_CASH', badge: '豐', color: '#b91c1c', institution_code: '807', note: '每月 5 日發薪' } },
+      { store: 'bank_details', value: { account_id: 'bank_sino', is_salary_acct: 1, is_settlement: 0, free_xfer_quota: 8, free_xfer_used: 1, default_xfer_fee_minor: 1500 } },
+      { store: 'accounts', value: { id: 'ewallet_px', name: '全支付錢包', coa_type: 'ASSET', subtype: 'E_WALLET', tier: 'LIQUID_CASH', badge: '全', color: '#1e3a8a' } },
+      { store: 'accounts', value: { id: 'easycard', name: '悠遊卡(通勤)', coa_type: 'ASSET', subtype: 'STORED_CARD', tier: 'LIQUID_CASH', badge: '悠', color: '#0284c7', autoload: true, autoload_src: 'card_sino', autoload_unit: 50000, allow_negative: true, neg_limit_minor: 6000 } },
+      { store: 'accounts', value: { id: 'gift_711', name: '7-11 禮物卡', coa_type: 'ASSET', subtype: 'GIFT_VALUE_CARD', tier: 'NON_CASH_PERK', badge: '禮', color: '#db2777', note: '受贈餘額・不計現金' } },
+      { store: 'accounts', value: { id: 'gift_coffee', name: '咖啡兌換券', coa_type: 'ASSET', subtype: 'GIFT_VOUCHER', tier: 'NON_CASH_PERK', badge: '咖', color: '#92400e', note: '受贈商品券・$55/杯' } },
+      { store: 'accounts', value: { id: 'card_sino', name: '永豐聯名卡', coa_type: 'LIABILITY', subtype: 'CREDIT_CARD', tier: 'LIABILITY', badge: '永', color: '#dc2626', note: '結帳15 / 繳款28' } },
+      { store: 'credit_cards', value: { account_id: 'card_sino', bank_group_id: '807', cycle_day: 15, due_day: 28, holiday_shift: 'NEXT_BUSINESS_DAY' } },
+      { store: 'accounts', value: { id: 'card_esun', name: '玉山行動卡', coa_type: 'LIABILITY', subtype: 'CREDIT_CARD', tier: 'LIABILITY', badge: '山', color: '#047857', note: '結帳20 / 繳款5' } },
+      { store: 'credit_cards', value: { account_id: 'card_esun', bank_group_id: '808', cycle_day: 20, due_day: 5, holiday_shift: 'NEXT_BUSINESS_DAY' } },
+    ];
+    await idbPutBatch(ops);
+    await loadAll();
+
+    // 1. 期初平衡開帳傳票
+    await postJournal({
+      tx_date: '2026-12-01', kind: 'OPENING', title: '示範帳本期初開帳',
+      lines: [
+        { account_id: 'cash', side: 'DEBIT', amount_minor: toMinor(2450) },
+        { account_id: 'bank_esun', side: 'DEBIT', amount_minor: toMinor(18600) },
+        { account_id: 'bank_sino', side: 'DEBIT', amount_minor: toMinor(42800) },
+        { account_id: 'ewallet_px', side: 'DEBIT', amount_minor: toMinor(1250) },
+        { account_id: 'easycard', side: 'DEBIT', amount_minor: toMinor(80) },
+        { account_id: 'gift_711', side: 'DEBIT', amount_minor: toMinor(500) },
+        { account_id: 'gift_coffee', side: 'DEBIT', amount_minor: toMinor(110) },
+        { account_id: 'card_sino', side: 'CREDIT', amount_minor: toMinor(14200) },
+        { account_id: 'eq_opening', side: 'CREDIT', amount_minor: toMinor(2450 + 18600 + 42800 + 1250 + 80 + 500 + 110 - 14200) },
+      ]
+    });
+    // 2. 薪資收入
+    await postJournal({
+      tx_date: '2026-12-05', kind: 'INCOME', title: '12 月實領薪資',
+      lines: [
+        { account_id: 'bank_sino', side: 'DEBIT', amount_minor: toMinor(48500) },
+        { account_id: 'inc_salary', side: 'CREDIT', amount_minor: toMinor(48500) },
+      ]
+    });
+    // 3. 超商同張發票混代收拆分範例
+    await postJournal({
+      tx_date: '2026-12-18', kind: 'EXPENSE', title: '7-11 鮮食＋水電代收（示範拆分）',
+      tool_id: 'CARD', merchant_id: '711', invoice_no: 'AB12345678',
+      lines: [
+        { account_id: 'exp_food', side: 'DEBIT', amount_minor: toMinor(120), eligible_reward: true, line_memo: '可計回饋鮮食' },
+        { account_id: 'exp_utility', side: 'DEBIT', amount_minor: toMinor(1000), eligible_reward: false, line_memo: '超商代收不計回饋' },
+        { account_id: 'card_sino', side: 'CREDIT', amount_minor: toMinor(1120) },
+      ]
+    });
+    // 4. 醫療收據範例
+    await postJournal({
+      tx_date: '2026-12-22', kind: 'EXPENSE', title: '診所看診自費收據',
+      tool_id: 'CASH', merchant_id: 'medical', is_tax_med: true,
+      lines: [
+        { account_id: 'exp_medical', side: 'DEBIT', amount_minor: toMinor(350) },
+        { account_id: 'cash', side: 'CREDIT', amount_minor: toMinor(350) },
+      ]
+    });
+    await loadAll();
+  }
+
+  /* =====================================================================
+   * 6. 欄位 ? 白話微卡與 12 堂全架構教學手冊
+   * ===================================================================== */
+  const HELP_CARDS = {
+    safe_cash: ['安全可動用現金', '計算公式：<b>總流動現金（現金＋銀行＋電支儲值＋悠遊卡） − 信用卡未繳／負債保留額</b>。<br>它刻意排除「點數、禮物卡、兌換券」，確保你看到的是真正能拿來付帳單與生活費的現金水位。'],
+    net_worth: ['流動淨資產', '等於 <b>所有流動現金帳戶 − 所有負債帳戶</b>。非現金福利（禮券／點數）另外呈現，避免財報灌水。'],
+    non_cash: ['非現金福利池（禮券／兌換券）', '受贈的 7-11 禮物卡或咖啡兌換券不能直接拿去繳房租卡費，因此獨立列管。消費使用時會保留完整餐飲開銷紀錄，但<b>現金實付金額為 $0</b>。'],
+    tool_vs_acct: ['為什麼要拆「支付渠道」和「扣款帳戶」？', '在台灣，<b>LINE Pay／Apple Pay 不是銀行帳戶</b>，而是支付通道！真正扣錢的是背後的信用卡或銀行活存。拆開紀錄後，Phase 2 才能精準計算回饋歸屬。'],
+    invoice_no: ['電子發票號碼（為何不靠統編猜店家？）', '統一發票常有百貨櫃位、美食街統編與品牌不一致的問題。系統堅持<b>只登錄確定號碼與金額，不猜統編商店</b>，改由你點擊九宮格確認真實消費店家。'],
+    reconcile: ['對帳單核對與鎖定（RECONCILED）', '定期拿銀行網銀或信用卡帳單逐筆勾選核對。一旦差額為 <code>$0</code> 並鎖定，該筆明細即受保護不可隨意刪除，確保歷史帳本百分之百精準可稽核。'],
+    reversal: ['紅字沖銷 vs 刪除', '剛記錯的 5 秒內可用 Undo 復原。若是歷史已過帳或已對帳的傳票，專業複式系統禁止偷偷抹除，而是<b>自動產生一筆借貸相反的「紅字沖銷傳票」</b>讓總帳歸零並保留完整稽核軌跡。'],
+    holiday_shift: ['台灣營業日與 T+2 順延規則', '遇到週六日或台灣國定假日（如春節、國慶日或颱風休市），信用卡繳款日自動順延至次營業日；台股買賣交割款則嚴格依開市日往後推算 2 個交易日（T+2）。'],
+    backup: ['AES-256-GCM 加密備份', '採用瀏覽器原生 <b>Web Crypto API</b>（PBKDF2 120,000 次雜湊衍生金鑰 + AES-256-GCM 驗證加密），並附 SHA-256 校驗碼，還原前會先檢查檔案有無損毀或密碼錯誤。'],
+  };
+
+  const TUTORIAL_LESSONS = [
+    { id: 'L01', phase: 'Phase 1', title: '五層資產水位與防灌水觀念', desc: '分清流動現金、保留負債、非現金禮券池與淨資產。' },
+    { id: 'L02', phase: 'Phase 1', title: '3 秒複式記帳與安全四則鍵盤', desc: '支援 + − × ÷ 括號運算，每筆強制驗證借貸平衡。' },
+    { id: 'L03', phase: 'Phase 1', title: '支付渠道 vs 扣款帳戶解耦', desc: '弄懂 LINE Pay／全支付通道與背後銀行卡的分離結構。' },
+    { id: 'L04', phase: 'Phase 1', title: '悠遊卡自動加值與跨行手續費', desc: '負餘額觸發聯名卡 $500 內部移轉，以及銀行免費跨轉扣次。' },
+    { id: 'L05', phase: 'Phase 1', title: '受贈禮券、代收拆分與醫療報稅', desc: '禮券實付 $0 保留原開銷；超商代收切分不計回饋。' },
+    { id: 'L06', phase: 'Phase 1', title: '不可變帳本、紅字沖銷與對帳鎖定', desc: '歷史錯帳用反向傳票沖銷，對帳完成鎖定不留死角。' },
+    { id: 'L07', phase: 'Phase 1', title: '台灣假日曆與 AES-256 加密備份', desc: 'T+2 遇休市自動順延，離線密碼加密安心換機。' },
+    { id: 'L08', phase: 'Phase 2', title: '信用卡權益切換／共享上限／分期', desc: '權益歷史追溯、共享上限池截斷與分期權責／現金流雙軌。' },
+    { id: 'L09', phase: 'Phase 2', title: 'FEFO 點數、自購寄杯與發票 QR', desc: '快過期先扣點、買10送2攤平尾差歸零、發票雙碼與離線對獎。' },
+    { id: 'L10', phase: 'Phase 3', title: '薪資拆解、二代健保與綜所稅試算', desc: '勞退自提 6% 免稅、保單理賠回沖醫療可報稅額度。' },
+    { id: 'L11', phase: 'Phase 3', title: '台美股 T+2、房貸寬限期與愛車保養', desc: 'Full-to-Full 真實油耗、125cc 免牌照稅、XIRR 與除權息減資。' },
+    { id: 'L12', phase: 'Phase 4', title: '90 天資金缺口雷達與信封存錢罐', desc: '逐日滾動投影與一鍵補位，防止專款被挪用。' },
+  ];
+
+  // 實機聚光燈步驟（Phase 1 已實作真實高亮目標）
+  const SPOTLIGHT_STEPS = [
+    { lessonId: 'L01', tab: 'home', sel: '#cardSafeCash', title: '1. 安全可動用現金', desc: '這裡把「信用卡未繳與負債」先扣掉，並把禮券排除在現金池外，一眼看清真正能花的錢。' },
+    { lessonId: 'L02', tab: 'home', sel: '#btnOpenSheet', title: '2. 3 秒複式記帳按鈕', desc: '點擊「＋」可呼叫支援 + − × ÷ 括號運算的鍵盤，存檔前底層自動檢核借方＝貸方。' },
+    { lessonId: 'L03', tab: 'accounts', sel: '#navAccounts', title: '3. 帳戶管理與對帳鎖定', desc: '這裡按「流動現金、非現金禮券、負債」嚴格分區。點任一帳戶可啟動對帳單核對與鎖定。' },
+    { lessonId: 'L06', tab: 'ledger', sel: '#navLedger', title: '4. 不可變複式帳本', desc: '每筆傳票都能點開查看借貸兩邊分錄。若要修正歷史帳務，系統採用紅字沖銷保留稽核軌跡。' },
+    { lessonId: 'L07', tab: 'more', sel: '#cardHolidays', title: '5. 台灣假日曆與 T+2 順延', desc: '設定國定假日與颱風休市日，立即試算信用卡繳款日與台股 T+2 交割日順延。' },
+    { lessonId: 'L07', tab: 'more', sel: '#cardBackup', title: '6. AES-256-GCM 加密備份', desc: '所有資料皆留在本機 IndexedDB，建議定期以專屬密碼匯出加密 .tzbk 備份檔。' },
+  ];
+  let spotIdx = 0;
+
+  /* =====================================================================
+   * 7. Web Crypto AES-256-GCM 加密備份與 SHA-256 校驗
+   * ===================================================================== */
+  const encText = (s) => new TextEncoder().encode(s);
+  const decText = (b) => new TextDecoder().decode(b);
+  const toB64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
+  const fromB64 = (b64) => Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+
+  async function sha256Hex(str) {
+    const buf = await crypto.subtle.digest('SHA-256', encText(str));
+    return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+  }
+  async function deriveAesKey(pass, salt) {
+    const baseKey = await crypto.subtle.importKey('raw', encText(pass), 'PBKDF2', false, ['deriveKey']);
+    return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: 120000, hash: 'SHA-256' }, baseKey, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  }
+
+  async function gatherAllDB() {
+    const data = {};
+    for (const n of Array.from(db.objectStoreNames)) data[n] = await idbGetAll(n);
+    return JSON.stringify({ app: 'TaiwanLedgerDB', version: DB_VER, exported_at: new Date().toISOString(), data });
+  }
+
+  function downloadFile(content, filename, mime = 'application/json') {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([content], { type: mime }));
+    a.download = filename;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+  }
+
+  async function exportEncrypted() {
+    const pass = document.getElementById('bakPass').value;
+    if (!pass || pass.length < 6) { alert('請先輸入至少 6 碼的備份加密密碼'); return; }
+    if (!window.crypto || !crypto.subtle) { alert('目前瀏覽器環境不支援 Web Crypto 加密，請改用明文 JSON 或透過 https / localhost 開啟'); return; }
+    const plain = await gatherAllDB();
+    const digest = await sha256Hex(plain);
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const key = await deriveAesKey(pass, salt);
+    const cipher = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, encText(plain));
+    const envelope = {
+      format: 'TZBK_AES256_GCM',
+      version: DB_VER,
+      sha256: digest,
+      salt: toB64(salt),
+      iv: toB64(iv),
+      payload: toB64(cipher),
+    };
+    downloadFile(JSON.stringify(envelope), `taiwan-ledger-${todayISO()}.tzbk`);
+    showToast('已匯出 AES-256-GCM 加密備份');
+  }
+
+  async function importAnyBackup(file) {
+    try {
+      const raw = await file.text();
+      const parsed = JSON.parse(raw);
+      let payloadObj = null;
+      if (parsed.format === 'TZBK_AES256_GCM') {
+        const pass = document.getElementById('bakPass').value || prompt('此為加密備份檔，請輸入解密密碼：');
+        if (!pass) return;
+        const key = await deriveAesKey(pass, fromB64(parsed.salt));
+        const dec = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: fromB64(parsed.iv) }, key, fromB64(parsed.payload));
+        const plain = decText(dec);
+        const check = await sha256Hex(plain);
+        if (check !== parsed.sha256) throw new Error('SHA-256 完整性校驗失敗，檔案可能已損毀');
+        payloadObj = JSON.parse(plain);
+      } else if (parsed.data) {
+        payloadObj = parsed;
+      } else {
+        throw new Error('不支援的備份檔格式');
+      }
+      if (!confirm('還原將覆蓋目前 IndexedDB 內全部資料，確定繼續嗎？')) return;
+      await idbClearAll();
+      const ops = [];
+      for (const [store, rows] of Object.entries(payloadObj.data)) {
+        if (!db.objectStoreNames.contains(store)) continue;
+        for (const r of rows) ops.push({ store, value: r });
+      }
+      await idbPutBatch(ops);
+      await loadAll();
+      document.getElementById('onboardingModal').classList.remove('open');
+      renderAll();
+      showToast('備份驗證並還原完成！');
+    } catch (e) {
+      alert('還原失敗：' + (e.message || '密碼錯誤或檔案損毀'));
+    }
+  }
+
+  /* =====================================================================
+   * 8. UI 渲染
+   * ===================================================================== */
+  function renderAll() {
+    const bal = computeBalances();
+    const curYm = todayISO().slice(0, 7);
+
+    const liquid = state.accounts.filter(a => a.tier === 'LIQUID_CASH');
+    const nonCash = state.accounts.filter(a => a.tier === 'NON_CASH_PERK');
+    const debts = state.accounts.filter(a => a.tier === 'LIABILITY');
+
+    const totalCash = liquid.reduce((s, a) => s + bal[a.id], 0);
+    const totalNonCash = nonCash.reduce((s, a) => s + bal[a.id], 0);
+    const totalDebt = debts.reduce((s, a) => s + bal[a.id], 0);
+    const safeCash = totalCash - totalDebt;
+    const netWorth = totalCash - totalDebt;
+
+    // 精準月度費用與收入（含紅字沖銷自動抵減！）
+    let monthExp = 0, monthInc = 0;
+    const amap = {};
+    state.accounts.forEach(a => amap[a.id] = a);
+    for (const l of state.journalLines) {
+      const h = state.journalHeaders.find(x => x.id === l.journal_id);
+      if (!h || h.status === 'DRAFT' || h.status === 'VOIDED' || h.kind === 'OPENING') continue;
+      if (!h.tx_date.startsWith(curYm)) continue;
+      const a = amap[l.account_id];
+      if (!a) continue;
+      if (a.coa_type === 'EXPENSE') monthExp += (l.side === 'DEBIT' ? l.amount_minor : -l.amount_minor);
+      if (a.coa_type === 'INCOME') monthInc += (l.side === 'CREDIT' ? l.amount_minor : -l.amount_minor);
+    }
+
+    document.getElementById('heroSafeCash').textContent = fmtMoney(safeCash);
+    document.getElementById('heroCashSub').textContent = `總流動現金 ${fmtMoney(totalCash)} − 待保留負債 ${fmtMoney(totalDebt)}`;
+    document.getElementById('statNetWorth').textContent = fmtMoney(netWorth);
+    document.getElementById('statMonthExp').textContent = fmtMoney(monthExp);
+    document.getElementById('statMonthInc').textContent = fmtMoney(monthInc);
+    document.getElementById('statNonCash').textContent = fmtMoney(totalNonCash);
+
+    // 警示條
+    const alerts = [];
+    if (!liquid.length && !debts.length) {
+      alerts.push({ c: 'info', m: '目前為全新空帳本，請先到「帳戶」新增第一個帳戶或點右上方 🎓 啟動導覽。' });
+    } else {
+      if (safeCash < 0) alerts.push({ c: 'danger', m: `注意：流動現金不足以覆蓋目前負債（缺口 ${fmtMoney(Math.abs(safeCash))}）。` });
+      for (const ec of liquid.filter(a => a.subtype === 'STORED_CARD' && a.autoload)) {
+        if (bal[ec.id] < 10000) alerts.push({ c: 'warn', m: `${esc(ec.name)} 餘額僅 ${fmtMoney(bal[ec.id])}，扣款不足將自動觸發聯名卡加值 $500。` });
+      }
+      if (!alerts.length) alerts.push({ c: 'ok', m: '帳本借貸狀態平衡正常，目前無負現金預警。' });
+    }
+    document.getElementById('alertArea').innerHTML = alerts.map(a => `<div class="alert ${a.c}"><span>${a.m}</span></div>`).join('');
+
+    // 預算
+    const bLim = Math.max(0, state.budgetMinor);
+    const pct = bLim > 0 ? Math.min(100, Math.round((monthExp / bLim) * 100)) : 0;
+    document.getElementById('budgetMonthLbl').textContent = `(${curYm})`;
+    document.getElementById('budgetPct').textContent = `${pct}%`;
+    document.getElementById('budgetUsed').textContent = fmtMoney(monthExp);
+    document.getElementById('budgetLimit').textContent = fmtMoney(bLim);
+    const bar = document.getElementById('budgetBar');
+    bar.style.width = `${pct}%`;
+    bar.style.background = pct >= 90 ? 'var(--danger)' : pct >= 70 ? 'var(--warn)' : 'var(--primary)';
+    document.getElementById('setBudget').value = Math.round(bLim / 100);
+    document.getElementById('setTwColor').value = state.twColor;
+
+    // 沙盒狀態橫幅
+    const hasSandbox = state.journalHeaders.some(h => h.is_sandbox);
+    document.getElementById('sandboxBanner').classList.toggle('show', state.sandbox || hasSandbox);
+
+    // 模組狀態
+    document.getElementById('homeModules').innerHTML = `
+      <div>✅ <b>Phase 1（運行中）</b>：49 Stores、定點整數、複式核心＋紅字沖銷、對帳鎖定、開帳精靈、渠道解耦、加密備份、假日順延、聚光燈教學</div>
+      <div class="muted">⏳ <b>Phase 2（插槽就緒）</b>：信用卡權益上限/分期、FEFO 點數、自購寄杯均價、發票 QR 雙碼與對獎、CSV 匯入佇列</div>
+      <div class="muted">⏳ <b>Phase 3（插槽就緒）</b>：薪資二代健保綜所稅、台美股 T+2/XIRR、房貸寬限期、保單理賠聯動、愛車 Full-to-Full</div>
+      <div class="muted">⏳ <b>Phase 4（插槽就緒）</b>：90 天逐日現金流曲線、信封存錢罐、PWA 離線安裝封裝</div>
+    `;
+
+    // 最近交易
+    const rec = state.journalHeaders.filter(h => h.kind !== 'OPENING').slice(0, 6);
+    document.getElementById('homeRecent').innerHTML = rec.length
+      ? rec.map(h => renderTxRow(h)).join('')
+      : '<div class="empty-box">尚無日常交易紀錄，點下方「＋」開始你的第一筆複式記帳。</div>';
+
+    // 帳戶列表
+    const renderAcctBlock = (list) => list.length ? list.map(a => {
+      const bd = state.bankDetails.find(x => x.account_id === a.id);
+      const subParts = [];
+      if (a.note) subParts.push(esc(a.note));
+      if (bd) subParts.push(`跨轉剩 ${Math.max(0, bd.free_xfer_quota - bd.free_xfer_used)}/${bd.free_xfer_quota} 次`);
+      if (a.autoload) subParts.push('已開自動加值 $500');
+      return `<div class="row">
+        <div class="row-left">
+          <div class="avatar" style="background:${a.color || '#475569'}">${esc(a.badge || '帳')}</div>
+          <div class="row-main">
+            <div class="row-title">${esc(a.name)}</div>
+            <div class="row-sub">${subParts.join(' · ') || esc(a.subtype)}</div>
+          </div>
+        </div>
+        <div class="row-right">
+          <div class="row-val num ${bal[a.id] < 0 ? 'neg' : ''}">${fmtMoney(bal[a.id])}</div>
+          <button class="btn sm secondary" style="margin-top:4px;min-height:26px;padding:2px 8px;" onclick="TZApp.openReconcile('${a.id}')">對帳</button>
+        </div>
+      </div>`;
+    }).join('') : '<div class="empty-box" style="padding:10px;">尚未建立此區帳戶</div>';
+
+    document.getElementById('acctLiquid').innerHTML = renderAcctBlock(liquid);
+    document.getElementById('acctNonCash').innerHTML = renderAcctBlock(nonCash);
+    document.getElementById('acctDebt').innerHTML = renderAcctBlock(debts);
+
+    renderLedger();
+    renderTutorials();
+    renderHolidays();
+  }
+
+  function renderTxRow(h) {
+    const map = {
+      EXPENSE: ['支', '#ef4444', 'neg', '-'],
+      INCOME: ['收', '#10b981', 'pos', '+'],
+      TRANSFER: ['轉', '#64748b', 'muted', ''],
+      REVERSAL: ['沖', '#7c3aed', 'muted', ''],
+      ADJUSTMENT: ['調', '#d97706', 'muted', ''],
+      OPENING: ['開', '#0284c7', 'muted', ''],
+    };
+    const [badge, bg, cls, sign] = map[h.kind] || ['記', '#475569', '', ''];
+    const tags = [
+      h.is_sandbox ? '<span class="tag purple">沙盒</span>' : '',
+      h.reversed_by ? '<span class="tag red">已沖銷</span>' : '',
+      h.status === 'RECONCILED' ? '<span class="tag teal">已鎖定</span>' : '',
+      h.is_tax_med ? '<span class="tag amber">報稅醫療</span>' : '',
+      h.invoice_no ? `<span class="tag blue">${esc(h.invoice_no)}</span>` : '',
+    ].join('');
+    return `<div class="row clickable" onclick="TZApp.openJournalDetail('${h.id}')">
+      <div class="row-left">
+        <div class="avatar" style="background:${bg}">${badge}</div>
+        <div class="row-main">
+          <div class="row-title">${esc(h.title)}${tags}</div>
+          <div class="row-sub">${esc(h.tx_date)} ${esc(h.tx_time || '')}</div>
+        </div>
+      </div>
+      <div class="row-right"><div class="row-val num ${cls}">${sign}${fmtMoney(h.total_minor)}</div></div>
+    </div>`;
+  }
+
+  function renderLedger() {
+    const q = (document.getElementById('ledSearch').value || '').trim().toLowerCase();
+    const fk = document.getElementById('ledFilterKind').value;
+    const fs = document.getElementById('ledFilterStatus').value;
+    const ft = document.getElementById('ledFilterTax').value;
+    let list = [...state.journalHeaders];
+    if (fk !== 'ALL') list = list.filter(h => h.kind === fk);
+    if (fs !== 'ALL') list = list.filter(h => h.status === fs);
+    if (ft === 'MED') list = list.filter(h => h.is_tax_med);
+    if (ft === 'INV') list = list.filter(h => !!h.invoice_no);
+    if (q) list = list.filter(h => (h.title + ' ' + (h.invoice_no || '')).toLowerCase().includes(q));
+    document.getElementById('ledCount').textContent = `${list.length} 筆`;
+    document.getElementById('ledList').innerHTML = list.length
+      ? list.map(h => renderTxRow(h)).join('')
+      : '<div class="empty-box">沒有符合條件的傳票紀錄。</div>';
+  }
+
+  function renderTutorials() {
+    const doneSet = new Set(state.tutorialProgress.filter(p => p.completed_at).map(p => p.module_id));
+    document.getElementById('tutProgress').textContent = `${doneSet.size} / ${TUTORIAL_LESSONS.length} 完成`;
+    document.getElementById('tutCards').innerHTML = TUTORIAL_LESSONS.map(l => {
+      const done = doneSet.has(l.id);
+      return `<details class="box">
+        <summary>
+          <span>${done ? '✅' : '📘'} ${esc(l.id)}｜${esc(l.title)}</span>
+          <span class="tag ${l.phase === 'Phase 1' ? 'teal' : ''}">${l.phase}</span>
+        </summary>
+        <div class="inner">
+          <div>${esc(l.desc)}</div>
+          <div style="margin-top:8px;display:flex;gap:6px;">
+            <button class="btn sm ${done ? 'secondary' : ''}" onclick="TZApp.toggleLessonDone('${l.id}')">${done ? '標記為未完成' : '標記已讀懂'}</button>
+          </div>
+        </div>
+      </details>`;
+    }).join('');
+  }
+
+  function renderHolidays() {
+    document.getElementById('holList').innerHTML = state.holidays.map(h => `
+      <div class="row" style="padding:6px 0;">
+        <div class="row-main"><div class="row-title" style="font-size:12.5px;">${esc(h.cal_date)}｜${esc(h.label)}</div></div>
+        <button class="btn sm secondary" onclick="TZApp.deleteHoliday('${h.cal_date}')">刪除</button>
+      </div>`).join('');
+  }
+
+  /* =====================================================================
+   * 9. 記帳 Sheet（支付渠道解耦、自動加值、手續費、超商代收切分）
+   * ===================================================================== */
+  function openTxSheet() {
+    const userAccts = state.accounts.filter(a => a.tier !== 'NONE');
+    if (!userAccts.length) {
+      alert('你尚未建立任何現金、銀行或信用卡帳戶！請先前往「帳戶」分頁新增，或於「教學/更多」啟動開帳精靈。');
+      switchTab('accounts');
+      return;
+    }
+    state.expr = '0';
+    document.getElementById('txDate').value = todayISO();
+    document.getElementById('txTitle').value = '';
+    document.getElementById('txInvoiceNo').value = '';
+    document.getElementById('txExclAmt').value = '0';
+    document.getElementById('txFeeAmt').value = '0';
+    document.getElementById('txIsTaxMed').checked = false;
+    populateTxOptions();
+    updateTxDisplay();
+    document.getElementById('txSheet').classList.add('open');
+  }
+
+  function populateTxOptions() {
+    const k = state.txKind;
+    document.getElementById('txMerchantSec').style.display = k === 'EXPENSE' ? 'block' : 'none';
+    document.getElementById('txToolRow').style.gridTemplateColumns = k === 'EXPENSE' ? '1fr 1fr' : '1fr';
+    document.getElementById('txTool').parentElement.style.display = k === 'EXPENSE' ? 'block' : 'none';
+    document.getElementById('txFeeWrap').style.display = k === 'TRANSFER' ? 'block' : 'none';
+    document.getElementById('lblFromAcct').textContent = k === 'INCOME' ? '收入來源科目' : k === 'TRANSFER' ? '轉出帳戶' : '實際扣款帳戶';
+    document.getElementById('lblToAcct').textContent = k === 'INCOME' ? '入帳資產帳戶' : k === 'TRANSFER' ? '轉入帳戶' : '消費分類科目';
+
+    const opt = (list) => list.map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join('');
+    if (k === 'EXPENSE') {
+      document.getElementById('txTool').innerHTML = state.paymentTools.map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join('');
+      document.getElementById('txToAcct').innerHTML = opt(state.accounts.filter(a => a.coa_type === 'EXPENSE'));
+      document.getElementById('txMerchantGrid').innerHTML = state.merchants.map(m =>
+        `<button type="button" class="m-btn ${state.selMerchant === m.id ? 'active' : ''}" data-mid="${m.id}">
+          <div class="mb" style="background:${m.color}">${esc(m.badge)}</div>${esc(m.name)}
+        </button>`).join('');
+      document.querySelectorAll('.m-btn').forEach(b => b.onclick = () => pickMerchant(b.dataset.mid));
+      pickMerchant(state.selMerchant || '711');
+    } else if (k === 'INCOME') {
+      document.getElementById('txFromAcct').innerHTML = opt(state.accounts.filter(a => a.coa_type === 'INCOME'));
+      document.getElementById('txToAcct').innerHTML = opt(state.accounts.filter(a => a.coa_type === 'ASSET'));
+      document.getElementById('txQuickChips').innerHTML = '';
+    } else {
+      const movable = state.accounts.filter(a => a.tier === 'LIQUID_CASH' || a.tier === 'LIABILITY');
+      document.getElementById('txFromAcct').innerHTML = opt(movable);
+      document.getElementById('txToAcct').innerHTML = opt(movable);
+      document.getElementById('txQuickChips').innerHTML = '';
+      syncTransferFee();
+    }
+  }
+
+  function filterAccountsForTool(toolId) {
+    const tool = state.paymentTools.find(t => t.id === toolId);
+    const allowed = tool ? (tool.allowed_subtypes || []) : [];
+    const matched = state.accounts.filter(a => allowed.includes(a.subtype));
+    const fallback = state.accounts.filter(a => a.tier !== 'NONE');
+    const finalList = matched.length ? matched : fallback;
+    document.getElementById('txFromAcct').innerHTML = finalList.map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join('');
+    return matched.length > 0;
+  }
+
+  function pickMerchant(mid) {
+    state.selMerchant = mid;
+    document.querySelectorAll('.m-btn').forEach(b => b.classList.toggle('active', b.dataset.mid === mid));
+    const m = state.merchants.find(x => x.id === mid);
+    if (!m) return;
+    document.getElementById('txTool').value = m.tool;
+    filterAccountsForTool(m.tool);
+    document.getElementById('txToAcct').value = m.exp;
+    document.getElementById('txIsTaxMed').checked = !!m.isMedical;
+    document.getElementById('txQuickChips').innerHTML = (m.quick || []).map(q =>
+      `<button type="button" class="chip" data-q="${q}">$${q}</button>`).join('');
+    document.querySelectorAll('#txQuickChips .chip').forEach(c => c.onclick = () => { state.expr = c.dataset.q; updateTxDisplay(); });
+    updateTxPreview();
+  }
+
+  function syncTransferFee() {
+    if (state.txKind !== 'TRANSFER') return;
+    const fromId = document.getElementById('txFromAcct').value;
+    const bd = state.bankDetails.find(x => x.account_id === fromId);
+    if (bd && bd.free_xfer_used >= bd.free_xfer_quota) {
+      document.getElementById('txFeeAmt').value = Math.round((bd.default_xfer_fee_minor || 1500) / 100);
+    } else {
+      document.getElementById('txFeeAmt').value = '0';
+    }
+  }
+
+  function updateTxDisplay() {
+    const hasOp = /[+\-*/()]/.test(state.expr);
+    document.getElementById('txAmtDisp').textContent = hasOp
+      ? `${state.expr} = $${safeEvalExpr(state.expr).toLocaleString('zh-TW')}`
+      : `$${Number(state.expr || 0).toLocaleString('zh-TW')}`;
+    updateTxPreview();
+  }
+
+  function updateTxPreview() {
+    const amt = safeEvalExpr(state.expr);
+    const bar = document.getElementById('txPreview');
+    if (state.txKind === 'EXPENSE') {
+      const fromId = document.getElementById('txFromAcct').value;
+      const acct = state.accounts.find(a => a.id === fromId);
+      const excl = Math.min(amt, Math.max(0, Number(document.getElementById('txExclAmt').value || 0)));
+      if (acct && acct.tier === 'NON_CASH_PERK') {
+        bar.textContent = `禮券／兌換卡核銷：原開銷 $${amt}，現金實付 $0，不計回饋`;
+      } else {
+        const elig = amt - excl;
+        bar.textContent = `渠道分離：${document.getElementById('txTool').selectedOptions[0]?.text || ''} → 扣 ${acct?.name || ''}｜可計回饋 $${elig}，排除代收 $${excl}`;
+      }
+    } else if (state.txKind === 'INCOME') {
+      bar.textContent = `複式收入入帳：借記資產帳戶 / 貸記收入科目 +$${amt}`;
+    } else {
+      const fee = Math.max(0, Number(document.getElementById('txFeeAmt').value || 0));
+      bar.textContent = `內部搬錢移轉 $${amt}（排除於月度生活費）${fee > 0 ? `｜另記手續費 $${fee}` : ''}`;
+    }
+  }
+
+  async function saveTx() {
+    const amt = safeEvalExpr(state.expr);
+    if (amt <= 0) { alert('請輸入大於 $0 的金額'); return; }
+    const tx_date = document.getElementById('txDate').value || todayISO();
+    const fromId = document.getElementById('txFromAcct').value;
+    const toId = document.getElementById('txToAcct').value;
+    const invoice_no = document.getElementById('txInvoiceNo').value.trim().toUpperCase();
+    if (invoice_no && !/^[A-Z]{2}\d{8}$/.test(invoice_no)) {
+      alert('台灣統一發票號碼格式應為 2 碼大寫英文＋8 碼數字（例：AB12345678）'); return;
+    }
+    const rawTitle = document.getElementById('txTitle').value.trim();
+    const is_tax_med = document.getElementById('txIsTaxMed').checked;
+    const sandbox = state.sandbox;
+
+    try {
+      let jid = null;
+      if (state.txKind === 'EXPENSE') {
+        const m = state.merchants.find(x => x.id === state.selMerchant);
+        const tool_id = document.getElementById('txTool').value;
+        const fromAcct = state.accounts.find(a => a.id === fromId);
+        const excl = Math.min(amt, Math.max(0, Math.round(Number(document.getElementById('txExclAmt').value || 0))));
+        const elig = amt - excl;
+
+        // 悠遊卡負餘額檢查與自動加值
+        if (fromAcct && fromAcct.subtype === 'STORED_CARD') {
+          const bal = computeBalances();
+          const after = (bal[fromId] || 0) - toMinor(amt);
+          if (after < 0) {
+            if (fromAcct.autoload && fromAcct.autoload_src) {
+              const unit = fromAcct.autoload_unit || 50000;
+              const times = Math.ceil(Math.abs(after) / unit);
+              const loadAmt = unit * times;
+              await postJournal({
+                tx_date, kind: 'TRANSFER', title: `${fromAcct.name} 自動加值 ×${times}`,
+                is_sandbox: sandbox,
+                lines: [
+                  { account_id: fromId, side: 'DEBIT', amount_minor: loadAmt },
+                  { account_id: fromAcct.autoload_src, side: 'CREDIT', amount_minor: loadAmt },
+                ]
+              });
+            } else if (fromAcct.allow_negative) {
+              const lim = fromAcct.neg_limit_minor || 6000;
+              if (Math.abs(after) > lim) throw new Error(`超出票證允許透支上限 (-$${lim / 100})`);
+            } else {
+              throw new Error(`${fromAcct.name} 餘額不足且未開啟自動加值／透支`);
+            }
+          }
+        }
+
+        const lines = [];
+        if (elig > 0) lines.push({ account_id: toId, side: 'DEBIT', amount_minor: toMinor(elig), eligible_reward: true });
+        if (excl > 0) lines.push({ account_id: 'exp_utility', side: 'DEBIT', amount_minor: toMinor(excl), eligible_reward: false, line_memo: '代收／不計回饋拆分' });
+        lines.push({ account_id: fromId, side: 'CREDIT', amount_minor: toMinor(amt) });
+
+        jid = await postJournal({
+          tx_date, kind: 'EXPENSE', title: rawTitle || (m ? m.name : '支出'),
+          tool_id, merchant_id: m?.id, invoice_no, is_tax_med, lines, is_sandbox: sandbox
+        });
+      } else if (state.txKind === 'INCOME') {
+        jid = await postJournal({
+          tx_date, kind: 'INCOME', title: rawTitle || '收入入帳', invoice_no, is_sandbox: sandbox,
+          lines: [
+            { account_id: toId, side: 'DEBIT', amount_minor: toMinor(amt) },
+            { account_id: fromId, side: 'CREDIT', amount_minor: toMinor(amt) },
+          ]
+        });
+      } else {
+        if (fromId === toId) throw new Error('轉出與轉入帳戶不可相同');
+        const fee = Math.max(0, Math.round(Number(document.getElementById('txFeeAmt').value || 0)));
+        const lines = [{ account_id: toId, side: 'DEBIT', amount_minor: toMinor(amt) }];
+        if (fee > 0) lines.push({ account_id: 'exp_bank_fee', side: 'DEBIT', amount_minor: toMinor(fee), line_memo: '跨行手續費' });
+        lines.push({ account_id: fromId, side: 'CREDIT', amount_minor: toMinor(amt + fee) });
+        jid = await postJournal({ tx_date, kind: 'TRANSFER', title: rawTitle || '內部帳戶搬錢', lines, is_sandbox: sandbox });
+
+        // 更新銀行免費跨轉次數
+        const bd = state.bankDetails.find(x => x.account_id === fromId);
+        if (bd && fee === 0 && bd.free_xfer_quota > 0 && !sandbox) {
+          bd.free_xfer_used = Math.min(bd.free_xfer_quota, bd.free_xfer_used + 1);
+          await idbPutBatch([{ store: 'bank_details', value: bd }]);
+        }
+      }
+
+      document.getElementById('txSheet').classList.remove('open');
+      await loadAll();
+      renderAll();
+      showToast(`已過帳 $${amt.toLocaleString()}`, jid);
+    } catch (e) {
+      alert(e.message || e);
+    }
+  }
+
+  /* =====================================================================
+   * 10. 傳票明細檢視、紅字沖銷、對帳鎖定與新增帳戶
+   * ===================================================================== */
+  function openJournalDetail(jid) {
+    state.jdCurId = jid;
+    const h = state.journalHeaders.find(x => x.id === jid);
+    if (!h) return;
+    const lines = state.journalLines.filter(l => l.journal_id === jid).sort((a, b) => a.line_no - b.line_no);
+    const amap = {};
+    state.accounts.forEach(a => amap[a.id] = a);
+    const drSum = lines.filter(l => l.side === 'DEBIT').reduce((s, l) => s + l.amount_minor, 0);
+    const crSum = lines.filter(l => l.side === 'CREDIT').reduce((s, l) => s + l.amount_minor, 0);
+    document.getElementById('jdBody').innerHTML = `
+      <div style="font-size:14.5px;font-weight:800;margin-bottom:4px;">${esc(h.title)}</div>
+      <div style="font-size:11.8px;color:var(--ink-muted);margin-bottom:10px;">
+        日期：${esc(h.tx_date)} ${esc(h.tx_time || '')}｜類型：${h.kind}｜狀態：${h.status}
+        ${h.invoice_no ? `<br>發票號碼：<b>${esc(h.invoice_no)}</b>` : ''}
+        ${h.reverses_id ? `<br>沖銷原傳票：<code>${esc(h.reverses_id)}</code>` : ''}
+        ${h.reversed_by ? `<br><span class="neg">已於 <code>${esc(h.reversed_by)}</code> 紅字沖銷</span>` : ''}
+      </div>
+      <table class="j-tbl">
+        <thead><tr><th>科目／帳戶</th><th>備註</th><th class="r">借方 (DR)</th><th class="r">貸方 (CR)</th></tr></thead>
+        <tbody>
+          ${lines.map(l => `<tr>
+            <td>${esc(amap[l.account_id]?.name || l.account_id)}${l.reconcile_state === 'RECONCILED' ? ' 🔒' : ''}</td>
+            <td class="muted">${esc(l.line_memo || (l.eligible_reward === false ? '排除回饋' : ''))}</td>
+            <td class="r num">${l.side === 'DEBIT' ? fmtMoney(l.amount_minor) : ''}</td>
+            <td class="r num">${l.side === 'CREDIT' ? fmtMoney(l.amount_minor) : ''}</td>
+          </tr>`).join('')}
+          <tr style="font-weight:800;"><td colspan="2">借貸平衡驗算（${drSum === crSum ? 'PASS' : 'FAIL'}）</td><td class="r num">${fmtMoney(drSum)}</td><td class="r num">${fmtMoney(crSum)}</td></tr>
+        </tbody>
+      </table>`;
+    const btnRev = document.getElementById('jdBtnReverse');
+    btnRev.disabled = !!h.reversed_by || h.kind === 'REVERSAL';
+    btnRev.textContent = h.reversed_by ? '此傳票已沖銷' : h.kind === 'REVERSAL' ? '紅字沖銷傳票不可再沖銷' : '建立紅字沖銷傳票（保留原紀錄）';
+    document.getElementById('jdModal').classList.add('open');
+  }
+
+  function openReconcile(acctId) {
+    state.recAcctId = acctId;
+    const a = state.accounts.find(x => x.id === acctId);
+    if (!a) return;
+    document.getElementById('recTitle').textContent = `對帳核對｜${a.name}`;
+    document.getElementById('recStmtDate').value = todayISO();
+    const bal = computeBalances();
+    document.getElementById('recStmtBal').value = Math.round((bal[acctId] || 0) / 100);
+    renderRecLines();
+    document.getElementById('recModal').classList.add('open');
+  }
+
+  function renderRecLines() {
+    const acctId = state.recAcctId;
+    const a = state.accounts.find(x => x.id === acctId);
+    if (!a) return;
+    const cutoff = document.getElementById('recStmtDate').value || todayISO();
+    const normalDr = (a.coa_type === 'ASSET' || a.coa_type === 'EXPENSE');
+
+    let lockedBase = 0;
+    const pending = [];
+    for (const l of state.journalLines) {
+      if (l.account_id !== acctId) continue;
+      const h = state.journalHeaders.find(x => x.id === l.journal_id);
+      if (!h || h.status === 'DRAFT' || h.status === 'VOIDED' || h.tx_date > cutoff) continue;
+      const signed = ((l.side === 'DEBIT') ? (normalDr ? 1 : -1) : (normalDr ? -1 : 1)) * l.amount_minor;
+      if (l.reconcile_state === 'RECONCILED') lockedBase += signed;
+      else pending.push({ l, h, signed });
+    }
+    document.getElementById('recLines').dataset.base = String(lockedBase);
+    document.getElementById('recLines').innerHTML = pending.length ? pending.map(({ l, h, signed }) => `
+      <label class="check-line" style="justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0;">
+        <span style="display:flex;align-items:center;gap:8px;">
+          <input type="checkbox" class="rec-chk" data-lid="${l.id}" data-signed="${signed}" checked onchange="TZApp.updateRecMath()" />
+          <span>${esc(h.tx_date)}｜${esc(h.title)}</span>
+        </span>
+        <b class="num ${signed < 0 ? 'neg' : ''}">${fmtMoney(signed)}</b>
+      </label>`).join('') : '<div class="muted" style="font-size:12.5px;padding:12px;text-align:center;">截至此日無未對帳明細</div>';
+    updateRecMath();
+  }
+
+  function updateRecMath() {
+    const base = Number(document.getElementById('recLines').dataset.base || 0);
+    const chks = [...document.querySelectorAll('.rec-chk:checked')];
+    const calc = base + chks.reduce((s, c) => s + Number(c.dataset.signed || 0), 0);
+    const stmt = toMinor(document.getElementById('recStmtBal').value || 0);
+    const diff = stmt - calc;
+    document.getElementById('recCalcBal').textContent = fmtMoney(calc);
+    document.getElementById('recDiff').textContent = fmtMoney(diff);
+    document.getElementById('recDiff').className = `num ${diff === 0 ? 'pos' : 'neg'}`;
+    document.getElementById('recBtnLock').disabled = diff !== 0;
+  }
+
+  async function lockReconcile() {
+    const chks = [...document.querySelectorAll('.rec-chk:checked')];
+    const bid = uid('rec');
+    const ops = [];
+    const touchedJids = new Set();
+    for (const c of chks) {
+      const l = state.journalLines.find(x => x.id === c.dataset.lid);
+      if (l) {
+        ops.push({ store: 'journal_lines', value: { ...l, reconcile_state: 'RECONCILED', reconcile_batch_id: bid } });
+        touchedJids.add(l.journal_id);
+      }
+    }
+    const stmt = toMinor(document.getElementById('recStmtBal').value || 0);
+    ops.push({ store: 'reconciliation_batches', value: { id: bid, account_id: state.recAcctId, statement_date: document.getElementById('recStmtDate').value, statement_bal_minor: stmt, book_bal_minor: stmt, status: 'CLOSED', closed_at: new Date().toISOString() } });
+    // 若傳票內所有明細均已鎖定，標記傳票表頭 RECONCILED
+    for (const jid of touchedJids) {
+      const h = state.journalHeaders.find(x => x.id === jid);
+      if (h) ops.push({ store: 'journal_headers', value: { ...h, status: 'RECONCILED' } });
+    }
+    await idbPutBatch(ops);
+    await loadAll();
+    closeModal('recModal');
+    renderAll();
+    showToast('對帳完成並已鎖定明細');
+  }
+
+  async function createReconcileAdj() {
+    const base = Number(document.getElementById('recLines').dataset.base || 0);
+    const chks = [...document.querySelectorAll('.rec-chk:checked')];
+    const calc = base + chks.reduce((s, c) => s + Number(c.dataset.signed || 0), 0);
+    const stmt = toMinor(document.getElementById('recStmtBal').value || 0);
+    const diff = stmt - calc;
+    if (diff === 0) { alert('差額已為 $0，無須產生調整分錄'); return; }
+    const a = state.accounts.find(x => x.id === state.recAcctId);
+    const normalDr = (a.coa_type === 'ASSET' || a.coa_type === 'EXPENSE');
+    const abs = Math.abs(diff);
+    const needIncrease = diff > 0;
+    const acctSide = needIncrease ? (normalDr ? 'DEBIT' : 'CREDIT') : (normalDr ? 'CREDIT' : 'DEBIT');
+    const otherSide = acctSide === 'DEBIT' ? 'CREDIT' : 'DEBIT';
+    await postJournal({
+      tx_date: document.getElementById('recStmtDate').value || todayISO(),
+      kind: 'ADJUSTMENT', title: `對帳差額調整｜${a.name}`,
+      lines: [
+        { account_id: a.id, side: acctSide, amount_minor: abs, line_memo: '帳單對齊差額' },
+        { account_id: 'exp_adjust', side: otherSide, amount_minor: abs, line_memo: '自動差額沖調' },
+      ]
+    });
+    await loadAll();
+    renderRecLines();
+    renderAll();
+    showToast('已建立差額調整傳票');
+  }
+
+  /* =====================================================================
+   * 11. 從無到有開帳精靈（Step 0–4）
+   * ===================================================================== */
+  function obGo(step) {
+    state.obStep = step;
+    for (let i = 0; i <= 4; i++) document.getElementById(`obStep${i}`).style.display = i === step ? 'block' : 'none';
+    document.getElementById('obDots').innerHTML = [1, 2, 3, 4].map(n => `<div class="ob-dot ${step >= n ? 'done' : ''}"></div>`).join('');
+    if (step === 2) renderObBanks();
+    if (step === 3) renderObCards();
+    if (step === 4) renderObSummary();
+  }
+  function renderObBanks() {
+    document.getElementById('obBankList').innerHTML = state.obBanks.map((b, i) => `
+      <div style="border-bottom:1px solid var(--line);padding:8px 0;">
+        <div class="grid-2">
+          <input type="text" value="${esc(b.name)}" placeholder="帳戶名稱" oninput="TZApp.obUpdBank(${i},'name',this.value)" />
+          <select onchange="TZApp.obUpdBank(${i},'subtype',this.value)">
+            <option value="CASH" ${b.subtype==='CASH'?'selected':''}>現金</option>
+            <option value="BANK" ${b.subtype==='BANK'?'selected':''}>銀行活存</option>
+            <option value="E_WALLET" ${b.subtype==='E_WALLET'?'selected':''}>電支儲值</option>
+            <option value="STORED_CARD" ${b.subtype==='STORED_CARD'?'selected':''}>悠遊卡/票證</option>
+          </select>
+        </div>
+        <div class="grid-3" style="margin-top:6px;">
+          <input type="number" value="${b.init}" min="0" placeholder="餘額($)" oninput="TZApp.obUpdBank(${i},'init',Number(this.value||0))" />
+          <input type="number" value="${b.quota}" min="0" placeholder="跨轉免費次" oninput="TZApp.obUpdBank(${i},'quota',Number(this.value||0))" />
+          <button class="btn sm secondary" onclick="TZApp.obDelBank(${i})">移除</button>
+        </div>
+      </div>`).join('');
+  }
+  function renderObCards() {
+    document.getElementById('obCardList').innerHTML = state.obCards.map((c, i) => `
+      <div style="border-bottom:1px solid var(--line);padding:8px 0;">
+        <div class="grid-2">
+          <input type="text" value="${esc(c.name)}" placeholder="名稱" oninput="TZApp.obUpdCard(${i},'name',this.value)" />
+          <select onchange="TZApp.obUpdCard(${i},'subtype',this.value)">
+            <option value="CREDIT_CARD" ${c.subtype==='CREDIT_CARD'?'selected':''}>信用卡(負債)</option>
+            <option value="GIFT_VALUE_CARD" ${c.subtype==='GIFT_VALUE_CARD'?'selected':''}>禮物卡(非現金)</option>
+            <option value="GIFT_VOUCHER" ${c.subtype==='GIFT_VOUCHER'?'selected':''}>商品兌換卡</option>
+          </select>
+        </div>
+        <div class="grid-3" style="margin-top:6px;">
+          <input type="number" value="${c.init}" min="0" placeholder="金額/欠款($)" oninput="TZApp.obUpdCard(${i},'init',Number(this.value||0))" />
+          <input type="number" value="${c.due||28}" min="1" max="31" placeholder="繳款日" oninput="TZApp.obUpdCard(${i},'due',Number(this.value||28))" />
+          <button class="btn sm secondary" onclick="TZApp.obDelCard(${i})">移除</button>
+        </div>
+      </div>`).join('');
+  }
+  function renderObSummary() {
+    const liq = state.obBanks.reduce((s, b) => s + (Number(b.init) || 0), 0);
+    const gift = state.obCards.filter(c => c.subtype !== 'CREDIT_CARD').reduce((s, c) => s + (Number(c.init) || 0), 0);
+    const debt = state.obCards.filter(c => c.subtype === 'CREDIT_CARD').reduce((s, c) => s + (Number(c.init) || 0), 0);
+    const equity = liq + gift - debt;
+    document.getElementById('obSummary').innerHTML = `
+      <div style="font-size:13.5px;line-height:1.7;">
+        <div>流動資產總計（借方）：<b class="num">$${liq.toLocaleString()}</b></div>
+        <div>非現金禮券資產（借方）：<b class="num">$${gift.toLocaleString()}</b></div>
+        <div>信用卡期初未繳（貸方）：<b class="num neg">$${debt.toLocaleString()}</b></div>
+        <hr style="border:none;border-top:1px solid var(--line);margin:6px 0;" />
+        <div>期初開帳權益（自動平衡項）：<b class="num pos">$${equity.toLocaleString()}</b></div>
+        <div class="muted" style="font-size:11.5px;margin-top:6px;">✓ 系統將自動生成唯一一筆借貸完全平衡的 OPENING 傳票。</div>
+      </div>`;
+  }
+
+  async function finishOnboarding() {
+    const memberName = document.getElementById('obMemberName').value.trim() || '本人';
+    const twColor = document.getElementById('obTwColor').value;
+    const budget = Math.max(0, Number(document.getElementById('obBudget').value || 25000));
+    const ops = [
+      { store: 'settings', value: { key: 'onboarding_done', value: '1' } },
+      { store: 'settings', value: { key: 'tw_color', value: twColor } },
+      { store: 'settings', value: { key: 'budget_minor', value: String(toMinor(budget)) } },
+      { store: 'members', value: { id: 'm_self', name: memberName, relation: 'SELF', is_default: 1 } },
+    ];
+    const openLines = [];
+    let firstCardId = null;
+
+    for (const c of state.obCards) {
+      if (!c.name.trim()) continue;
+      const id = uid('ac');
+      if (c.subtype === 'CREDIT_CARD' && !firstCardId) firstCardId = id;
+      ops.push({ store: 'accounts', value: { id, name: c.name.trim(), coa_type: coaForSubtype(c.subtype), subtype: c.subtype, tier: tierForSubtype(c.subtype), badge: badgeForSubtype(c.subtype), color: colorForSubtype(c.subtype), note: c.subtype==='CREDIT_CARD'?`繳款日 ${c.due||28} 號`:'非現金禮券' } });
+      if (c.subtype === 'CREDIT_CARD') ops.push({ store: 'credit_cards', value: { account_id: id, bank_group_id: 'custom', cycle_day: c.cycle || 15, due_day: c.due || 28, holiday_shift: 'NEXT_BUSINESS_DAY' } });
+      if (c.init > 0) openLines.push({ account_id: id, side: c.subtype === 'CREDIT_CARD' ? 'CREDIT' : 'DEBIT', amount_minor: toMinor(c.init) });
+    }
+    for (const b of state.obBanks) {
+      if (!b.name.trim()) continue;
+      const id = uid('ac');
+      ops.push({
+        store: 'accounts',
+        value: {
+          id, name: b.name.trim(), coa_type: 'ASSET', subtype: b.subtype, tier: 'LIQUID_CASH',
+          badge: badgeForSubtype(b.subtype), color: colorForSubtype(b.subtype),
+          autoload: b.subtype === 'STORED_CARD' && !!firstCardId, autoload_src: firstCardId || '', autoload_unit: 50000, allow_negative: true, neg_limit_minor: 6000,
+        }
+      });
+      if (b.subtype === 'BANK') ops.push({ store: 'bank_details', value: { account_id: id, free_xfer_quota: b.quota || 0, free_xfer_used: 0, default_xfer_fee_minor: 1500 } });
+      if (b.init > 0) openLines.push({ account_id: id, side: 'DEBIT', amount_minor: toMinor(b.init) });
+    }
+    await idbPutBatch(ops);
+    await loadAll();
+
+    if (openLines.length > 0) {
+      const dr = openLines.filter(l => l.side === 'DEBIT').reduce((s, l) => s + l.amount_minor, 0);
+      const cr = openLines.filter(l => l.side === 'CREDIT').reduce((s, l) => s + l.amount_minor, 0);
+      const diff = dr - cr;
+      if (diff !== 0) {
+        openLines.push({ account_id: 'eq_opening', side: diff > 0 ? 'CREDIT' : 'DEBIT', amount_minor: Math.abs(diff) });
+      }
+      await postJournal({ tx_date: todayISO(), kind: 'OPENING', title: '從無到有期初開帳', lines: openLines });
+      await loadAll();
+    }
+
+    document.getElementById('onboardingModal').classList.remove('open');
+    renderAll();
+    if (document.getElementById('obLaunchTour').checked) startSpotlight();
+  }
+
+  /* =====================================================================
+   * 12. 聚光燈互動導覽與沙盒練習隔離
+   * ===================================================================== */
+  function startSpotlight(idx = 0) {
+    spotIdx = idx;
+    document.getElementById('spotOverlay').classList.add('open');
+    showSpotStep();
+  }
+  function showSpotStep() {
+    const step = SPOTLIGHT_STEPS[spotIdx];
+    if (!step) { closeSpotlight(); return; }
+    switchTab(step.tab);
+    setTimeout(() => {
+      const el = document.querySelector(step.sel);
+      if (!el) { closeSpotlight(); return; }
+      el.scrollIntoView({ block: 'center', behavior: 'instant' });
+      setTimeout(() => {
+        const r = el.getBoundingClientRect();
+        const pad = 5;
+        const ring = document.getElementById('spotRing');
+        ring.style.top = `${Math.max(4, r.top - pad)}px`;
+        ring.style.left = `${Math.max(4, r.left - pad)}px`;
+        ring.style.width = `${Math.min(window.innerWidth - 8, r.width + pad * 2)}px`;
+        ring.style.height = `${r.height + pad * 2}px`;
+
+        const tip = document.getElementById('spotTip');
+        const putAbove = r.bottom > window.innerHeight * 0.56;
+        tip.style.top = putAbove ? 'auto' : `${Math.min(window.innerHeight - 190, r.bottom + 14)}px`;
+        tip.style.bottom = putAbove ? `${Math.max(16, window.innerHeight - r.top + 14)}px` : 'auto';
+
+        document.getElementById('spotBadge').textContent = `實機聚光燈 · ${step.lessonId}`;
+        document.getElementById('spotTitle').textContent = step.title;
+        document.getElementById('spotDesc').textContent = step.desc;
+        document.getElementById('spotProg').textContent = `${spotIdx + 1} / ${SPOTLIGHT_STEPS.length}`;
+        document.getElementById('spotPrev').disabled = spotIdx === 0;
+        document.getElementById('spotNext').textContent = spotIdx === SPOTLIGHT_STEPS.length - 1 ? '完成導覽' : '下一步';
+      }, 60);
+    }, 60);
+  }
+  async function closeSpotlight() {
+    document.getElementById('spotOverlay').classList.remove('open');
+    const ops = [];
+    for (const s of SPOTLIGHT_STEPS) {
+      ops.push({ store: 'tutorial_progress', value: { module_id: s.lessonId, completed_at: new Date().toISOString() } });
+    }
+    await idbPutBatch(ops);
+    await loadAll();
+    renderTutorials();
+  }
+
+  async function purgeSandbox() {
+    const sbHeaders = state.journalHeaders.filter(h => h.is_sandbox);
+    const sbIds = new Set(sbHeaders.map(h => h.id));
+    const sbLines = state.journalLines.filter(l => l.is_sandbox || sbIds.has(l.journal_id));
+    const ops = [
+      ...sbHeaders.map(h => ({ store: 'journal_headers', type: 'delete', key: h.id })),
+      ...sbLines.map(l => ({ store: 'journal_lines', type: 'delete', key: l.id })),
+    ];
+    await idbPutBatch(ops);
+    state.sandbox = false;
+    await loadAll();
+    renderAll();
+    showToast('沙盒練習資料已全數清除，真實帳本完好如初');
+  }
+
+  /* =====================================================================
+   * 13. Toast Undo 與共用輔助
+   * ===================================================================== */
+  function showToast(msg, undoJid = null) {
+    state.lastUndoId = undoJid;
+    document.getElementById('toastMsg').textContent = msg;
+    document.getElementById('toastBtn').style.display = undoJid ? 'inline-block' : 'none';
+    const t = document.getElementById('toast');
+    t.classList.add('show');
+    clearTimeout(state.toastTimer);
+    state.toastTimer = setTimeout(() => t.classList.remove('show'), 5200);
+  }
+  async function undoInstant() {
+    if (!state.lastUndoId) return;
+    const h = state.journalHeaders.find(x => x.id === state.lastUndoId);
+    if (!h || h.status === 'RECONCILED') { showToast('已鎖定，請使用紅字沖銷'); return; }
+    const lines = state.journalLines.filter(l => l.journal_id === h.id);
+    const ops = [
+      { store: 'journal_headers', type: 'delete', key: h.id },
+      ...lines.map(l => ({ store: 'journal_lines', type: 'delete', key: l.id })),
+      { store: 'audit_logs', value: { entity_type: 'JOURNAL', entity_id: h.id, action: 'UNDO_REVERT', after_json: JSON.stringify({ title: h.title }), created_at: new Date().toISOString() } },
+    ];
+    await idbPutBatch(ops);
+    state.lastUndoId = null;
+    document.getElementById('toast').classList.remove('show');
+    await loadAll();
+    renderAll();
+  }
+
+  function switchTab(tab) {
+    document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === `view-${tab}`));
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  }
+  function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+  function openHelp(key) {
+    const item = HELP_CARDS[key];
+    if (!item) return;
+    document.getElementById('helpTitle').textContent = item[0];
+    document.getElementById('helpBody').innerHTML = item[1];
+    document.getElementById('helpModal').classList.add('open');
+  }
+
+  /* =====================================================================
+   * 14. 全域模組掛載介面（供 Phase 2 / 3 / 4 無痛擴充）
+   * ===================================================================== */
+  window.TZApp = {
+    version: '1.0-phase1',
+    dbOpen: () => db,
+    getState: () => state,
+    switchTab, closeModal, renderAll, renderLedger,
+    openJournalDetail, openReconcile, updateRecMath,
+    postJournal, reverseJournal, shiftBusinessDay, addTwseSettlementDays,
+    idbGetAll, idbPutBatch, loadAll, computeBalances, fmtMoney, toMinor, uid, todayISO,
+    registerSpotlightSteps(steps) { SPOTLIGHT_STEPS.push(...steps); },
+    obGo,
+    obUpdBank(i, k, v) { state.obBanks[i][k] = v; },
+    obDelBank(i) { state.obBanks.splice(i, 1); renderObBanks(); },
+    obUpdCard(i, k, v) { state.obCards[i][k] = v; },
+    obDelCard(i) { state.obCards.splice(i, 1); renderObCards(); },
+    async toggleLessonDone(id) {
+      const ex = state.tutorialProgress.find(p => p.module_id === id);
+      if (ex?.completed_at) await idbPutBatch([{ store: 'tutorial_progress', type: 'delete', key: id }]);
+      else await idbPutBatch([{ store: 'tutorial_progress', value: { module_id: id, completed_at: new Date().toISOString() } }]);
+      await loadAll(); renderTutorials();
+    },
+    async deleteHoliday(cal_date) {
+      await idbPutBatch([{ store: 'taiwan_holidays', type: 'delete', key: cal_date }]);
+      await loadAll(); renderHolidays();
+    },
+  };
+
+  /* =====================================================================
+   * 15. 事件綁定與啟動流程
+   * ===================================================================== */
+  function bindEvents() {
+    document.querySelectorAll('.nav-btn').forEach(b => b.onclick = () => switchTab(b.dataset.tab));
+    document.getElementById('btnOpenSheet').onclick = openTxSheet;
+    document.getElementById('btnCloseSheet').onclick = () => closeModal('txSheet');
+    document.getElementById('btnMask').onclick = () => { state.masked = !state.masked; renderAll(); };
+    document.getElementById('btnTheme').onclick = async () => {
+      state.theme = state.theme === 'dark' ? 'light' : 'dark';
+      await idbPutBatch([{ store: 'settings', value: { key: 'theme', value: state.theme } }]);
+      await loadAll(); renderAll();
+    };
+    document.getElementById('btnOpenTourTop').onclick = () => startSpotlight(0);
+    document.getElementById('btnStartTour').onclick = () => startSpotlight(0);
+    document.getElementById('btnStartSandbox').onclick = () => {
+      state.sandbox = true; renderAll(); openTxSheet();
+      showToast('已開啟沙盒練習模式：記帳將標記「沙盒」不污染真實帳本');
+    };
+    document.getElementById('btnExitSandbox').onclick = purgeSandbox;
+    document.getElementById('toastBtn').onclick = undoInstant;
+
+    document.body.addEventListener('click', (e) => {
+      const h = e.target.closest('.q-help');
+      if (h) { e.preventDefault(); e.stopPropagation(); openHelp(h.dataset.help); }
+    });
+
+    // 記帳類型與鍵盤
+    document.querySelectorAll('#txKindSeg button').forEach(btn => btn.onclick = () => {
+      document.querySelectorAll('#txKindSeg button').forEach(x => x.classList.remove('active'));
+      btn.classList.add('active');
+      state.txKind = btn.dataset.kind;
+      populateTxOptions(); updateTxPreview();
+    });
+    document.getElementById('txTool').onchange = (e) => { filterAccountsForTool(e.target.value); updateTxPreview(); };
+    document.getElementById('txFromAcct').onchange = () => { syncTransferFee(); updateTxPreview(); };
+    document.getElementById('txExclAmt').oninput = updateTxPreview;
+    document.getElementById('txFeeAmt').oninput = updateTxPreview;
+
+    document.getElementById('txKeypad').onclick = (e) => {
+      const k = e.target.dataset.k;
+      if (!k) return;
+      if (k === 'C') state.expr = '0';
+      else if (k === 'BACK') state.expr = state.expr.length > 1 ? state.expr.slice(0, -1) : '0';
+      else if (k === '=') state.expr = String(safeEvalExpr(state.expr));
+      else if (k === 'SAVE') { saveTx(); return; }
+      else state.expr = (state.expr === '0' && /[0-9]/.test(k)) ? k : state.expr + k;
+      updateTxDisplay();
+    };
+
+    // 新增帳戶
+    document.getElementById('btnAddAcct').onclick = () => {
+      document.getElementById('newAcctName').value = '';
+      document.getElementById('newAcctInit').value = '0';
+      const cards = state.accounts.filter(a => a.subtype === 'CREDIT_CARD');
+      document.getElementById('newAcctAutoloadSrc').innerHTML = cards.length
+        ? cards.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('')
+        : '<option value="">尚無信用卡（請先新增）</option>';
+      document.getElementById('newAcctType').dispatchEvent(new Event('change'));
+      document.getElementById('acctModal').classList.add('open');
+    };
+    document.getElementById('newAcctType').onchange = (e) => {
+      const t = e.target.value;
+      document.getElementById('newAcctBankExtra').style.display = t === 'BANK' ? 'block' : 'none';
+      document.getElementById('newAcctCardExtra').style.display = t === 'CREDIT_CARD' ? 'block' : 'none';
+      document.getElementById('newAcctEasyExtra').style.display = t === 'STORED_CARD' ? 'block' : 'none';
+    };
+    document.getElementById('btnSaveAcct').onclick = async () => {
+      const name = document.getElementById('newAcctName').value.trim();
+      const subtype = document.getElementById('newAcctType').value;
+      const init = Math.max(0, Number(document.getElementById('newAcctInit').value || 0));
+      if (!name) { alert('請輸入帳戶名稱'); return; }
+      const id = uid('ac');
+      const ops = [{
+        store: 'accounts',
+        value: {
+          id, name, coa_type: coaForSubtype(subtype), subtype, tier: tierForSubtype(subtype),
+          badge: badgeForSubtype(subtype), color: colorForSubtype(subtype),
+          institution_code: subtype === 'BANK' ? document.getElementById('newAcctInst').value.trim() : '',
+          autoload: subtype === 'STORED_CARD' && document.getElementById('newAcctAutoload').checked,
+          autoload_src: subtype === 'STORED_CARD' ? document.getElementById('newAcctAutoloadSrc').value : '',
+          autoload_unit: 50000,
+          allow_negative: subtype === 'STORED_CARD' && document.getElementById('newAcctAllowNeg').checked,
+          neg_limit_minor: 6000,
+        }
+      }];
+      if (subtype === 'BANK') ops.push({ store: 'bank_details', value: { account_id: id, free_xfer_quota: Number(document.getElementById('newAcctQuota').value || 0), free_xfer_used: 0, default_xfer_fee_minor: 1500 } });
+      if (subtype === 'CREDIT_CARD') ops.push({ store: 'credit_cards', value: { account_id: id, bank_group_id: 'custom', cycle_day: Number(document.getElementById('newAcctCycle').value || 15), due_day: Number(document.getElementById('newAcctDue').value || 28), holiday_shift: 'NEXT_BUSINESS_DAY' } });
+      await idbPutBatch(ops);
+      await loadAll();
+      if (init > 0) {
+        const isLiab = coaForSubtype(subtype) === 'LIABILITY';
+        await postJournal({
+          tx_date: todayISO(), kind: 'OPENING', title: `新增帳戶開帳｜${name}`,
+          lines: [
+            { account_id: id, side: isLiab ? 'CREDIT' : 'DEBIT', amount_minor: toMinor(init) },
+            { account_id: 'eq_opening', side: isLiab ? 'DEBIT' : 'CREDIT', amount_minor: toMinor(init) },
+          ]
+        });
+        await loadAll();
+      }
+      closeModal('acctModal');
+      renderAll();
+      showToast(`已建立帳戶「${name}」`);
+    };
+
+    // 對帳與紅字沖銷
+    document.getElementById('recStmtDate').onchange = renderRecLines;
+    document.getElementById('recStmtBal').oninput = updateRecMath;
+    document.getElementById('recBtnLock').onclick = lockReconcile;
+    document.getElementById('recBtnAdj').onclick = createReconcileAdj;
+    document.getElementById('jdBtnReverse').onclick = async () => {
+      try {
+        const rev = await reverseJournal(state.jdCurId);
+        if (!rev) return;
+        await loadAll();
+        closeModal('jdModal');
+        renderAll();
+        showToast('已建立紅字沖銷傳票並保留原紀錄');
+      } catch (e) { alert(e.message); }
+    };
+
+    // 假日順延試算
+    document.getElementById('holTestDate').value = todayISO();
+    document.getElementById('btnTestHol').onclick = () => {
+      const d = document.getElementById('holTestDate').value || todayISO();
+      const pay = shiftBusinessDay(d, 'BANK', 'NEXT');
+      const settle = addTwseSettlementDays(d, 2);
+      document.getElementById('holTestOut').innerHTML = `若選定 <b>${d}</b>：銀行繳款日遇假順延為 <b>${pay}</b>｜台股成交 <b>T+2 交割日</b>為 <b>${settle}</b>`;
+    };
+    document.getElementById('btnAddHol').onclick = async () => {
+      const cal_date = document.getElementById('holDate').value;
+      const label = document.getElementById('holLabel').value.trim();
+      if (!cal_date || !label) { alert('請填寫日期與說明'); return; }
+      await idbPutBatch([{ store: 'taiwan_holidays', value: { cal_date, label, is_bank_open: document.getElementById('holBankOpen').checked ? 1 : 0, is_twse_open: document.getElementById('holTwseOpen').checked ? 1 : 0 } }]);
+      await loadAll(); renderHolidays();
+      document.getElementById('holLabel').value = '';
+    };
+
+    // 備份與偏好
+    document.getElementById('btnExportEnc').onclick = exportEncrypted;
+    document.getElementById('btnExportPlain').onclick = async () => downloadFile(await gatherAllDB(), `taiwan-ledger-plain-${todayISO()}.json`);
+    document.getElementById('bakImportFile').onchange = (e) => { if (e.target.files[0]) importAnyBackup(e.target.files[0]); e.target.value = ''; };
+    document.getElementById('btnSavePref').onclick = async () => {
+      await idbPutBatch([
+        { store: 'settings', value: { key: 'budget_minor', value: String(toMinor(document.getElementById('setBudget').value || 0)) } },
+        { store: 'settings', value: { key: 'tw_color', value: document.getElementById('setTwColor').value } },
+      ]);
+      await loadAll(); renderAll(); showToast('偏好設定已儲存');
+    };
+    document.getElementById('btnRerunOb').onclick = () => { obGo(0); document.getElementById('onboardingModal').classList.add('open'); };
+    document.getElementById('btnShowDemo').onclick = async () => {
+      if (!confirm('載入示範帳本會覆蓋目前資料，確定嗎？')) return;
+      await loadTaiwanDemoBook();
+      renderAll();
+      showToast('已載入台灣示範帳本');
+    };
+    document.getElementById('btnWipeAll').onclick = async () => {
+      if (!confirm('這將徹底刪除本機 IndexedDB 內全部帳本與設定，確定清空嗎？')) return;
+      await idbClearAll();
+      await seedBaseReference();
+      await loadAll();
+      obGo(0);
+      document.getElementById('onboardingModal').classList.add('open');
+      renderAll();
+    };
+
+    // 開帳精靈
+    document.getElementById('obAddBank').onclick = () => { state.obBanks.push({ name: '', subtype: 'BANK', init: 0, inst: '', quota: 0 }); renderObBanks(); };
+    document.getElementById('obAddCard').onclick = () => { state.obCards.push({ name: '', subtype: 'CREDIT_CARD', init: 0, cycle: 15, due: 28 }); renderObCards(); };
+    document.getElementById('obBtnDemo').onclick = async () => {
+      await loadTaiwanDemoBook();
+      document.getElementById('onboardingModal').classList.remove('open');
+      renderAll();
+      startSpotlight(0);
+    };
+    document.getElementById('obBtnFinish').onclick = finishOnboarding;
+
+    // 聚光燈控制
+    document.getElementById('spotPrev').onclick = () => { if (spotIdx > 0) { spotIdx--; showSpotStep(); } };
+    document.getElementById('spotNext').onclick = () => { if (spotIdx < SPOTLIGHT_STEPS.length - 1) { spotIdx++; showSpotStep(); } else closeSpotlight(); };
+    document.getElementById('spotClose').onclick = closeSpotlight;
+  }
+
+  (async () => {
+    db = await openDB();
+    await seedBaseReference();
+    await loadAll();
+    bindEvents();
+    renderAll();
+    if (!state.settings.onboarding_done) {
+      obGo(0);
+      document.getElementById('onboardingModal').classList.add('open');
+    }
+  })();
+})();
+</script>
+
 <!-- === Phase 2 完整掛載模組：請貼於 </body> 正上方 === -->
 <script>
 (() => {
@@ -1720,3 +4242,6 @@
   });
 })();
 </script>
+
+</body>
+</html>
