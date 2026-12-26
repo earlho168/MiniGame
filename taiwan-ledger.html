@@ -1,0 +1,1241 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>台帳通 — 台灣個人複式記帳 (IndexedDB)</title>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --surface: #ffffff;
+    --surface-2: #f8fafc;
+    --ink: #0f172a;
+    --ink-muted: #64748b;
+    --line: #e2e8f0;
+    --primary: #0f766e;
+    --primary-soft: #ccfbf1;
+    --danger: #dc2626;
+    --danger-soft: #fee2e2;
+    --warn: #d97706;
+    --warn-soft: #fef3c7;
+    --info: #0284c7;
+    --info-soft: #e0f2fe;
+    --radius: 14px;
+    --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; height: 100dvh; overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", "PingFang TC", sans-serif;
+    background: var(--bg); color: var(--ink);
+  }
+  .num { font-variant-numeric: tabular-nums; }
+  .app {
+    display: flex; flex-direction: column; height: 100dvh; max-width: 560px; margin: 0 auto;
+    background: var(--bg); position: relative; box-shadow: 0 0 30px rgba(0,0,0,0.08);
+  }
+  /* Header */
+  header {
+    background: var(--primary); color: #fff; padding: 12px 16px;
+    display: flex; align-items: center; justify-content: space-between; flex-shrink: 0;
+  }
+  header h1 { margin: 0; font-size: 18px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .badge-pill {
+    font-size: 10px; background: rgba(255,255,255,0.2); padding: 2px 7px; border-radius: 99px; font-weight: 500;
+  }
+  .header-actions { display: flex; gap: 6px; }
+  .icon-btn {
+    background: rgba(255,255,255,0.16); border: none; color: #fff; width: 34px; height: 34px;
+    border-radius: 10px; font-size: 16px; cursor: pointer; display: grid; place-items: center;
+  }
+  .icon-btn:active { opacity: 0.7; }
+
+  /* Main scroll area */
+  main { flex: 1; overflow-y: auto; padding: 12px 12px 84px; -webkit-overflow-scrolling: touch; }
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* Cards */
+  .card {
+    background: var(--surface); border-radius: var(--radius); padding: 14px; margin-bottom: 12px;
+    box-shadow: var(--shadow); border: 1px solid rgba(226,232,240,0.8);
+  }
+  .card-title {
+    font-size: 13px; font-weight: 700; color: var(--ink-muted); margin: 0 0 10px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .hero-amount { font-size: 28px; font-weight: 800; color: var(--ink); letter-spacing: -0.5px; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .mini-stat {
+    background: var(--surface-2); border-radius: 10px; padding: 9px 10px; border: 1px solid var(--line);
+  }
+  .mini-stat .lbl { font-size: 11px; color: var(--ink-muted); margin-bottom: 2px; }
+  .mini-stat .val { font-size: 15px; font-weight: 700; }
+
+  /* Alert banner */
+  .alert {
+    padding: 10px 12px; border-radius: 10px; font-size: 12.5px; margin-bottom: 10px;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; font-weight: 500;
+  }
+  .alert.danger { background: var(--danger-soft); color: #991b1b; border: 1px solid #fecaca; }
+  .alert.warn { background: var(--warn-soft); color: #92400e; border: 1px solid #fde68a; }
+  .alert.ok { background: var(--primary-soft); color: #115e59; border: 1px solid #99f6e4; }
+
+  /* List items */
+  .row {
+    display: flex; align-items: center; justify-content: space-between; padding: 10px 0;
+    border-bottom: 1px solid var(--line); gap: 10px;
+  }
+  .row:last-child { border-bottom: none; }
+  .row-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .avatar {
+    width: 34px; height: 34px; border-radius: 10px; color: #fff; font-size: 13px; font-weight: 700;
+    display: grid; place-items: center; flex-shrink: 0;
+  }
+  .row-main { min-width: 0; }
+  .row-title { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row-sub { font-size: 11.5px; color: var(--ink-muted); margin-top: 1px; }
+  .row-val { font-size: 14px; font-weight: 700; text-align: right; white-space: nowrap; }
+  .pos { color: #059669; }
+  .neg { color: #dc2626; }
+  .muted { color: var(--ink-muted); }
+
+  /* Bottom Nav */
+  nav.bottom-nav {
+    position: absolute; bottom: 0; left: 0; right: 0; height: 64px; background: var(--surface);
+    border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(5, 1fr);
+    align-items: center; padding-bottom: env(safe-area-inset-bottom); z-index: 20;
+  }
+  .nav-btn {
+    border: none; background: transparent; color: var(--ink-muted); font-size: 11px;
+    display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; padding: 6px 0;
+  }
+  .nav-btn.active { color: var(--primary); font-weight: 700; }
+  .nav-btn .ico { font-size: 19px; }
+  .fab {
+    width: 48px; height: 48px; border-radius: 50%; background: var(--primary); color: #fff;
+    border: none; font-size: 26px; font-weight: 400; display: grid; place-items: center;
+    margin: -18px auto 0; box-shadow: 0 4px 14px rgba(15,118,110,0.45); cursor: pointer;
+  }
+  .fab:active { transform: scale(0.95); }
+
+  /* Forms & Buttons */
+  .btn {
+    border: none; border-radius: 10px; padding: 10px 14px; font-size: 14px; font-weight: 600;
+    cursor: pointer; background: var(--primary); color: #fff;
+  }
+  .btn.secondary { background: var(--surface-2); color: var(--ink); border: 1px solid var(--line); }
+  .btn.danger { background: var(--danger); color: #fff; }
+  .btn.sm { padding: 5px 10px; font-size: 12px; border-radius: 8px; }
+  .btn.block { width: 100%; }
+  .seg {
+    display: grid; grid-template-columns: repeat(3, 1fr); background: var(--bg);
+    padding: 3px; border-radius: 10px; gap: 3px; margin-bottom: 10px;
+  }
+  .seg button {
+    border: none; background: transparent; padding: 8px; border-radius: 8px; font-size: 13px;
+    font-weight: 600; color: var(--ink-muted); cursor: pointer;
+  }
+  .seg button.active { background: var(--surface); color: var(--primary); box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+  .field { margin-bottom: 10px; }
+  .field label { display: block; font-size: 12px; color: var(--ink-muted); margin-bottom: 4px; font-weight: 600; }
+  .field input, .field select {
+    width: 100%; padding: 9px 11px; border-radius: 10px; border: 1px solid var(--line);
+    font-size: 14px; background: var(--surface); color: var(--ink);
+  }
+  .tag {
+    display: inline-block; font-size: 10.5px; padding: 2px 6px; border-radius: 6px;
+    background: var(--bg); color: var(--ink-muted); margin-left: 4px; font-weight: 600;
+  }
+  .tag.teal { background: var(--primary-soft); color: #115e59; }
+  .tag.pink { background: #fce7f3; color: #9d174d; }
+  .tag.blue { background: var(--info-soft); color: #075985; }
+  .tag.red { background: var(--danger-soft); color: #991b1b; }
+
+  /* Merchant Grid */
+  .m-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 10px; }
+  .m-btn {
+    border: 1.5px solid var(--line); background: var(--surface); border-radius: 12px;
+    padding: 8px 4px; text-align: center; cursor: pointer; font-size: 11.5px; font-weight: 600; color: var(--ink);
+  }
+  .m-btn.active { border-color: var(--primary); background: var(--primary-soft); color: #115e59; }
+  .m-btn .mbadge {
+    width: 28px; height: 28px; border-radius: 8px; margin: 0 auto 4px; color: #fff;
+    display: grid; place-items: center; font-size: 12px; font-weight: 700;
+  }
+
+  /* Sheet Modal */
+  .backdrop {
+    position: fixed; inset: 0; background: rgba(15,23,42,0.5); z-index: 50;
+    display: none; align-items: flex-end; justify-content: center;
+  }
+  .backdrop.open { display: flex; }
+  .sheet {
+    background: var(--surface); width: 100%; max-width: 560px; max-height: 92dvh;
+    border-radius: 18px 18px 0 0; display: flex; flex-direction: column; overflow: hidden;
+  }
+  .sheet-head {
+    padding: 12px 16px; border-bottom: 1px solid var(--line);
+    display: flex; align-items: center; justify-content: space-between; font-weight: 700; font-size: 15px;
+  }
+  .sheet-body { overflow-y: auto; padding: 12px 16px 20px; }
+  .amt-display {
+    background: var(--surface-2); border: 1.5px solid var(--primary); border-radius: 12px;
+    padding: 10px 14px; text-align: right; font-size: 26px; font-weight: 800; margin-bottom: 8px;
+  }
+  .preview-bar {
+    font-size: 11.5px; background: var(--info-soft); color: #075985; padding: 6px 10px;
+    border-radius: 8px; margin-bottom: 8px; font-weight: 600;
+  }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .chip {
+    background: var(--bg); border: 1px solid var(--line); border-radius: 99px;
+    padding: 4px 11px; font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  .keypad { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px; }
+  .keypad button {
+    padding: 13px 0; font-size: 17px; font-weight: 700; border-radius: 10px;
+    border: 1px solid var(--line); background: var(--surface-2); cursor: pointer;
+  }
+  .keypad button.op { background: #e2e8f0; }
+  .keypad button.submit { background: var(--primary); color: #fff; border: none; grid-column: span 2; }
+  .details-box {
+    background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px;
+    padding: 10px; margin-top: 8px;
+  }
+
+  /* Toast Undo */
+  .toast {
+    position: fixed; bottom: 76px; left: 50%; transform: translateX(-50%);
+    background: #1e293b; color: #fff; padding: 10px 16px; border-radius: 12px;
+    font-size: 13px; display: none; align-items: center; gap: 12px; z-index: 80;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.25); max-width: 90%;
+  }
+  .toast.show { display: flex; }
+  .toast button {
+    background: #38bdf8; border: none; color: #0f172a; font-weight: 700;
+    padding: 4px 10px; border-radius: 6px; cursor: pointer; font-size: 12px;
+  }
+  details summary { cursor: pointer; font-size: 13px; font-weight: 700; color: var(--primary); padding: 6px 0; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>台帳通 <span class="badge-pill">IndexedDB 複式</span></h1>
+    <div class="header-actions">
+      <button class="icon-btn" id="btnMask" title="隱藏/顯示金額">👁</button>
+      <button class="icon-btn" id="btnExportHeader" title="備份資料">⬇</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- 1. 總覽 -->
+    <section id="view-home" class="view active">
+      <div id="alertContainer"></div>
+      <div class="card">
+        <div class="card-title">
+          <span>安全可動用現金（扣除待繳卡費）</span>
+          <span class="tag teal">流動層</span>
+        </div>
+        <div class="hero-amount num" id="heroSafeCash">$0</div>
+        <div style="font-size:12px;color:var(--ink-muted);margin:4px 0 12px;" id="heroCashSub">總現金池 $0 － 待保留負債 $0</div>
+        <div class="grid-2">
+          <div class="mini-stat">
+            <div class="lbl">淨資產（不含非現金福利）</div>
+            <div class="val num" id="statNetWorth">$0</div>
+          </div>
+          <div class="mini-stat">
+            <div class="lbl">本月實際生活費</div>
+            <div class="val num neg" id="statMonthExp">$0</div>
+          </div>
+          <div class="mini-stat">
+            <div class="lbl">非現金：點數折算估值</div>
+            <div class="val num" id="statPointsVal">$0</div>
+          </div>
+          <div class="mini-stat">
+            <div class="lbl">非現金：禮券／兌換券</div>
+            <div class="val num" id="statGiftVal">$0</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>12 月預算進度</span><span id="budgetPctText" class="num">0%</span></div>
+        <div style="height:10px;background:var(--bg);border-radius:99px;overflow:hidden;">
+          <div id="budgetBar" style="height:100%;width:0%;background:var(--primary);transition:width .3s;"></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--ink-muted);margin-top:6px;">
+          <span>已支 <b id="budgetUsed" class="num">$0</b></span>
+          <span>預算上限 <b id="budgetLimit" class="num">$25,000</b></span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>最近分錄（已過帳）</span><button class="btn sm secondary" onclick="switchTab('ledger')">全部明細</button></div>
+        <div id="recentTxList"></div>
+      </div>
+    </section>
+
+    <!-- 2. 帳戶與福利 -->
+    <section id="view-accounts" class="view">
+      <div class="card">
+        <div class="card-title"><span>流動現金與銀行帳戶</span><span class="tag teal">計入現金</span></div>
+        <div id="acctLiquidList"></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span>非現金禮券／商品兌換卡</span><span class="tag pink">不灌水現金</span></div>
+        <div id="acctGiftList"></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span>信用卡與負債</span><span class="tag red">扣除淨值</span></div>
+        <div id="acctDebtList"></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span>點數錢包（FEFO 快過期先扣）</span><span class="tag blue">批次管理</span></div>
+        <div id="pointWalletList"></div>
+      </div>
+    </section>
+
+    <!-- 3. 帳本明細 -->
+    <section id="view-ledger" class="view">
+      <div class="card">
+        <div class="card-title"><span>複式帳本明細</span><span id="ledgerCount" class="muted">0 筆</span></div>
+        <div class="grid-2" style="margin-bottom:8px;">
+          <select id="filterKind" onchange="renderLedger()">
+            <option value="ALL">全部類型</option>
+            <option value="EXPENSE">支出 (Expense)</option>
+            <option value="INCOME">收入 (Income)</option>
+            <option value="TRANSFER">搬錢 (Transfer)</option>
+          </select>
+          <select id="filterTax" onchange="renderLedger()">
+            <option value="ALL">全部標籤</option>
+            <option value="TAX_MED">僅看醫療報稅收據</option>
+            <option value="HAS_INV">僅看有發票號碼</option>
+          </select>
+        </div>
+        <div id="ledgerFullList"></div>
+      </div>
+    </section>
+
+    <!-- 4. 愛車與設定 -->
+    <section id="view-tools" class="view">
+      <div class="card">
+        <div class="card-title"><span>愛車管家（台灣白牌 125cc 規則）</span><span class="tag teal">免牌照稅</span></div>
+        <div id="vehicleCard"></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span>資料管理（IndexedDB 本地儲存）</span></div>
+        <div class="grid-2" style="margin-bottom:8px;">
+          <button class="btn secondary" id="btnExport">匯出 JSON 備份</button>
+          <button class="btn secondary" onclick="document.getElementById('fileImport').click()">匯入 JSON 還原</button>
+          <input type="file" id="fileImport" accept=".json" style="display:none" />
+        </div>
+        <button class="btn danger block" id="btnReset">清空並重建台灣示範種子資料</button>
+        <div style="font-size:11.5px;color:var(--ink-muted);margin-top:8px;">
+          資料庫：<b>TaiwanLedgerDB v1</b>｜精度：定點整數最小單位（<code>×100</code>）｜所有交易過帳強制驗證 <b>借貸平衡</b>。
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="home"><span class="ico">📊</span><span>總覽</span></button>
+    <button class="nav-btn" data-tab="accounts"><span class="ico">💳</span><span>帳戶</span></button>
+    <button class="fab" id="btnOpenSheet" title="新增記帳">＋</button>
+    <button class="nav-btn" data-tab="ledger"><span class="ico">📒</span><span>帳本</span></button>
+    <button class="nav-btn" data-tab="tools"><span class="ico">🛵</span><span>管家</span></button>
+  </nav>
+</div>
+
+<!-- 記帳 Modal Sheet -->
+<div class="backdrop" id="txSheet">
+  <div class="sheet">
+    <div class="sheet-head">
+      <span>新增複式交易</span>
+      <button class="btn sm secondary" id="btnCloseSheet">關閉</button>
+    </div>
+    <div class="sheet-body">
+      <div class="seg" id="txKindSeg">
+        <button data-kind="EXPENSE" class="active">支出</button>
+        <button data-kind="INCOME">收入</button>
+        <button data-kind="TRANSFER">搬錢</button>
+      </div>
+
+      <div id="merchantSection">
+        <div class="m-grid" id="merchantGrid"></div>
+      </div>
+
+      <div class="amt-display num" id="amtDisplay">$0</div>
+      <div class="preview-bar" id="txPreviewBar">點選商家或輸入金額，即時預覽回饋與現金影響</div>
+      <div class="chips" id="quickChips"></div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label id="lblFromAcct">付款帳戶 / 工具</label>
+          <select id="txFromAcct"></select>
+        </div>
+        <div class="field">
+          <label id="lblToAcct">分類 / 目標帳戶</label>
+          <select id="txToAcct"></select>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>摘要 / 備註（選填）</label>
+        <input type="text" id="txTitle" placeholder="例如：午餐、咖啡兌換券" />
+      </div>
+
+      <details id="advDetails">
+        <summary>展開進階（發票號碼 / 代收拆帳 / 醫療報稅 / 點數 / 加油里程）</summary>
+        <div class="details-box">
+          <div class="grid-2">
+            <div class="field">
+              <label>交易日期</label>
+              <input type="date" id="txDate" />
+            </div>
+            <div class="field">
+              <label>發票號碼（不猜統編店家）</label>
+              <input type="text" id="txInvoiceNo" placeholder="AA12345678" maxlength="10" />
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label>超商代收/不計回饋額 ($)</label>
+              <input type="number" id="txExclAmt" min="0" value="0" />
+            </div>
+            <div class="field">
+              <label>FEFO 折抵點數</label>
+              <select id="txPtWallet"><option value="">不使用點數</option></select>
+            </div>
+          </div>
+          <div class="field" id="ptUseRow" style="display:none;">
+            <label>折抵點數數量（1點 = $1）</label>
+            <input type="number" id="txPtAmt" min="0" value="0" />
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+            <input type="checkbox" id="txIsMedical" style="width:auto;" />
+            <label for="txIsMedical" style="margin:0;font-size:12.5px;">列入年度綜所稅「醫療及生育費」</label>
+          </div>
+          <div id="fuelBox" style="display:none;border-top:1px dashed var(--line);padding-top:8px;margin-top:6px;">
+            <div class="grid-2">
+              <div class="field">
+                <label>加油總里程 (km)</label>
+                <input type="number" id="txOdo" placeholder="例：12580" />
+              </div>
+              <div class="field">
+                <label>公升數 (L)</label>
+                <input type="number" step="0.01" id="txLiters" placeholder="例：3.45" />
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <input type="checkbox" id="txFullTank" checked style="width:auto;" />
+              <label for="txFullTank" style="margin:0;font-size:12.5px;">本次加滿跳停（Full-to-Full 計算真實油耗）</label>
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <div class="keypad" id="keypad">
+        <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button><button data-k="C" class="op">C</button>
+        <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button><button data-k="+" class="op">+</button>
+        <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button><button data-k="-" class="op">−</button>
+        <button data-k="0">0</button><button data-k="00">00</button><button data-k="BACK" class="op">⌫</button><button data-k="=" class="op">=</button>
+        <button data-k="SAVE" class="submit" style="grid-column: span 4;">過帳寫入複式帳本</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Undo Toast -->
+<div class="toast" id="undoToast">
+  <span id="toastMsg">已過帳</span>
+  <button id="btnUndo">復原</button>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =====================================================================
+   * 1. IndexedDB 資料庫層（TaiwanLedgerDB v1）
+   * ===================================================================== */
+  const DB_NAME = 'TaiwanLedgerDB';
+  const DB_VER = 1;
+  let db = null;
+  let state = {
+    masked: false,
+    lastJournalId: null,
+    toastTimer: null,
+    txKind: 'EXPENSE',
+    expr: '0',
+    selectedMerchantId: '711',
+    accounts: [],
+    merchants: [],
+    pointWallets: [],
+    pointLots: [],
+    journalHeaders: [],
+    journalLines: [],
+    vehicles: [],
+    fuelLogs: [],
+    budgetLimitMinor: 2500000, // $25,000
+  };
+
+  const toMinor = (twd) => Math.round((Number(twd) || 0) * 100);
+  const fromMinor = (m) => (m / 100);
+  const fmtMoney = (minor, showSign = false) => {
+    if (state.masked) return '$••••';
+    const val = Math.round(minor / 100);
+    const abs = Math.abs(val).toLocaleString('zh-TW');
+    if (val < 0) return `-$${abs}`;
+    return showSign && val > 0 ? `+$${abs}` : `$${abs}`;
+  };
+  const uid = (prefix = 'id') => `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+  const todayISO = () => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  };
+
+  function openDB() {
+    return new Promise((resolve, reject) => {
+      const req = indexedDB.open(DB_NAME, DB_VER);
+      req.onupgradeneeded = (e) => {
+        const d = e.target.result;
+        const stores = [
+          ['accounts', 'id'],
+          ['merchants', 'id'],
+          ['point_wallets', 'id'],
+          ['point_lots', 'id'],
+          ['point_ledger', 'id'],
+          ['journal_headers', 'id'],
+          ['journal_lines', 'id'],
+          ['vehicles', 'id'],
+          ['fuel_logs', 'id'],
+          ['settings', 'key'],
+        ];
+        for (const [name, keyPath] of stores) {
+          if (!d.objectStoreNames.contains(name)) {
+            d.createObjectStore(name, { keyPath });
+          }
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  function idbGetAll(store) {
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(store, 'readonly');
+      const req = tx.objectStore(store).getAll();
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  function idbPutBatch(ops) {
+    return new Promise((resolve, reject) => {
+      const names = [...new Set(ops.map(o => o.store))];
+      const tx = db.transaction(names, 'readwrite');
+      for (const op of ops) {
+        const st = tx.objectStore(op.store);
+        if (op.type === 'delete') st.delete(op.key);
+        else st.put(op.value);
+      }
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  }
+
+  function idbClearAll() {
+    const names = Array.from(db.objectStoreNames);
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(names, 'readwrite');
+      for (const n of names) tx.objectStore(n).clear();
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  }
+
+  /* =====================================================================
+   * 2. 台灣常見通路與複式期初種子資料
+   * ===================================================================== */
+  async function seedIfEmpty() {
+    const accts = await idbGetAll('accounts');
+    if (accts.length > 0) return;
+
+    const accounts = [
+      // 資產 - 流動現金
+      { id: 'cash', name: '現金錢包', coa_type: 'ASSET', subtype: 'CASH', tier: 'LIQUID_CASH', badge: '$', color: '#0f766e' },
+      { id: 'bank_main', name: '玉山數位活存', coa_type: 'ASSET', subtype: 'BANK', tier: 'LIQUID_CASH', badge: '玉', color: '#007c76', note: '交割專戶・跨轉剩3次' },
+      { id: 'bank_salary', name: '永豐薪轉戶', coa_type: 'ASSET', subtype: 'BANK', tier: 'LIQUID_CASH', badge: '豐', color: '#b91c1c', note: '每月5日入帳' },
+      { id: 'ewallet_px', name: '全支付錢包', coa_type: 'ASSET', subtype: 'E_WALLET', tier: 'LIQUID_CASH', badge: '全', color: '#1e3a8a' },
+      { id: 'easycard', name: '悠遊卡(通勤)', coa_type: 'ASSET', subtype: 'STORED_CARD', tier: 'LIQUID_CASH', badge: '悠', color: '#0284c7', autoload: true, autoload_src: 'card_daway', autoload_unit: 50000 },
+      // 資產 - 非現金禮券 / 兌換卡
+      { id: 'gift_711', name: '7-11 禮物卡', coa_type: 'ASSET', subtype: 'GIFT_VALUE_CARD', tier: 'NON_CASH_PERK', badge: '禮', color: '#db2777', note: '受贈代金卡・不計現金' },
+      { id: 'gift_coffee', name: '咖啡兌換券(2杯)', coa_type: 'ASSET', subtype: 'GIFT_VOUCHER', tier: 'NON_CASH_PERK', badge: '咖', color: '#92400e', note: '受贈商品券・$55/杯' },
+      // 負債
+      { id: 'card_daway', name: '永豐聯名卡', coa_type: 'LIABILITY', subtype: 'CREDIT_CARD', tier: 'LIABILITY', badge: '永', color: '#dc2626', note: '結帳15日／繳款28日' },
+      { id: 'card_unicard', name: '玉山行動卡', coa_type: 'LIABILITY', subtype: 'CREDIT_CARD', tier: 'LIABILITY', badge: '山', color: '#047857', note: '結帳20日／繳款5日' },
+      // 權益
+      { id: 'eq_opening', name: '期初開帳權益', coa_type: 'EQUITY', subtype: 'OPENING_EQUITY', tier: 'NONE' },
+      // 收入科目
+      { id: 'inc_salary', name: '薪資收入', coa_type: 'INCOME', subtype: 'INCOME_CAT', tier: 'NONE' },
+      { id: 'inc_gift', name: '受贈禮券收入', coa_type: 'INCOME', subtype: 'INCOME_CAT', tier: 'NONE' },
+      { id: 'inc_other', name: '其他/回饋收入', coa_type: 'INCOME', subtype: 'INCOME_CAT', tier: 'NONE' },
+      // 費用科目
+      { id: 'exp_food', name: '餐飲/超商', coa_type: 'EXPENSE', subtype: 'EXPENSE_CAT', tier: 'NONE' },
+      { id: 'exp_drink', name: '飲料咖啡', coa_type: 'EXPENSE', subtype: 'EXPENSE_CAT', tier: 'NONE' },
+      { id: 'exp_transit', name: '通勤交通', coa_type: 'EXPENSE', subtype: 'EXPENSE_CAT', tier: 'NONE' },
+      { id: 'exp_fuel', name: '愛車油資', coa_type: 'EXPENSE', subtype: 'EXPENSE_CAT', tier: 'NONE' },
+      { id: 'exp_medical', name: '醫療保健', coa_type: 'EXPENSE', subtype: 'EXPENSE_CAT', tier: 'NONE' },
+      { id: 'exp_grocery', name: '日用品/量販', coa_type: 'EXPENSE', subtype: 'EXPENSE_CAT', tier: 'NONE' },
+      { id: 'exp_utility', name: '水電帳單代收', coa_type: 'EXPENSE', subtype: 'EXPENSE_CAT', tier: 'NONE' },
+      { id: 'exp_pt_redeem', name: '點數折抵沖減', coa_type: 'INCOME', subtype: 'INCOME_CAT', tier: 'NONE' },
+    ];
+
+    const merchants = [
+      { id: '711', name: '7-11', exp: 'exp_food', src: 'easycard', ptWallet: 'pt_open', rateE6: 10000, badge: '7', color: '#007b4e', quick: [35, 55, 65, 99, 120] },
+      { id: 'family', name: '全家', exp: 'exp_food', src: 'ewallet_px', ptWallet: 'pt_px', rateE6: 15000, badge: 'FM', color: '#0068b7', quick: [45, 69, 89, 110] },
+      { id: 'dining', name: '餐廳', exp: 'exp_food', src: 'card_daway', ptWallet: 'pt_line', rateE6: 20000, badge: '餐', color: '#ea580c', quick: [120, 180, 250, 450] },
+      { id: 'drink', name: '飲料咖啡', exp: 'exp_drink', src: 'gift_coffee', ptWallet: 'pt_line', rateE6: 20000, badge: '咖', color: '#78350f', quick: [40, 55, 65, 85] },
+      { id: 'medical', name: '診所/醫院', exp: 'exp_medical', src: 'cash', ptWallet: '', rateE6: 0, badge: '醫', color: '#dc2626', isMedical: true, quick: [150, 200, 350, 550] },
+      { id: 'transit', name: '捷運/交通', exp: 'exp_transit', src: 'easycard', ptWallet: '', rateE6: 0, badge: '捷', color: '#0284c7', quick: [20, 25, 30, 45] },
+      { id: 'fuel', name: '加油', exp: 'exp_fuel', src: 'card_daway', ptWallet: 'pt_line', rateE6: 10000, badge: '油', color: '#15803d', isFuel: true, quick: [100, 120, 150, 800] },
+      { id: 'pxmart', name: '全聯', exp: 'exp_grocery', src: 'ewallet_px', ptWallet: 'pt_px', rateE6: 10000, badge: '聯', color: '#004b97', quick: [180, 320, 500, 850] },
+    ];
+
+    const pointWallets = [
+      { id: 'pt_line', name: 'LINE Points', policy: '滾動延長制', badge: 'L', color: '#06c755' },
+      { id: 'pt_px', name: '全點', policy: '固定月數效期', badge: '全', color: '#1e3a8a' },
+      { id: 'pt_open', name: 'OPENPOINT', policy: '次年底統一到期', badge: 'O', color: '#ea580c' },
+    ];
+
+    const pointLots = [
+      { id: 'lot_1', wallet_id: 'pt_line', remaining_pts_e2: 12800, expires_at: '2026-12-30', source_desc: '餐飲加碼' },
+      { id: 'lot_2', wallet_id: 'pt_line', remaining_pts_e2: 21000, expires_at: '2027-06-20', source_desc: '日常刷卡' },
+      { id: 'lot_3', wallet_id: 'pt_px', remaining_pts_e2: 8500, expires_at: '2026-12-31', source_desc: '週六加碼' },
+      { id: 'lot_4', wallet_id: 'pt_open', remaining_pts_e2: 16200, expires_at: '2027-12-31', source_desc: '超商累積' },
+    ];
+
+    const vehicles = [
+      { id: 'v_1', nickname: '通勤小灰', plate: 'MNA-5288', cc: 125, exempt_license_tax: true, fuel_fee: 450, odo: 12450, last_oil_km: 11600, oil_interval_km: 1000, avg_kmpl_e2: 3862 }
+    ];
+
+    const fuelLogs = [
+      { id: 'fl_1', vehicle_id: 'v_1', odo: 12300, liters_e3: 3800, total_minor: 11500, is_full: true, kmpl_e2: null, date: '2026-12-10' },
+      { id: 'fl_2', vehicle_id: 'v_1', odo: 12450, liters_e3: 3884, total_minor: 11800, is_full: true, kmpl_e2: 3862, date: '2026-12-21' },
+    ];
+
+    const ops = [
+      ...accounts.map(v => ({ store: 'accounts', value: v })),
+      ...merchants.map(v => ({ store: 'merchants', value: v })),
+      ...pointWallets.map(v => ({ store: 'point_wallets', value: v })),
+      ...pointLots.map(v => ({ store: 'point_lots', value: v })),
+      ...vehicles.map(v => ({ store: 'vehicles', value: v })),
+      ...fuelLogs.map(v => ({ store: 'fuel_logs', value: v })),
+    ];
+    await idbPutBatch(ops);
+
+    // 建立平衡期初開帳傳票（確保所有初始餘額皆來自複式帳本）
+    await postJournal({
+      tx_date: '2026-12-01', kind: 'OPENING', title: '系統期初開帳餘額',
+      lines: [
+        { account_id: 'cash', side: 'DEBIT', amount_minor: toMinor(2450) },
+        { account_id: 'bank_main', side: 'DEBIT', amount_minor: toMinor(18600) },
+        { account_id: 'bank_salary', side: 'DEBIT', amount_minor: toMinor(42800) },
+        { account_id: 'ewallet_px', side: 'DEBIT', amount_minor: toMinor(1250) },
+        { account_id: 'easycard', side: 'DEBIT', amount_minor: toMinor(80) },
+        { account_id: 'gift_711', side: 'DEBIT', amount_minor: toMinor(500) },
+        { account_id: 'gift_coffee', side: 'DEBIT', amount_minor: toMinor(110) },
+        { account_id: 'card_daway', side: 'CREDIT', amount_minor: toMinor(14200) },
+        { account_id: 'eq_opening', side: 'CREDIT', amount_minor: toMinor(2450 + 18600 + 42800 + 1250 + 80 + 500 + 110 - 14200) },
+      ]
+    });
+  }
+
+  /* =====================================================================
+   * 3. 複式過帳核心（強制驗證借貸平衡）
+   * ===================================================================== */
+  async function postJournal({ id, tx_date, kind, title, merchant_id = null, invoice_no = '', is_tax_med = false, lines }) {
+    const dr = lines.filter(l => l.side === 'DEBIT').reduce((s, l) => s + l.amount_minor, 0);
+    const cr = lines.filter(l => l.side === 'CREDIT').reduce((s, l) => s + l.amount_minor, 0);
+    if (lines.length < 2 || dr !== cr) {
+      throw new Error(`借貸不平衡！借方=${dr} 貸方=${cr}`);
+    }
+    const jid = id || uid('jr');
+    const header = {
+      id: jid, tx_date: tx_date || todayISO(), kind, title,
+      merchant_id, invoice_no, is_tax_med,
+      status: 'POSTED', total_minor: dr, created_at: new Date().toISOString()
+    };
+    const ops = [
+      { store: 'journal_headers', value: header },
+      ...lines.map((l, idx) => ({
+        store: 'journal_lines',
+        value: {
+          id: uid('jl'), journal_id: jid, line_no: idx + 1,
+          account_id: l.account_id, side: l.side,
+          amount_minor: l.amount_minor, eligible_reward: l.eligible_reward !== false
+        }
+      }))
+    ];
+    await idbPutBatch(ops);
+    return jid;
+  }
+
+  async function loadAllState() {
+    const [accounts, merchants, pointWallets, pointLots, journalHeaders, journalLines, vehicles, fuelLogs] =
+      await Promise.all([
+        idbGetAll('accounts'), idbGetAll('merchants'), idbGetAll('point_wallets'),
+        idbGetAll('point_lots'), idbGetAll('journal_headers'), idbGetAll('journal_lines'),
+        idbGetAll('vehicles'), idbGetAll('fuel_logs')
+      ]);
+    state.accounts = accounts;
+    state.merchants = merchants;
+    state.pointWallets = pointWallets;
+    state.pointLots = pointLots;
+    state.journalHeaders = journalHeaders.sort((a, b) => (b.tx_date + b.created_at).localeCompare(a.tx_date + a.created_at));
+    state.journalLines = journalLines;
+    state.vehicles = vehicles;
+    state.fuelLogs = fuelLogs.sort((a, b) => a.odo - b.odo);
+  }
+
+  function computeBalances() {
+    const bal = {};
+    const acctMap = {};
+    for (const a of state.accounts) { bal[a.id] = 0; acctMap[a.id] = a; }
+    for (const l of state.journalLines) {
+      const a = acctMap[l.account_id];
+      if (!a) continue;
+      const isNormalDebit = (a.coa_type === 'ASSET' || a.coa_type === 'EXPENSE');
+      const sign = (l.side === 'DEBIT') ? (isNormalDebit ? 1 : -1) : (isNormalDebit ? -1 : 1);
+      bal[l.account_id] += sign * l.amount_minor;
+    }
+    return bal;
+  }
+
+  /* =====================================================================
+   * 4. FEFO 點數扣減與 Full-to-Full 油耗演算法
+   * ===================================================================== */
+  async function redeemPointsFEFO(walletId, needPts, journalId) {
+    const needE2 = Math.round(needPts * 100);
+    if (needE2 <= 0) return;
+    const today = todayISO();
+    const lots = state.pointLots
+      .filter(l => l.wallet_id === walletId && l.remaining_pts_e2 > 0 && (!l.expires_at || l.expires_at >= today))
+      .sort((a, b) => (a.expires_at || '9999-12-31').localeCompare(b.expires_at || '9999-12-31'));
+    const avail = lots.reduce((s, l) => s + l.remaining_pts_e2, 0);
+    if (avail < needE2) throw new Error(`點數不足！可用 ${avail / 100} 點`);
+    let rem = needE2;
+    const ops = [];
+    for (const lot of lots) {
+      if (rem <= 0) break;
+      const take = Math.min(lot.remaining_pts_e2, rem);
+      lot.remaining_pts_e2 -= take;
+      rem -= take;
+      ops.push({ store: 'point_lots', value: lot });
+      ops.push({ store: 'point_ledger', value: { id: uid('pl'), wallet_id: walletId, lot_id: lot.id, journal_id: journalId, delta_e2: -take, created_at: new Date().toISOString() } });
+    }
+    await idbPutBatch(ops);
+  }
+
+  async function addFuelLogAndRecompute(vehicleId, odo, liters, totalMinor, isFull, date) {
+    const newLog = { id: uid('fl'), vehicle_id: vehicleId, odo: Number(odo), liters_e3: Math.round(Number(liters) * 1000), total_minor: totalMinor, is_full: isFull, kmpl_e2: null, date };
+    const logs = [...state.fuelLogs.filter(x => x.vehicle_id === vehicleId), newLog].sort((a, b) => a.odo - b.odo);
+    let anchor = null, accL = 0;
+    const ops = [];
+    for (const lg of logs) {
+      if (anchor !== null) {
+        accL += lg.liters_e3;
+        if (lg.is_full && lg.odo > anchor && accL > 0) {
+          lg.kmpl_e2 = Math.round(((lg.odo - anchor) * 100000) / accL);
+          anchor = lg.odo; accL = 0;
+        } else {
+          lg.kmpl_e2 = null;
+        }
+      } else if (lg.is_full) {
+        anchor = lg.odo; accL = 0; lg.kmpl_e2 = null;
+      }
+      ops.push({ store: 'fuel_logs', value: lg });
+    }
+    const v = state.vehicles.find(x => x.id === vehicleId);
+    if (v) {
+      v.odo = Math.max(v.odo, Number(odo));
+      const lastValid = [...logs].reverse().find(x => x.kmpl_e2);
+      if (lastValid) v.avg_kmpl_e2 = lastValid.kmpl_e2;
+      ops.push({ store: 'vehicles', value: v });
+    }
+    await idbPutBatch(ops);
+  }
+
+  /* =====================================================================
+   * 5. 畫面渲染
+   * ===================================================================== */
+  function renderAll() {
+    const bal = computeBalances();
+
+    const liquidAccts = state.accounts.filter(a => a.tier === 'LIQUID_CASH');
+    const giftAccts = state.accounts.filter(a => a.tier === 'NON_CASH_PERK');
+    const debtAccts = state.accounts.filter(a => a.tier === 'LIABILITY');
+
+    const totalCash = liquidAccts.reduce((s, a) => s + bal[a.id], 0);
+    const totalGift = giftAccts.reduce((s, a) => s + bal[a.id], 0);
+    const totalDebt = debtAccts.reduce((s, a) => s + bal[a.id], 0);
+    const safeCash = totalCash - totalDebt;
+    const netWorth = totalCash - totalDebt;
+
+    const totalPtsE2 = state.pointLots.reduce((s, l) => s + l.remaining_pts_e2, 0);
+    const totalPtsMinor = totalPtsE2; // 1 點 = $1 (e2 與 minor 相同倍率)
+
+    const curYm = todayISO().slice(0, 7);
+    const monthExp = state.accounts
+      .filter(a => a.coa_type === 'EXPENSE')
+      .reduce((s, a) => {
+        const sum = state.journalLines
+          .filter(l => l.account_id === a.id && state.journalHeaders.find(h => h.id === l.journal_id && h.tx_date.startsWith(curYm) && h.kind === 'EXPENSE'))
+          .reduce((ss, l) => ss + (l.side === 'DEBIT' ? l.amount_minor : -l.amount_minor), 0);
+        return s + sum;
+      }, 0);
+
+    document.getElementById('heroSafeCash').textContent = fmtMoney(safeCash);
+    document.getElementById('heroCashSub').textContent = `總現金池 ${fmtMoney(totalCash)} － 待繳卡費 ${fmtMoney(totalDebt)}`;
+    document.getElementById('statNetWorth').textContent = fmtMoney(netWorth);
+    document.getElementById('statMonthExp').textContent = fmtMoney(monthExp);
+    document.getElementById('statPointsVal').textContent = fmtMoney(totalPtsMinor);
+    document.getElementById('statGiftVal').textContent = fmtMoney(totalGift);
+
+    // 90 天資金與愛車/點數警示
+    const alerts = [];
+    const easyBal = bal['easycard'] || 0;
+    if (easyBal < 10000) alerts.push({ cls: 'warn', msg: `悠遊卡餘額偏低（${fmtMoney(easyBal)}），消費時將自動聯動聯名卡加值 $500。` });
+    const expiringSoon = state.pointLots.filter(l => l.remaining_pts_e2 > 0 && l.expires_at && l.expires_at <= '2026-12-31');
+    if (expiringSoon.length) {
+      const pts = expiringSoon.reduce((s, l) => s + l.remaining_pts_e2, 0) / 100;
+      alerts.push({ cls: 'danger', msg: `有 ${pts} 點即將於年底到期，建議結帳時優先使用 FEFO 折抵！` });
+    }
+    if (safeCash < 1000000) alerts.push({ cls: 'danger', msg: `安全可動用現金低於 $10,000，請留意近期卡費自動扣款水位。` });
+    if (!alerts.length) alerts.push({ cls: 'ok', msg: '未來 90 天現金流健康，無資金缺口預警。' });
+    document.getElementById('alertContainer').innerHTML = alerts.map(a => `<div class="alert ${a.cls}"><span>${a.msg}</span></div>`).join('');
+
+    // 預算進度
+    const pct = Math.min(100, Math.round((monthExp / state.budgetLimitMinor) * 100));
+    document.getElementById('budgetPctText').textContent = `${pct}%`;
+    document.getElementById('budgetUsed').textContent = fmtMoney(monthExp);
+    document.getElementById('budgetLimit').textContent = fmtMoney(state.budgetLimitMinor);
+    const bar = document.getElementById('budgetBar');
+    bar.style.width = `${pct}%`;
+    bar.style.background = pct >= 90 ? 'var(--danger)' : pct >= 70 ? 'var(--warn)' : 'var(--primary)';
+
+    // 最近交易
+    const recent = state.journalHeaders.filter(h => h.kind !== 'OPENING').slice(0, 6);
+    document.getElementById('recentTxList').innerHTML = recent.length
+      ? recent.map(h => renderTxRow(h)).join('')
+      : '<div class="muted" style="font-size:13px;padding:12px 0;text-align:center;">尚無交易，點下方「＋」開始 3 秒記帳</div>';
+
+    // 帳戶頁
+    const renderAcctList = (list) => list.map(a => `
+      <div class="row">
+        <div class="row-left">
+          <div class="avatar" style="background:${a.color || '#475569'}">${a.badge || '帳'}</div>
+          <div class="row-main">
+            <div class="row-title">${a.name}</div>
+            <div class="row-sub">${a.note || a.subtype}</div>
+          </div>
+        </div>
+        <div class="row-val num ${bal[a.id] < 0 ? 'neg' : ''}">${fmtMoney(bal[a.id])}</div>
+      </div>`).join('');
+    document.getElementById('acctLiquidList').innerHTML = renderAcctList(liquidAccts);
+    document.getElementById('acctGiftList').innerHTML = renderAcctList(giftAccts);
+    document.getElementById('acctDebtList').innerHTML = renderAcctList(debtAccts);
+
+    document.getElementById('pointWalletList').innerHTML = state.pointWallets.map(w => {
+      const lots = state.pointLots.filter(l => l.wallet_id === w.id && l.remaining_pts_e2 > 0)
+        .sort((a, b) => (a.expires_at || '').localeCompare(b.expires_at || ''));
+      const sum = lots.reduce((s, l) => s + l.remaining_pts_e2, 0) / 100;
+      const nextExp = lots[0]?.expires_at ? `最快到期：${lots[0].expires_at}` : '無期限';
+      return `<div class="row">
+        <div class="row-left">
+          <div class="avatar" style="background:${w.color}">${w.badge}</div>
+          <div class="row-main">
+            <div class="row-title">${w.name} <span class="tag blue">${w.policy}</span></div>
+            <div class="row-sub">${nextExp}</div>
+          </div>
+        </div>
+        <div class="row-val num">${sum} 點</div>
+      </div>`;
+    }).join('');
+
+    // 愛車管家
+    const v = state.vehicles[0];
+    if (v) {
+      const leftKm = (v.last_oil_km + v.oil_interval_km) - v.odo;
+      document.getElementById('vehicleCard').innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <div><b style="font-size:15px;">${v.nickname}</b> <span class="tag">${v.plate}</span></div>
+          <span class="tag teal">${v.cc}cc 白牌</span>
+        </div>
+        <div class="grid-3">
+          <div class="mini-stat"><div class="lbl">目前里程</div><div class="val num">${v.odo.toLocaleString()}</div></div>
+          <div class="mini-stat"><div class="lbl">距離換機油</div><div class="val num ${leftKm <= 200 ? 'neg' : ''}">${leftKm} km</div></div>
+          <div class="mini-stat"><div class="lbl">真實油耗</div><div class="val num">${(v.avg_kmpl_e2 / 100).toFixed(2)}</div></div>
+        </div>
+        <div style="font-size:12px;color:var(--ink-muted);margin-top:8px;">
+          使用牌照稅：<b>$0（免徵）</b>｜每年 7 月燃料費預估：<b>$${v.fuel_fee}</b>
+        </div>`;
+    }
+
+    renderLedger();
+  }
+
+  function renderTxRow(h) {
+    const kindColor = h.kind === 'EXPENSE' ? 'neg' : h.kind === 'INCOME' ? 'pos' : 'muted';
+    const sign = h.kind === 'EXPENSE' ? '-' : h.kind === 'INCOME' ? '+' : '';
+    const badges = [
+      h.is_tax_med ? '<span class="tag red">報稅醫療</span>' : '',
+      h.invoice_no ? `<span class="tag blue">${h.invoice_no}</span>` : '',
+      h.kind === 'TRANSFER' ? '<span class="tag">內部搬錢</span>' : '',
+    ].join('');
+    return `<div class="row">
+      <div class="row-left">
+        <div class="avatar" style="background:${h.kind === 'EXPENSE' ? '#ef4444' : h.kind === 'INCOME' ? '#10b981' : '#64748b'}">
+          ${h.kind === 'EXPENSE' ? '支' : h.kind === 'INCOME' ? '收' : '轉'}
+        </div>
+        <div class="row-main">
+          <div class="row-title">${h.title}${badges}</div>
+          <div class="row-sub">${h.tx_date}</div>
+        </div>
+      </div>
+      <div class="row-val num ${kindColor}">${sign}${fmtMoney(h.total_minor)}</div>
+    </div>`;
+  }
+
+  function renderLedger() {
+    const fk = document.getElementById('filterKind').value;
+    const ft = document.getElementById('filterTax').value;
+    let list = state.journalHeaders.filter(h => h.kind !== 'OPENING');
+    if (fk !== 'ALL') list = list.filter(h => h.kind === fk);
+    if (ft === 'TAX_MED') list = list.filter(h => h.is_tax_med);
+    if (ft === 'HAS_INV') list = list.filter(h => !!h.invoice_no);
+    document.getElementById('ledgerCount').textContent = `${list.length} 筆`;
+    document.getElementById('ledgerFullList').innerHTML = list.length
+      ? list.map(h => renderTxRow(h)).join('')
+      : '<div class="muted" style="font-size:13px;padding:12px 0;text-align:center;">沒有符合篩選條件的交易</div>';
+  }
+
+  /* =====================================================================
+   * 6. 記帳 Sheet 與四則運算鍵盤
+   * ===================================================================== */
+  function openSheet() {
+    state.expr = '0';
+    document.getElementById('txDate').value = todayISO();
+    document.getElementById('txTitle').value = '';
+    document.getElementById('txInvoiceNo').value = '';
+    document.getElementById('txExclAmt').value = '0';
+    document.getElementById('txPtAmt').value = '0';
+    document.getElementById('txIsMedical').checked = false;
+    populateSheetOptions();
+    updateAmtDisplay();
+    document.getElementById('txSheet').classList.add('open');
+  }
+
+  function populateSheetOptions() {
+    const kind = state.txKind;
+    document.getElementById('merchantSection').style.display = kind === 'EXPENSE' ? 'block' : 'none';
+    document.getElementById('lblFromAcct').textContent = kind === 'INCOME' ? '收入來源' : kind === 'TRANSFER' ? '轉出帳戶' : '付款帳戶 / 禮券';
+    document.getElementById('lblToAcct').textContent = kind === 'INCOME' ? '入帳帳戶' : kind === 'TRANSFER' ? '轉入帳戶' : '消費分類';
+
+    const assetDebt = state.accounts.filter(a => a.coa_type === 'ASSET' || a.coa_type === 'LIABILITY');
+    const expAccts = state.accounts.filter(a => a.coa_type === 'EXPENSE');
+    const incAccts = state.accounts.filter(a => a.coa_type === 'INCOME');
+
+    const toOpt = (list) => list.map(a => `<option value="${a.id}">${a.name}</option>`).join('');
+    if (kind === 'EXPENSE') {
+      document.getElementById('txFromAcct').innerHTML = toOpt(assetDebt);
+      document.getElementById('txToAcct').innerHTML = toOpt(expAccts);
+    } else if (kind === 'INCOME') {
+      document.getElementById('txFromAcct').innerHTML = toOpt(incAccts);
+      document.getElementById('txToAcct').innerHTML = toOpt(state.accounts.filter(a => a.coa_type === 'ASSET'));
+    } else {
+      document.getElementById('txFromAcct').innerHTML = toOpt(assetDebt);
+      document.getElementById('txToAcct').innerHTML = toOpt(assetDebt);
+    }
+
+    document.getElementById('txPtWallet').innerHTML = '<option value="">不使用點數</option>' +
+      state.pointWallets.map(w => `<option value="${w.id}">${w.name}</option>`).join('');
+
+    // 商家九宮格
+    document.getElementById('merchantGrid').innerHTML = state.merchants.map(m => `
+      <button type="button" class="m-btn ${state.selectedMerchantId === m.id ? 'active' : ''}" data-mid="${m.id}">
+        <div class="mbadge" style="background:${m.color}">${m.badge}</div>
+        ${m.name}
+      </button>`).join('');
+    document.querySelectorAll('.m-btn').forEach(btn => {
+      btn.onclick = () => selectMerchant(btn.dataset.mid);
+    });
+    if (kind === 'EXPENSE') selectMerchant(state.selectedMerchantId || '711');
+  }
+
+  function selectMerchant(mid) {
+    state.selectedMerchantId = mid;
+    document.querySelectorAll('.m-btn').forEach(b => b.classList.toggle('active', b.dataset.mid === mid));
+    const m = state.merchants.find(x => x.id === mid);
+    if (!m) return;
+    document.getElementById('txFromAcct').value = m.src;
+    document.getElementById('txToAcct').value = m.exp;
+    document.getElementById('txIsMedical').checked = !!m.isMedical;
+    document.getElementById('fuelBox').style.display = m.isFuel ? 'block' : 'none';
+    document.getElementById('quickChips').innerHTML = (m.quick || []).map(q =>
+      `<button type="button" class="chip" data-q="${q}">$${q}</button>`).join('');
+    document.querySelectorAll('.chip').forEach(c => {
+      c.onclick = () => { state.expr = c.dataset.q; updateAmtDisplay(); };
+    });
+    updatePreview();
+  }
+
+  function evalExpr(str) {
+    const clean = str.replace(/[^0-9+\-.]/g, '');
+    if (!clean) return 0;
+    try {
+      const val = Function(`"use strict"; return (${clean})`)();
+      return Number.isFinite(val) && val >= 0 ? Math.round(val) : 0;
+    } catch { return 0; }
+  }
+
+  function updateAmtDisplay() {
+    document.getElementById('amtDisplay').textContent = state.expr.match(/[+\-]/) ? state.expr : `$${Number(state.expr || 0).toLocaleString('zh-TW')}`;
+    updatePreview();
+  }
+
+  function updatePreview() {
+    const amt = evalExpr(state.expr);
+    const bar = document.getElementById('txPreviewBar');
+    if (state.txKind === 'EXPENSE') {
+      const fromId = document.getElementById('txFromAcct').value;
+      const acct = state.accounts.find(a => a.id === fromId);
+      const isGift = acct && acct.tier === 'NON_CASH_PERK';
+      const ptAmt = Number(document.getElementById('txPtAmt').value || 0);
+      const excl = Number(document.getElementById('txExclAmt').value || 0);
+      const cashPay = Math.max(0, amt - ptAmt);
+      if (isGift) {
+        bar.textContent = `禮券／兌換卡核銷：原開銷 $${amt}，現金實付 $0，不累點數`;
+      } else {
+        const m = state.merchants.find(x => x.id === state.selectedMerchantId);
+        const elig = Math.max(0, cashPay - excl);
+        const estPt = m && m.rateE6 ? Math.floor((elig * m.rateE6) / 1000000) : 0;
+        bar.textContent = `現金/刷卡實付 $${cashPay}｜折點 $${ptAmt}｜預估回饋 ${estPt} 點`;
+      }
+    } else if (state.txKind === 'INCOME') {
+      bar.textContent = `收入入帳：+$${amt}（不計入支出預算）`;
+    } else {
+      bar.textContent = `內部搬錢移轉：$${amt}（嚴格排除於月度生活費報表）`;
+    }
+  }
+
+  async function handleSaveTx() {
+    const amt = evalExpr(state.expr);
+    if (amt <= 0) { alert('請輸入大於 0 的金額'); return; }
+    const tx_date = document.getElementById('txDate').value || todayISO();
+    const fromId = document.getElementById('txFromAcct').value;
+    const toId = document.getElementById('txToAcct').value;
+    const rawTitle = document.getElementById('txTitle').value.trim();
+    const invoice_no = document.getElementById('txInvoiceNo').value.trim().toUpperCase();
+    const is_tax_med = document.getElementById('txIsMedical').checked;
+
+    try {
+      let jid = null;
+      if (state.txKind === 'EXPENSE') {
+        const m = state.merchants.find(x => x.id === state.selectedMerchantId);
+        const title = rawTitle || (m ? m.name : '日常支出');
+        const ptWalletId = document.getElementById('txPtWallet').value;
+        const ptAmt = ptWalletId ? Math.min(amt, Number(document.getElementById('txPtAmt').value || 0)) : 0;
+        const cashPay = amt - ptAmt;
+        const fromAcct = state.accounts.find(a => a.id === fromId);
+
+        // 悠遊卡自動加值聯動
+        if (fromAcct && fromAcct.id === 'easycard' && fromAcct.autoload) {
+          const bal = computeBalances();
+          if (bal['easycard'] - toMinor(cashPay) < 0) {
+            await postJournal({
+              tx_date, kind: 'TRANSFER', title: '悠遊卡自動加值',
+              lines: [
+                { account_id: 'easycard', side: 'DEBIT', amount_minor: fromAcct.autoload_unit },
+                { account_id: fromAcct.autoload_src, side: 'CREDIT', amount_minor: fromAcct.autoload_unit },
+              ]
+            });
+          }
+        }
+
+        const lines = [{ account_id: toId, side: 'DEBIT', amount_minor: toMinor(amt) }];
+        if (cashPay > 0) lines.push({ account_id: fromId, side: 'CREDIT', amount_minor: toMinor(cashPay) });
+        if (ptAmt > 0) lines.push({ account_id: 'exp_pt_redeem', side: 'CREDIT', amount_minor: toMinor(ptAmt) });
+
+        jid = await postJournal({ tx_date, kind: 'EXPENSE', title, merchant_id: m?.id, invoice_no, is_tax_med, lines });
+        if (ptAmt > 0 && ptWalletId) await redeemPointsFEFO(ptWalletId, ptAmt, jid);
+
+        // 加油里程紀錄
+        const odo = document.getElementById('txOdo').value;
+        const liters = document.getElementById('txLiters').value;
+        if (m?.isFuel && odo && liters) {
+          await addFuelLogAndRecompute('v_1', odo, liters, toMinor(amt), document.getElementById('txFullTank').checked, tx_date);
+        }
+      } else if (state.txKind === 'INCOME') {
+        const title = rawTitle || '收入入帳';
+        jid = await postJournal({
+          tx_date, kind: 'INCOME', title, invoice_no,
+          lines: [
+            { account_id: toId, side: 'DEBIT', amount_minor: toMinor(amt) },
+            { account_id: fromId, side: 'CREDIT', amount_minor: toMinor(amt) },
+          ]
+        });
+      } else {
+        if (fromId === toId) { alert('轉出與轉入帳戶不能相同'); return; }
+        const title = rawTitle || '帳戶搬錢移轉';
+        jid = await postJournal({
+          tx_date, kind: 'TRANSFER', title,
+          lines: [
+            { account_id: toId, side: 'DEBIT', amount_minor: toMinor(amt) },
+            { account_id: fromId, side: 'CREDIT', amount_minor: toMinor(amt) },
+          ]
+        });
+      }
+
+      document.getElementById('txSheet').classList.remove('open');
+      await loadAllState();
+      renderAll();
+      showToast(`已過帳 $${amt}`, jid);
+    } catch (err) {
+      alert(err.message || err);
+    }
+  }
+
+  function showToast(msg, journalId) {
+    state.lastJournalId = journalId;
+    document.getElementById('toastMsg').textContent = msg;
+    const t = document.getElementById('undoToast');
+    t.classList.add('show');
+    clearTimeout(state.toastTimer);
+    state.toastTimer = setTimeout(() => t.classList.remove('show'), 5000);
+  }
+
+  async function undoLast() {
+    if (!state.lastJournalId) return;
+    const lines = state.journalLines.filter(l => l.journal_id === state.lastJournalId);
+    const ops = [
+      { store: 'journal_headers', type: 'delete', key: state.lastJournalId },
+      ...lines.map(l => ({ store: 'journal_lines', type: 'delete', key: l.id }))
+    ];
+    await idbPutBatch(ops);
+    state.lastJournalId = null;
+    document.getElementById('undoToast').classList.remove('show');
+    await loadAllState();
+    renderAll();
+  }
+
+  /* =====================================================================
+   * 7. 匯出 / 匯入 JSON 備份
+   * ===================================================================== */
+  async function exportBackup() {
+    const data = {};
+    for (const name of Array.from(db.objectStoreNames)) {
+      data[name] = await idbGetAll(name);
+    }
+    const blob = new Blob([JSON.stringify({ app: 'TaiwanLedgerDB', version: DB_VER, exported_at: new Date().toISOString(), data }, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `taiwan-ledger-backup-${todayISO()}.json`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
+
+  async function importBackup(file) {
+    try {
+      const json = JSON.parse(await file.text());
+      if (!json.data) throw new Error('備份檔格式不正確');
+      await idbClearAll();
+      const ops = [];
+      for (const [store, rows] of Object.entries(json.data)) {
+        if (!db.objectStoreNames.contains(store)) continue;
+        for (const r of rows) ops.push({ store, value: r });
+      }
+      await idbPutBatch(ops);
+      await loadAllState();
+      renderAll();
+      alert('還原成功！');
+    } catch (e) {
+      alert('匯入失敗：' + e.message);
+    }
+  }
+
+  /* =====================================================================
+   * 8. 事件綁定與初始化
+   * ===================================================================== */
+  window.switchTab = (tab) => {
+    document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === `view-${tab}`));
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  };
+
+  document.querySelectorAll('.nav-btn').forEach(b => {
+    b.onclick = () => switchTab(b.dataset.tab);
+  });
+  document.getElementById('btnOpenSheet').onclick = openSheet;
+  document.getElementById('btnCloseSheet').onclick = () => document.getElementById('txSheet').classList.remove('open');
+  document.getElementById('btnUndo').onclick = undoLast;
+  document.getElementById('btnMask').onclick = () => { state.masked = !state.masked; renderAll(); };
+  document.getElementById('btnExport').onclick = exportBackup;
+  document.getElementById('btnExportHeader').onclick = exportBackup;
+  document.getElementById('fileImport').onchange = (e) => { if (e.target.files[0]) importBackup(e.target.files[0]); };
+  document.getElementById('btnReset').onclick = async () => {
+    if (!confirm('確定清空所有 IndexedDB 資料並重建示範資料？')) return;
+    await idbClearAll();
+    await seedIfEmpty();
+    await loadAllState();
+    renderAll();
+  };
+
+  document.querySelectorAll('#txKindSeg button').forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll('#txKindSeg button').forEach(x => x.classList.remove('active'));
+      btn.classList.add('active');
+      state.txKind = btn.dataset.kind;
+      populateSheetOptions();
+      updatePreview();
+    };
+  });
+
+  document.getElementById('txFromAcct').onchange = updatePreview;
+  document.getElementById('txExclAmt').oninput = updatePreview;
+  document.getElementById('txPtAmt').oninput = updatePreview;
+  document.getElementById('txPtWallet').onchange = (e) => {
+    document.getElementById('ptUseRow').style.display = e.target.value ? 'block' : 'none';
+    if (!e.target.value) document.getElementById('txPtAmt').value = '0';
+    updatePreview();
+  };
+
+  document.getElementById('keypad').onclick = (e) => {
+    const k = e.target.dataset.k;
+    if (!k) return;
+    if (k === 'C') state.expr = '0';
+    else if (k === 'BACK') state.expr = state.expr.length > 1 ? state.expr.slice(0, -1) : '0';
+    else if (k === '=') state.expr = String(evalExpr(state.expr));
+    else if (k === 'SAVE') { handleSaveTx(); return; }
+    else if (k === '+' || k === '-') {
+      if (!/[+\-]$/.test(state.expr)) state.expr += k;
+    } else {
+      state.expr = state.expr === '0' ? k : state.expr + k;
+    }
+    updateAmtDisplay();
+  };
+
+  (async () => {
+    db = await openDB();
+    await seedIfEmpty();
+    await loadAllState();
+    renderAll();
+  })();
+})();
+</script>
+</body>
+</html>
