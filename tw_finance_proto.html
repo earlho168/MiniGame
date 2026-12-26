@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <meta name="theme-color" content="#0F766E" />
-<title>台帳通｜台灣個人記帳與資產管家原型</title>
+<title>台帳通｜全功能 12 堂互動導引原型</title>
 <style>
   :root {
     --bg: #F3F5F9;
@@ -28,7 +28,6 @@
     --tw-up: #E11D48;
     --tw-down: #059669;
     --radius: 18px;
-    --radius-sm: 12px;
     --shadow: 0 4px 18px rgba(15, 23, 42, 0.05);
     --shadow-lg: 0 -10px 40px rgba(15, 23, 42, 0.18);
     --safe-b: env(safe-area-inset-bottom, 0px);
@@ -62,9 +61,8 @@
     background: none;
   }
   button:active { transform: scale(0.96); }
-  input { font: inherit; color: inherit; }
+  input, select { font: inherit; color: inherit; }
 
-  /* Phone App Shell */
   .app-shell {
     position: relative;
     width: 100%;
@@ -78,7 +76,6 @@
     box-shadow: 0 0 48px rgba(15, 23, 42, 0.18);
   }
 
-  /* Demo Banner */
   .demo-bar {
     background: #FEF3C7;
     color: #92400E;
@@ -100,7 +97,6 @@
     border-radius: 999px;
   }
 
-  /* Header */
   .app-header {
     background: var(--surface);
     padding: calc(10px + var(--safe-t)) 16px 10px;
@@ -146,13 +142,25 @@
     border-color: var(--primary-2);
     color: var(--primary);
   }
+  .tour-pill-btn {
+    height: 38px;
+    padding: 0 11px;
+    border-radius: 12px;
+    background: var(--primary-soft);
+    border: 1px solid #99F6E4;
+    color: var(--primary);
+    font-size: 12px;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
 
-  /* Main Scrollable Area */
   .main-scroll {
     flex: 1;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
-    padding: 14px 14px calc(104px + var(--safe-b));
+    padding: 14px 14px calc(108px + var(--safe-b));
   }
   .view { display: none; animation: fadeIn 0.18s ease; }
   .view.active { display: block; }
@@ -161,7 +169,6 @@
     to { opacity: 1; transform: translateY(0); }
   }
 
-  /* Cards */
   .card {
     background: var(--surface);
     border-radius: var(--radius);
@@ -175,6 +182,7 @@
     align-items: center;
     justify-content: space-between;
     margin-bottom: 10px;
+    gap: 6px;
   }
   .card-title {
     font-size: 14px;
@@ -185,8 +193,8 @@
     gap: 6px;
   }
   .q-btn {
-    width: 20px;
-    height: 20px;
+    width: 21px;
+    height: 21px;
     border-radius: 999px;
     background: #E2E8F0;
     color: #475569;
@@ -199,7 +207,6 @@
   .q-btn:active { background: var(--primary); color: #FFF; }
   .q-btn.light { background: rgba(255,255,255,0.22); color: #FFF; }
 
-  /* Hero Summary Card */
   .hero-card {
     background: linear-gradient(135deg, #0F766E 0%, #0D9488 60%, #115E59 100%);
     color: #FFF;
@@ -232,7 +239,6 @@
   .hero-stat-lbl { font-size: 11px; opacity: 0.82; }
   .hero-stat-val { font-size: 14px; font-weight: 700; margin-top: 2px; }
 
-  /* Quick Action Pills on Home */
   .quick-strip {
     display: flex;
     gap: 8px;
@@ -257,7 +263,6 @@
   }
   .preset-pill .amt { color: var(--primary); font-weight: 800; }
 
-  /* Alert Cards */
   .section-hdr {
     display: flex;
     align-items: center;
@@ -323,7 +328,6 @@
   .btn-primary { background: var(--primary); color: #FFF; }
   .btn-ghost { background: #F1F5F9; color: #334155; }
 
-  /* Progress Bars */
   .prog-track {
     height: 8px;
     background: #E2E8F0;
@@ -333,7 +337,6 @@
   }
   .prog-fill { height: 100%; border-radius: 999px; transition: width 0.35s ease; }
 
-  /* Badges */
   .circ-badge {
     width: 38px;
     height: 38px;
@@ -347,7 +350,6 @@
   }
   .circ-badge.sm { width: 28px; height: 28px; border-radius: 8px; font-size: 11px; }
 
-  /* Ledger List */
   .filter-bar {
     display: flex;
     gap: 6px;
@@ -428,7 +430,6 @@
   .tx-del { font-size: 11px; color: var(--muted-2); margin-top: 2px; padding: 2px 6px; border-radius: 6px; }
   .tx-del:active { background: #FEE2E2; color: var(--danger); }
 
-  /* Assets Rows */
   .asset-item {
     display: flex;
     align-items: center;
@@ -447,7 +448,6 @@
   .tw-up { color: var(--tw-up); }
   .tw-down { color: var(--tw-down); }
 
-  /* Vehicle Card */
   .veh-card {
     background: linear-gradient(135deg, #1E3A8A 0%, #2563EB 100%);
     color: #FFF;
@@ -468,7 +468,6 @@
   .veh-box-lbl { font-size: 10px; opacity: 0.85; }
   .veh-box-val { font-size: 13px; font-weight: 800; margin-top: 2px; }
 
-  /* More / Tutorial Grid */
   .tut-grid {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
@@ -478,16 +477,16 @@
     background: var(--surface-2);
     border: 1px solid var(--border);
     border-radius: 14px;
-    padding: 11px;
+    padding: 10px 11px;
     text-align: left;
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 3px;
   }
   .tut-tile.done { background: var(--primary-soft); border-color: #99F6E4; }
-  .tut-tile-top { display: flex; justify-content: space-between; font-size: 18px; }
-  .tut-tile-title { font-size: 13px; font-weight: 700; color: var(--text); }
-  .tut-tile-sub { font-size: 11px; color: var(--muted); }
+  .tut-tile-top { display: flex; justify-content: space-between; align-items: center; font-size: 18px; }
+  .tut-tile-title { font-size: 12.5px; font-weight: 800; color: var(--text); }
+  .tut-tile-sub { font-size: 10.5px; color: var(--muted); }
   .toggle-row {
     display: flex;
     align-items: center;
@@ -519,6 +518,30 @@
   }
   .switch.on { background: var(--primary); }
   .switch.on::after { transform: translateX(20px); }
+
+  /* Barcode Box for E-Invoice Carrier */
+  .barcode-box {
+    background: #F8FAFC;
+    border: 1.5px dashed #94A3B8;
+    border-radius: 14px;
+    padding: 10px 12px;
+    text-align: center;
+    margin-bottom: 10px;
+  }
+  .barcode-bars {
+    height: 36px;
+    margin: 4px auto;
+    max-width: 240px;
+    background: repeating-linear-gradient(
+      90deg,
+      #0F172A 0px, #0F172A 3px,
+      transparent 3px, transparent 6px,
+      #0F172A 6px, #0F172A 7px,
+      transparent 7px, transparent 11px,
+      #0F172A 11px, #0F172A 15px,
+      transparent 15px, transparent 18px
+    );
+  }
 
   /* Bottom 4+1 Navigation */
   .bottom-nav {
@@ -568,7 +591,7 @@
   .fab-btn:active { transform: translateY(-14px) scale(0.94); }
   .fab-btn svg { width: 28px; height: 28px; stroke-width: 2.8; }
 
-  /* Quick Entry Drawer (Bottom Sheet) */
+  /* Quick Entry Drawer */
   .sheet-backdrop {
     position: absolute;
     inset: 0;
@@ -654,7 +677,6 @@
     display: inline-grid;
     place-items: center;
   }
-  /* Merchant 4x2 Icon Grid */
   .merchant-grid {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
@@ -678,7 +700,6 @@
     border-color: var(--primary);
     color: var(--primary);
   }
-  /* Payment tool chips */
   .tool-row {
     display: flex;
     gap: 6px;
@@ -721,7 +742,6 @@
   }
   .src-pill.active { background: #0F172A; border-color: #0F172A; color: #FFF; }
 
-  /* Feature Toggle Strip above keypad */
   .addon-bar {
     display: flex;
     gap: 6px;
@@ -747,7 +767,6 @@
   .addon-pill.on-blue { background: #DBEAFE; border-color: #3B82F6; color: #1E40AF; }
   .addon-pill.on-indigo { background: #E0E7FF; border-color: #6366F1; color: #3730A3; }
 
-  /* Expandable panels (Fuel / Medical / Split / Points) */
   .sub-panel {
     background: var(--surface-2);
     border: 1px solid var(--border);
@@ -758,6 +777,7 @@
   }
   .sub-panel.amber { background: var(--amber-soft); border-color: #FCD34D; }
   .sub-panel.blue { background: var(--blue-soft); border-color: #93C5FD; }
+  .sub-panel.indigo { background: var(--indigo-soft); border-color: #A5B4FC; }
   .sub-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
   .mini-field label { display: block; font-size: 10px; font-weight: 700; color: var(--muted); margin-bottom: 3px; }
   .mini-field input {
@@ -772,7 +792,6 @@
   }
   .mini-field input:focus { border-color: var(--primary); }
 
-  /* Pinned Footer: Display + Preview + Keypad */
   .sheet-footer {
     background: #F8FAFC;
     border-top: 1px solid var(--border);
@@ -805,7 +824,6 @@
     white-space: nowrap;
     letter-spacing: -0.02em;
   }
-  /* Plain-language Action Preview Strip */
   .preview-strip {
     background: #ECFEFF;
     border: 1px solid #A5F3FC;
@@ -832,7 +850,6 @@
     font-weight: 800;
     flex-shrink: 0;
   }
-  /* Keypad */
   .keypad {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
@@ -918,7 +935,7 @@
     margin-bottom: 14px;
   }
 
-  /* Spotlight Onboarding Overlay */
+  /* Spotlight Tour Overlay */
   .spot-layer {
     position: fixed;
     inset: 0;
@@ -932,24 +949,32 @@
     border: 3px solid #2DD4BF;
     border-radius: 16px;
     pointer-events: none;
-    box-shadow: 0 0 0 4px rgba(45, 212, 191, 0.28);
+    box-shadow: 0 0 0 4px rgba(45, 212, 191, 0.3);
     transition: all 0.25s ease;
   }
   .spot-bubble {
     position: fixed;
-    width: min(340px, calc(100vw - 28px));
+    width: min(352px, calc(100vw - 24px));
     background: #FFF;
     border-radius: 18px;
     padding: 14px 16px;
-    box-shadow: 0 18px 42px rgba(15, 23, 42, 0.35);
+    box-shadow: 0 18px 42px rgba(15, 23, 42, 0.38);
     z-index: 92;
     transition: top 0.25s ease, left 0.25s ease;
+  }
+  .spot-mod-tag {
+    font-size: 10.5px;
+    font-weight: 800;
+    color: #0F766E;
+    background: #CCFBF1;
+    padding: 2px 8px;
+    border-radius: 999px;
   }
   .spot-step-pill {
     font-size: 11px;
     font-weight: 800;
-    color: var(--primary);
-    background: var(--primary-soft);
+    color: #475569;
+    background: #F1F5F9;
     padding: 2px 8px;
     border-radius: 999px;
   }
@@ -1013,7 +1038,6 @@
     flex-shrink: 0;
   }
 
-  /* Simple Modal for Transfer / Point Check */
   .transfer-box {
     display: grid;
     grid-template-columns: 1fr auto 1fr;
@@ -1042,13 +1066,11 @@
 <body>
 
 <div class="app-shell" id="appShell">
-  <!-- Demo Mode Banner -->
   <div class="demo-bar" id="demoBar">
-    <span>🧪 體驗示範帳本中（含虛擬台灣資料，可放心測試）</span>
+    <span>🧪 體驗示範帳本中（12 堂互動導覽全開放）</span>
     <button onclick="resetDemo()">重置範例</button>
   </div>
 
-  <!-- Header -->
   <header class="app-header">
     <div class="header-title">
       <div class="brand-dot">台</div>
@@ -1058,28 +1080,20 @@
       <button class="icon-btn" id="privacyBtn" title="隱藏/顯示金額" onclick="togglePrivacy()">
         <span id="privacyIcon">👁</span>
       </button>
-      <button class="icon-btn" id="tourBtn" title="本頁新手教學" onclick="replayCurrentTour()">
-        🎓
+      <button class="tour-pill-btn" id="tourBtn" onclick="openTutorialHub()">
+        <span>🎓</span>
+        <span id="headerTourBadge">教學 0/12</span>
       </button>
     </div>
   </header>
 
-  <!-- Main Scrollable Views -->
   <main class="main-scroll" id="mainScroll">
-    <!-- HOME VIEW -->
     <section class="view active" id="view-home"></section>
-
-    <!-- LEDGER VIEW -->
     <section class="view" id="view-ledger"></section>
-
-    <!-- ASSETS VIEW -->
     <section class="view" id="view-assets"></section>
-
-    <!-- MORE VIEW -->
     <section class="view" id="view-more"></section>
   </main>
 
-  <!-- Bottom 4 + 1 Navigation -->
   <nav class="bottom-nav" aria-label="主導覽">
     <button class="nav-btn active" data-tab="home" onclick="switchTab('home')">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/></svg>
@@ -1114,7 +1128,7 @@
         <button class="mode-tab" data-mode="inc" onclick="setEntryMode('inc')">↙ 收入</button>
         <button class="mode-tab" data-mode="xfer" onclick="setEntryMode('xfer')">⇄ 搬錢</button>
       </div>
-      <button class="icon-btn" style="width:32px;height:32px;font-size:14px" onclick="startTour('entry')" title="記帳教學">🎓</button>
+      <button class="icon-btn" style="width:32px;height:32px;font-size:14px" onclick="startTour('t1')" title="記帳教學">🎓</button>
       <button class="icon-btn" style="width:32px;height:32px;font-size:15px;margin-left:4px" onclick="closeEntry()" aria-label="關閉">✕</button>
     </div>
 
@@ -1152,19 +1166,22 @@
   <div class="help-card" id="helpCard"></div>
 </div>
 
-<!-- Welcome Modal (First visit) -->
+<!-- Welcome Modal -->
 <div class="welcome-backdrop" id="welcomeBackdrop">
   <div class="welcome-box">
-    <div style="font-size:42px;margin-bottom:6px">👋</div>
-    <h2 style="margin:0 0 8px;font-size:19px">歡迎來到「台帳通」</h2>
+    <div style="font-size:42px;margin-bottom:6px">🎓</div>
+    <h2 style="margin:0 0 8px;font-size:19px">全功能 12 堂互動導覽已就緒</h2>
     <p style="margin:0 0 18px;font-size:13px;color:#475569;line-height:1.55">
-      已載入一組完整的<b>台灣示範帳本</b>（含悠遊卡自動加值、快到期點數、資金缺口與機車保養提醒），讓你安心亂點試用。
+      包含<b>悠遊卡自動加值、點數到期 FEFO、信用卡分期、房貸本息拆解、T+2 交割、醫療報稅、代墊拆帳與機車保養</b>，每個功能都能直接框選實機畫面體驗！
     </p>
-    <button class="btn-xs btn-primary" style="width:100%;justify-content:center;padding:12px;font-size:14px;border-radius:14px;margin-bottom:8px" onclick="dismissWelcome(true)">
-      🎓 開始 20 秒聚光燈導覽
+    <button class="btn-xs btn-primary" style="width:100%;justify-content:center;padding:12px;font-size:14px;border-radius:14px;margin-bottom:8px" onclick="dismissWelcome('chain')">
+      ▶ 開始連續闖關導覽（第 1～12 堂）
     </button>
-    <button class="btn-xs btn-ghost" style="width:100%;justify-content:center;padding:11px;font-size:13px;border-radius:14px" onclick="dismissWelcome(false)">
-      直接自由體驗
+    <button class="btn-xs btn-ghost" style="width:100%;justify-content:center;padding:11px;font-size:13px;border-radius:14px;margin-bottom:6px" onclick="dismissWelcome('hub')">
+      📚 打開教學館自選模組
+    </button>
+    <button style="font-size:12px;color:#64748B;padding:4px" onclick="dismissWelcome('skip')">
+      先自己隨便逛逛
     </button>
   </div>
 </div>
@@ -1172,13 +1189,16 @@
 <!-- Spotlight Tour Overlay -->
 <div class="spot-layer" id="spotLayer">
   <svg class="spot-svg" id="spotSvg" onclick="nextTourStep()">
-    <path id="spotPath" fill="rgba(15, 23, 42, 0.66)" fill-rule="evenodd" d=""></path>
+    <path id="spotPath" fill="rgba(15, 23, 42, 0.68)" fill-rule="evenodd" d=""></path>
   </svg>
   <div class="spot-ring" id="spotRing"></div>
   <div class="spot-bubble" id="spotBubble">
-    <div style="display:flex;justify-content:space-between;align-items:center">
-      <span class="spot-step-pill" id="spotCount">1 / 3</span>
-      <button style="font-size:12px;color:#64748B;font-weight:700" onclick="endTour(true)">略過</button>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+      <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap">
+        <span class="spot-mod-tag" id="spotModTag">第 1 / 12 堂</span>
+        <span class="spot-step-pill" id="spotCount">步驟 1 / 3</span>
+      </div>
+      <button style="font-size:12px;color:#64748B;font-weight:700;flex-shrink:0" onclick="endTour(false)">結束</button>
     </div>
     <div class="spot-title" id="spotTitle"></div>
     <div class="spot-text" id="spotText"></div>
@@ -1196,9 +1216,8 @@
 </div>
 
 <script>
-const STORAGE_KEY = 'tw_finance_proto_v1';
+const STORAGE_KEY = 'tw_finance_proto_v2';
 
-// Static catalog: Payment tools, Merchants, Presets, Help Cards, Tours
 const PAYMENT_TOOLS = [
   { id: 'EASYCARD', name: '悠遊卡', badge: '悠', color: '#0284C7', type: 'STORED_CARD', sources: ['easycard'], autoLoad: { enabled: true, sourceId: 'card_daway', unit: 500, threshold: 100 } },
   { id: 'LINEPAY', name: 'LINE Pay', badge: 'L', color: '#06C755', type: 'CHANNEL_ONLY', sources: ['card_daway', 'card_unicard'] },
@@ -1227,9 +1246,9 @@ const QUICK_PRESETS = [
 ];
 
 const INCOME_PRESETS = [
-  { id: 'sal', name: '每月薪資(實領)', icon: '💼', to: 'bank_salary', amt: 52400, note: '應發 56,000 − 勞健保自提 3,600' },
-  { id: 'div', name: '現金股利', icon: '📈', to: 'bank_main', amt: 1850, note: '扣除匯費 10 元' },
-  { id: 'inv', name: '發票中獎', icon: '🧾', to: 'bank_main', amt: 200, note: '六獎入帳' },
+  { id: 'sal', name: '每月薪資(實領)', icon: '💼', to: 'bank_salary', gross: 56000, insDeduct: 2000, pensionSelf: 1600, amt: 52400, note: '應發 56,000 − 勞健保自提 3,600' },
+  { id: 'div', name: '現金股利', icon: '📈', to: 'bank_main', amt: 1850, note: '扣除跨行匯費 10 元' },
+  { id: 'inv', name: '發票中獎', icon: '🧾', to: 'bank_main', amt: 200, note: '六獎自動入帳' },
   { id: 'oth', name: '其他收入', icon: '💵', to: 'cash', amt: 500, note: '零星收入' },
 ];
 
@@ -1306,36 +1325,83 @@ const HELP_TOPICS = {
   }
 };
 
+// All 12 modules now map directly to interactive Spotlight Tours!
 const TUTORIAL_MODULES = [
-  { id: 't1', icon: '⚡', title: '快速記帳與通路', sub: '3秒點圖示記帳', tour: 'entry' },
-  { id: 't2', icon: '⇄', title: '搬錢不算花費', sub: '領現／繳卡／儲值', help: 'transfer' },
-  { id: 't3', icon: '💼', title: '銀行與薪資拆解', sub: '應發減勞健保', help: 'shortfall' },
-  { id: 't4', icon: '🚇', title: '悠遊卡自動加值', sub: '餘額不足自動補', help: 'easycard' },
-  { id: 't5', icon: '🎁', title: '點數效期與提醒', sub: 'FEFO先到期先扣', help: 'points_fefo' },
-  { id: 't6', icon: '💳', title: '信用卡結帳分期', sub: '推估本期帳單', help: 'credit_cycle' },
-  { id: 't7', icon: '🏠', title: '貸款本息自動拆', sub: '本金減債息算花費', help: 'loan_split' },
-  { id: 't8', icon: '📈', title: '證券與 T+2 交割', sub: '盤後報價與保留款', help: 't2' },
-  { id: 't9', icon: '⚠', title: '90天資金缺口預警', sub: '避免跳票違約', tour: 'home' },
-  { id: 't10', icon: '🐷', title: '存錢罐與醫療報稅', sub: '年度大帳單攤平', help: 'medical_tax' },
-  { id: 't11', icon: '🧾', title: '代墊拆帳與發票', sub: '統編自動辨識', help: 'medical_tax' },
-  { id: 't12', icon: '🛵', title: '愛車管家與保養', sub: '機油里程／強制險', tour: 'assets' },
+  { id: 't1',  num: 1,  icon: '⚡', title: '快速記帳與通路',   sub: '3秒點九宮格記帳' },
+  { id: 't2',  num: 2,  icon: '⇄',  title: '搬錢不算花費',     sub: '領現／繳卡／儲值' },
+  { id: 't3',  num: 3,  icon: '💼', title: '銀行與薪資拆解',   sub: '應發減勞健保自提' },
+  { id: 't4',  num: 4,  icon: '🚇', title: '悠遊卡自動加值',   sub: '餘額不足自動補' },
+  { id: 't5',  num: 5,  icon: '🎁', title: '點數效期與提醒',   sub: 'FEFO快過期先扣' },
+  { id: 't6',  num: 6,  icon: '💳', title: '信用卡結帳分期',   sub: '推估本期帳單與上限' },
+  { id: 't7',  num: 7,  icon: '🏠', title: '貸款本息自動拆',   sub: '本金減債息算花費' },
+  { id: 't8',  num: 8,  icon: '📈', title: '證券與 T+2 交割',  sub: '盤後報價與保留款' },
+  { id: 't9',  num: 9,  icon: '⚠',  title: '90天資金缺口預警', sub: '避免跳票違約交割' },
+  { id: 't10', num: 10, icon: '🐷', title: '存錢罐與醫療報稅', sub: '年度大帳單按月攤' },
+  { id: 't11', num: 11, icon: '🧾', title: '代墊拆帳與發票',   sub: '載具條碼與統編歸戶' },
+  { id: 't12', num: 12, icon: '🛵', title: '愛車管家與保養',   sub: '機油里程／強制險' },
 ];
 
+// Complete 12-Module Interactive Spotlight Tour Scripts (36 steps total!)
 const TOURS = {
-  home: [
-    { tab: 'home', sel: '#heroCard', title: '真實可動用現金總覽', text: '這裡只計算真正能拿來花的現金與活存，已排除「點數」與「股票」，避免誤判荷包厚度。' },
-    { tab: 'home', sel: '#alertsAnchor', title: '三大即時預警卡', text: '自動偵測「資金缺口」、「快到期點數」與「機車機油／強制險」，點按鈕就能直接一鍵補錢或折抵。' },
-    { tab: 'home', sel: '#fabBtn', title: '隨時點「＋」3 秒記一筆', text: '不管在哪個頁面，按一下中央大按鈕就會滑出圖示記帳抽屜，不中斷原本瀏覽的畫面！' },
+  t1: [
+    { openEntry: { mode: 'exp', merchantId: '711', amount: 65 }, sel: '#stepMerchantGrid', title: '① 點商家圖示自動帶入全部', text: '點一下「7-11」或「全家」，系統立刻自動幫你選好分類、常用付款方式與預估點數回饋。' },
+    { openEntry: { mode: 'exp', merchantId: '711', amount: 65 }, sel: '#quickAmtsRow', title: '② 常用金額膠囊免打字', text: '上方有該店家最常花的金額快捷鍵（如 $35、$55、$65），點一下就不用手動按鍵盤。' },
+    { openEntry: { mode: 'exp', merchantId: '711', amount: 65 }, sel: '#previewStrip', title: '③ 白話流向確認後一鍵儲存', text: '儲存前都會用白話預覽「扣哪裡的錢、剩多少」，存錯還有 5 秒復原鍵，零心理壓力！' },
   ],
-  entry: [
-    { openEntry: true, mode: 'exp', sel: '#stepMerchantGrid', title: 'Step 1：點商家自動帶入全部', text: '點選 7-11、全家、診所或加油，系統自動幫你填好分類、常用付款卡與預估點數回饋。' },
-    { openEntry: true, mode: 'exp', sel: '#stepToolBox', title: 'Step 2：悠遊卡／電支智慧連動', text: '試著選「悠遊卡」並輸入 $120！餘額只剩 $80 時，下方會立刻出現「聯名卡自動加值 $500」白話預覽。' },
-    { openEntry: true, mode: 'exp', sel: '#addonBar', title: 'Step 3：按需打開進階小開關', text: '平日保持極簡；需要時再點「🎁 折抵點數」、「⛽ 記里程」或「🏥 醫療報稅」，完全不占畫面！' },
+  t2: [
+    { openEntry: { mode: 'xfer', from: 'bank_salary', to: 'bank_main', amount: 3200 }, sel: '#xferBox', title: '① 選擇「從哪」搬到「哪裡」', text: '領現金、繳信用卡費、儲值悠遊卡或轉帳到交割戶，全都切換到「⇄ 搬錢」分頁操作。' },
+    { openEntry: { mode: 'xfer', from: 'bank_salary', to: 'bank_main', amount: 3200 }, sel: '#xferPresets', title: '② 一鍵套用常見搬錢情境', text: '點「補玉山活存缺口」或「ATM 領現」，會自動幫你選好對應帳戶與建議金額。' },
+    { openEntry: { mode: 'xfer', from: 'bank_salary', to: 'bank_main', amount: 3200 }, sel: '#previewStrip', title: '③ 嚴格隔離：不算生活花費', text: '注意預覽條標示「不算花費，總資產不變」，確保你的每月生活開銷報表不會重複計算！' },
   ],
-  assets: [
-    { tab: 'assets', sel: '#walletSection', title: '現金與電支票證即時同步', text: '每次記帳或自動加值後，悠遊卡、全支付與銀行餘額都會立刻更新，也能隨時手動校正。' },
-    { tab: 'assets', sel: '#pointSection', title: '點數獨立管理（不混現金）', text: '顯示每一批快到期的點數與效期規則（如滾動延長制），折抵時自動先扣最急迫的批次。' },
-    { tab: 'assets', sel: '#garageSection', title: '🛵 愛車健康與規費卡片', text: '加油順手記里程就會更新「剩餘可騎 km」，白牌機車自動免徵牌照稅，只提醒燃料費與強制險。' },
+  t3: [
+    { openEntry: { mode: 'inc', incId: 'sal' }, sel: '#incGrid', title: '① 區分薪資、股利與發票中獎', text: '收入分頁內建台灣常見入帳類型，點選後自動對應預設入帳銀行帳戶。' },
+    { openEntry: { mode: 'inc', incId: 'sal' }, sel: '#salaryDetailCard', title: '② 薪資拆解：應發減勞健保與自提', text: '可展開設定「勞健保扣除」與「勞退自提 6%」，同時追蹤真實薪資成長與實際入帳現金。' },
+    { openEntry: { mode: 'inc', incId: 'sal' }, sel: '#previewStrip', title: '③ 實領金額自動匯入薪轉戶', text: '儲存後只會將真正進到戶頭的「實領 $52,400」加進永豐薪轉戶可用餘額。' },
+  ],
+  t4: [
+    { openEntry: { mode: 'exp', merchantId: '711', amount: 120 }, sel: '#stepToolBox', title: '① 悠遊卡目前餘額只剩 $80', text: '這裡已幫你選好「悠遊卡」，系統偵測到目前卡片晶片餘額為 $80。' },
+    { openEntry: { mode: 'exp', merchantId: '711', amount: 120 }, sel: '#amtDisplay', title: '② 輸入超過餘額的消費 $120', text: '買超商便當加飲料共 $120，已經超過卡片裡現有的 $80。' },
+    { openEntry: { mode: 'exp', merchantId: '711', amount: 120 }, sel: '#previewStrip', title: '③ 背景自動觸發聯名卡加值 $500！', text: '預覽條亮橘燈！儲存時系統會自動先從永豐聯名卡補 $500 到悠遊卡，再扣 $120，餘額自動變 $460。' },
+  ],
+  t5: [
+    { tab: 'assets', sel: '#pointSection', title: '① 點數獨立管理，不混充救命現金', text: 'LINE Points、全點、OPENPOINT 獨立列在點數資產區，並標示效期規則（如滾動延長制）。' },
+    { openEntry: { mode: 'exp', merchantId: 'dining', amount: 180, redeemPoints: true, ptWalletId: 'pt_line' }, sel: '#pointPanel', title: '② 快過期的批次自動先扣（FEFO）', text: '打開「🎁 折抵點數」後，系統會優先消耗 4 天後到期的 128 點批次，避免點數過期浪費。' },
+    { openEntry: { mode: 'exp', merchantId: 'dining', amount: 180, redeemPoints: true, ptWalletId: 'pt_line' }, sel: '#previewStrip', title: '③ 複合分錄保留完整開銷紀錄', text: '餐飲 $180 拆成「點數折抵 128 點＋聯名卡實付 $52」，既省現金又不低估真實餐費。' },
+  ],
+  t6: [
+    { tab: 'assets', sel: '#cardSection', title: '① 結帳日鎖定本期與下期帳單', text: '每張卡依「結帳日」自動歸戶統計「已出帳待繳」與「本期未出帳」，並在繳款日自動扣款。' },
+    { tab: 'assets', sel: '#installmentBox', title: '② 分期付款按月計入預估帳單', text: '分期總額會先佔用可用額度，但每月帳單只會計入「當期分期款」，不會讓單月支出暴衝。' },
+    { tab: 'assets', sel: '#cardRewardBar', title: '③ 指定通路回饋上限進度條', text: '即時監控行動支付加碼回饋是否快刷滿上限，快滿時提醒你改刷另一張主力卡！' },
+  ],
+  t7: [
+    { tab: 'assets', sel: '#loanSection', title: '① 房貸／車貸自動到期扣款', text: '設定一次貸款條件與扣款銀行，每月到期日自動執行扣款並更新剩餘本金。' },
+    { tab: 'assets', sel: '#loanSplitBar', title: '② 本金減債、只有利息算花費', text: '月繳 $23,500 自動拆成「還本金 $15,100（減少負債）」與「利息 $8,400（計入支出）」。' },
+    { tab: 'assets', sel: '#loanSimulateBtn', title: '③ 點擊按鈕可現場模擬扣款', text: '你可以直接按一下「模擬本月扣款」，觀察貸款餘額下降且生活支出報表不會被灌水。' },
+  ],
+  t8: [
+    { tab: 'assets', sel: '#stockSection', title: '① 支援台股與美股即時折算台幣', text: '同時管理 .TW 上市櫃、ETF 與美股部位，依台股慣例以紅漲綠跌呈現未實現損益。' },
+    { tab: 'assets', sel: '#stockRefreshBtn', title: '② Yahoo 報價快取與狀態燈號', text: '盤後自動抓價並快取；若遇休市或限流會保留舊價並亮燈提示，也可一鍵刷新或手動覆寫。' },
+    { tab: 'assets', sel: '#t2Badge', title: '③ T+2 交割款自動保留預警', text: '今天買進股票，後天（T+2）才從玉山交割戶扣款，系統會提前把這筆錢鎖進待扣清單。' },
+  ],
+  t9: [
+    { tab: 'home', sel: '#heroCard', title: '① 掌握真正可動用的現金水位', text: '首頁大數字只加總現金與銀行活存，幫你看清手頭真正能調度的資金。' },
+    { tab: 'home', sel: '#alertsAnchor', title: '② 首頁提前亮起資金缺口紅燈', text: '當活存餘額小於「即將扣款卡費＋T+2交割款」時，首頁直接算出差額並提供一鍵補錢按鈕。' },
+    { tab: 'more', sel: '#forecastCard', title: '③ 未來 90 天資金走勢折線圖', text: '把薪資日、卡費日、房貸與保費全部畫在同一條時間軸上，低於安全水位立刻標紅點。' },
+  ],
+  t10: [
+    { tab: 'more', sel: '#sinkingCard', title: '① 年度大額帳單除以 12 按月存', text: '把 5 月綜所稅、年繳保費與機車規費除以 12 個月攤平，繳費月份不再突然荷包大失血。' },
+    { openEntry: { mode: 'exp', merchantId: 'medical', amount: 350, openMedical: true }, sel: '#medicalPanel', title: '② 醫療收據打勾＋區分就診家人', text: '看診記帳時自動勾選「列入報稅收據」，還能標記本人、配偶、小孩或長輩方便歸戶。' },
+    { tab: 'ledger', ledgerFilter: 'tax', sel: '#ledgerFilterBar', title: '③ 報稅季一鍵篩出全部醫療單據', text: '明年 5 月報稅時，在帳本點一下「🏥 報稅醫療」篩選膠囊，所有可列舉收據立刻列出來！' },
+  ],
+  t11: [
+    { openEntry: { mode: 'exp', merchantId: 'dining', amount: 1000, openSplit: true, splitFriendAmt: '750' }, sel: '#splitPanel', title: '① 聚餐先刷卡？輸入幫朋友代墊金額', text: '刷卡 $1,000 幫朋友先墊 $750，填入代墊金額後這筆錢會歸入「應收代墊池」。' },
+    { openEntry: { mode: 'exp', merchantId: 'dining', amount: 1000, openSplit: true, splitFriendAmt: '750' }, sel: '#previewStrip', title: '② 餐飲報表只算你自己的 $250', text: '預覽條清楚顯示「你 $250 ＋ 代墊朋友 $750 不算開銷」，月底餐飲預算完全不會失真！' },
+    { tab: 'more', sel: '#invoiceCarrierCard', title: '③ 手機條碼載具與發票掃碼歸戶', text: '可直接在這裡出示載具條碼，或點「📷 模擬掃描發票」自動辨識超商統編帶入記帳。' },
+  ],
+  t12: [
+    { tab: 'assets', sel: '#garageSection', title: '① 125cc 機車自動免徵牌照稅', text: '輸入車種與排氣量後，自動套用台灣規費規則（白牌免牌照稅），並同步追蹤機油與強制險倒數。' },
+    { openEntry: { mode: 'exp', merchantId: 'fuel', amount: 120, openFuel: true }, sel: '#fuelPanel', title: '② 加油順手填里程，自動算油耗', text: '記加油費時輸入當前總里程與公升數，即時算出平均油耗（km/L）與距離下次換機油還剩幾公里。' },
+    { openEntry: { mode: 'exp', merchantId: 'fuel', amount: 120, openFuel: true }, sel: '#saveEntryBtn', title: '③ 儲存後帳務與車庫雙向同步', text: '按一次儲存，除了記下 $120 油資支出，愛車卡片的總里程、油耗與機油倒數都會同步更新！' },
   ]
 };
 
@@ -1356,8 +1422,8 @@ function defaultState() {
       bank_salary: { id: 'bank_salary', name: '永豐薪轉戶', type: 'BANK', balance: 42800, meta: '每月 5 日入帳｜免費跨轉剩 8/10 次', pendingT2: 0, badge: '豐', color: '#B91C1C' },
       ewallet_px: { id: 'ewallet_px', name: '全支付錢包', type: 'E_WALLET', balance: 1250, meta: '儲值餘額帳戶', badge: '全', color: '#1E3A8A' },
       easycard: { id: 'easycard', name: '悠遊卡(通勤)', type: 'STORED_CARD', balance: 80, meta: '已開通聯名卡自動加值 $500', badge: '悠', color: '#0284C7' },
-      card_daway: { id: 'card_daway', name: '永豐聯名卡', type: 'CREDIT_CARD', balance: 0, statementDue: 14200, unbilled: 8420, limit: 120000, cycleDay: 15, dueDay: 28, autoPayBank: 'bank_main', rewardUsed: 320, rewardCap: 500, badge: '永', color: '#DC2626' },
-      card_unicard: { id: 'card_unicard', name: '玉山行動卡', type: 'CREDIT_CARD', balance: 0, statementDue: 0, unbilled: 3850, limit: 100000, cycleDay: 20, dueDay: 5, autoPayBank: 'bank_salary', rewardUsed: 180, rewardCap: 500, badge: '山', color: '#047857' },
+      card_daway: { id: 'card_daway', name: '永豐聯名卡', type: 'CREDIT_CARD', balance: 0, statementDue: 14200, unbilled: 8420, limit: 120000, cycleDay: 15, dueDay: 28, autoPayBank: 'bank_main', rewardUsed: 320, rewardCap: 500, installmentNote: 'iPhone 0利率分期 第 4/12 期（本期 $2,500）', badge: '永', color: '#DC2626' },
+      card_unicard: { id: 'card_unicard', name: '玉山行動卡', type: 'CREDIT_CARD', balance: 0, statementDue: 0, unbilled: 3850, limit: 100000, cycleDay: 20, dueDay: 5, autoPayBank: 'bank_salary', rewardUsed: 180, rewardCap: 500, installmentNote: '', badge: '山', color: '#047857' },
       loan_home: { id: 'loan_home', name: '自住房屋貸款', type: 'LOAN', balance: 4820000, monthlyPay: 23500, principalPart: 15100, interestPart: 8400, badge: '貸', color: '#475569' },
     },
     pointWallets: {
@@ -1389,6 +1455,7 @@ function defaultState() {
       { sym: '2330.TW', name: '台積電', shares: 100, avg: 980.0, price: 1095.0, cur: 'TWD' },
       { sym: 'VT', name: '全球股市ETF', shares: 10, avg: 112.0, price: 124.5, cur: 'USD' },
     ],
+    quoteUpdatedAt: '13:35 收盤快取',
     fxRate: 32.1,
     vehicle: {
       nickname: '通勤小灰',
@@ -1415,7 +1482,7 @@ function defaultState() {
       { id: 'tx1', date: '2026-12-26', time: '12:15', kind: 'exp', title: '餐廳午餐', merchant: '餐廳', cat: '正餐', amount: 185, cashPaid: 185, ptUsed: 0, ptWallet: null, ptEarned: 4, tool: 'LINE Pay', srcName: '永豐聯名卡', tags: ['LINE Pay'], badge: '餐', color: '#EA580C' },
       { id: 'tx2', date: '2026-12-26', time: '08:20', kind: 'exp', title: '捷運通勤', merchant: '捷運/交通', cat: '通勤交通', amount: 30, cashPaid: 30, ptUsed: 0, ptWallet: null, ptEarned: 0, tool: '悠遊卡', srcName: '悠遊卡(通勤)', tags: ['悠遊卡'], badge: '捷', color: '#0284C7' },
       { id: 'tx3', date: '2026-12-25', time: '19:40', kind: 'exp', title: '全家 採買', merchant: '全家', cat: '餐飲/超商', amount: 149, cashPaid: 119, ptUsed: 30, ptWallet: 'pt_px', ptEarned: 2, tool: '全支付', srcName: '全支付錢包', tags: ['折抵30點'], badge: 'FM', color: '#0068B7' },
-      { id: 'tx4', date: '2026-12-25', time: '14:05', kind: 'exp', title: '診所掛號', merchant: '診所/醫院', cat: '醫療保健', amount: 200, cashPaid: 200, ptUsed: 0, ptWallet: null, ptEarned: 0, tool: '現金', srcName: '現金錢包', tags: ['報稅：醫療收據'], badge: '醫', color: '#DC2626' },
+      { id: 'tx4', date: '2026-12-25', time: '14:05', kind: 'exp', title: '診所掛號', merchant: '診所/醫院', cat: '醫療保健', amount: 200, cashPaid: 200, ptUsed: 0, ptWallet: null, ptEarned: 0, tool: '現金', srcName: '現金錢包', tags: ['報稅：醫療收據(本人)'], badge: '醫', color: '#DC2626' },
       { id: 'tx5', date: '2026-12-24', time: '18:10', kind: 'exp', title: '中油 95無鉛', merchant: '加油', cat: '愛車油資', amount: 120, cashPaid: 120, ptUsed: 0, ptWallet: null, ptEarned: 1, tool: '實體刷卡', srcName: '永豐聯名卡', tags: ['38.6 km/L', '12,450 km'], badge: '油', color: '#15803D' },
       { id: 'tx6', date: '2026-12-23', time: '10:00', kind: 'xfer', title: '儲值全支付', merchant: '內部搬錢', cat: '搬錢', amount: 2000, cashPaid: 2000, ptUsed: 0, tool: '搬錢', srcName: '永豐薪轉戶 → 全支付錢包', tags: ['不算花費'], badge: '⇄', color: '#4F46E5' },
       { id: 'tx7', date: '2026-12-05', time: '09:00', kind: 'inc', title: '每月薪資(實領)', merchant: '薪資收入', cat: '薪資', amount: 52400, cashPaid: 52400, ptUsed: 0, tool: '轉帳', srcName: '永豐薪轉戶', tags: ['應發56,000-扣繳3,600'], badge: '薪', color: '#059669' },
@@ -1429,13 +1496,12 @@ let ledgerFilter = 'all';
 let ledgerQuery = '';
 let undoSnapshot = null;
 let toastTimer = null;
-
-// Entry Drawer Draft
 let entryDraft = {};
 
-// Active Tour
+// Active Tour state
 let activeTour = null;
 let tourIdx = 0;
+let tourChainMode = false;
 
 function loadState() {
   try {
@@ -1485,7 +1551,7 @@ function getMonthPointIncome() {
   const earned = STATE.transactions
     .filter(t => t.date.startsWith('2026-12'))
     .reduce((s, t) => s + (t.ptEarned || 0), 0);
-  return earned + 412; // demo base monthly cashback points
+  return earned + 412;
 }
 function getStockSummary() {
   let market = 0, cost = 0;
@@ -1529,8 +1595,16 @@ function switchTab(tab) {
   document.getElementById(`view-${tab}`).classList.add('active');
   document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
   document.getElementById('mainScroll').scrollTop = 0;
-  const titles = { home: '台帳通', ledger: '帳本明細', assets: '資產與愛車', more: '更多與教學' };
+  const titles = { home: '台帳通', ledger: '帳本明細', assets: '資產與愛車', more: '更多與教學館' };
   document.getElementById('headerTitleText').textContent = titles[tab];
+}
+
+function openTutorialHub() {
+  switchTab('more');
+  setTimeout(() => {
+    const el = document.getElementById('tutorialHubCard');
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, 60);
 }
 
 function renderHeader() {
@@ -1538,6 +1612,8 @@ function renderHeader() {
   pBtn.classList.toggle('active', STATE.settings.privacyMask);
   document.getElementById('privacyIcon').textContent = STATE.settings.privacyMask ? '🙈' : '👁';
   document.getElementById('demoBar').classList.toggle('hidden', !STATE.settings.demoMode);
+  const doneCount = Object.keys(STATE.settings.completedTours || {}).length;
+  document.getElementById('headerTourBadge').textContent = `教學 ${doneCount}/12`;
 }
 
 // ========== HOME VIEW ==========
@@ -1557,7 +1633,6 @@ function renderHome() {
 
   let alertsHtml = '';
 
-  // 1. Shortfall Alert
   if (sf.gap > 0) {
     alertsHtml += `
       <div class="alert-card danger">
@@ -1573,7 +1648,7 @@ function renderHome() {
         </div>
         <div class="alert-actions">
           <button class="btn-xs btn-danger" onclick="openEntry({mode:'xfer', from:'bank_salary', to:'bank_main', amount:${sf.gap}})">⇄ 一鍵從薪轉戶補 ${fmt(sf.gap)}</button>
-          <button class="btn-xs btn-ghost" onclick="openHelp('t2')">什麼是 T+2？</button>
+          <button class="btn-xs btn-ghost" onclick="startTour('t9')">🎓 導覽教學</button>
         </div>
       </div>`;
   } else {
@@ -1589,7 +1664,6 @@ function renderHome() {
       </div>`;
   }
 
-  // 2. Expiring Points Alert
   if ((ptLineExpSum > 0 && !STATE.settings.snoozedWallets.pt_line) || (ptPxExpSum > 0 && !STATE.settings.snoozedWallets.pt_px)) {
     const showLine = ptLineExpSum > 0 && !STATE.settings.snoozedWallets.pt_line;
     const wId = showLine ? 'pt_line' : 'pt_px';
@@ -1616,7 +1690,6 @@ function renderHome() {
       </div>`;
   }
 
-  // 3. Scooter Oil Maintenance & Compulsory Insurance Alert
   const oilUrgent = oilRemain <= 200;
   alertsHtml += `
     <div class="alert-card ${oilUrgent ? 'blue' : 'ok'}">
@@ -1645,7 +1718,6 @@ function renderHome() {
   `).join('');
 
   document.getElementById('view-home').innerHTML = `
-    <!-- Hero Liquid Cash Card -->
     <div class="card hero-card" id="heroCard">
       <div class="hero-top">
         <div>
@@ -1673,21 +1745,18 @@ function renderHome() {
       </div>
     </div>
 
-    <!-- 1-Tap Quick Presets -->
     <div class="section-hdr">
       <span>⚡ 1 秒常用速記</span>
       <span style="font-size:11px;font-weight:600;color:var(--primary)" onclick="openEntry({mode:'exp'})">更多商家 ›</span>
     </div>
     <div class="quick-strip">${presetsHtml}</div>
 
-    <!-- Dynamic Alerts -->
     <div class="section-hdr" id="alertsHeader">
       <span>🔔 即時預警雷達</span>
       <span style="font-size:11px;font-weight:600">資金・點數・愛車</span>
     </div>
     <div id="alertsAnchor">${alertsHtml}</div>
 
-    <!-- Monthly Living Budget Ring Bar -->
     <div class="card">
       <div class="card-title-row">
         <div class="card-title">📊 本月生活費進度 <span style="font-size:11px;color:var(--muted);font-weight:600">(不含搬錢)</span></div>
@@ -1702,7 +1771,7 @@ function renderHome() {
       </div>
       <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:8px">
         <span>本月點數回饋收入：<b class="num" style="color:var(--amber)">+${fmtRaw(getMonthPointIncome())} 點</b></span>
-        <button style="color:var(--primary);font-weight:700" onclick="switchTab('assets')">看明細 ›</button>
+        <button style="color:var(--primary);font-weight:700" onclick="openTutorialHub()">🎓 12堂互動教學 ›</button>
       </div>
     </div>
   `;
@@ -1735,7 +1804,6 @@ function renderLedger() {
     return true;
   });
 
-  // Group by date
   const groups = {};
   list.forEach(t => {
     (groups[t.date] = groups[t.date] || []).push(t);
@@ -1775,7 +1843,7 @@ function renderLedger() {
 
   document.getElementById('view-ledger').innerHTML = `
     <input class="search-input" type="search" placeholder="搜尋 7-11、餐廳、悠遊卡、報稅、加油…" value="${esc(ledgerQuery)}" oninput="ledgerQuery=this.value;renderLedger();const el=document.querySelector('.search-input');el.focus();el.setSelectionRange(el.value.length,el.value.length);" />
-    <div class="filter-bar">
+    <div class="filter-bar" id="ledgerFilterBar">
       ${filters.map(f => `<button class="chip ${ledgerFilter === f.id ? 'active' : ''}" onclick="ledgerFilter='${f.id}';renderLedger()">${f.label}</button>`).join('')}
     </div>
     ${listHtml}
@@ -1808,7 +1876,7 @@ function renderAssets() {
           <div class="circ-badge sm" style="background:${a.color}">${a.badge}</div>
           <div>
             <div class="asset-name">${esc(a.name)}</div>
-            <div class="asset-meta">${esc(a.meta || (a.type === 'CASH' ? '實體現金' : ''))}${a.pendingT2 ? ` ｜ <b style="color:var(--danger)">T+2待扣 ${fmt(a.pendingT2)}</b>` : ''}</div>
+            <div class="asset-meta">${esc(a.meta || (a.type === 'CASH' ? '實體現金' : ''))}${a.pendingT2 ? ` ｜ <b id="t2Badge" style="color:var(--danger)">T+2待扣 ${fmt(a.pendingT2)}</b>` : ''}</div>
           </div>
         </div>
         <div class="asset-val">
@@ -1856,12 +1924,15 @@ function renderAssets() {
             <div class="asset-sub-val" style="color:var(--muted)">未出帳 ${fmt(c.unbilled)}</div>
           </div>
         </div>
-        <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-top:6px">
-          <span>本期加碼回饋上限</span>
-          <span class="num">${fmt(c.rewardUsed)} / ${fmt(c.rewardCap)} (${capPct}%)</span>
-        </div>
-        <div class="prog-track" style="height:5px;margin-top:3px">
-          <div class="prog-fill" style="width:${Math.min(100,capPct)}%;background:${capPct>=85?'var(--amber)':'var(--primary)'}"></div>
+        ${c.installmentNote ? `<div id="installmentBox" style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:8px;padding:5px 8px;font-size:11px;color:#334155;margin-top:6px">📦 ${esc(c.installmentNote)}</div>` : ''}
+        <div ${id==='card_daway' ? 'id="cardRewardBar"' : ''}>
+          <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-top:6px">
+            <span>本期加碼回饋上限</span>
+            <span class="num">${fmt(c.rewardUsed)} / ${fmt(c.rewardCap)} (${capPct}%)</span>
+          </div>
+          <div class="prog-track" style="height:5px;margin-top:3px">
+            <div class="prog-fill" style="width:${Math.min(100,capPct)}%;background:${capPct>=85?'var(--amber)':'var(--primary)'}"></div>
+          </div>
         </div>
       </div>`;
   }).join('');
@@ -1887,8 +1958,10 @@ function renderAssets() {
       </div>`;
   }).join('');
 
+  const loan = acc.loan_home;
+  const prinPct = Math.round((loan.principalPart / loan.monthlyPay) * 100);
+
   document.getElementById('view-assets').innerHTML = `
-    <!-- Net worth card -->
     <div class="card" style="background:#0F172A;color:#FFF;border:none">
       <div style="display:flex;justify-content:space-between;align-items:center">
         <span style="font-size:12px;opacity:0.8">預估淨資產（不含自住房產與點數）</span>
@@ -1900,7 +1973,6 @@ function renderAssets() {
       </div>
     </div>
 
-    <!-- Wallets & Banks -->
     <div class="card" id="walletSection">
       <div class="card-title-row">
         <div class="card-title">🏦 現金、銀行與電支票證</div>
@@ -1909,7 +1981,6 @@ function renderAssets() {
       ${walletRows}
     </div>
 
-    <!-- Point Wallets -->
     <div class="card" id="pointSection">
       <div class="card-title-row">
         <div class="card-title">🎁 點數錢包 <span style="font-size:11px;color:var(--muted);font-weight:600">(非現金資產 ≈ ${fmt(totalPts)})</span></div>
@@ -1918,11 +1989,10 @@ function renderAssets() {
       ${pointRows}
       <div style="margin-top:10px;display:flex;gap:8px">
         <button class="btn-xs btn-amber" style="flex:1;justify-content:center" onclick="openEntry({mode:'exp', merchantId:'dining', redeemPoints:true, ptWalletId:'pt_line'})">🎁 折抵 LINE Points</button>
-        <button class="btn-xs btn-ghost" onclick="openHelp('points_rolling')">效期規則</button>
+        <button class="btn-xs btn-ghost" onclick="startTour('t5')">🎓 導覽</button>
       </div>
     </div>
 
-    <!-- Scooter / Vehicle Garage -->
     <div class="card veh-card" id="garageSection">
       <div style="display:flex;justify-content:space-between;align-items:flex-start">
         <div>
@@ -1960,8 +2030,7 @@ function renderAssets() {
       </div>
     </div>
 
-    <!-- Credit Cards -->
-    <div class="card">
+    <div class="card" id="cardSection">
       <div class="card-title-row">
         <div class="card-title">💳 信用卡與預估帳單</div>
         <button class="q-btn" onclick="openHelp('credit_cycle')">?</button>
@@ -1969,11 +2038,10 @@ function renderAssets() {
       ${cardRows}
     </div>
 
-    <!-- Securities -->
-    <div class="card">
+    <div class="card" id="stockSection">
       <div class="card-title-row">
-        <div class="card-title">📈 證券庫存 <span style="font-size:10px;color:var(--tw-down);background:#ECFDF5;padding:2px 6px;border-radius:6px">🟢 Yahoo 盤後快取</span></div>
-        <button class="q-btn" onclick="openHelp('t2')">?</button>
+        <div class="card-title">📈 證券庫存</div>
+        <button class="btn-xs btn-ghost" id="stockRefreshBtn" style="padding:4px 8px;font-size:11px;color:var(--tw-down);background:#ECFDF5" onclick="simulateYahooRefresh()">🟢 ${esc(STATE.quoteUpdatedAt)} ↻</button>
       </div>
       ${stockRows}
       <div style="margin-top:10px;padding-top:8px;border-top:1px solid #F1F5F9;display:flex;justify-content:space-between;font-size:12px">
@@ -1982,18 +2050,28 @@ function renderAssets() {
       </div>
     </div>
 
-    <!-- Loan -->
-    <div class="card">
+    <div class="card" id="loanSection">
       <div class="card-title-row">
         <div class="card-title">🏠 貸款（自動本息拆解）</div>
         <button class="q-btn" onclick="openHelp('loan_split')">?</button>
       </div>
-      <div class="asset-item">
-        <div>
-          <div class="asset-name">${esc(acc.loan_home.name)}</div>
-          <div class="asset-meta">月繳 ${fmt(acc.loan_home.monthlyPay)} ＝ 本金 ${fmt(acc.loan_home.principalPart)} (減債) ＋ 利息 ${fmt(acc.loan_home.interestPart)} (支出)</div>
+      <div class="asset-item" style="display:block">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div class="asset-name">${esc(loan.name)}</div>
+          <div class="asset-main-val num">${fmt(loan.balance)}</div>
         </div>
-        <div class="asset-main-val num">${fmt(acc.loan_home.balance)}</div>
+        <div id="loanSplitBar" style="margin-top:8px">
+          <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted)">
+            <span>本金 ${fmt(loan.principalPart)} (減債 ${prinPct}%)</span>
+            <span>利息 ${fmt(loan.interestPart)} (算花費)</span>
+          </div>
+          <div class="prog-track" style="height:7px;margin-top:4px;background:#FDE68A">
+            <div class="prog-fill" style="width:${prinPct}%;background:var(--primary)"></div>
+          </div>
+        </div>
+        <div style="margin-top:10px;display:flex;gap:8px">
+          <button class="btn-xs btn-ghost" id="loanSimulateBtn" style="flex:1;justify-content:center" onclick="simulateLoanPay()">⚡ 模擬本月自動扣款 (${fmt(loan.monthlyPay)})</button>
+        </div>
       </div>
     </div>
   `;
@@ -2017,7 +2095,6 @@ function renderMore() {
       </div>`;
   }).join('');
 
-  // Simple SVG 90-day projection sparkline (illustrating shortfall dip & recovery)
   const sf = getShortfallInfo();
   const hasGap = sf.gap > 0;
   const pts = hasGap
@@ -2025,8 +2102,35 @@ function renderMore() {
     : '10,42 52,38 85,50 130,28 185,42 235,34 285,44 340,18';
 
   document.getElementById('view-more').innerHTML = `
+    <!-- 12-Module Interactive Tutorial Hub -->
+    <div class="card" id="tutorialHubCard" style="border:1.5px solid #99F6E4">
+      <div class="card-title-row">
+        <div class="card-title">🎓 新手教學館（12 堂全實機導覽）</div>
+        <span style="font-size:11px;font-weight:800;color:var(--primary)">已完成 ${completedCount} / 12</span>
+      </div>
+      <div style="margin-bottom:10px">
+        <button class="btn-xs btn-primary" style="width:100%;justify-content:center;padding:10px;border-radius:12px" onclick="startChainTour('t1')">
+          ▶ 連續闖關全部 12 堂互動導覽
+        </button>
+      </div>
+      <div class="tut-grid">
+        ${TUTORIAL_MODULES.map(m => {
+          const isDone = !!(STATE.settings.completedTours && STATE.settings.completedTours[m.id]);
+          return `
+            <button class="tut-tile ${isDone ? 'done' : ''}" onclick="startTour('${m.id}')">
+              <div class="tut-tile-top">
+                <span>${m.icon}</span>
+                <span style="font-size:10.5px;color:var(--primary);font-weight:800">${isDone ? '已學 ✓' : `第${m.num}堂 ›`}</span>
+              </div>
+              <div class="tut-tile-title">${m.title}</div>
+              <div class="tut-tile-sub">${m.sub}</div>
+            </button>`;
+        }).join('')}
+      </div>
+    </div>
+
     <!-- 90-Day Forecast Sparkline -->
-    <div class="card">
+    <div class="card" id="forecastCard">
       <div class="card-title-row">
         <div class="card-title">📅 未來 90 天資金走勢預測</div>
         <button class="q-btn" onclick="openHelp('shortfall')">?</button>
@@ -2042,7 +2146,7 @@ function renderMore() {
     </div>
 
     <!-- Sinking Funds -->
-    <div class="card">
+    <div class="card" id="sinkingCard">
       <div class="card-title-row">
         <div class="card-title">🐷 年度大額存錢罐（自動除以 12）</div>
         <button class="q-btn" onclick="openHelp('medical_tax')">?</button>
@@ -2050,24 +2154,19 @@ function renderMore() {
       ${sfRows}
     </div>
 
-    <!-- 12-Module Tutorial Hub -->
-    <div class="card">
+    <!-- E-Invoice Carrier Card -->
+    <div class="card" id="invoiceCarrierCard">
       <div class="card-title-row">
-        <div class="card-title">🎓 新手教學館（12 大主題）</div>
-        <span style="font-size:11px;font-weight:800;color:var(--primary)">已體驗 ${completedCount} / 3 導覽</span>
+        <div class="card-title">🧾 電子發票手機條碼載具</div>
+        <span style="font-size:11px;color:var(--muted)">單月 25 日自動對獎</span>
       </div>
-      <div class="tut-grid">
-        ${TUTORIAL_MODULES.map(m => {
-          const isDone = m.tour && STATE.settings.completedTours[m.tour];
-          const action = m.tour ? `startTour('${m.tour}')` : `openHelp('${m.help}')`;
-          return `
-            <button class="tut-tile ${isDone ? 'done' : ''}" onclick="${action}">
-              <div class="tut-tile-top"><span>${m.icon}</span><span style="font-size:11px;color:var(--primary);font-weight:800">${m.tour ? (isDone ? '已學 ✓' : '互動導覽 ›') : '圖解 ›'}</span></div>
-              <div class="tut-tile-title">${m.title}</div>
-              <div class="tut-tile-sub">${m.sub}</div>
-            </button>`;
-        }).join('')}
+      <div class="barcode-box">
+        <div class="barcode-bars"></div>
+        <div class="num" style="font-size:13px;font-weight:800;letter-spacing:2px">/TW-8899A</div>
       </div>
+      <button class="btn-xs btn-ghost" style="width:100%;justify-content:center;padding:10px" onclick="simulateInvoiceScan()">
+        📷 模擬掃描超商發票 QR Code（自動帶入 7-11 $85）
+      </button>
     </div>
 
     <!-- Settings -->
@@ -2095,7 +2194,7 @@ function renderMore() {
         <button class="switch ${STATE.settings.demoMode ? 'on' : ''}" onclick="STATE.settings.demoMode=!STATE.settings.demoMode;persist();renderHeader();renderMore()"></button>
       </div>
       <div style="margin-top:12px">
-        <button class="btn-xs btn-ghost" style="width:100%;justify-content:center;padding:11px" onclick="resetDemo()">↺ 重置示範帳本與教學進度</button>
+        <button class="btn-xs btn-ghost" style="width:100%;justify-content:center;padding:11px" onclick="resetDemo()">↺ 重置示範帳本與全部教學進度</button>
       </div>
     </div>
   `;
@@ -2124,6 +2223,7 @@ function openEntry(opts = {}) {
       openSplit: false,
       splitFriendAmt: '',
       incId: 'sal',
+      pensionSelfOn: true,
       xferFrom: 'bank_salary',
       xferTo: 'bank_main',
     };
@@ -2132,23 +2232,26 @@ function openEntry(opts = {}) {
     entryDraft = {
       mode,
       merchantId: m.id,
-      toolId: m.tool,
-      sourceId: m.src,
+      toolId: opts.toolId || m.tool,
+      sourceId: opts.sourceId || m.src,
       expr: opts.amount ? String(opts.amount) : '',
       redeemPoints: !!opts.redeemPoints,
       ptWalletId: opts.ptWalletId || m.ptWallet || 'pt_line',
       openFuel: !!opts.openFuel || !!m.isFuel,
       fuelOdo: String(STATE.vehicle.odometer + 165),
       fuelLiters: '4.2',
-      openMedical: !!m.isMedical,
+      openMedical: !!opts.openMedical || !!m.isMedical,
       medicalMember: '本人',
       taxDeduct: true,
-      openSplit: false,
-      splitFriendAmt: '',
-      incId: 'sal',
+      openSplit: !!opts.openSplit,
+      splitFriendAmt: opts.splitFriendAmt || '',
+      incId: opts.incId || 'sal',
+      pensionSelfOn: true,
       xferFrom: opts.from || 'bank_salary',
       xferTo: opts.to || 'bank_main',
     };
+    if (mode === 'inc' && !entryDraft.expr) entryDraft.expr = '52400';
+    if (mode === 'xfer' && !entryDraft.expr) entryDraft.expr = String(getShortfallInfo().gap || 1000);
   }
   document.getElementById('sheetBackdrop').classList.add('open');
   document.getElementById('entrySheet').classList.add('open');
@@ -2162,8 +2265,8 @@ function closeEntry() {
 
 function setEntryMode(mode) {
   entryDraft.mode = mode;
-  if (mode === 'inc' && !entryDraft.expr) entryDraft.expr = String(INCOME_PRESETS[0].amt);
-  if (mode === 'xfer' && !entryDraft.expr) entryDraft.expr = String(getShortfallInfo().gap || 1000);
+  if (mode === 'inc') entryDraft.expr = entryDraft.incId === 'sal' ? (entryDraft.pensionSelfOn ? '52400' : '54000') : String(INCOME_PRESETS.find(x=>x.id===entryDraft.incId).amt);
+  if (mode === 'xfer') entryDraft.expr = String(getShortfallInfo().gap || 1000);
   renderEntry();
 }
 
@@ -2231,18 +2334,16 @@ function computePreview() {
     return {
       total,
       css: '',
-      html: `↙ 收入入帳：[${esc(inc.name)}] ─$${total.toLocaleString()}→ [${esc(targetAcc.name)}]`,
+      html: `↙ 收入實領入帳：[${esc(inc.name)}] ─$${total.toLocaleString()}→ [${esc(targetAcc.name)}]`,
       earnedPts: 0,
       disabled: total <= 0,
     };
   }
 
-  // Expense mode
   const m = MERCHANTS.find(x => x.id === entryDraft.merchantId);
   const tool = PAYMENT_TOOLS.find(x => x.id === entryDraft.toolId);
   const srcAcc = STATE.accounts[entryDraft.sourceId];
 
-  // Points FEFO redeem calculation
   let ptUsed = 0;
   let ptWallet = null;
   if (entryDraft.redeemPoints && total > 0) {
@@ -2254,7 +2355,6 @@ function computePreview() {
   const myExpense = Math.max(0, total - splitFriend);
   const netCash = Math.max(0, total - ptUsed);
 
-  // EasyCard Auto-load check!
   let autoLoadAmt = 0;
   let afterBal = srcAcc.balance - netCash;
   if (tool.id === 'EASYCARD' && tool.autoLoad.enabled && srcAcc.balance < netCash) {
@@ -2305,12 +2405,12 @@ function renderEntry() {
       .map(id => `<option value="${id}">${esc(STATE.accounts[id].name)}${STATE.accounts[id].type==='CREDIT_CARD'?` (待繳 ${fmt(STATE.accounts[id].statementDue)})`:` (${fmt(STATE.accounts[id].balance)})`}</option>`).join('');
     body.innerHTML = `
       <div class="step-label"><span class="step-num">1</span> 選擇搬錢起點與終點（領現／繳卡費／儲值不算支出）</div>
-      <div class="transfer-box">
+      <div class="transfer-box" id="xferBox">
         <select class="xfer-select" id="xferFromSel" onchange="entryDraft.xferFrom=this.value;updateEntryFooter()">${accOpts}</select>
         <span style="font-weight:900;color:var(--indigo);font-size:18px">→</span>
         <select class="xfer-select" id="xferToSel" onchange="entryDraft.xferTo=this.value;updateEntryFooter()">${accOpts}</select>
       </div>
-      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
+      <div id="xferPresets" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
         <button class="chip" onclick="entryDraft.xferFrom='bank_salary';entryDraft.xferTo='bank_main';entryDraft.expr=String(getShortfallInfo().gap||3200);renderEntry()">補玉山活存缺口</button>
         <button class="chip" onclick="entryDraft.xferFrom='bank_main';entryDraft.xferTo='cash';entryDraft.expr='2000';renderEntry()">ATM 領現 $2,000</button>
         <button class="chip" onclick="entryDraft.xferFrom='bank_main';entryDraft.xferTo='easycard';entryDraft.expr='500';renderEntry()">儲值悠遊卡 $500</button>
@@ -2324,31 +2424,42 @@ function renderEntry() {
   }
 
   if (entryDraft.mode === 'inc') {
+    const netSal = entryDraft.pensionSelfOn ? 52400 : 54000;
     body.innerHTML = `
       <div class="step-label"><span class="step-num">1</span> 選擇收入類型</div>
-      <div class="merchant-grid" style="grid-template-columns:repeat(2,1fr)">
+      <div class="merchant-grid" id="incGrid" style="grid-template-columns:repeat(2,1fr)">
         ${INCOME_PRESETS.map(p => `
-          <button class="m-btn ${entryDraft.incId===p.id?'active':''}" style="flex-direction:row;justify-content:flex-start;padding:10px 12px;min-height:54px;gap:8px" onclick="entryDraft.incId='${p.id}';entryDraft.expr='${p.amt}';renderEntry()">
+          <button class="m-btn ${entryDraft.incId===p.id?'active':''}" style="flex-direction:row;justify-content:flex-start;padding:10px 12px;min-height:54px;gap:8px" onclick="entryDraft.incId='${p.id}';entryDraft.expr='${p.id==='sal'?netSal:p.amt}';renderEntry()">
             <span style="font-size:20px">${p.icon}</span>
             <div style="text-align:left">
               <div style="font-size:13px">${p.name}</div>
               <div style="font-size:10px;color:var(--muted);font-weight:500">${p.note}</div>
             </div>
           </button>`).join('')}
-      </div>`;
-    qRow.innerHTML = [200, 1000, 1850, 52400].map(a => `<button class="qamt-btn" onclick="entryDraft.expr='${a}';updateEntryFooter()">$${a}</button>`).join('');
+      </div>
+      ${entryDraft.incId === 'sal' ? `
+        <div class="sub-panel" id="salaryDetailCard" style="margin-top:8px">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <b>💼 薪資結構自動拆解</b>
+            <label style="font-size:11px;display:flex;align-items:center;gap:4px">
+              <input type="checkbox" ${entryDraft.pensionSelfOn?'checked':''} onchange="entryDraft.pensionSelfOn=this.checked;entryDraft.expr=this.checked?'52400':'54000';renderEntry()" /> 勞退自提 6% (-$1,600)
+            </label>
+          </div>
+          <div style="font-size:11.5px;color:#334155;margin-top:6px">
+            應發本薪 <b>$56,000</b> − 勞健保 <b>$2,000</b> ${entryDraft.pensionSelfOn ? '− 勞退自提 <b>$1,600</b>' : ''} ＝ 實領入帳 <b style="color:var(--primary)">$${netSal.toLocaleString()}</b>
+          </div>
+        </div>` : ''}`;
+    qRow.innerHTML = [200, 1000, 1850, netSal].map(a => `<button class="qamt-btn" onclick="entryDraft.expr='${a}';updateEntryFooter()">$${a}</button>`).join('');
     updateEntryFooter();
     return;
   }
 
-  // Expense Mode (3-step flow!)
   const m = MERCHANTS.find(x => x.id === entryDraft.merchantId);
   const tool = PAYMENT_TOOLS.find(x => x.id === entryDraft.toolId);
   const ptW = STATE.pointWallets[entryDraft.ptWalletId] || STATE.pointWallets.pt_line;
   const ptAvail = ptTotal(ptW);
   const soonLots = ptExpiring(ptW, 14);
 
-  // Fuel live km/L calculation
   const newOdo = parseInt(entryDraft.fuelOdo) || 0;
   const liters = parseFloat(entryDraft.fuelLiters) || 0;
   const tripKm = Math.max(0, newOdo - STATE.vehicle.odometer);
@@ -2387,7 +2498,6 @@ function renderEntry() {
       </div>
     </div>
 
-    <!-- Step 3: On-demand Addon Icon Strip -->
     <div class="addon-bar" id="addonBar">
       <button class="addon-pill ${entryDraft.redeemPoints ? 'on' : ''}" onclick="entryDraft.redeemPoints=!entryDraft.redeemPoints;renderEntry()">
         🎁 折抵點數 (${fmtRaw(ptAvail)}點)
@@ -2404,7 +2514,7 @@ function renderEntry() {
     </div>
 
     ${entryDraft.redeemPoints ? `
-      <div class="sub-panel amber">
+      <div class="sub-panel amber" id="pointPanel">
         <div style="display:flex;justify-content:space-between;align-items:center">
           <b>🎁 選點數錢包（快過期先扣 FEFO）</b>
           <button class="q-btn" onclick="openHelp('points_fefo')">?</button>
@@ -2421,7 +2531,7 @@ function renderEntry() {
       </div>` : ''}
 
     ${entryDraft.openFuel ? `
-      <div class="sub-panel blue">
+      <div class="sub-panel blue" id="fuelPanel">
         <div style="display:flex;justify-content:space-between;align-items:center">
           <b>🛵 ${esc(STATE.vehicle.nickname)} 加油里程（上次 ${fmtRaw(STATE.vehicle.odometer)} km）</b>
           <span style="font-size:11px;color:#1D4ED8;font-weight:800">預估 ${kml} km/L</span>
@@ -2442,7 +2552,7 @@ function renderEntry() {
       </div>` : ''}
 
     ${entryDraft.openMedical ? `
-      <div class="sub-panel blue">
+      <div class="sub-panel blue" id="medicalPanel">
         <div style="display:flex;justify-content:space-between;align-items:center">
           <b>🏥 醫療與報稅標記</b>
           <label style="font-size:11px;display:flex;align-items:center;gap:4px">
@@ -2455,10 +2565,10 @@ function renderEntry() {
       </div>` : ''}
 
     ${entryDraft.openSplit ? `
-      <div class="sub-panel">
+      <div class="sub-panel indigo" id="splitPanel">
         <b>👥 幫朋友代墊多少？（不計入你的開銷）</b>
         <div class="mini-field" style="margin-top:5px">
-          <input type="number" inputmode="numeric" placeholder="例：300" value="${esc(entryDraft.splitFriendAmt)}" oninput="entryDraft.splitFriendAmt=this.value;updateEntryFooter()" />
+          <input type="number" inputmode="numeric" placeholder="例：750" value="${esc(entryDraft.splitFriendAmt)}" oninput="entryDraft.splitFriendAmt=this.value;updateEntryFooter()" />
         </div>
       </div>` : ''}
   `;
@@ -2516,7 +2626,7 @@ function saveEntry() {
       id: nowId, date: '2026-12-26', time: timeStr, kind: 'inc',
       title: inc.name, merchant: inc.name, cat: '收入',
       amount: pv.total, cashPaid: pv.total, ptUsed: 0,
-      tool: '入帳', srcName: target.name, tags: [inc.note],
+      tool: '入帳', srcName: target.name, tags: [inc.id==='sal' ? (entryDraft.pensionSelfOn?'含勞退自提6%':'無自提') : inc.note],
       badge: inc.icon, color: '#059669'
     });
     persist(); closeEntry(); renderAll();
@@ -2524,13 +2634,11 @@ function saveEntry() {
     return;
   }
 
-  // Expense mutation
   const m = MERCHANTS.find(x => x.id === entryDraft.merchantId);
   const tool = PAYMENT_TOOLS.find(x => x.id === entryDraft.toolId);
   const srcAcc = STATE.accounts[entryDraft.sourceId];
   const tags = [tool.name];
 
-  // Auto-load transfer if EasyCard insufficient!
   if (pv.autoLoadAmt > 0) {
     const cardAcc = STATE.accounts[tool.autoLoad.sourceId];
     cardAcc.unbilled += pv.autoLoadAmt;
@@ -2545,7 +2653,6 @@ function saveEntry() {
     tags.push(`自動加值$${pv.autoLoadAmt}`);
   }
 
-  // Deduct cash/card
   if (srcAcc.type === 'CREDIT_CARD') {
     srcAcc.unbilled += pv.netCash;
     srcAcc.rewardUsed = Math.min(srcAcc.rewardCap, srcAcc.rewardUsed + Math.round(pv.netCash * 0.02));
@@ -2553,7 +2660,6 @@ function saveEntry() {
     srcAcc.balance -= pv.netCash;
   }
 
-  // Deduct points FEFO
   if (pv.ptUsed > 0 && pv.ptWallet) {
     let left = pv.ptUsed;
     pv.ptWallet.lots.sort((a, b) => a.daysLeft - b.daysLeft);
@@ -2567,7 +2673,6 @@ function saveEntry() {
     tags.push(`折抵${pv.ptUsed}點`);
   }
 
-  // Add earned points lot
   if (pv.earnedPts > 0 && m.ptWallet && STATE.pointWallets[m.ptWallet]) {
     const ew = STATE.pointWallets[m.ptWallet];
     if (ew.policy === 'ROLLING_EXTEND') {
@@ -2576,7 +2681,6 @@ function saveEntry() {
     ew.lots.push({ id: 'lot_' + Date.now(), rem: pv.earnedPts, exp: '2027-06-26', daysLeft: 182, desc: `${m.name}回饋` });
   }
 
-  // Medical tags
   if (entryDraft.openMedical && entryDraft.taxDeduct) {
     tags.push(`報稅：醫療收據(${entryDraft.medicalMember})`);
   }
@@ -2584,7 +2688,6 @@ function saveEntry() {
     tags.push(`代墊$${pv.splitFriend}`);
   }
 
-  // Fuel odometer update
   if (entryDraft.openFuel) {
     const newOdo = parseInt(entryDraft.fuelOdo) || 0;
     const liters = parseFloat(entryDraft.fuelLiters) || 0;
@@ -2654,6 +2757,40 @@ function quickOilDone() {
   showToast(`已重置機油倒數！下次 ${v.nextOilKm.toLocaleString()} km`, true);
 }
 
+function simulateLoanPay() {
+  undoSnapshot = JSON.stringify(STATE);
+  const loan = STATE.accounts.loan_home;
+  const bank = STATE.accounts.bank_salary;
+  bank.balance -= loan.monthlyPay;
+  loan.balance = Math.max(0, loan.balance - loan.principalPart);
+  STATE.transactions.unshift({
+    id: 'tx_loan_' + Date.now(), date: '2026-12-26', time: new Date().toTimeString().slice(0, 5), kind: 'exp',
+    title: '房貸利息支出', merchant: '房屋貸款', cat: '財務利息',
+    amount: loan.interestPart, cashPaid: loan.monthlyPay, ptUsed: 0, ptEarned: 0,
+    tool: '自動扣款', srcName: `${bank.name} (另還本金 ${fmt(loan.principalPart)})`,
+    tags: ['僅利息算支出'], badge: '貸', color: '#475569'
+  });
+  persist();
+  renderAll();
+  showToast(`已模擬扣款：房貸負債減少 ${fmt(loan.principalPart)}`, true);
+}
+
+function simulateYahooRefresh() {
+  STATE.holdings.forEach(h => {
+    const delta = (Math.random() - 0.45) * (h.price * 0.012);
+    h.price = parseFloat((h.price + delta).toFixed(2));
+  });
+  STATE.quoteUpdatedAt = '剛剛更新快取';
+  persist();
+  renderAssets();
+  showToast('已更新台美股報價快取', false);
+}
+
+function simulateInvoiceScan() {
+  openEntry({ mode: 'exp', merchantId: '711', amount: 85 });
+  showToast('📷 已從發票統編自動辨識為「7-11」', false);
+}
+
 function resetDemo() {
   STATE = defaultState();
   STATE.settings.welcomed = true;
@@ -2688,21 +2825,26 @@ function closeHelp() {
   document.getElementById('helpBackdrop').classList.remove('open');
 }
 
-// ========== SPOTLIGHT TOUR ENGINE ==========
-function dismissWelcome(start) {
+// ========== 12-MODULE SPOTLIGHT TOUR ENGINE ==========
+function dismissWelcome(action) {
   STATE.settings.welcomed = true;
   persist();
   document.getElementById('welcomeBackdrop').classList.remove('open');
-  if (start) startTour('home');
-}
-
-function replayCurrentTour() {
-  if (currentTab === 'assets') startTour('assets');
-  else startTour('home');
+  if (action === 'chain') startChainTour('t1');
+  else if (action === 'hub') openTutorialHub();
 }
 
 function startTour(tourId) {
+  tourChainMode = false;
   activeTour = tourId;
+  tourIdx = 0;
+  document.getElementById('spotLayer').classList.add('open');
+  showTourStep();
+}
+
+function startChainTour(startId = 't1') {
+  tourChainMode = true;
+  activeTour = startId;
   tourIdx = 0;
   document.getElementById('spotLayer').classList.add('open');
   showTourStep();
@@ -2710,16 +2852,24 @@ function startTour(tourId) {
 
 function showTourStep() {
   const steps = TOURS[activeTour];
-  if (!steps || !steps[tourIdx]) return endTour(true);
+  const modMeta = TUTORIAL_MODULES.find(m => m.id === activeTour);
+  if (!steps || !steps[tourIdx] || !modMeta) return endTour(true);
   const step = steps[tourIdx];
 
+  let needDelay = 90;
   if (step.openEntry) {
-    if (!document.getElementById('entrySheet').classList.contains('open')) {
-      openEntry({ mode: step.mode || 'exp' });
-    }
+    openEntry(step.openEntry);
+    needDelay = 290;
   } else {
     closeEntry();
-    if (step.tab && currentTab !== step.tab) switchTab(step.tab);
+    if (step.tab && currentTab !== step.tab) {
+      switchTab(step.tab);
+      needDelay = 120;
+    }
+    if (step.ledgerFilter) {
+      ledgerFilter = step.ledgerFilter;
+      renderLedger();
+    }
   }
 
   setTimeout(() => {
@@ -2738,7 +2888,6 @@ function showTourStep() {
       const vw = window.innerWidth;
       const vh = window.innerHeight;
 
-      // SVG outer rect + rounded inner cutout using evenodd
       const pathD = `M0,0 H${vw} V${vh} H0 Z M${x+rad},${y} H${x+w-rad} Q${x+w},${y} ${x+w},${y+rad} V${y+h-rad} Q${x+w},${y+h} ${x+w-rad},${y+h} H${x+rad} Q${x},${y+h} ${x},${y+h-rad} V${y+rad} Q${x},${y} ${x+rad},${y} Z`;
       document.getElementById('spotPath').setAttribute('d', pathD);
 
@@ -2748,31 +2897,57 @@ function showTourStep() {
       ring.style.width = `${w}px`;
       ring.style.height = `${h}px`;
 
-      // Bubble content & smart vertical placement
-      document.getElementById('spotCount').textContent = `${tourIdx + 1} / ${steps.length}`;
+      document.getElementById('spotModTag').textContent = `第 ${modMeta.num}/12 堂：${modMeta.title}`;
+      document.getElementById('spotCount').textContent = `步驟 ${tourIdx + 1}/${steps.length}`;
       document.getElementById('spotTitle').textContent = step.title;
       document.getElementById('spotText').textContent = step.text;
       document.getElementById('spotPrevBtn').style.visibility = tourIdx === 0 ? 'hidden' : 'visible';
-      document.getElementById('spotNextBtn').textContent = tourIdx === steps.length - 1 ? '完成 ✓' : '下一步';
+
+      const isLastStepOfMod = tourIdx === steps.length - 1;
+      const hasNextMod = modMeta.num < 12;
+      if (isLastStepOfMod) {
+        document.getElementById('spotNextBtn').textContent = (tourChainMode && hasNextMod) ? `下一堂 (第${modMeta.num + 1}堂) ›` : '完成本堂 ✓';
+      } else {
+        document.getElementById('spotNextBtn').textContent = '下一步';
+      }
 
       const bubble = document.getElementById('spotBubble');
-      const bw = Math.min(340, vw - 28);
-      bubble.style.left = `${Math.max(14, Math.min(vw - bw - 14, r.left + r.width / 2 - bw / 2))}px`;
+      const bw = Math.min(352, vw - 24);
+      bubble.style.left = `${Math.max(12, Math.min(vw - bw - 12, r.left + r.width / 2 - bw / 2))}px`;
       const spaceBelow = vh - (y + h);
-      const bTop = spaceBelow > 190 ? y + h + 14 : Math.max(14, y - 168);
+      const bTop = spaceBelow > 195 ? y + h + 12 : Math.max(12, y - 178);
       bubble.style.top = `${bTop}px`;
     }, 60);
-  }, step.openEntry ? 260 : 80);
+  }, needDelay);
 }
 
 function nextTourStep() {
   const steps = TOURS[activeTour];
-  if (!steps) return endTour(true);
+  const modMeta = TUTORIAL_MODULES.find(m => m.id === activeTour);
+  if (!steps || !modMeta) return endTour(true);
+
   if (tourIdx < steps.length - 1) {
     tourIdx++;
     showTourStep();
   } else {
-    endTour(true);
+    // Mark current module done
+    STATE.settings.completedTours[activeTour] = true;
+    persist();
+    renderHeader();
+    renderMore();
+
+    if (tourChainMode && modMeta.num < 12) {
+      activeTour = `t${modMeta.num + 1}`;
+      tourIdx = 0;
+      showTourStep();
+    } else {
+      endTour(true);
+      if (tourChainMode) {
+        showToast('🎉 恭喜完成全部 12 堂互動導覽！', false);
+      } else {
+        showToast(`✓ 已完成「${modMeta.title}」教學`, false);
+      }
+    }
   }
 }
 
@@ -2783,14 +2958,11 @@ function prevTourStep() {
   }
 }
 
-function endTour(markDone) {
-  if (markDone && activeTour) {
-    STATE.settings.completedTours[activeTour] = true;
-    persist();
-    renderMore();
-  }
+function endTour(completed) {
   document.getElementById('spotLayer').classList.remove('open');
+  closeEntry();
   activeTour = null;
+  tourChainMode = false;
 }
 
 window.addEventListener('resize', () => {
@@ -2799,7 +2971,6 @@ window.addEventListener('resize', () => {
   }
 });
 
-// Optional desktop physical keyboard support inside drawer
 window.addEventListener('keydown', (e) => {
   if (!document.getElementById('entrySheet').classList.contains('open')) return;
   if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
