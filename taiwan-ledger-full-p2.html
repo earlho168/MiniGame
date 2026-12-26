@@ -1,0 +1,1722 @@
+<!-- === Phase 2 完整掛載模組：請貼於 </body> 正上方 === -->
+<script>
+(() => {
+  'use strict';
+
+  /* =====================================================================
+   * 0. 安全等待 Phase 1 初始化完成
+   * ===================================================================== */
+  function waitForTZApp(cb, tries = 0) {
+    if (window.TZApp && typeof window.TZApp.dbOpen === 'function' && window.TZApp.dbOpen()) {
+      cb(window.TZApp);
+      return;
+    }
+    if (tries > 200) {
+      console.error('Phase 2 掛載逾時：找不到已初始化的 window.TZApp');
+      return;
+    }
+    setTimeout(() => waitForTZApp(cb, tries + 1), 50);
+  }
+
+  waitForTZApp(async (APP) => {
+    if (window.TZPhase2) return; // 防止重複掛載
+
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+    const toMinor = (v) => APP.toMinor(v);
+    const fmtMoney = (m, sign = false) => APP.fmtMoney(m, sign);
+    const fmtPts = (e2) => (Math.round(Number(e2 || 0)) / 100).toLocaleString('zh-TW', { maximumFractionDigits: 2 });
+    const uid = (p) => APP.uid(p);
+    const todayISO = () => APP.todayISO();
+    const daysBetween = (a, b) => Math.round((new Date(b + 'T00:00:00') - new Date(a + 'T00:00:00')) / 86400000);
+    const addDaysISO = (iso, n) => {
+      const d = new Date(iso + 'T00:00:00');
+      d.setDate(d.getDate() + n);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    };
+    const addMonthsISO = (iso, n) => {
+      const d = new Date(iso + 'T00:00:00');
+      const day = d.getDate();
+      d.setMonth(d.getMonth() + n);
+      if (d.getDate() !== day) d.setDate(0);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    };
+    const rocPeriodForISO = (iso) => {
+      const [y, m] = iso.split('-').map(Number);
+      const rocY = y - 1911;
+      const startM = m % 2 === 1 ? m : m - 1;
+      return `${String(rocY).padStart(3, '0')}${String(startM).padStart(2, '0')}`;
+    };
+    const periodLabel = (p) => {
+      if (!p || p.length !== 5) return p || '';
+      const ry = p.slice(0, 3), sm = Number(p.slice(3, 5));
+      return `${ry} 年 ${String(sm).padStart(2, '0')}-${String(sm + 1).padStart(2, '0')} 月`;
+    };
+    const getNormMerchantKey = (str) => String(str || '').toUpperCase().replace(/\s+/g, '').replace(/[^A-Z0-9\u4E00-\u9FFF]/g, '').slice(0, 12);
+    const EXCL_KEYWORD_RE = /(代收|水費|電費|瓦斯|電話費|學雜費|健保費|稅|菸|紙菸|香菸|悠遊卡加值|一卡通加值|垃圾袋|點數卡|遊戲點|罰單|規費|停車費代收)/;
+
+    /* ===================================================================
+     * 1. 注入 Phase 2 專屬樣式（沿用 Phase 1 CSS 主題變數）
+     * =================================================================== */
+    const styleEl = document.createElement('style');
+    styleEl.textContent = `
+      .p2-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+      .p2-tile {
+        border: 1px solid var(--line); background: var(--surface-2); border-radius: 12px;
+        padding: 10px; cursor: pointer; text-align: left; color: var(--ink);
+        display: flex; flex-direction: column; gap: 3px; transition: border-color .15s;
+      }
+      .p2-tile:hover, .p2-tile:active { border-color: var(--primary); }
+      .p2-tile .p2-t-top { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 800; }
+      .p2-tile .p2-t-sub { font-size: 11px; color: var(--ink-muted); line-height: 1.35; }
+      .p2-bar { height: 7px; background: var(--bg); border-radius: 99px; overflow: hidden; margin-top: 4px; }
+      .p2-bar > div { height: 100%; background: var(--primary); transition: width .25s; }
+      .p2-tabs { display: flex; gap: 5px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 8px; border-bottom: 1px solid var(--line); }
+      .p2-tab {
+        border: 1px solid var(--line); background: var(--surface-2); color: var(--ink-muted);
+        border-radius: 99px; padding: 5px 12px; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap;
+      }
+      .p2-tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+      .p2-pane { display: none; }
+      .p2-pane.active { display: block; }
+      .p2-box {
+        background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px;
+        padding: 10px; margin-bottom: 9px; font-size: 12.5px; line-height: 1.5;
+      }
+      .p2-tbl-wrap { overflow-x: auto; margin-top: 6px; }
+      .p2-tbl { width: 100%; border-collapse: collapse; font-size: 11.8px; min-width: 420px; }
+      .p2-tbl th, .p2-tbl td { padding: 6px 5px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
+      .p2-tbl th { color: var(--ink-muted); font-weight: 700; white-space: nowrap; }
+      .p2-tbl td.r, .p2-tbl th.r { text-align: right; }
+      .p2-tbl input[type="number"], .p2-tbl input[type="text"], .p2-tbl select {
+        padding: 4px 6px; font-size: 11.8px; border-radius: 6px; border: 1px solid var(--line);
+        background: var(--surface); color: var(--ink);
+      }
+      .p2-row-hi { background: var(--primary-soft); }
+      .p2-spot-overlay { position: fixed; inset: 0; z-index: 120; display: none; }
+      .p2-spot-overlay.open { display: block; }
+      .p2-spot-ring {
+        position: fixed; border-radius: 14px; border: 3px solid #a78bfa;
+        box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.74), 0 0 20px rgba(167, 139, 250, 0.9);
+        transition: all .25s ease; pointer-events: none;
+      }
+      .p2-spot-tip {
+        position: fixed; left: 12px; right: 12px; max-width: 460px; margin: 0 auto;
+        background: var(--surface); color: var(--ink); border-radius: 16px; padding: 14px 16px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.45); border: 1.5px solid var(--purple); z-index: 122;
+      }
+    `;
+    document.head.appendChild(styleEl);
+
+    /* ===================================================================
+     * 2. Phase 2 資料狀態快取
+     * =================================================================== */
+    const p2 = {
+      cardPlans: [],
+      capGroups: [],
+      rewardRules: [],
+      rewardEvals: [],
+      installments: [],
+      pointWallets: [],
+      pointLots: [],
+      pointLedger: [],
+      voucherLots: [],
+      commuterPasses: [],
+      invoices: [],
+      invoiceItems: [],
+      invoiceDraws: [],
+      importStaging: [],
+      parsedQrItems: [],
+      parsedQrMeta: null,
+      csvRawRows: [],
+      csvHeaders: [],
+      p2SpotIdx: 0,
+    };
+
+    async function seedPhase2IfEmpty() {
+      const ops = [];
+      const wallets = await APP.idbGetAll('point_wallets');
+      if (!wallets.length) {
+        [
+          { id: 'pt_line', name: 'LINE Points', policy: 'ROLLING', policy_label: '最後入點起180天滾動', value_minor_per_pt: 100, badge: 'L', color: '#06c755' },
+          { id: 'pt_px', name: '全點', policy: 'FIXED_MONTHS', policy_label: '固定月數效期', value_minor_per_pt: 100, badge: '全', color: '#1e3a8a' },
+          { id: 'pt_open', name: 'OPENPOINT', policy: 'NEXT_YEAR_END', policy_label: '次年底12/31到期', value_minor_per_pt: 100, badge: 'O', color: '#ea580c' },
+          { id: 'pt_fa', name: '全家 Fa 點', policy: 'NEXT_YEAR_END', policy_label: '隔年3月底/自訂', value_minor_per_pt: 33, badge: 'Fa', color: '#0068b7' },
+        ].forEach(v => ops.push({ store: 'point_wallets', value: v }));
+      }
+      const caps = await APP.idbGetAll('reward_cap_groups');
+      if (!caps.length) {
+        [
+          { id: 'cap_mobile', name: '行動支付／加碼共享池', period_type: 'CALENDAR_MONTH', cap_reward_minor: 30000, note: '跨通路加碼上限 $300/月' },
+          { id: 'cap_general', name: '一般消費無上限池', period_type: 'CALENDAR_MONTH', cap_reward_minor: 99999900, note: '基本回饋無上限' },
+        ].forEach(v => ops.push({ store: 'reward_cap_groups', value: v }));
+      }
+      if (ops.length) await APP.idbPutBatch(ops);
+    }
+
+    async function loadP2() {
+      const [
+        cardPlans, capGroups, rewardRules, rewardEvals, installments,
+        pointWallets, pointLots, pointLedger, voucherLots, commuterPasses,
+        invoices, invoiceItems, invoiceDraws, importStaging
+      ] = await Promise.all([
+        APP.idbGetAll('card_plan_history'), APP.idbGetAll('reward_cap_groups'),
+        APP.idbGetAll('reward_rules'), APP.idbGetAll('reward_evaluations'),
+        APP.idbGetAll('card_installments'), APP.idbGetAll('point_wallets'),
+        APP.idbGetAll('point_lots'), APP.idbGetAll('point_ledger'),
+        APP.idbGetAll('voucher_lots'), APP.idbGetAll('commuter_passes'),
+        APP.idbGetAll('invoices'), APP.idbGetAll('invoice_items'),
+        APP.idbGetAll('invoice_draws'), APP.idbGetAll('import_staging'),
+      ]);
+      p2.cardPlans = cardPlans.sort((a, b) => (b.effective_from || '').localeCompare(a.effective_from || ''));
+      p2.capGroups = capGroups;
+      p2.rewardRules = rewardRules.sort((a, b) => (b.priority || 0) - (a.priority || 0));
+      p2.rewardEvals = rewardEvals.sort((a, b) => (b.tx_date || '').localeCompare(a.tx_date || ''));
+      p2.installments = installments.sort((a, b) => (b.start_date || '').localeCompare(a.start_date || ''));
+      p2.pointWallets = pointWallets;
+      p2.pointLots = pointLots.sort((a, b) => (a.expires_at || '9999-12-31').localeCompare(b.expires_at || '9999-12-31'));
+      p2.pointLedger = pointLedger.sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''));
+      p2.voucherLots = voucherLots;
+      p2.commuterPasses = commuterPasses.sort((a, b) => (b.start_date || '').localeCompare(a.start_date || ''));
+      p2.invoices = invoices.sort((a, b) => (b.inv_date || '').localeCompare(a.inv_date || ''));
+      p2.invoiceItems = invoiceItems;
+      p2.invoiceDraws = invoiceDraws.sort((a, b) => b.period_ym.localeCompare(a.period_ym));
+      p2.importStaging = importStaging;
+    }
+
+    /* ===================================================================
+     * 3. 掛載主畫面 Phase 2 工作台入口與 6 張可被聚光燈高亮的模組卡
+     * =================================================================== */
+    const mount = document.getElementById('phase2Mount');
+    if (mount) {
+      mount.innerHTML = `
+        <div class="card" id="p2HubCard">
+          <div class="card-title">
+            <span>🚀 Phase 2 台灣進階模組總控台</span>
+            <button class="btn sm purple" id="btnRunP2Tour">教學（第 5–8 堂）</button>
+          </div>
+          <div class="p2-grid">
+            <button class="p2-tile" id="p2CardCards" onclick="TZPhase2.open('cards')">
+              <div class="p2-t-top"><span>💳 信用卡權益／分期</span><span class="tag teal" id="p2StatCards">0張</span></div>
+              <div class="p2-t-sub" id="p2SubCards">權益切換、共享上限、推薦計算機、分期雙軌</div>
+            </button>
+            <button class="p2-tile" id="p2CardPoints" onclick="TZPhase2.open('points')">
+              <div class="p2-t-top"><span>🪙 FEFO 點數與沖回</span><span class="tag blue" id="p2StatPts">0點</span></div>
+              <div class="p2-t-sub" id="p2SubPts">快過期先扣、退貨還原與追回</div>
+            </button>
+            <button class="p2-tile" id="p2CardVouchers" onclick="TZPhase2.open('vouchers')">
+              <div class="p2-t-top"><span>☕ 禮券與寄杯攤平</span><span class="tag purple" id="p2StatVou">0組</span></div>
+              <div class="p2-t-sub" id="p2SubVou">餘額卡、不找零禮券、買N送M尾差歸零</div>
+            </button>
+            <button class="p2-tile" id="p2CardTpass" onclick="TZPhase2.open('tpass')">
+              <div class="p2-t-top"><span>🚇 TPASS 通勤月票</span><span class="tag amber" id="p2StatTpass">未啟用</span></div>
+              <div class="p2-t-sub" id="p2SubTpass">通勤搭乘回本率與期末預估</div>
+            </button>
+            <button class="p2-tile" id="p2CardInvoice" onclick="TZPhase2.open('invoice')">
+              <div class="p2-t-top"><span>🧾 發票 QR 與對獎</span><span class="tag teal" id="p2StatInv">0張</span></div>
+              <div class="p2-t-sub" id="p2SubInv">雙碼解析、代收勾選拆分、離線對獎</div>
+            </button>
+            <button class="p2-tile" id="p2CardCsv" onclick="TZPhase2.open('csv')">
+              <div class="p2-t-top"><span>📥 CSV 匯入去重</span><span class="tag blue" id="p2StatCsv">0待審</span></div>
+              <div class="p2-t-sub" id="p2SubCsv">UTF-8/Big5 判讀、防重複指紋佇列</div>
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    // 更新 Phase 1 的模組狀態卡顯示 Phase 2 已上線
+    const hm = document.getElementById('homeModules');
+    if (hm) {
+      hm.innerHTML = hm.innerHTML.replace(
+        /⏳ <b>Phase 2（插槽就緒）<\/b>/,
+        '✅ <b>Phase 2（運行中）</b>'
+      );
+    }
+
+    // 建立 Phase 2 共用彈窗 + 獨立 Phase 2 聚光燈層
+    const modalHost = document.createElement('div');
+    modalHost.innerHTML = `
+      <div class="backdrop" id="p2Modal">
+        <div class="sheet" style="max-height:94dvh;">
+          <div class="sheet-head">
+            <span id="p2ModalTitle">Phase 2 進階模組</span>
+            <button class="btn sm secondary" onclick="TZApp.closeModal('p2Modal')">關閉</button>
+          </div>
+          <div class="sheet-body" id="p2ModalBody"></div>
+        </div>
+      </div>
+
+      <div class="p2-spot-overlay" id="p2SpotOverlay">
+        <div style="position:fixed;inset:0;background:transparent;"></div>
+        <div class="p2-spot-ring" id="p2SpotRing"></div>
+        <div class="p2-spot-tip" id="p2SpotTip">
+          <div class="spot-badge" id="p2SpotBadge" style="color:var(--purple);">Phase 2 實機教學</div>
+          <h4 id="p2SpotTitle" style="margin:0 0 6px;font-size:15.5px;">標題</h4>
+          <p id="p2SpotDesc" style="margin:0 0 12px;font-size:12.8px;line-height:1.55;color:var(--ink-muted);">說明</p>
+          <div class="spot-foot">
+            <button class="btn sm secondary" id="p2SpotClose">跳過</button>
+            <span class="num" style="font-size:11.5px;color:var(--ink-muted);" id="p2SpotProg">1 / 4</span>
+            <div style="display:flex;gap:5px;">
+              <button class="btn sm secondary" id="p2SpotPrev">上一步</button>
+              <button class="btn sm purple" id="p2SpotNext">下一步</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(modalHost);
+
+    /* ===================================================================
+     * 4. 共用渲染：主畫面統計摘要卡片
+     * =================================================================== */
+    function renderHubSummary() {
+      const s = APP.getState();
+      const cards = s.accounts.filter(a => a.subtype === 'CREDIT_CARD');
+      const curYm = todayISO().slice(0, 7);
+      const actInst = p2.installments.filter(x => x.posted_periods < x.periods).length;
+      document.getElementById('p2StatCards').textContent = `${cards.length}張${actInst ? `·${actInst}期` : ''}`;
+      const evalSum = p2.rewardEvals.filter(e => (e.tx_date || '').startsWith(curYm)).reduce((sum, e) => sum + (e.final_reward_minor || 0), 0);
+      document.getElementById('p2SubCards').textContent = `本月已估回饋 ${fmtMoney(evalSum)}｜規則 ${p2.rewardRules.length} 條`;
+
+      const today = todayISO();
+      const activePts = p2.pointLots.filter(l => l.remaining_pts_e2 > 0 && (!l.expires_at || l.expires_at >= today)).reduce((sum, l) => sum + l.remaining_pts_e2, 0);
+      const soonPts = p2.pointLots.filter(l => l.remaining_pts_e2 > 0 && l.expires_at && l.expires_at >= today && daysBetween(today, l.expires_at) <= 30).reduce((sum, l) => sum + l.remaining_pts_e2, 0);
+      document.getElementById('p2StatPts').textContent = `${fmtPts(activePts)}點`;
+      document.getElementById('p2SubPts').textContent = soonPts > 0 ? `⚠️ 30天內到期 ${fmtPts(soonPts)} 點` : '無即將到期點數';
+
+      const actVou = p2.voucherLots.filter(v => (v.remaining_units > 0 || v.remaining_minor > 0)).length;
+      document.getElementById('p2StatVou').textContent = `${actVou}組`;
+      const bundleCups = p2.voucherLots.filter(v => v.voucher_type === 'PREPAID_BUNDLE').reduce((sum, v) => sum + (v.remaining_units || 0), 0);
+      document.getElementById('p2SubVou').textContent = bundleCups > 0 ? `寄杯剩 ${bundleCups} 杯｜尾差歸零` : '餘額／不找零／寄杯';
+
+      const activePass = p2.commuterPasses.find(p => p.start_date <= today && p.end_date >= today);
+      if (activePass) {
+        const fare = (activePass.rides || []).reduce((sum, r) => sum + r.fare_minor, 0);
+        const pct = activePass.price_minor > 0 ? Math.round((fare / activePass.price_minor) * 100) : 0;
+        document.getElementById('p2StatTpass').textContent = `${pct}%回本`;
+        document.getElementById('p2SubTpass').textContent = `已搭 ${fmtMoney(fare)} / 票價 ${fmtMoney(activePass.price_minor)}`;
+      } else {
+        document.getElementById('p2StatTpass').textContent = '未啟用';
+        document.getElementById('p2SubTpass').textContent = '點擊新增基北北桃等通勤月票';
+      }
+
+      document.getElementById('p2StatInv').textContent = `${p2.invoices.length}張`;
+      const wonCnt = p2.invoices.filter(i => (i.prize_minor || 0) > 0).length;
+      document.getElementById('p2SubInv').textContent = wonCnt ? `🎉 有 ${wonCnt} 張中獎發票！` : '雙碼解析・代收拆分・對獎';
+
+      const pendingCsv = p2.importStaging.filter(r => r.status === 'PENDING').length;
+      document.getElementById('p2StatCsv').textContent = `${pendingCsv}待審`;
+      document.getElementById('p2SubCsv').textContent = pendingCsv ? '尚有待核對匯入列' : 'UTF-8/Big5・防重指紋';
+    }
+
+    /* ===================================================================
+     * 5. 模組 A：信用卡權益切換／共享上限／推薦計算機／分期雙軌
+     * =================================================================== */
+    function activePlanOnDate(cardId, isoDate) {
+      const hist = p2.cardPlans
+        .filter(h => h.card_account_id === cardId && h.effective_from <= isoDate && (!h.effective_to || h.effective_to >= isoDate))
+        .sort((a, b) => b.effective_from.localeCompare(a.effective_from));
+      return hist[0] || null;
+    }
+
+    function capUsedInPeriod(capGroupId, refDate) {
+      const g = p2.capGroups.find(x => x.id === capGroupId);
+      if (!g) return 0;
+      const ym = refDate.slice(0, 7);
+      return p2.rewardEvals
+        .filter(e => e.cap_group_id === capGroupId && e.status !== 'REVERSED' && (e.tx_date || '').startsWith(ym))
+        .reduce((s, e) => s + (e.final_reward_minor || 0), 0);
+    }
+
+    function monthlyCardSpend(cardId, ym) {
+      const s = APP.getState();
+      let sum = 0;
+      for (const l of s.journalLines) {
+        if (l.account_id !== cardId || l.side !== 'CREDIT') continue;
+        const h = s.journalHeaders.find(x => x.id === l.journal_id);
+        if (!h || h.kind !== 'EXPENSE' || !(h.tx_date || '').startsWith(ym)) continue;
+        sum += l.amount_minor;
+      }
+      return sum;
+    }
+
+    function evaluateCardReward({ cardId, amountMinor, exclMinor = 0, merchantText = '', toolId = '', txDate = todayISO() }) {
+      const eligMinor = Math.max(0, amountMinor - exclMinor);
+      const plan = activePlanOnDate(cardId, txDate);
+      const planCode = plan ? plan.plan_code : 'DEFAULT';
+      const candidates = p2.rewardRules.filter(r =>
+        r.card_account_id === cardId &&
+        (!r.plan_code || r.plan_code === 'ALL' || r.plan_code === planCode)
+      );
+      const mLow = (merchantText || '').toLowerCase();
+      const matched = candidates.find(r => {
+        const mOk = !r.merchant_match || r.merchant_match === '*' || r.merchant_match.split(',').some(k => k.trim() && mLow.includes(k.trim().toLowerCase()));
+        const tOk = !r.tool_match || r.tool_match === '*' || r.tool_match.split(',').some(k => k.trim().toUpperCase() === (toolId || '').toUpperCase());
+        return mOk && tOk;
+      }) || null;
+
+      if (!matched || eligMinor <= 0) {
+        return { matched: null, plan, eligMinor, rawMinor: 0, finalMinor: 0, capped: false, minSpendMet: true, reason: eligMinor <= 0 ? '無可計回饋金額' : '無匹配規則' };
+      }
+      const spent = monthlyCardSpend(cardId, txDate.slice(0, 7));
+      const minSpendMet = !matched.min_spend_minor || (spent + amountMinor >= matched.min_spend_minor);
+      const rawFloat = (eligMinor * matched.rate_e6) / 1000000;
+      const rawMinor = matched.round_mode === 'ROUND' ? Math.round(rawFloat / 100) * 100 : Math.floor(rawFloat / 100) * 100;
+      if (!minSpendMet) {
+        return { matched, plan, eligMinor, rawMinor, finalMinor: 0, capped: false, minSpendMet: false, reason: `未達低消門檻 ${fmtMoney(matched.min_spend_minor)}` };
+      }
+      const grp = p2.capGroups.find(g => g.id === matched.cap_group_id);
+      const used = grp ? capUsedInPeriod(grp.id, txDate) : 0;
+      const room = grp ? Math.max(0, grp.cap_reward_minor - used) : Infinity;
+      const finalMinor = Math.min(rawMinor, room);
+      const capped = finalMinor < rawMinor;
+      return { matched, plan, eligMinor, rawMinor, finalMinor, capped, room, grp, minSpendMet: true, reason: capped ? `觸及「${grp.name}」上限截斷` : '正常計點/回饋' };
+    }
+
+    function openCardsModal(activeTab = 'plans') {
+      document.getElementById('p2ModalTitle').textContent = '💳 信用卡權益切換・上限・推薦・分期';
+      const body = document.getElementById('p2ModalBody');
+      body.innerHTML = `
+        <div class="p2-tabs">
+          <button class="p2-tab ${activeTab==='plans'?'active':''}" data-t="plans">權益切換與規則</button>
+          <button class="p2-tab ${activeTab==='rec'?'active':''}" data-t="rec">刷卡推薦計算機</button>
+          <button class="p2-tab ${activeTab==='caps'?'active':''}" data-t="caps">共享上限與回饋入帳</button>
+          <button class="p2-tab ${activeTab==='inst'?'active':''}" data-t="inst">分期付款雙軌</button>
+        </div>
+        <div id="p2CardPaneWrap"></div>
+      `;
+      body.querySelectorAll('.p2-tab').forEach(b => b.onclick = () => openCardsModal(b.dataset.t));
+      const wrap = document.getElementById('p2CardPaneWrap');
+      const cards = APP.getState().accounts.filter(a => a.subtype === 'CREDIT_CARD');
+      if (!cards.length) {
+        wrap.innerHTML = `<div class="empty-box">尚未建立任何信用卡帳戶。<br><button class="btn sm" style="margin-top:8px;" onclick="TZApp.closeModal('p2Modal');TZApp.switchTab('accounts');">前往「帳戶」新增信用卡</button></div>`;
+        document.getElementById('p2Modal').classList.add('open');
+        return;
+      }
+
+      if (activeTab === 'plans') {
+        const cardOpts = cards.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
+        const capOpts = p2.capGroups.map(g => `<option value="${g.id}">${esc(g.name)}（上限${fmtMoney(g.cap_reward_minor)}）</option>`).join('');
+        const walOpts = p2.pointWallets.map(w => `<option value="${w.id}">${esc(w.name)}</option>`).join('');
+        wrap.innerHTML = `
+          <div class="p2-box">
+            <div style="font-weight:800;margin-bottom:6px;">一鍵載入台灣常見權益模板（寫入目前第 1 張卡）</div>
+            <div class="grid-2">
+              <button class="btn sm secondary" id="btnSeedCardDemo">載入「權益切換＋網購/行支」範例規則</button>
+              <button class="btn sm secondary" id="btnCheckHistPlan">查詢指定日期生效權益</button>
+            </div>
+            <div id="histPlanOut" style="font-size:11.8px;margin-top:6px;color:var(--primary-strong);"></div>
+          </div>
+
+          <details class="box" open>
+            <summary>切換／新增信用卡權益方案（支援歷史日期追溯）</summary>
+            <div class="inner">
+              <div class="grid-2">
+                <div class="field"><label>信用卡</label><select id="cpCard">${cardOpts}</select></div>
+                <div class="field"><label>生效起日</label><input type="date" id="cpDate" value="${todayISO()}" /></div>
+              </div>
+              <div class="grid-2">
+                <div class="field"><label>方案代碼（英文）</label><input type="text" id="cpCode" placeholder="例：SELECT / SHOP / DINING" /></div>
+                <div class="field"><label>方案名稱</label><input type="text" id="cpName" placeholder="例：精選餐飲／樂饗購" /></div>
+              </div>
+              <button class="btn sm block" id="btnSavePlan">儲存並切換權益（自動封閉前一段期間）</button>
+            </div>
+          </details>
+
+          <details class="box">
+            <summary>新增回饋規則（門檻、上限群組、點數／刷卡金）</summary>
+            <div class="inner">
+              <div class="grid-2">
+                <div class="field"><label>信用卡</label><select id="rrCard">${cardOpts}</select></div>
+                <div class="field"><label>限定方案代碼（ALL=不限）</label><input type="text" id="rrPlan" value="ALL" /></div>
+              </div>
+              <div class="grid-2">
+                <div class="field"><label>規則名稱</label><input type="text" id="rrName" placeholder="例：行動支付 3%" /></div>
+                <div class="field"><label>回饋率 (%)</label><input type="number" step="0.1" id="rrRate" value="3" /></div>
+              </div>
+              <div class="grid-2">
+                <div class="field"><label>商家關鍵字（逗號分隔，*=全通路）</label><input type="text" id="rrMer" value="*" /></div>
+                <div class="field"><label>渠道代碼（*=不限, LINEPAY, PXPAY）</label><input type="text" id="rrTool" value="*" /></div>
+              </div>
+              <div class="grid-2">
+                <div class="field"><label>共享上限群組</label><select id="rrCap">${capOpts}</select></div>
+                <div class="field"><label>當月最低消費門檻 ($)</label><input type="number" id="rrMin" value="0" /></div>
+              </div>
+              <div class="grid-2">
+                <div class="field"><label>回饋型態</label><select id="rrType"><option value="POINT">點數入批</option><option value="CASHBACK">刷卡金現金折抵</option></select></div>
+                <div class="field"><label>入點錢包（點數型用）</label><select id="rrWal">${walOpts}</select></div>
+              </div>
+              <button class="btn sm block" id="btnSaveRule">新增回饋規則</button>
+            </div>
+          </details>
+
+          <div class="p2-box">
+            <b>目前權益歷程（${p2.cardPlans.length}）</b>
+            ${p2.cardPlans.map(h => {
+              const cn = cards.find(c => c.id === h.card_account_id)?.name || h.card_account_id;
+              return `<div class="row" style="padding:5px 0;"><span><b>${esc(cn)}</b> · ${esc(h.plan_name)} <span class="tag">${esc(h.plan_code)}</span></span><span class="muted">${h.effective_from} ~ ${h.effective_to||'至今'}</span></div>`;
+            }).join('') || '<div class="muted" style="padding:6px 0;">尚無權益切換紀錄</div>'}
+          </div>
+          <div class="p2-box">
+            <b>回饋規則列表（${p2.rewardRules.length}）</b>
+            ${p2.rewardRules.map(r => {
+              const cn = cards.find(c => c.id === r.card_account_id)?.name || '';
+              return `<div class="row" style="padding:5px 0;">
+                <div class="row-main"><div class="row-title" style="font-size:12px;">${esc(cn)}｜${esc(r.rule_name)} <span class="tag teal">${(r.rate_e6/10000).toFixed(2)}%</span></div>
+                <div class="row-sub">方案:${esc(r.plan_code)} · 渠道:${esc(r.tool_match)} · 商家:${esc(r.merchant_match)} ${r.min_spend_minor?`· 低消${fmtMoney(r.min_spend_minor)}`:''}</div></div>
+                <button class="btn sm secondary" onclick="TZPhase2.delRule('${r.id}')">刪</button>
+              </div>`;
+            }).join('') || '<div class="muted" style="padding:6px 0;">尚無規則，可點上方載入範例</div>'}
+          </div>
+        `;
+        document.getElementById('btnSeedCardDemo').onclick = async () => {
+          const cid = cards[0].id;
+          const cid2 = cards[1]?.id || cid;
+          const ops = [
+            { store: 'card_plan_history', value: { id: uid('cp'), card_account_id: cid, plan_code: 'PAY', plan_name: '行動支付／網購方案', effective_from: todayISO().slice(0, 7) + '-01', effective_to: null } },
+            { store: 'reward_rules', value: { id: uid('rr'), card_account_id: cid, plan_code: 'PAY', rule_name: 'LINE Pay／全支付加碼', merchant_match: '*', tool_match: 'LINEPAY,PXPAY,JKOPAY', rate_e6: 30000, cap_group_id: 'cap_mobile', min_spend_minor: 0, reward_type: 'POINT', wallet_id: 'pt_line', round_mode: 'FLOOR', priority: 20 } },
+            { store: 'reward_rules', value: { id: uid('rr'), card_account_id: cid, plan_code: 'DINING', rule_name: '精選餐飲加碼', merchant_match: '餐,咖啡,7-11,全家', tool_match: '*', rate_e6: 35000, cap_group_id: 'cap_mobile', min_spend_minor: 0, reward_type: 'POINT', wallet_id: 'pt_line', round_mode: 'FLOOR', priority: 25 } },
+            { store: 'reward_rules', value: { id: uid('rr'), card_account_id: cid2, plan_code: 'ALL', rule_name: '一般消費基本回饋', merchant_match: '*', tool_match: '*', rate_e6: 12000, cap_group_id: 'cap_general', min_spend_minor: 0, reward_type: 'CASHBACK', wallet_id: '', round_mode: 'FLOOR', priority: 5 } },
+          ];
+          await APP.idbPutBatch(ops);
+          await loadP2(); renderHubSummary(); openCardsModal('plans');
+        };
+        document.getElementById('btnCheckHistPlan').onclick = () => {
+          const dt = prompt('輸入欲查詢之交易日期 (YYYY-MM-DD)：', todayISO());
+          if (!dt) return;
+          const out = cards.map(c => {
+            const p = activePlanOnDate(c.id, dt);
+            return `${esc(c.name)}：${p ? `<b>${esc(p.plan_name)} (${esc(p.plan_code)})</b>` : '未設定（使用 ALL 規則）'}`;
+          }).join('<br>');
+          document.getElementById('histPlanOut').innerHTML = `${esc(dt)} 生效權益：<br>${out}`;
+        };
+        document.getElementById('btnSavePlan').onclick = async () => {
+          const cid = document.getElementById('cpCard').value;
+          const eff = document.getElementById('cpDate').value || todayISO();
+          const code = document.getElementById('cpCode').value.trim().toUpperCase();
+          const name = document.getElementById('cpName').value.trim() || code;
+          if (!code) { alert('請填寫方案代碼'); return; }
+          const ops = [];
+          const prevOpen = p2.cardPlans.filter(h => h.card_account_id === cid && !h.effective_to && h.effective_from < eff);
+          for (const p of prevOpen) {
+            ops.push({ store: 'card_plan_history', value: { ...p, effective_to: addDaysISO(eff, -1) } });
+          }
+          ops.push({ store: 'card_plan_history', value: { id: uid('cp'), card_account_id: cid, plan_code: code, plan_name: name, effective_from: eff, effective_to: null, created_at: new Date().toISOString() } });
+          await APP.idbPutBatch(ops);
+          await loadP2(); renderHubSummary(); openCardsModal('plans');
+        };
+        document.getElementById('btnSaveRule').onclick = async () => {
+          const rate = Number(document.getElementById('rrRate').value || 0);
+          const rule = {
+            id: uid('rr'),
+            card_account_id: document.getElementById('rrCard').value,
+            plan_code: (document.getElementById('rrPlan').value.trim() || 'ALL').toUpperCase(),
+            rule_name: document.getElementById('rrName').value.trim() || `回饋 ${rate}%`,
+            rate_e6: Math.round(rate * 10000),
+            merchant_match: document.getElementById('rrMer').value.trim() || '*',
+            tool_match: document.getElementById('rrTool').value.trim() || '*',
+            cap_group_id: document.getElementById('rrCap').value,
+            min_spend_minor: toMinor(document.getElementById('rrMin').value || 0),
+            reward_type: document.getElementById('rrType').value,
+            wallet_id: document.getElementById('rrWal').value,
+            round_mode: 'FLOOR', priority: 15,
+          };
+          await APP.idbPutBatch([{ store: 'reward_rules', value: rule }]);
+          await loadP2(); renderHubSummary(); openCardsModal('plans');
+        };
+      } else if (activeTab === 'rec') {
+        const toolOpts = APP.getState().paymentTools.map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join('');
+        wrap.innerHTML = `
+          <div class="p2-box">
+            <div class="grid-2">
+              <div class="field"><label>刷卡總金額 ($)</label><input type="number" id="rcAmt" value="1120" /></div>
+              <div class="field"><label>其中不計回饋代收 ($)</label><input type="number" id="rcExcl" value="0" /></div>
+            </div>
+            <div class="grid-2">
+              <div class="field"><label>店家／通路關鍵字</label><input type="text" id="rcMer" placeholder="例：7-11、餐廳、全聯" value="餐廳" /></div>
+              <div class="field"><label>支付渠道</label><select id="rcTool">${toolOpts}</select></div>
+            </div>
+            <div class="field"><label>預計交易日（依當天權益）</label><input type="date" id="rcDate" value="${todayISO()}" /></div>
+            <button class="btn sm block" id="btnCalcRec">立即比對所有信用卡最高實得回饋</button>
+          </div>
+          <div id="rcResults"></div>
+        `;
+        document.getElementById('rcTool').value = 'LINEPAY';
+        const runRec = () => {
+          const amt = toMinor(document.getElementById('rcAmt').value || 0);
+          const excl = toMinor(document.getElementById('rcExcl').value || 0);
+          const mer = document.getElementById('rcMer').value;
+          const tool = document.getElementById('rcTool').value;
+          const dt = document.getElementById('rcDate').value || todayISO();
+          const ranked = cards.map(c => ({ card: c, res: evaluateCardReward({ cardId: c.id, amountMinor: amt, exclMinor: excl, merchantText: mer, toolId: tool, txDate: dt }) }))
+            .sort((a, b) => b.res.finalMinor - a.res.finalMinor);
+          document.getElementById('rcResults').innerHTML = ranked.map((x, idx) => `
+            <div class="p2-box ${idx === 0 && x.res.finalMinor > 0 ? 'p2-row-hi' : ''}">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <b>${idx === 0 && x.res.finalMinor > 0 ? '🏆 推薦首選｜' : ''}${esc(x.card.name)}</b>
+                <b class="num pos">${fmtMoney(x.res.finalMinor)}</b>
+              </div>
+              <div class="row-sub">
+                生效方案：${x.res.plan ? esc(x.res.plan.plan_name) : '預設'}｜${x.res.matched ? `${esc(x.res.matched.rule_name)} (${(x.res.matched.rate_e6/10000).toFixed(2)}%)` : esc(x.res.reason)}<br>
+                可計金額 ${fmtMoney(x.res.eligMinor)}｜原算 ${fmtMoney(x.res.rawMinor)}｜${esc(x.res.reason)}
+              </div>
+            </div>`).join('');
+        };
+        document.getElementById('btnCalcRec').onclick = runRec;
+        runRec();
+      } else if (activeTab === 'caps') {
+        const curDate = todayISO();
+        const cardOpts = cards.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
+        const toolOpts = APP.getState().paymentTools.map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join('');
+        const expOpts = APP.getState().accounts.filter(a => a.coa_type === 'EXPENSE').map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join('');
+        wrap.innerHTML = `
+          <div class="p2-box">
+            <b>共享上限群組本月水位</b>
+            ${p2.capGroups.map(g => {
+              const used = capUsedInPeriod(g.id, curDate);
+              const pct = g.cap_reward_minor > 0 ? Math.min(100, Math.round((used / g.cap_reward_minor) * 100)) : 0;
+              return `<div style="margin-top:8px;">
+                <div style="display:flex;justify-content:space-between;font-size:12px;"><span>${esc(g.name)}</span><span class="num">${fmtMoney(used)} / ${g.cap_reward_minor > 50000000 ? '無上限' : fmtMoney(g.cap_reward_minor)}</span></div>
+                <div class="p2-bar"><div style="width:${g.cap_reward_minor > 50000000 ? 5 : pct}%;background:${pct>=90?'var(--danger)':'var(--primary)'};"></div></div>
+              </div>`;
+            }).join('')}
+            <details class="box" style="margin-top:8px;">
+              <summary>新增自訂共享上限群組</summary>
+              <div class="inner">
+                <div class="grid-2">
+                  <input type="text" id="cgName" placeholder="群組名稱" />
+                  <input type="number" id="cgCap" placeholder="月上限($)" value="500" />
+                </div>
+                <button class="btn sm block" id="btnAddCap" style="margin-top:6px;">建立上限池</button>
+              </div>
+            </details>
+          </div>
+          <div class="p2-box">
+            <b>快速刷卡記帳＋自動寫入回饋（點數自動入批 FEFO / 刷卡金直接折抵）</b>
+            <div class="grid-2" style="margin-top:6px;">
+              <div class="field"><label>信用卡</label><select id="evCard">${cardOpts}</select></div>
+              <div class="field"><label>渠道</label><select id="evTool">${toolOpts}</select></div>
+            </div>
+            <div class="grid-2">
+              <div class="field"><label>總金額 ($)</label><input type="number" id="evAmt" value="500" /></div>
+              <div class="field"><label>不計回饋代收 ($)</label><input type="number" id="evExcl" value="0" /></div>
+            </div>
+            <div class="grid-2">
+              <div class="field"><label>商家/摘要</label><input type="text" id="evMer" value="餐廳聚餐" /></div>
+              <div class="field"><label>分類科目</label><select id="evExp">${expOpts}</select></div>
+            </div>
+            <button class="btn sm block" id="btnPostCardReward">過帳消費並結算回饋</button>
+          </div>
+          <div class="p2-box">
+            <b>近期回饋評估紀錄（${p2.rewardEvals.length}）</b>
+            ${p2.rewardEvals.slice(0, 12).map(e => `<div class="row" style="padding:5px 0;">
+              <div class="row-main"><div class="row-title" style="font-size:12px;">${esc(e.tx_date)}｜${esc(e.note)}</div>
+              <div class="row-sub">${e.reward_type==='POINT'?'點數入批':'刷卡金折抵'}｜原${fmtMoney(e.raw_reward_minor)}→實得${fmtMoney(e.final_reward_minor)} ${e.capped?'<span class="tag red">封頂</span>':''}</div></div>
+              <span class="num pos">${fmtMoney(e.final_reward_minor)}</span>
+            </div>`).join('') || '<div class="muted">尚無回饋入帳紀錄</div>'}
+          </div>
+        `;
+        document.getElementById('btnAddCap').onclick = async () => {
+          const n = document.getElementById('cgName').value.trim();
+          if (!n) return;
+          await APP.idbPutBatch([{ store: 'reward_cap_groups', value: { id: uid('cap'), name: n, period_type: 'CALENDAR_MONTH', cap_reward_minor: toMinor(document.getElementById('cgCap').value || 0) } }]);
+          await loadP2(); openCardsModal('caps');
+        };
+        document.getElementById('btnPostCardReward').onclick = async () => {
+          const cid = document.getElementById('evCard').value;
+          const toolId = document.getElementById('evTool').value;
+          const amt = toMinor(document.getElementById('evAmt').value || 0);
+          const excl = Math.min(amt, toMinor(document.getElementById('evExcl').value || 0));
+          const mer = document.getElementById('evMer').value.trim() || '刷卡消費';
+          const expId = document.getElementById('evExp').value;
+          const dt = todayISO();
+          if (amt <= 0) return;
+
+          const lines = [];
+          if (amt - excl > 0) lines.push({ account_id: expId, side: 'DEBIT', amount_minor: amt - excl, eligible_reward: true });
+          if (excl > 0) lines.push({ account_id: 'exp_utility', side: 'DEBIT', amount_minor: excl, eligible_reward: false, line_memo: '代收不計回饋' });
+          lines.push({ account_id: cid, side: 'CREDIT', amount_minor: amt });
+          const jid = await APP.postJournal({ tx_date: dt, kind: 'EXPENSE', title: mer, tool_id: toolId, lines });
+
+          const ev = evaluateCardReward({ cardId: cid, amountMinor: amt, exclMinor: excl, merchantText: mer, toolId, txDate: dt });
+          const ops = [{
+            store: 'reward_evaluations',
+            value: {
+              id: uid('re'), journal_id: jid, card_account_id: cid,
+              cap_group_id: ev.matched?.cap_group_id || '', tx_date: dt,
+              reward_type: ev.matched?.reward_type || 'NONE',
+              raw_reward_minor: ev.rawMinor, final_reward_minor: ev.finalMinor,
+              capped: ev.capped, note: `${mer}（${ev.reason}）`, status: 'POSTED'
+            }
+          }];
+          if (ev.finalMinor > 0 && ev.matched) {
+            if (ev.matched.reward_type === 'POINT' && ev.matched.wallet_id) {
+              const lid = uid('lot');
+              const expDt = calcPolicyExpiry(ev.matched.wallet_id, dt);
+              ops.push(
+                { store: 'point_lots', value: { id: lid, wallet_id: ev.matched.wallet_id, acquired_at: dt, expires_at: expDt, original_pts_e2: ev.finalMinor, remaining_pts_e2: ev.finalMinor, source_desc: `刷卡回饋：${mer}`, ref_journal_id: jid } },
+                { store: 'point_ledger', value: { id: uid('pl'), wallet_id: ev.matched.wallet_id, lot_id: lid, journal_id: jid, tx_type: 'EARN', delta_e2: ev.finalMinor, note: mer, created_at: new Date().toISOString() } }
+              );
+            } else if (ev.matched.reward_type === 'CASHBACK') {
+              await APP.postJournal({
+                tx_date: dt, kind: 'INCOME', title: `刷卡現金回饋折抵｜${mer}`,
+                lines: [
+                  { account_id: cid, side: 'DEBIT', amount_minor: ev.finalMinor },
+                  { account_id: 'inc_reward', side: 'CREDIT', amount_minor: ev.finalMinor },
+                ]
+              });
+            }
+          }
+          await APP.idbPutBatch(ops);
+          await APP.loadAll(); await loadP2(); APP.renderAll(); renderHubSummary(); openCardsModal('caps');
+        };
+      } else {
+        // 分期付款雙軌
+        const cardOpts = cards.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
+        const expOpts = APP.getState().accounts.filter(a => a.coa_type === 'EXPENSE').map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join('');
+        wrap.innerHTML = `
+          <div class="p2-box">
+            <b>新增信用卡分期（尾差自動由第 1 期吸收，合計 100% 吻合）</b>
+            <div class="field" style="margin-top:6px;"><label>商品名稱</label><input type="text" id="inTitle" placeholder="例：筆電 / 冰箱 12期" /></div>
+            <div class="grid-2">
+              <div class="field"><label>總金額 ($)</label><input type="number" id="inTotal" value="10000" /></div>
+              <div class="field"><label>期數</label><input type="number" id="inPeriods" value="3" min="2" max="48" /></div>
+            </div>
+            <div class="grid-2">
+              <div class="field"><label>總手續費 ($)</label><input type="number" id="inFee" value="0" min="0" /></div>
+              <div class="field"><label>入帳模式</label><select id="inMode"><option value="CASHFLOW">現金流制（逐期認列支出）</option><option value="ACCRUAL">權責制（首日全額認列負債費用）</option></select></div>
+            </div>
+            <div class="grid-2">
+              <div class="field"><label>信用卡</label><select id="inCard">${cardOpts}</select></div>
+              <div class="field"><label>費用科目</label><select id="inExp">${expOpts}</select></div>
+            </div>
+            <button class="btn sm block" id="btnAddInst">建立分期排程</button>
+          </div>
+          ${p2.installments.map(ins => {
+            const leftMinor = ins.schedules.filter(x => !x.posted).reduce((s, x) => s + x.amount_minor + (x.fee_minor || 0), 0);
+            const nextSch = ins.schedules.find(x => !x.posted);
+            return `<div class="p2-box">
+              <div style="display:flex;justify-content:space-between;"><b>${esc(ins.title)}</b><span class="tag ${ins.mode==='ACCRUAL'?'purple':'blue'}">${ins.mode==='ACCRUAL'?'權責制':'現金流制'}</span></div>
+              <div class="row-sub">總額 ${fmtMoney(ins.total_minor)}（含息 ${fmtMoney(ins.fee_minor)}）｜已入帳 ${ins.posted_periods}/${ins.periods} 期｜待繳餘額 ${fmtMoney(leftMinor)}</div>
+              <div class="p2-bar"><div style="width:${Math.round((ins.posted_periods/ins.periods)*100)}%;"></div></div>
+              ${nextSch ? `<div style="margin-top:8px;display:flex;justify-content:space-between;align-items:center;">
+                <span style="font-size:12px;">下一期：第 ${nextSch.no} 期 (${nextSch.due_date}) <b>${fmtMoney(nextSch.amount_minor + (nextSch.fee_minor||0))}</b></span>
+                <button class="btn sm" onclick="TZPhase2.postNextInst('${ins.id}')">入帳本期</button>
+              </div>` : '<div class="tag teal" style="margin-top:6px;">已全數繳畢</div>'}
+            </div>`;
+          }).join('') || '<div class="muted" style="text-align:center;">尚無分期付款</div>'}
+        `;
+        document.getElementById('btnAddInst').onclick = async () => {
+          const title = document.getElementById('inTitle').value.trim() || '信用卡分期';
+          const total = toMinor(document.getElementById('inTotal').value || 0);
+          const fee = toMinor(document.getElementById('inFee').value || 0);
+          const periods = Math.max(2, Math.min(48, Math.round(Number(document.getElementById('inPeriods').value || 3))));
+          const mode = document.getElementById('inMode').value;
+          const cardId = document.getElementById('inCard').value;
+          const expId = document.getElementById('inExp').value;
+          if (total <= 0) return;
+
+          const base = Math.floor(total / periods);
+          const rem = total - base * periods;
+          const fBase = Math.floor(fee / periods);
+          const fRem = fee - fBase * periods;
+          const start = todayISO();
+          const schedules = [];
+          for (let i = 1; i <= periods; i++) {
+            schedules.push({
+              no: i, due_date: addMonthsISO(start, i - 1),
+              amount_minor: base + (i === 1 ? rem : 0),
+              fee_minor: fBase + (i === 1 ? fRem : 0),
+              posted: mode === 'ACCRUAL' ? false : false,
+              journal_id: null,
+            });
+          }
+          let mainJid = null;
+          if (mode === 'ACCRUAL') {
+            const lines = [{ account_id: expId, side: 'DEBIT', amount_minor: total }];
+            if (fee > 0) lines.push({ account_id: 'exp_bank_fee', side: 'DEBIT', amount_minor: fee, line_memo: '分期手續費' });
+            lines.push({ account_id: cardId, side: 'CREDIT', amount_minor: total + fee });
+            mainJid = await APP.postJournal({ tx_date: start, kind: 'EXPENSE', title: `[權責分期] ${title} (${periods}期)`, lines });
+          }
+          await APP.idbPutBatch([{ store: 'card_installments', value: { id: uid('ins'), card_account_id: cardId, exp_account_id: expId, title, total_minor: total, fee_minor: fee, periods, mode, start_date: start, posted_periods: 0, journal_id: mainJid, schedules } }]);
+          await APP.loadAll(); await loadP2(); APP.renderAll(); renderHubSummary(); openCardsModal('inst');
+        };
+      }
+      document.getElementById('p2Modal').classList.add('open');
+    }
+
+    /* ===================================================================
+     * 6. 模組 B：FEFO 點數批次＋退貨還原／回饋追回沖回
+     * =================================================================== */
+    function calcPolicyExpiry(walletId, acqISO) {
+      const w = p2.pointWallets.find(x => x.id === walletId);
+      if (!w) return addDaysISO(acqISO, 180);
+      if (w.policy === 'ROLLING') return addDaysISO(acqISO, 180);
+      if (w.policy === 'NEXT_YEAR_END') return `${Number(acqISO.slice(0, 4)) + 1}-12-31`;
+      return addMonthsISO(acqISO, 6);
+    }
+
+    function openPointsModal(activeTab = 'lots') {
+      document.getElementById('p2ModalTitle').textContent = '🪙 FEFO 點數批次與退貨沖回';
+      const body = document.getElementById('p2ModalBody');
+      body.innerHTML = `
+        <div class="p2-tabs">
+          <button class="p2-tab ${activeTab==='lots'?'active':''}" data-t="lots">批次與到期日</button>
+          <button class="p2-tab ${activeTab==='redeem'?'active':''}" data-t="redeem">FEFO 折抵消費</button>
+          <button class="p2-tab ${activeTab==='claw'?'active':''}" data-t="claw">退貨還原／追回</button>
+        </div>
+        <div id="p2PtWrap"></div>
+      `;
+      body.querySelectorAll('.p2-tab').forEach(b => b.onclick = () => openPointsModal(b.dataset.t));
+      const wrap = document.getElementById('p2PtWrap');
+      const walOpts = p2.pointWallets.map(w => `<option value="${w.id}">${esc(w.name)} (${esc(w.policy_label)})</option>`).join('');
+
+      if (activeTab === 'lots') {
+        const today = todayISO();
+        const expired = p2.pointLots.filter(l => l.remaining_pts_e2 > 0 && l.expires_at && l.expires_at < today);
+        wrap.innerHTML = `
+          <details class="box" open>
+            <summary>手動入點／新增點數批次</summary>
+            <div class="inner">
+              <div class="grid-2">
+                <div class="field"><label>點數錢包</label><select id="ptWal">${walOpts}</select></div>
+                <div class="field"><label>點數數量（可小數2位）</label><input type="number" step="0.01" id="ptAmt" value="100" /></div>
+              </div>
+              <div class="grid-2">
+                <div class="field"><label>到期日（依政策預填）</label><input type="date" id="ptExp" value="${calcPolicyExpiry('pt_line', today)}" /></div>
+                <div class="field"><label>來源說明</label><input type="text" id="ptSrc" placeholder="例：活動加碼" /></div>
+              </div>
+              <button class="btn sm block" id="btnAddLot">入帳點數批次</button>
+            </div>
+          </details>
+          ${expired.length ? `<div class="alert danger"><span>偵測到 ${expired.length} 筆已過期批次！</span><button class="btn sm danger" id="btnPurgeExp">一鍵過期結轉</button></div>` : ''}
+          <div class="p2-box">
+            <b>現有批次（依到期日 FEFO 排序）</b>
+            ${p2.pointLots.map(l => {
+              const w = p2.pointWallets.find(x => x.id === l.wallet_id);
+              const isExp = l.expires_at && l.expires_at < today;
+              return `<div class="row" style="padding:6px 0;">
+                <div class="row-main"><div class="row-title" style="font-size:12.5px;">${esc(w?.name||l.wallet_id)} · ${esc(l.source_desc)} ${isExp?'<span class="tag red">已過期</span>':''}</div>
+                <div class="row-sub">到期：${l.expires_at || '無期限'}｜原始 ${fmtPts(l.original_pts_e2)} 點</div></div>
+                <b class="num ${l.remaining_pts_e2===0?'muted':''}">${fmtPts(l.remaining_pts_e2)} 點</b>
+              </div>`;
+            }).join('') || '<div class="muted">尚無點數批次，可由上方新增或刷卡回饋自動入批</div>'}
+          </div>
+        `;
+        document.getElementById('ptWal').onchange = (e) => document.getElementById('ptExp').value = calcPolicyExpiry(e.target.value, today);
+        document.getElementById('btnAddLot').onclick = async () => {
+          const wid = document.getElementById('ptWal').value;
+          const e2 = Math.round(Number(document.getElementById('ptAmt').value || 0) * 100);
+          if (e2 <= 0) return;
+          const lid = uid('lot');
+          await APP.idbPutBatch([
+            { store: 'point_lots', value: { id: lid, wallet_id: wid, acquired_at: today, expires_at: document.getElementById('ptExp').value, original_pts_e2: e2, remaining_pts_e2: e2, source_desc: document.getElementById('ptSrc').value.trim() || '手動入點' } },
+            { store: 'point_ledger', value: { id: uid('pl'), wallet_id: wid, lot_id: lid, tx_type: 'EARN', delta_e2: e2, note: document.getElementById('ptSrc').value.trim() || '手動入點', created_at: new Date().toISOString() } }
+          ]);
+          await loadP2(); renderHubSummary(); openPointsModal('lots');
+        };
+        const btnP = document.getElementById('btnPurgeExp');
+        if (btnP) btnP.onclick = async () => {
+          const ops = [];
+          for (const l of expired) {
+            ops.push({ store: 'point_lots', value: { ...l, remaining_pts_e2: 0 } });
+            ops.push({ store: 'point_ledger', value: { id: uid('pl'), wallet_id: l.wallet_id, lot_id: l.id, tx_type: 'EXPIRE', delta_e2: -l.remaining_pts_e2, note: '逾期自動結轉失效', created_at: new Date().toISOString() } });
+          }
+          await APP.idbPutBatch(ops);
+          await loadP2(); renderHubSummary(); openPointsModal('lots');
+        };
+      } else if (activeTab === 'redeem') {
+        const payOpts = APP.getState().accounts.filter(a => a.tier === 'LIQUID_CASH' || a.tier === 'LIABILITY').map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join('');
+        const expOpts = APP.getState().accounts.filter(a => a.coa_type === 'EXPENSE').map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join('');
+        wrap.innerHTML = `
+          <div class="p2-box">
+            <b>FEFO 混付折抵消費（系統自動先扣最快到期批次）</b>
+            <div class="grid-2" style="margin-top:6px;">
+              <div class="field"><label>折抵錢包</label><select id="rdWal">${walOpts}</select></div>
+              <div class="field"><label>使用點數（1點換算視設定）</label><input type="number" step="1" id="rdPts" value="50" /></div>
+            </div>
+            <div class="grid-2">
+              <div class="field"><label>消費總金額 ($)</label><input type="number" id="rdTotal" value="120" /></div>
+              <div class="field"><label>剩餘現金/刷卡工具</label><select id="rdAcct">${payOpts}</select></div>
+            </div>
+            <div class="grid-2">
+              <div class="field"><label>分類科目</label><select id="rdExp">${expOpts}</select></div>
+              <div class="field"><label>摘要</label><input type="text" id="rdTitle" value="點數折抵消費" /></div>
+            </div>
+            <button class="btn sm block" id="btnDoRedeem">執行 FEFO 扣點並寫入複式帳本</button>
+          </div>
+        `;
+        document.getElementById('btnDoRedeem').onclick = async () => {
+          const wid = document.getElementById('rdWal').value;
+          const pts = Math.max(0, Number(document.getElementById('rdPts').value || 0));
+          const needE2 = Math.round(pts * 100);
+          const w = p2.pointWallets.find(x => x.id === wid);
+          const ptValMinor = Math.round((pts * (w?.value_minor_per_pt || 100)));
+          const totalMinor = toMinor(document.getElementById('rdTotal').value || 0);
+          const cashMinor = Math.max(0, totalMinor - ptValMinor);
+          const today = todayISO();
+
+          const eligible = p2.pointLots
+            .filter(l => l.wallet_id === wid && l.remaining_pts_e2 > 0 && (!l.expires_at || l.expires_at >= today))
+            .sort((a, b) => (a.expires_at || '9999-12-31').localeCompare(b.expires_at || '9999-12-31'));
+          const avail = eligible.reduce((s, l) => s + l.remaining_pts_e2, 0);
+          if (needE2 <= 0 || avail < needE2) { alert(`點數不足！此錢包未過期可用點數：${fmtPts(avail)} 點`); return; }
+
+          const lines = [{ account_id: document.getElementById('rdExp').value, side: 'DEBIT', amount_minor: Math.max(totalMinor, ptValMinor) }];
+          if (cashMinor > 0) lines.push({ account_id: document.getElementById('rdAcct').value, side: 'CREDIT', amount_minor: cashMinor });
+          lines.push({ account_id: 'inc_reward', side: 'CREDIT', amount_minor: ptValMinor, line_memo: `FEFO折抵 ${pts} 點` });
+          const jid = await APP.postJournal({ tx_date: today, kind: 'EXPENSE', title: document.getElementById('rdTitle').value.trim() || '點數折抵消費', lines });
+
+          let rem = needE2;
+          const allocs = [];
+          const ops = [];
+          for (const l of eligible) {
+            if (rem <= 0) break;
+            const take = Math.min(l.remaining_pts_e2, rem);
+            rem -= take;
+            allocs.push({ lot_id: l.id, pts_e2: take });
+            ops.push({ store: 'point_lots', value: { ...l, remaining_pts_e2: l.remaining_pts_e2 - take } });
+          }
+          ops.push({ store: 'point_ledger', value: { id: uid('pl'), wallet_id: wid, journal_id: jid, tx_type: 'REDEEM', delta_e2: -needE2, allocations: allocs, note: document.getElementById('rdTitle').value.trim(), refunded: false, created_at: new Date().toISOString() } });
+          await APP.idbPutBatch(ops);
+          await APP.loadAll(); await loadP2(); APP.renderAll(); renderHubSummary(); openPointsModal('claw');
+        };
+      } else {
+        const redeems = p2.pointLedger.filter(l => l.tx_type === 'REDEEM' && !l.refunded);
+        const earns = p2.pointLedger.filter(l => l.tx_type === 'EARN' && !l.clawed_back);
+        wrap.innerHTML = `
+          <div class="p2-box">
+            <b>情境一：消費退貨 → 原批次還原已扣抵點數</b>
+            ${redeems.map(r => `<div class="row" style="padding:6px 0;">
+              <div class="row-main"><div class="row-title" style="font-size:12px;">${esc(r.note || '折抵')} <span class="tag blue">-${fmtPts(-r.delta_e2)}點</span></div>
+              <div class="row-sub">跨 ${(r.allocations||[]).length} 批扣減｜${r.created_at.slice(0,10)}</div></div>
+              <button class="btn sm secondary" onclick="TZPhase2.restoreRedeem('${r.id}')">退貨還原</button>
+            </div>`).join('') || '<div class="muted" style="padding:6px 0;">目前無待還原之折抵紀錄</div>'}
+          </div>
+          <div class="p2-box">
+            <b>情境二：消費退貨 → 追回已入帳之回饋點數</b>
+            ${earns.slice(0, 12).map(e => `<div class="row" style="padding:6px 0;">
+              <div class="row-main"><div class="row-title" style="font-size:12px;">${esc(e.note || '回饋入點')} <span class="tag teal">+${fmtPts(e.delta_e2)}點</span></div>
+              <div class="row-sub">${e.created_at.slice(0,10)}</div></div>
+              <button class="btn sm danger" onclick="TZPhase2.clawbackEarn('${e.id}')">追回沖銷</button>
+            </div>`).join('') || '<div class="muted" style="padding:6px 0;">無可追回的入點紀錄</div>'}
+          </div>
+        `;
+      }
+      document.getElementById('p2Modal').classList.add('open');
+    }
+
+    /* ===================================================================
+     * 7. 模組 C：三類禮券與自購寄杯均價攤平（最後一杯尾差歸零）
+     * =================================================================== */
+    function openVouchersModal() {
+      document.getElementById('p2ModalTitle').textContent = '☕ 三類禮券與自購寄杯均價攤平';
+      const payOpts = APP.getState().accounts.filter(a => a.tier === 'LIQUID_CASH' || a.tier === 'LIABILITY').map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join('');
+      const body = document.getElementById('p2ModalBody');
+      body.innerHTML = `
+        <details class="box" open>
+          <summary>新增禮券／不找零紙券／自購寄杯（買N送M）</summary>
+          <div class="inner">
+            <div class="grid-2">
+              <div class="field"><label>類型</label>
+                <select id="vtType">
+                  <option value="PREPAID_BUNDLE">自購寄杯／跨店取（攤平成本）</option>
+                  <option value="FIXED_FACE_NO_CHANGE">面額型不找零禮券（如$100券）</option>
+                  <option value="STORED_VALUE">餘額型禮物卡（任意扣款）</option>
+                </select>
+              </div>
+              <div class="field"><label>來源屬性</label><select id="vtGift"><option value="0">自購（資產轉換不灌費）</option><option value="1">受贈（實付$0獨立列管）</option></select></div>
+            </div>
+            <div class="field"><label>名稱</label><input type="text" id="vtName" placeholder="例：全家大美式買10送2 / 百貨$100禮券" /></div>
+            <div class="grid-3">
+              <div class="field"><label>總杯數/張數</label><input type="number" id="vtUnits" value="12" min="1" /></div>
+              <div class="field"><label>實付總價/總面額($)</label><input type="number" id="vtTotal" value="550" min="0" /></div>
+              <div class="field"><label>原價單價($)</label><input type="number" id="vtOrig" value="55" min="0" /></div>
+            </div>
+            <div class="grid-2">
+              <div class="field"><label>付款帳戶（自購時）</label><select id="vtPay">${payOpts}</select></div>
+              <div class="field"><label>兌換期限（選填）</label><input type="date" id="vtExp" value="${addMonthsISO(todayISO(), 6)}" /></div>
+            </div>
+            <button class="btn sm block" id="btnAddVou">建立並寫入資產平衡分錄</button>
+          </div>
+        </details>
+        <div id="vouList">
+          ${p2.voucherLots.map(v => {
+            const typeLbl = { PREPAID_BUNDLE: '寄杯攤平', FIXED_FACE_NO_CHANGE: '不找零面額', STORED_VALUE: '餘額卡' }[v.voucher_type];
+            const isDone = v.voucher_type === 'STORED_VALUE' ? v.remaining_minor <= 0 : v.remaining_units <= 0;
+            const avg = v.total_units > 0 ? (Math.floor(v.total_cost_minor / v.total_units) / 100).toFixed(2) : '0';
+            const saved = v.orig_unit_price_minor > 0 ? Math.max(0, v.orig_unit_price_minor * (v.total_units - v.remaining_units) - (v.total_cost_minor - v.remaining_cost_minor)) : 0;
+            return `<div class="p2-box">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <b>${esc(v.name)} <span class="tag purple">${typeLbl}</span>${v.is_gift?'<span class="tag teal">受贈</span>':''}</b>
+                ${isDone ? '<span class="tag">已用畢</span>' : ''}
+              </div>
+              <div class="row-sub" style="margin:4px 0 8px;">
+                ${v.voucher_type === 'STORED_VALUE'
+                  ? `剩餘餘額：<b>${fmtMoney(v.remaining_minor)}</b> / 原始 ${fmtMoney(v.total_cost_minor)}`
+                  : `剩餘：<b>${v.remaining_units}/${v.total_units}</b>｜剩餘成本：<b>${fmtMoney(v.remaining_cost_minor)}</b>｜攤平單價：$${avg}${v.voucher_type==='PREPAID_BUNDLE'?`｜累計已省 ${fmtMoney(saved)}`:''}`
+                }
+                ${v.expires_at ? `｜效期：${v.expires_at}` : ''}
+              </div>
+              ${!isDone ? `<button class="btn sm" onclick="TZPhase2.redeemVoucher('${v.id}')">核銷／兌換使用</button>` : ''}
+            </div>`;
+          }).join('') || '<div class="empty-box">尚無禮券或寄杯組，可從上方建立「買10送2寄杯」立即測試最後一杯尾差歸零！</div>'}
+        </div>
+      `;
+      document.getElementById('btnAddVou').onclick = async () => {
+        const vt = document.getElementById('vtType').value;
+        const isGift = document.getElementById('vtGift').value === '1';
+        const name = document.getElementById('vtName').value.trim() || '禮券寄杯組';
+        const units = Math.max(1, Math.round(Number(document.getElementById('vtUnits').value || 1)));
+        const total = toMinor(document.getElementById('vtTotal').value || 0);
+        const orig = toMinor(document.getElementById('vtOrig').value || 0);
+        const payId = document.getElementById('vtPay').value;
+        const exp = document.getElementById('vtExp').value;
+        if (total <= 0) { alert('總價/面額必須大於 $0'); return; }
+
+        const acctId = uid('vact');
+        const subtype = vt === 'PREPAID_BUNDLE' ? 'PREPAID_ASSET' : vt === 'STORED_VALUE' ? 'GIFT_VALUE_CARD' : 'GIFT_VOUCHER';
+        await APP.idbPutBatch([{
+          store: 'accounts',
+          value: { id: acctId, name: `[券] ${name}`, coa_type: 'ASSET', subtype, tier: 'NON_CASH_PERK', badge: vt==='PREPAID_BUNDLE'?'杯':'券', color: '#92400e', note: isGift?'受贈非現金':'預付/面額券' }
+        }]);
+        await APP.loadAll();
+        await APP.postJournal({
+          tx_date: todayISO(),
+          kind: isGift ? 'INCOME' : 'TRANSFER',
+          title: `${isGift ? '受贈禮券' : '自購預付'}｜${name}`,
+          lines: [
+            { account_id: acctId, side: 'DEBIT', amount_minor: total },
+            { account_id: isGift ? 'inc_gift' : payId, side: 'CREDIT', amount_minor: total },
+          ]
+        });
+        await APP.idbPutBatch([{
+          store: 'voucher_lots',
+          value: {
+            id: uid('vou'), account_id: acctId, name, voucher_type: vt, is_gift: isGift,
+            total_units: vt === 'STORED_VALUE' ? 1 : units,
+            remaining_units: vt === 'STORED_VALUE' ? 1 : units,
+            unit_face_minor: vt === 'FIXED_FACE_NO_CHANGE' ? Math.floor(total / units) : 0,
+            total_cost_minor: total, remaining_cost_minor: total,
+            remaining_minor: total, orig_unit_price_minor: orig,
+            expires_at: exp, created_at: new Date().toISOString()
+          }
+        }]);
+        await APP.loadAll(); await loadP2(); APP.renderAll(); renderHubSummary(); openVouchersModal();
+      };
+      document.getElementById('p2Modal').classList.add('open');
+    }
+
+    /* ===================================================================
+     * 8. 模組 D：TPASS 通勤月票回本統計
+     * =================================================================== */
+    function openTpassModal() {
+      document.getElementById('p2ModalTitle').textContent = '🚇 TPASS 通勤月票回本統計';
+      const payOpts = APP.getState().accounts.filter(a => a.tier === 'LIQUID_CASH' || a.tier === 'LIABILITY').map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join('');
+      const body = document.getElementById('p2ModalBody');
+      const today = todayISO();
+      body.innerHTML = `
+        <details class="box" ${p2.commuterPasses.length ? '' : 'open'}>
+          <summary>啟用新一張 TPASS 通勤月票（30天）</summary>
+          <div class="inner">
+            <div class="grid-2">
+              <div class="field"><label>方案選擇</label>
+                <select id="tpPreset">
+                  <option value="基北北桃都會通|1200">基北北桃都會通 ($1,200)</option>
+                  <option value="桃竹竹苗通勤月票|1200">桃竹竹苗 ($1,200)</option>
+                  <option value="中彰投苗通勤月票|999">中彰投苗 ($999)</option>
+                  <option value="南高屏通勤月票|999">南高屏 ($999)</option>
+                </select>
+              </div>
+              <div class="field"><label>啟用日（自動+29天）</label><input type="date" id="tpStart" value="${today}" /></div>
+            </div>
+            <div class="field"><label>付款帳戶</label><select id="tpPay">${payOpts}</select></div>
+            <button class="btn sm block" id="btnAddTpass">購入月票並記交通費支出</button>
+          </div>
+        </details>
+        ${p2.commuterPasses.map(tp => {
+          const fare = (tp.rides || []).reduce((s, r) => s + r.fare_minor, 0);
+          const pct = tp.price_minor > 0 ? Math.round((fare / tp.price_minor) * 100) : 0;
+          const net = fare - tp.price_minor;
+          const elapsed = Math.max(1, Math.min(30, daysBetween(tp.start_date, today) + 1));
+          const leftDays = Math.max(0, daysBetween(today, tp.end_date));
+          const proj = Math.round((fare / elapsed) * 30);
+          return `<div class="p2-box">
+            <div style="display:flex;justify-content:space-between;"><b>${esc(tp.name)}</b><span class="tag ${pct>=100?'teal':'amber'}">${pct>=100?'已回本':'累積中'} ${pct}%</span></div>
+            <div class="row-sub">效期：${tp.start_date} ~ ${tp.end_date}（剩 ${leftDays} 天）｜已搭 ${(tp.rides||[]).length} 趟</div>
+            <div class="p2-bar"><div style="width:${Math.min(100, pct)}%;background:${pct>=100?'#059669':'var(--primary)'};"></div></div>
+            <div class="grid-3" style="margin-top:8px;">
+              <div class="stat"><div class="lbl">原價累積</div><div class="val num">${fmtMoney(fare)}</div></div>
+              <div class="stat"><div class="lbl">${net>=0?'已省下':'尚差回本'}</div><div class="val num ${net>=0?'pos':'neg'}">${fmtMoney(Math.abs(net))}</div></div>
+              <div class="stat"><div class="lbl">期末推估</div><div class="val num">${fmtMoney(proj)}</div></div>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:8px;">
+              <button class="btn sm secondary" onclick="TZPhase2.addRide('${tp.id}','捷運來回',50)">+ 捷運來回 $50</button>
+              <button class="btn sm secondary" onclick="TZPhase2.addRide('${tp.id}','台鐵區間',40)">+ 台鐵 $40</button>
+              <button class="btn sm secondary" onclick="TZPhase2.addRide('${tp.id}','市區公車',15)">+ 公車 $15</button>
+              <button class="btn sm secondary" onclick="TZPhase2.addRideCustom('${tp.id}')">+ 自訂車資</button>
+            </div>
+          </div>`;
+        }).join('') || '<div class="empty-box">尚無通勤月票紀錄。</div>'}
+      `;
+      document.getElementById('btnAddTpass').onclick = async () => {
+        const [name, priceStr] = document.getElementById('tpPreset').value.split('|');
+        const priceMinor = toMinor(priceStr);
+        const start = document.getElementById('tpStart').value || today;
+        const end = addDaysISO(start, 29);
+        const jid = await APP.postJournal({
+          tx_date: start, kind: 'EXPENSE', title: `購入 ${name}`,
+          lines: [
+            { account_id: 'exp_transit', side: 'DEBIT', amount_minor: priceMinor },
+            { account_id: document.getElementById('tpPay').value, side: 'CREDIT', amount_minor: priceMinor },
+          ]
+        });
+        await APP.idbPutBatch([{ store: 'commuter_passes', value: { id: uid('tp'), name, price_minor: priceMinor, start_date: start, end_date: end, journal_id: jid, rides: [] } }]);
+        await APP.loadAll(); await loadP2(); APP.renderAll(); renderHubSummary(); openTpassModal();
+      };
+      document.getElementById('p2Modal').classList.add('open');
+    }
+
+    /* ===================================================================
+     * 9. 模組 E：電子發票 QR 左右雙碼解析、超商代收拆分與離線對獎
+     * =================================================================== */
+    function parseTaiwanInvoiceQR(leftRaw, rightRaw) {
+      const left = (leftRaw || '').trim();
+      if (left.length < 77) throw new Error('左碼長度不足 77 碼，請確認是否貼上完整電子發票左 QR');
+      const invoice_no = left.slice(0, 10).toUpperCase();
+      if (!/^[A-Z]{2}\d{8}$/.test(invoice_no)) throw new Error(`發票字軌格式不符：${invoice_no}`);
+      const rocDate = left.slice(10, 17);
+      const y = Number(rocDate.slice(0, 3)) + 1911;
+      const inv_date = `${y}-${rocDate.slice(3, 5)}-${rocDate.slice(5, 7)}`;
+      const random_code = left.slice(17, 21);
+      const sales_twd = parseInt(left.slice(21, 29), 16) || 0;
+      const total_twd = parseInt(left.slice(29, 37), 16) || 0;
+      const buyer_tax_id = left.slice(37, 45);
+      const seller_tax_id = left.slice(45, 53);
+
+      const items = [];
+      const parseTriplets = (arr) => {
+        for (let i = 0; i + 2 < arr.length; i += 3) {
+          const name = (arr[i] || '').trim();
+          const qty = Math.max(0.01, Number(arr[i + 1]) || 1);
+          const unit = Number(arr[i + 2]) || 0;
+          if (!name) continue;
+          const isExclGuess = EXCL_KEYWORD_RE.test(name);
+          items.push({ name, qty, unit_price: unit, eligible_reward: !isExclGuess, cat_id: isExclGuess ? 'exp_utility' : 'exp_food', guess_excl: isExclGuess });
+        }
+      };
+
+      const tail = left.slice(77);
+      if (tail.startsWith(':')) {
+        const parts = tail.split(':'); // ['', custom, qrCnt, totalCnt, enc, item1, q1, p1...]
+        parseTriplets(parts.slice(5));
+      }
+      const right = (rightRaw || '').trim();
+      if (right.startsWith('**')) {
+        const rBody = right.slice(2).replace(/^:/, '');
+        parseTriplets(rBody.split(':'));
+      }
+      return { invoice_no, inv_date, period_ym: rocPeriodForISO(inv_date), random_code, sales_twd, total_twd, buyer_tax_id, seller_tax_id, items };
+    }
+
+    function openInvoiceModal(activeTab = 'qr') {
+      document.getElementById('p2ModalTitle').textContent = '🧾 電子發票 QR 左右雙碼與離線對獎';
+      const body = document.getElementById('p2ModalBody');
+      body.innerHTML = `
+        <div class="p2-tabs">
+          <button class="p2-tab ${activeTab==='qr'?'active':''}" data-t="qr">雙碼解析與代收拆分</button>
+          <button class="p2-tab ${activeTab==='draw'?'active':''}" data-t="draw">單數月離線對獎</button>
+          <button class="p2-tab ${activeTab==='list'?'active':''}" data-t="list">已存發票庫 (${p2.invoices.length})</button>
+        </div>
+        <div id="p2InvWrap"></div>
+      `;
+      body.querySelectorAll('.p2-tab').forEach(b => b.onclick = () => openInvoiceModal(b.dataset.t));
+      const wrap = document.getElementById('p2InvWrap');
+
+      if (activeTab === 'qr') {
+        const payOpts = APP.getState().accounts.filter(a => a.tier === 'LIQUID_CASH' || a.tier === 'LIABILITY').map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join('');
+        wrap.innerHTML = `
+          <div class="p2-box">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+              <b>貼上發票左右 QR 字串</b>
+              <button class="btn sm secondary" id="btnQrDemo">填入示範混代收發票</button>
+            </div>
+            <div class="field"><label>左碼 (Left QR，77碼表頭＋前半品項)</label><textarea id="qrLeft" rows="2" placeholder="AB123456781151226..."></textarea></div>
+            <div class="field"><label>右碼 (Right QR，** 開頭，選填)</label><textarea id="qrRight" rows="2" placeholder="**品項:數量:單價..."></textarea></div>
+            <div class="grid-2">
+              <button class="btn sm" id="btnParseQr">解析品項並檢核金額</button>
+              <button class="btn sm secondary" id="btnScanQrImg">從圖片偵測 QR（視瀏覽器支援）</button>
+              <input type="file" id="qrImgFile" accept="image/*" style="display:none;" />
+            </div>
+          </div>
+          <div id="qrParsedArea"></div>
+          <div id="qrPostWrap" style="display:none;" class="p2-box">
+            <div class="grid-2">
+              <div class="field"><label>手動確認商店名稱（不猜統編）</label><input type="text" id="qrStoreName" placeholder="例：7-11 雙溪門市" /></div>
+              <div class="field"><label>付款帳戶／信用卡</label><select id="qrPayAcct">${payOpts}</select></div>
+            </div>
+            <button class="btn block" id="btnCommitQr">確認拆分無誤，寫入發票與多行複式傳票</button>
+          </div>
+        `;
+        document.getElementById('btnQrDemo').onclick = () => {
+          document.getElementById('qrLeft').value = 'CD26881122115122648290000030c000003330000000022555003AbCdEf1234567890GhIjKl12:**********:2:4:1:御飯糰鮭魚:1:39:美式咖啡中:1:35';
+          document.getElementById('qrRight').value = '**代收台電電費:1:620:紙菸七星:1:125';
+        };
+        document.getElementById('btnScanQrImg').onclick = () => {
+          if (!('BarcodeDetector' in window)) {
+            alert('目前瀏覽器不支援原生離線 BarcodeDetector API，請使用手機系統掃碼複製字串後貼於上方欄位。'); return;
+          }
+          document.getElementById('qrImgFile').click();
+        };
+        document.getElementById('qrImgFile').onchange = async (e) => {
+          const f = e.target.files[0]; if (!f) return;
+          try {
+            const bmp = await createImageBitmap(f);
+            const det = new BarcodeDetector({ formats: ['qr_code'] });
+            const codes = await det.detect(bmp);
+            for (const c of codes) {
+              if (c.rawValue.startsWith('**')) document.getElementById('qrRight').value = c.rawValue;
+              else if (c.rawValue.length >= 77) document.getElementById('qrLeft').value = c.rawValue;
+            }
+            alert(`偵測到 ${codes.length} 個 QR Code，請核對後按「解析品項」`);
+          } catch (err) { alert('圖片掃碼失敗：' + err.message); }
+        };
+        document.getElementById('btnParseQr').onclick = () => {
+          try {
+            const meta = parseTaiwanInvoiceQR(document.getElementById('qrLeft').value, document.getElementById('qrRight').value);
+            p2.parsedQrMeta = meta;
+            p2.parsedQrItems = meta.items;
+            renderParsedQrTable();
+          } catch (err) { alert(err.message); }
+        };
+        document.getElementById('btnCommitQr').onclick = commitQrInvoice;
+      } else if (activeTab === 'draw') {
+        const defaultPeriod = rocPeriodForISO(todayISO());
+        wrap.innerHTML = `
+          <div class="p2-box">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+              <b>登錄單數月 25 日開獎號碼（本機離線比對）</b>
+              <button class="btn sm secondary" id="btnDrawSim">填入模擬測試號</button>
+            </div>
+            <div class="alert warn" style="font-size:11.2px;">請以財政部稅務入口網公告之真實開獎號碼輸入；系統不預填虛構官方號碼。</div>
+            <div class="grid-2">
+              <div class="field"><label>期別 (例：11511)</label><input type="text" id="dwPeriod" value="${defaultPeriod}" maxlength="5" /></div>
+              <div class="field"><label>特別獎 8碼 (1000萬)</label><input type="text" id="dwSpecial" maxlength="8" placeholder="8位數字" /></div>
+            </div>
+            <div class="grid-2">
+              <div class="field"><label>特獎 8碼 (200萬)</label><input type="text" id="dwGrand" maxlength="8" placeholder="8位數字" /></div>
+              <div class="field"><label>頭獎 3組 (逗號分隔 8碼)</label><input type="text" id="dwFirst" placeholder="12345678,23456789,..." /></div>
+            </div>
+            <div class="field"><label>增開六獎 3碼（選填，逗號分隔）</label><input type="text" id="dwExtra6" placeholder="例：321" /></div>
+            <button class="btn sm block" id="btnSaveAndMatch">儲存號碼並執行全庫離線對獎</button>
+          </div>
+          <div id="drawResults"></div>
+        `;
+        document.getElementById('btnDrawSim').onclick = () => {
+          document.getElementById('dwPeriod').value = '11511';
+          document.getElementById('dwSpecial').value = '99999999';
+          document.getElementById('dwGrand').value = '88888888';
+          document.getElementById('dwFirst').value = '26881122,11112222,33334444';
+        };
+        document.getElementById('btnSaveAndMatch').onclick = async () => {
+          const per = document.getElementById('dwPeriod').value.trim();
+          if (!/^\d{5}$/.test(per)) { alert('期別應為 5 碼民國年月（例：11511 代表 115年11-12月）'); return; }
+          const rec = {
+            period_ym: per,
+            special_no: document.getElementById('dwSpecial').value.trim(),
+            grand_no: document.getElementById('dwGrand').value.trim(),
+            first_nos: document.getElementById('dwFirst').value.split(',').map(x => x.trim()).filter(Boolean),
+            extra6_nos: document.getElementById('dwExtra6').value.split(',').map(x => x.trim()).filter(Boolean),
+            updated_at: new Date().toISOString(),
+          };
+          await APP.idbPutBatch([{ store: 'invoice_draws', value: rec }]);
+          await runOfflineInvoiceMatch(rec);
+          await loadP2(); renderHubSummary();
+        };
+      } else {
+        wrap.innerHTML = p2.invoices.map(inv => `
+          <div class="p2-box">
+            <div style="display:flex;justify-content:space-between;"><b>${esc(inv.invoice_no)}</b><span class="num">${fmtMoney(inv.total_minor)}</span></div>
+            <div class="row-sub">日期：${esc(inv.inv_date)}（${periodLabel(inv.period_ym)}）｜賣方統編：${esc(inv.seller_tax_id||'無')}｜商店：${esc(inv.merchant_name||'未標記')}</div>
+            ${inv.prize_minor ? `<div class="tag teal" style="margin-top:4px;">🎉 ${esc(inv.prize_label)}：${fmtMoney(inv.prize_minor)}</div>` : ''}
+          </div>`).join('') || '<div class="empty-box">尚無儲存的電子發票</div>';
+      }
+      document.getElementById('p2Modal').classList.add('open');
+    }
+
+    function renderParsedQrTable() {
+      const m = p2.parsedQrMeta;
+      const expOpts = APP.getState().accounts.filter(a => a.coa_type === 'EXPENSE');
+      const itemsSum = p2.parsedQrItems.reduce((s, it) => s + Math.round(it.qty * it.unit_price), 0);
+      const eligSum = p2.parsedQrItems.filter(it => it.eligible_reward).reduce((s, it) => s + Math.round(it.qty * it.unit_price), 0);
+      const exclSum = itemsSum - eligSum;
+      const diff = m.total_twd - itemsSum;
+
+      document.getElementById('qrParsedArea').innerHTML = `
+        <div class="p2-box">
+          <div><b>發票 ${esc(m.invoice_no)}</b>｜日期 ${m.inv_date}（${periodLabel(m.period_ym)}）｜隨機碼 ${esc(m.random_code)}</div>
+          <div class="row-sub">發票總額：<b>$${m.total_twd}</b>｜賣方統編：<code>${esc(m.seller_tax_id)}</code>（不猜店家名稱，請自行確認）</div>
+          ${diff !== 0 ? `<div class="alert warn" style="margin-top:6px;">品項小計 ($${itemsSum}) 與發票總額 ($${m.total_twd}) 相差 $${diff}，可新增折讓/補差列。</div>` : `<div class="alert ok" style="margin-top:6px;">✓ 品項加總與發票總額完全一致！</div>`}
+          <div class="p2-tbl-wrap">
+            <table class="p2-tbl">
+              <thead><tr><th>計回饋</th><th>品名</th><th class="r">小計</th><th>分類科目</th></tr></thead>
+              <tbody>
+                ${p2.parsedQrItems.map((it, i) => `
+                  <tr>
+                    <td><input type="checkbox" ${it.eligible_reward?'checked':''} onchange="TZPhase2.qrToggle(${i},this.checked)" /></td>
+                    <td>${esc(it.name)} ×${it.qty} ${it.guess_excl?'<span class="tag red">疑似代收/排除</span>':''}</td>
+                    <td class="r num">$${Math.round(it.qty * it.unit_price)}</td>
+                    <td><select onchange="TZPhase2.qrCat(${i},this.value)">${expOpts.map(e => `<option value="${e.id}" ${it.cat_id===e.id?'selected':''}>${esc(e.name)}</option>`).join('')}</select></td>
+                  </tr>`).join('')}
+              </tbody>
+            </table>
+          </div>
+          <div style="margin-top:8px;font-size:12px;">可計回饋：<b class="pos">$${eligSum}</b>｜代收/排除：<b class="neg">$${exclSum}</b></div>
+        </div>
+      `;
+      document.getElementById('qrPostWrap').style.display = 'block';
+    }
+
+    async function commitQrInvoice() {
+      const m = p2.parsedQrMeta; if (!m) return;
+      if (p2.invoices.some(x => x.invoice_no === m.invoice_no)) { alert(`發票 ${m.invoice_no} 已存在，阻擋重複匯入！`); return; }
+      const storeName = document.getElementById('qrStoreName').value.trim() || `發票消費 ${m.invoice_no}`;
+      const payAcct = document.getElementById('qrPayAcct').value;
+
+      const grouped = new Map();
+      for (const it of p2.parsedQrItems) {
+        const sub = toMinor(it.qty * it.unit_price);
+        if (sub <= 0) continue;
+        const key = `${it.cat_id}|${it.eligible_reward ? 1 : 0}`;
+        grouped.set(key, (grouped.get(key) || 0) + sub);
+      }
+      const lines = [];
+      let drSum = 0;
+      for (const [k, amt] of grouped.entries()) {
+        const [acctId, eligFlag] = k.split('|');
+        lines.push({ account_id: acctId, side: 'DEBIT', amount_minor: amt, eligible_reward: eligFlag === '1', line_memo: eligFlag === '1' ? '可計回饋品項' : '代收/排除回饋品項' });
+        drSum += amt;
+      }
+      const diffMinor = toMinor(m.total_twd) - drSum;
+      if (diffMinor > 0) lines.push({ account_id: 'exp_other', side: 'DEBIT', amount_minor: diffMinor, eligible_reward: true, line_memo: '發票差額補列' });
+      lines.push({ account_id: payAcct, side: 'CREDIT', amount_minor: Math.max(drSum, toMinor(m.total_twd)) });
+
+      const jid = await APP.postJournal({ tx_date: m.inv_date, kind: 'EXPENSE', title: storeName, invoice_no: m.invoice_no, lines });
+      const invId = uid('inv');
+      const ops = [
+        { store: 'invoices', value: { id: invId, invoice_no: m.invoice_no, inv_date: m.inv_date, period_ym: m.period_ym, random_code: m.random_code, seller_tax_id: m.seller_tax_id, buyer_tax_id: m.buyer_tax_id, merchant_name: storeName, total_minor: toMinor(m.total_twd), journal_id: jid, prize_minor: 0, prize_label: '' } },
+        ...p2.parsedQrItems.map(it => ({ store: 'invoice_items', value: { id: uid('ii'), invoice_id: invId, name: it.name, qty: it.qty, unit_price_minor: toMinor(it.unit_price), eligible_reward: it.eligible_reward, cat_id: it.cat_id } }))
+      ];
+      await APP.idbPutBatch(ops);
+      await APP.loadAll(); await loadP2(); APP.renderAll(); renderHubSummary();
+      openInvoiceModal('list');
+    }
+
+    function matchInvoiceNumber(no, draw) {
+      if (!no || no.length !== 10) return null;
+      const digits = no.slice(2);
+      if (draw.special_no && digits === draw.special_no) return ['特別獎', 1000000000];
+      if (draw.grand_no && digits === draw.grand_no) return ['特獎', 200000000];
+      const tiers = [[8,'頭獎',20000000],[7,'二獎',4000000],[6,'三獎',1000000],[5,'四獎',400000],[4,'五獎',100000],[3,'六獎',20000]];
+      for (const [len, lbl, amt] of tiers) {
+        if ((draw.first_nos || []).some(fn => fn.length === 8 && digits.slice(-len) === fn.slice(-len))) return [lbl, amt];
+      }
+      if ((draw.extra6_nos || []).some(e => e.length === 3 && digits.slice(-3) === e)) return ['增開六獎', 20000];
+      return null;
+    }
+
+    async function runOfflineInvoiceMatch(draw) {
+      const targets = p2.invoices.filter(i => i.period_ym === draw.period_ym);
+      const ops = [];
+      const winners = [];
+      for (const inv of targets) {
+        const hit = matchInvoiceNumber(inv.invoice_no, draw);
+        if (hit) {
+          ops.push({ store: 'invoices', value: { ...inv, prize_label: hit[0], prize_minor: hit[1] } });
+          winners.push({ ...inv, prize_label: hit[0], prize_minor: hit[1] });
+        }
+      }
+      if (ops.length) await APP.idbPutBatch(ops);
+      document.getElementById('drawResults').innerHTML = winners.length
+        ? winners.map(w => {
+            const estTax = w.prize_minor >= 400000 ? Math.round(w.prize_minor * 0.2) : 0;
+            return `<div class="p2-box p2-row-hi">
+              <b>🎉 中獎｜${esc(w.invoice_no)} — ${w.prize_label}（${fmtMoney(w.prize_minor)}）</b>
+              <div class="row-sub">參考扣繳所得稅 (20%，四獎以上)：${fmtMoney(estTax)}｜另視領獎方式可能適用印花稅 0.4%（實領以財政部規定為準）</div>
+              <button class="btn sm" style="margin-top:6px;" onclick="TZPhase2.claimPrize('${w.id}')">將獎金記入收入帳本</button>
+            </div>`;
+          }).join('')
+        : `<div class="p2-box muted">已比對期別 ${periodLabel(draw.period_ym)} 共 ${targets.length} 張發票，暫無中獎。</div>`;
+    }
+
+    /* ===================================================================
+     * 10. 模組 F：CSV 匯入去重佇列（UTF-8 / Big5 + 指紋比對防重複）
+     * =================================================================== */
+    function parseCSVLine(line) {
+      const out = []; let cur = '', inQ = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          if (inQ && line[i + 1] === '"') { cur += '"'; i++; }
+          else inQ = !inQ;
+        } else if (ch === ',' && !inQ) { out.push(cur.trim()); cur = ''; }
+        else cur += ch;
+      }
+      out.push(cur.trim());
+      return out;
+    }
+
+    async function decodeSmartCSV(file) {
+      const buf = await file.arrayBuffer();
+      try {
+        const txt = new TextDecoder('utf-8', { fatal: true }).decode(buf);
+        return txt.replace(/^\uFEFF/, '');
+      } catch {
+        return new TextDecoder('big5').decode(buf);
+      }
+    }
+
+    function openCsvModal() {
+      document.getElementById('p2ModalTitle').textContent = '📥 CSV 匯入去重佇列（UTF-8 / Big5）';
+      const body = document.getElementById('p2ModalBody');
+      const acctOpts = APP.getState().accounts.filter(a => a.tier !== 'NONE').map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join('');
+      const expOpts = APP.getState().accounts.filter(a => a.coa_type === 'EXPENSE').map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join('');
+      body.innerHTML = `
+        <div class="p2-box">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <b>上傳網銀/信用卡 CSV 或貼上內容</b>
+            <button class="btn sm secondary" id="btnCsvDemo">填入示範對帳單 CSV</button>
+          </div>
+          <input type="file" id="csvFile" accept=".csv,.txt" style="margin-bottom:6px;width:100%;" />
+          <textarea id="csvPaste" rows="3" style="width:100%;border-radius:8px;border:1px solid var(--line);padding:6px;font-size:12px;" placeholder="交易日期,消費摘要,金額&#10;2026-12-18,7-11鮮食代收,1120&#10;2026-12-25,全聯福利中心,450"></textarea>
+          <button class="btn sm block" id="btnCsvStage" style="margin-top:6px;">解析並執行歷史帳本指紋去重</button>
+        </div>
+        <div id="csvStageBox">
+          <div class="p2-box">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <b>待審佇列（${p2.importStaging.length} 筆）</b>
+              <button class="btn sm secondary" id="btnCsvClear">清空佇列</button>
+            </div>
+            <div class="grid-2" style="margin:6px 0;">
+              <div class="field"><label>入帳對應帳戶／卡片</label><select id="csvTargetAcct">${acctOpts}</select></div>
+              <div class="field"><label>預設分類科目（支出）</label><select id="csvDefExp">${expOpts}</select></div>
+            </div>
+            <div class="p2-tbl-wrap">
+              <table class="p2-tbl">
+                <thead><tr><th>匯入</th><th>日期 / 摘要</th><th class="r">金額</th><th>去重判定</th></tr></thead>
+                <tbody>
+                  ${p2.importStaging.map(r => `<tr>
+                    <td><input type="checkbox" class="csv-chk" data-id="${r.id}" ${r.dup_state==='NEW' && r.status==='PENDING'?'checked':''} ${r.status!=='PENDING'?'disabled':''} /></td>
+                    <td><b>${esc(r.tx_date)}</b> · ${esc(r.title)}</td>
+                    <td class="r num">${fmtMoney(r.amount_minor)}</td>
+                    <td><span class="tag ${r.dup_state==='NEW'?'teal':r.dup_state==='POSSIBLE_DUP'?'amber':'red'}">${r.status==='IMPORTED'?'已入帳':r.dup_state==='NEW'?'全新':r.dup_state==='POSSIBLE_DUP'?'疑似重複':'完全重複'}</span></td>
+                  </tr>`).join('') || '<tr><td colspan="4" class="muted" style="text-align:center;padding:12px;">佇列目前為空</td></tr>'}
+                </tbody>
+              </table>
+            </div>
+            ${p2.importStaging.some(r => r.status === 'PENDING') ? `<button class="btn block" id="btnCsvCommit" style="margin-top:8px;">將勾選列批次冪等過帳</button>` : ''}
+          </div>
+        </div>
+      `;
+      document.getElementById('btnCsvDemo').onclick = () => {
+        document.getElementById('csvPaste').value = `交易日期,消費摘要,金額\n2026-12-18,7-11 鮮食＋水電代收,1120\n2026-12-22,診所看診,350\n2026-12-25,全聯採買食材,480\n2026-12-26,路易莎咖啡,115`;
+      };
+      document.getElementById('csvFile').onchange = async (e) => {
+        const f = e.target.files[0]; if (!f) return;
+        document.getElementById('csvPaste').value = await decodeSmartCSV(f);
+      };
+      document.getElementById('btnCsvStage').onclick = async () => {
+        const raw = document.getElementById('csvPaste').value.trim();
+        if (!raw) { alert('請先上傳或貼上 CSV 內容'); return; }
+        const lines = raw.split(/\r?\n/).filter(l => l.trim());
+        if (lines.length < 2) { alert('至少需要標題列與一筆資料列'); return; }
+        const rows = lines.slice(1).map(parseCSVLine);
+        const existing = APP.getState().journalHeaders;
+        const seenFp = new Set(p2.importStaging.map(r => r.fingerprint));
+        const ops = [];
+        for (const r of rows) {
+          const dtRaw = (r[0] || '').replace(/\//g, '-').trim();
+          const dt = /^\d{4}-\d{1,2}-\d{1,2}$/.test(dtRaw) ? dtRaw.split('-').map((x, i) => i ? x.padStart(2, '0') : x).join('-') : todayISO();
+          const title = (r[1] || 'CSV匯入項目').trim();
+          const amtNum = Number(String(r[2] || '0').replace(/[,$\s"]/g, '')) || 0;
+          const absMinor = toMinor(Math.abs(amtNum));
+          if (absMinor <= 0) continue;
+          const fp = `${dt}|${absMinor}|${getNormMerchantKey(title)}`;
+
+          let dupState = 'NEW';
+          if (seenFp.has(fp) || existing.some(h => h.idempotency_key === fp)) dupState = 'EXACT_DUP';
+          else if (existing.some(h => h.total_minor === absMinor && Math.abs(daysBetween(h.tx_date, dt)) <= 2)) dupState = 'POSSIBLE_DUP';
+          seenFp.add(fp);
+
+          ops.push({ store: 'import_staging', value: { id: uid('imp'), tx_date: dt, title, amount_minor: absMinor, is_income: amtNum < 0 ? false : false, fingerprint: fp, dup_state: dupState, status: 'PENDING' } });
+        }
+        await APP.idbPutBatch(ops);
+        await loadP2(); renderHubSummary(); openCsvModal();
+      };
+      document.getElementById('btnCsvClear').onclick = async () => {
+        const ops = p2.importStaging.map(r => ({ store: 'import_staging', type: 'delete', key: r.id }));
+        await APP.idbPutBatch(ops);
+        await loadP2(); renderHubSummary(); openCsvModal();
+      };
+      const btnCommit = document.getElementById('btnCsvCommit');
+      if (btnCommit) btnCommit.onclick = async () => {
+        const acctId = document.getElementById('csvTargetAcct').value;
+        const expId = document.getElementById('csvDefExp').value;
+        const ids = [...document.querySelectorAll('.csv-chk:checked')].map(c => c.dataset.id);
+        let cnt = 0;
+        const ops = [];
+        for (const id of ids) {
+          const row = p2.importStaging.find(r => r.id === id);
+          if (!row) continue;
+          try {
+            await APP.postJournal({
+              tx_date: row.tx_date, kind: 'EXPENSE', title: row.title,
+              idempotency_key: row.fingerprint,
+              lines: [
+                { account_id: expId, side: 'DEBIT', amount_minor: row.amount_minor },
+                { account_id: acctId, side: 'CREDIT', amount_minor: row.amount_minor },
+              ]
+            });
+            ops.push({ store: 'import_staging', value: { ...row, status: 'IMPORTED' } });
+            cnt++;
+          } catch (e) { /* 略過冪等重複 */ }
+        }
+        if (ops.length) await APP.idbPutBatch(ops);
+        await APP.loadAll(); await loadP2(); APP.renderAll(); renderHubSummary(); openCsvModal();
+        alert(`已成功冪等過帳 ${cnt} 筆交易！`);
+      };
+      document.getElementById('p2Modal').classList.add('open');
+    }
+
+    /* ===================================================================
+     * 11. 補完第 5–8 堂實機聚光燈教學（雙重註冊＋獨立一鍵啟動）
+     * =================================================================== */
+    const P2_SPOTLIGHTS = [
+      { lessonId: 'L05', tab: 'home', sel: '#p2CardVouchers', title: '第 5 堂：禮券／不找零／自購寄杯均價', desc: '嚴格區分餘額卡、面額不找零禮券（溢繳折損或混付）與自購寄杯（買10送2攤平成本，最後一杯尾差自動歸零）。' },
+      { lessonId: 'L06', tab: 'home', sel: '#p2CardInvoice', title: '第 6 堂：電子發票雙碼拆分與離線對獎', desc: '貼上或掃描左右 QR，系統依標準解碼民國年與總額（絕不猜統編商店），逐項勾選超商代收／菸品排除回饋後一鍵寫入多行傳票。' },
+      { lessonId: 'L07', tab: 'home', sel: '#p2CardPoints', title: '第 7 堂：FEFO 點數批次與退貨沖回', desc: '每筆點數皆有獨立到期批次，消費時自動先扣快到期點數；遇退貨可選擇「原批次還原」或「追回已入帳回饋」。' },
+      { lessonId: 'L08', tab: 'home', sel: '#p2CardCards', title: '第 8 堂：信用卡權益切換／共享上限／分期', desc: '支援依交易日追溯當時權益、跨卡共享回饋上限封頂截斷、刷卡推薦計算機與權責／現金流雙軌分期付款。' },
+    ];
+    APP.registerSpotlightSteps([
+      ...P2_SPOTLIGHTS,
+      { lessonId: 'L08', tab: 'home', sel: '#p2CardTpass', title: '加碼：TPASS 通勤月票回本統計', desc: '購入月票時記一次交通費，日常搭乘僅累加原價車資不重複扣錢，即時掌握回本進度與期末預估淨省。' },
+      { lessonId: 'L08', tab: 'home', sel: '#p2CardCsv', title: '加碼：CSV 匯入去重佇列', desc: '自動辨識 UTF-8 與 Big5 編碼，以「日期＋金額＋正規化商家」指紋比對歷史帳本，避免網銀匯入重複入帳。' },
+    ]);
+
+    function showP2Spot() {
+      const step = P2_SPOTLIGHTS[p2.p2SpotIdx];
+      if (!step) { closeP2Spot(); return; }
+      APP.switchTab(step.tab);
+      setTimeout(() => {
+        const el = document.querySelector(step.sel);
+        if (!el) { closeP2Spot(); return; }
+        el.scrollIntoView({ block: 'center', behavior: 'instant' });
+        setTimeout(() => {
+          const r = el.getBoundingClientRect();
+          const pad = 5;
+          const ring = document.getElementById('p2SpotRing');
+          ring.style.top = `${Math.max(4, r.top - pad)}px`;
+          ring.style.left = `${Math.max(4, r.left - pad)}px`;
+          ring.style.width = `${Math.min(window.innerWidth - 8, r.width + pad * 2)}px`;
+          ring.style.height = `${r.height + pad * 2}px`;
+          const tip = document.getElementById('p2SpotTip');
+          const above = r.bottom > window.innerHeight * 0.56;
+          tip.style.top = above ? 'auto' : `${Math.min(window.innerHeight - 190, r.bottom + 14)}px`;
+          tip.style.bottom = above ? `${Math.max(16, window.innerHeight - r.top + 14)}px` : 'auto';
+          document.getElementById('p2SpotBadge').textContent = `Phase 2 教學 · ${step.lessonId}`;
+          document.getElementById('p2SpotTitle').textContent = step.title;
+          document.getElementById('p2SpotDesc').textContent = step.desc;
+          document.getElementById('p2SpotProg').textContent = `${p2.p2SpotIdx + 1} / ${P2_SPOTLIGHTS.length}`;
+          document.getElementById('p2SpotPrev').disabled = p2.p2SpotIdx === 0;
+          document.getElementById('p2SpotNext').textContent = p2.p2SpotIdx === P2_SPOTLIGHTS.length - 1 ? '完成第 5–8 堂' : '下一步';
+        }, 50);
+      }, 50);
+    }
+
+    async function closeP2Spot() {
+      document.getElementById('p2SpotOverlay').classList.remove('open');
+      await APP.idbPutBatch(P2_SPOTLIGHTS.map(s => ({ store: 'tutorial_progress', value: { module_id: s.lessonId, completed_at: new Date().toISOString() } })));
+      await APP.loadAll();
+      APP.renderAll();
+    }
+
+    document.getElementById('btnRunP2Tour').onclick = () => { p2.p2SpotIdx = 0; document.getElementById('p2SpotOverlay').classList.add('open'); showP2Spot(); };
+    document.getElementById('p2SpotPrev').onclick = () => { if (p2.p2SpotIdx > 0) { p2.p2SpotIdx--; showP2Spot(); } };
+    document.getElementById('p2SpotNext').onclick = () => { if (p2.p2SpotIdx < P2_SPOTLIGHTS.length - 1) { p2.p2SpotIdx++; showP2Spot(); } else closeP2Spot(); };
+    document.getElementById('p2SpotClose').onclick = closeP2Spot;
+
+    /* ===================================================================
+     * 12. 暴露全域 TZPhase2 API（供 inline onclick 與未來 Phase 3 調用）
+     * =================================================================== */
+    window.TZPhase2 = {
+      version: '2.0-phase2',
+      open(mod) {
+        if (mod === 'cards') openCardsModal('plans');
+        else if (mod === 'points') openPointsModal('lots');
+        else if (mod === 'vouchers') openVouchersModal();
+        else if (mod === 'tpass') openTpassModal();
+        else if (mod === 'invoice') openInvoiceModal('qr');
+        else if (mod === 'csv') openCsvModal();
+      },
+      async delRule(id) {
+        await APP.idbPutBatch([{ store: 'reward_rules', type: 'delete', key: id }]);
+        await loadP2(); renderHubSummary(); openCardsModal('plans');
+      },
+      async postNextInst(id) {
+        const ins = p2.installments.find(x => x.id === id);
+        if (!ins) return;
+        const sch = ins.schedules.find(x => !x.posted);
+        if (!sch) return;
+        let jid = null;
+        if (ins.mode === 'CASHFLOW') {
+          const lines = [{ account_id: ins.exp_account_id || 'exp_other', side: 'DEBIT', amount_minor: sch.amount_minor }];
+          if ((sch.fee_minor || 0) > 0) lines.push({ account_id: 'exp_bank_fee', side: 'DEBIT', amount_minor: sch.fee_minor, line_memo: '分期手續費' });
+          lines.push({ account_id: ins.card_account_id, side: 'CREDIT', amount_minor: sch.amount_minor + (sch.fee_minor || 0) });
+          jid = await APP.postJournal({ tx_date: todayISO(), kind: 'EXPENSE', title: `${ins.title} 第${sch.no}/${ins.periods}期`, lines });
+        }
+        sch.posted = true; sch.journal_id = jid;
+        ins.posted_periods += 1;
+        await APP.idbPutBatch([{ store: 'card_installments', value: ins }]);
+        await APP.loadAll(); await loadP2(); APP.renderAll(); renderHubSummary(); openCardsModal('inst');
+      },
+      async restoreRedeem(ledgerId) {
+        const r = p2.pointLedger.find(x => x.id === ledgerId);
+        if (!r || r.refunded) return;
+        const ops = [{ store: 'point_ledger', value: { ...r, refunded: true } }];
+        for (const al of (r.allocations || [])) {
+          const lot = p2.pointLots.find(l => l.id === al.lot_id);
+          if (lot) ops.push({ store: 'point_lots', value: { ...lot, remaining_pts_e2: lot.remaining_pts_e2 + al.pts_e2 } });
+        }
+        ops.push({ store: 'point_ledger', value: { id: uid('pl'), wallet_id: r.wallet_id, tx_type: 'REFUND_RESTORE', delta_e2: -r.delta_e2, note: `退貨還原：${r.note||''}`, created_at: new Date().toISOString() } });
+        await APP.idbPutBatch(ops);
+        await loadP2(); renderHubSummary(); openPointsModal('claw');
+      },
+      async clawbackEarn(ledgerId) {
+        const e = p2.pointLedger.find(x => x.id === ledgerId);
+        if (!e || e.clawed_back) return;
+        const ops = [{ store: 'point_ledger', value: { ...e, clawed_back: true } }];
+        const lot = p2.pointLots.find(l => l.id === e.lot_id);
+        let rem = e.delta_e2;
+        if (lot && lot.remaining_pts_e2 > 0) {
+          const take = Math.min(lot.remaining_pts_e2, rem);
+          rem -= take;
+          ops.push({ store: 'point_lots', value: { ...lot, remaining_pts_e2: lot.remaining_pts_e2 - take } });
+        }
+        // 若原批次已用掉，以 FEFO 由同錢包扣除剩餘點數，仍有不足則留存負額追回紀錄
+        if (rem > 0) {
+          const others = p2.pointLots.filter(l => l.wallet_id === e.wallet_id && l.id !== e.lot_id && l.remaining_pts_e2 > 0);
+          for (const ol of others) {
+            if (rem <= 0) break;
+            const take = Math.min(ol.remaining_pts_e2, rem);
+            rem -= take;
+            ops.push({ store: 'point_lots', value: { ...ol, remaining_pts_e2: ol.remaining_pts_e2 - take } });
+          }
+        }
+        ops.push({ store: 'point_ledger', value: { id: uid('pl'), wallet_id: e.wallet_id, tx_type: 'CLAWBACK', delta_e2: -e.delta_e2, note: `退貨追回回饋（未足額待扣 ${fmtPts(rem)}點）`, created_at: new Date().toISOString() } });
+        await APP.idbPutBatch(ops);
+        await loadP2(); renderHubSummary(); openPointsModal('claw');
+      },
+      async redeemVoucher(id) {
+        const v = p2.voucherLots.find(x => x.id === id); if (!v) return;
+        const dt = todayISO();
+        if (v.voucher_type === 'PREPAID_BUNDLE') {
+          const qty = Math.min(v.remaining_units, Math.max(1, Math.round(Number(prompt(`剩餘 ${v.remaining_units} 杯，本次兌換幾杯？`, '1') || 0))));
+          if (!qty) return;
+          // 最後一杯尾差自動歸零！
+          const isFinal = qty === v.remaining_units;
+          const cost = isFinal ? v.remaining_cost_minor : Math.floor(v.total_cost_minor / v.total_units) * qty;
+          await APP.postJournal({
+            tx_date: dt, kind: 'EXPENSE', title: `寄杯兌換｜${v.name} ×${qty}${isFinal ? ' (尾差歸零)' : ''}`,
+            lines: [
+              { account_id: 'exp_drink', side: 'DEBIT', amount_minor: cost },
+              { account_id: v.account_id, side: 'CREDIT', amount_minor: cost },
+            ]
+          });
+          await APP.idbPutBatch([{ store: 'voucher_lots', value: { ...v, remaining_units: v.remaining_units - qty, remaining_cost_minor: v.remaining_cost_minor - cost } }]);
+        } else if (v.voucher_type === 'FIXED_FACE_NO_CHANGE') {
+          const spendStr = prompt(`面額每張 ${fmtMoney(v.unit_face_minor)}（不找零，剩 ${v.remaining_units} 張），請輸入本次消費原價金額 ($)：`, String(Math.round(v.unit_face_minor / 100)));
+          const spend = toMinor(spendStr || 0); if (spend <= 0) return;
+          const sheets = Math.min(v.remaining_units, Math.max(1, Math.ceil(spend / v.unit_face_minor)));
+          const faceTotal = sheets * v.unit_face_minor;
+          const lines = [];
+          if (spend >= faceTotal) {
+            // 消費大於券面額：補差額（以現金帳戶或第1個流動帳戶）
+            const extra = spend - faceTotal;
+            const cashAcct = APP.getState().accounts.find(a => a.tier === 'LIQUID_CASH')?.id || 'cash';
+            lines.push({ account_id: 'exp_other', side: 'DEBIT', amount_minor: spend });
+            lines.push({ account_id: v.account_id, side: 'CREDIT', amount_minor: faceTotal, line_memo: `禮券 ${sheets} 張` });
+            if (extra > 0) lines.push({ account_id: cashAcct, side: 'CREDIT', amount_minor: extra, line_memo: '補差額' });
+          } else {
+            // 消費小於券面額：不找零，差額記禮券未找零折損
+            const forfeit = faceTotal - spend;
+            lines.push({ account_id: 'exp_food', side: 'DEBIT', amount_minor: spend, line_memo: '實際消費額' });
+            lines.push({ account_id: 'exp_other', side: 'DEBIT', amount_minor: forfeit, line_memo: '禮券不找零折損' });
+            lines.push({ account_id: v.account_id, side: 'CREDIT', amount_minor: faceTotal });
+          }
+          await APP.postJournal({ tx_date: dt, kind: 'EXPENSE', title: `不找零禮券核銷｜${v.name} ×${sheets}張`, lines });
+          await APP.idbPutBatch([{ store: 'voucher_lots', value: { ...v, remaining_units: v.remaining_units - sheets, remaining_cost_minor: Math.max(0, v.remaining_cost_minor - faceTotal) } }]);
+        } else {
+          const use = Math.min(v.remaining_minor, toMinor(prompt(`目前餘額 ${fmtMoney(v.remaining_minor)}，輸入本次扣抵金額 ($)：`, '100') || 0));
+          if (use <= 0) return;
+          await APP.postJournal({
+            tx_date: dt, kind: 'EXPENSE', title: `餘額卡核銷｜${v.name}`,
+            lines: [
+              { account_id: 'exp_food', side: 'DEBIT', amount_minor: use },
+              { account_id: v.account_id, side: 'CREDIT', amount_minor: use },
+            ]
+          });
+          await APP.idbPutBatch([{ store: 'voucher_lots', value: { ...v, remaining_minor: v.remaining_minor - use, remaining_cost_minor: v.remaining_minor - use } }]);
+        }
+        await APP.loadAll(); await loadP2(); APP.renderAll(); renderHubSummary(); openVouchersModal();
+      },
+      async addRide(tpId, label, fareTwd) {
+        const tp = p2.commuterPasses.find(x => x.id === tpId); if (!tp) return;
+        tp.rides = [...(tp.rides || []), { date: todayISO(), label, fare_minor: toMinor(fareTwd) }];
+        await APP.idbPutBatch([{ store: 'commuter_passes', value: tp }]);
+        await loadP2(); renderHubSummary(); openTpassModal();
+      },
+      addRideCustom(tpId) {
+        const lbl = prompt('交通工具/區間說明：', '客運通勤'); if (!lbl) return;
+        const amt = Number(prompt('單趟原價車資 ($)：', '35') || 0);
+        if (amt > 0) this.addRide(tpId, lbl, amt);
+      },
+      qrToggle(i, checked) { p2.parsedQrItems[i].eligible_reward = checked; renderParsedQrTable(); },
+      qrCat(i, cat) { p2.parsedQrItems[i].cat_id = cat; },
+      async claimPrize(invId) {
+        const inv = p2.invoices.find(x => x.id === invId); if (!inv || !inv.prize_minor) return;
+        const netStr = prompt(`獎金面額 ${fmtMoney(inv.prize_minor)}，輸入實際入帳金額 ($，若已預扣稅請輸入實領)：`, String(Math.round(inv.prize_minor / 100)));
+        const net = toMinor(netStr || 0); if (net <= 0) return;
+        const target = APP.getState().accounts.find(a => a.tier === 'LIQUID_CASH')?.id || 'cash';
+        await APP.postJournal({
+          tx_date: todayISO(), kind: 'INCOME', title: `發票中獎｜${inv.invoice_no} (${inv.prize_label})`,
+          lines: [
+            { account_id: target, side: 'DEBIT', amount_minor: net },
+            { account_id: 'inc_reward', side: 'CREDIT', amount_minor: net },
+          ]
+        });
+        await APP.idbPutBatch([{ store: 'invoices', value: { ...inv, prize_claimed: true } }]);
+        await APP.loadAll(); await loadP2(); APP.renderAll(); renderHubSummary();
+        alert('中獎獎金已入帳！');
+      },
+      evaluateCardReward,
+      refresh: async () => { await loadP2(); renderHubSummary(); },
+    };
+
+    /* ===================================================================
+     * 13. 啟動與反應式同步（監聽 Phase 1 總覽變動自動刷新 Phase 2）
+     * =================================================================== */
+    await seedPhase2IfEmpty();
+    await loadP2();
+    renderHubSummary();
+
+    let syncTimer = null;
+    const obsTarget = document.getElementById('heroSafeCash');
+    if (obsTarget) {
+      new MutationObserver(() => {
+        clearTimeout(syncTimer);
+        syncTimer = setTimeout(() => { loadP2().then(renderHubSummary); }, 120);
+      }).observe(obsTarget, { childList: true, characterData: true, subtree: true });
+    }
+  });
+})();
+</script>
