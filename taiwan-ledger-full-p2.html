@@ -6088,6 +6088,1685 @@
 })();
 </script>
 
+<!-- === Phase 4 完整掛載模組（全四階段收官）：請貼於 </body> 正上方（Phase 3 之後） === -->
+<script>
+(() => {
+  'use strict';
+
+  function waitForTZApp(cb, tries = 0) {
+    if (window.TZApp && typeof window.TZApp.dbOpen === 'function' && window.TZApp.dbOpen()) {
+      cb(window.TZApp);
+      return;
+    }
+    if (tries > 260) {
+      console.error('Phase 4 掛載逾時：找不到已初始化的 window.TZApp');
+      return;
+    }
+    setTimeout(() => waitForTZApp(cb, tries + 1), 50);
+  }
+
+  waitForTZApp(async (APP) => {
+    if (window.TZPhase4) return;
+
+    /* ===================================================================
+     * 0. 基礎工具函式
+     * =================================================================== */
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+    const toMinor = (v) => APP.toMinor(v);
+    const fmtMoney = (m, sign = false) => APP.fmtMoney(m, sign);
+    const uid = (p) => APP.uid(p);
+    const todayISO = () => APP.todayISO();
+    const curYM = () => todayISO().slice(0, 7);
+    const daysBetween = (a, b) => Math.round((new Date(b + 'T00:00:00') - new Date(a + 'T00:00:00')) / 86400000);
+    const addDaysISO = (iso, n) => {
+      const d = new Date(iso + 'T00:00:00');
+      d.setDate(d.getDate() + n);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    };
+    const addMonthsYM = (ym, delta) => {
+      const [y, m] = ym.split('-').map(Number);
+      const d = new Date(y, m - 1 + delta, 1);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    };
+    const hasSubtle = () => !!(window.crypto && window.crypto.subtle);
+
+    function bytesToB64(bytes) {
+      let bin = '';
+      const chunk = 0x8000;
+      for (let i = 0; i < bytes.length; i += chunk) {
+        bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+      }
+      return btoa(bin);
+    }
+    function b64ToBytes(b64) {
+      const bin = atob(b64);
+      const out = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+      return out;
+    }
+    async function sha256Hex(text) {
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+      return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+    function downloadBlob(filename, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1200);
+    }
+
+    /* ===================================================================
+     * 1. Phase 4 獨立 IndexedDB 與跨庫安全讀取輔助
+     * =================================================================== */
+    const P4_DB_NAME = 'TaiwanLedgerDB_P4';
+    const P4_DB_VER = 1;
+    const P4_STORES = [
+      { name: 'monthly_snapshots', keyPath: 'ym' },
+      { name: 'budgets', keyPath: 'account_id' },
+      { name: 'recurring_rules', keyPath: 'id' },
+      { name: 'audit_logs', keyPath: 'id' },
+      { name: 'p4_settings', keyPath: 'key' },
+    ];
+
+    const p4db = await new Promise((resolve, reject) => {
+      const req = indexedDB.open(P4_DB_NAME, P4_DB_VER);
+      req.onupgradeneeded = (e) => {
+        const db = e.target.result;
+        for (const s of P4_STORES) {
+          if (!db.objectStoreNames.contains(s.name)) db.createObjectStore(s.name, { keyPath: s.keyPath });
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+
+    const idbGetAllFrom = (db, store) => new Promise((resolve) => {
+      if (!db || !db.objectStoreNames.contains(store)) { resolve([]); return; }
+      const tx = db.transaction(store, 'readonly');
+      const req = tx.objectStore(store).getAll();
+      req.onsuccess = () => resolve(req.result || []);
+      req.onerror = () => resolve([]);
+    });
+
+    const p4GetAll = (store) => idbGetAllFrom(p4db, store);
+    const p4Put = (store, value) => new Promise((resolve, reject) => {
+      const tx = p4db.transaction(store, 'readwrite');
+      tx.objectStore(store).put(value);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+    const p4Del = (store, key) => new Promise((resolve, reject) => {
+      const tx = p4db.transaction(store, 'readwrite');
+      tx.objectStore(store).delete(key);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+
+    async function openExistingDb(dbName) {
+      try {
+        if (typeof indexedDB.databases === 'function') {
+          const list = await indexedDB.databases();
+          if (!list.some(d => d.name === dbName)) return null;
+        }
+      } catch { /* 略過，退回下方安全開啟 */ }
+      return new Promise((resolve) => {
+        let aborted = false;
+        const req = indexedDB.open(dbName);
+        req.onupgradeneeded = (e) => {
+          aborted = true;
+          try { e.target.transaction.abort(); } catch {}
+        };
+        req.onsuccess = () => resolve(aborted ? null : req.result);
+        req.onerror = () => resolve(null);
+      });
+    }
+
+    async function dumpDbObject(db) {
+      if (!db) return null;
+      const out = { version: db.version, stores: {} };
+      for (const name of [...db.objectStoreNames]) {
+        out.stores[name] = await idbGetAllFrom(db, name);
+      }
+      return out;
+    }
+
+    async function restoreDbObject(db, dumpObj, clearFirst) {
+      if (!db || !dumpObj || !dumpObj.stores) return 0;
+      const validStores = Object.keys(dumpObj.stores).filter(n => db.objectStoreNames.contains(n));
+      if (!validStores.length) return 0;
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(validStores, 'readwrite');
+        let count = 0;
+        for (const sName of validStores) {
+          const st = tx.objectStore(sName);
+          if (clearFirst) st.clear();
+          const rows = Array.isArray(dumpObj.stores[sName]) ? dumpObj.stores[sName] : [];
+          for (const rec of rows) {
+            try { st.put(rec); count++; } catch { /* 忽略鍵衝突/異常列 */ }
+          }
+        }
+        tx.oncomplete = () => resolve(count);
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    /* ===================================================================
+     * 2. Phase 4 狀態快取與設定管理
+     * =================================================================== */
+    const p4 = {
+      snapshots: [],
+      budgets: [],
+      recurring: [],
+      auditLogs: [],
+      settings: {
+        last_backup_at: '',
+        pin_hash: '',
+        pin_salt: '',
+        pin_idle_min: 5,
+        mask_enabled: false,
+        blur_on_hide: true,
+        safe_days: 14,
+      },
+      p3Cache: { properties: [], mortgages: [], secTrades: [], payslips: [], vehicles: [], taipowerBills: [] },
+      p1p2Cache: { pointLots: [], voucherLots: [], invoices: [] },
+      deferredPrompt: null,
+      spotIdx: 0,
+      lastActivity: Date.now(),
+      isLocked: false,
+    };
+
+    async function saveSetting(key, value) {
+      p4.settings[key] = value;
+      await p4Put('p4_settings', { key, value });
+    }
+
+    async function loadP4() {
+      const [snaps, budgets, rec, logs, sets] = await Promise.all([
+        p4GetAll('monthly_snapshots'), p4GetAll('budgets'), p4GetAll('recurring_rules'),
+        p4GetAll('audit_logs'), p4GetAll('p4_settings'),
+      ]);
+      p4.snapshots = snaps.sort((a, b) => a.ym.localeCompare(b.ym));
+      p4.budgets = budgets;
+      p4.recurring = rec.sort((a, b) => (a.due_day || 1) - (b.due_day || 1));
+      p4.auditLogs = logs.sort((a, b) => (b.ran_at || '').localeCompare(a.ran_at || ''));
+      for (const kv of sets) {
+        if (kv.key in p4.settings) p4.settings[kv.key] = kv.value;
+      }
+
+      // 讀取 Phase 2 & Phase 3 擴充資料（唯讀快照）
+      const db1 = await openExistingDb('TaiwanLedgerDB');
+      if (db1) {
+        const [pointLots, voucherLots, invoices] = await Promise.all([
+          idbGetAllFrom(db1, 'point_lots'), idbGetAllFrom(db1, 'voucher_lots'), idbGetAllFrom(db1, 'invoices'),
+        ]);
+        p4.p1p2Cache = { pointLots, voucherLots, invoices };
+        db1.close();
+      }
+      const db3 = await openExistingDb('TaiwanLedgerDB_P3');
+      if (db3) {
+        const [properties, mortgages, secTrades, payslips, vehicles, taipowerBills] = await Promise.all([
+          idbGetAllFrom(db3, 'properties'), idbGetAllFrom(db3, 'mortgages'), idbGetAllFrom(db3, 'sec_trades'),
+          idbGetAllFrom(db3, 'payslips'), idbGetAllFrom(db3, 'vehicles'), idbGetAllFrom(db3, 'taipower_bills'),
+        ]);
+        p4.p3Cache = { properties, mortgages, secTrades, payslips, vehicles, taipowerBills };
+        db3.close();
+      }
+    }
+
+    /* ===================================================================
+     * 3. 財務分析核心計算引擎（淨值／避免重複計算／現金流／雷達／稽核）
+     * =================================================================== */
+    function getAccountBalancesMinor() {
+      const s = APP.getState();
+      const map = {};
+      for (const a of (s.accounts || [])) {
+        if (s.balances && Object.prototype.hasOwnProperty.call(s.balances, a.id)) {
+          map[a.id] = Number(s.balances[a.id] || 0);
+        } else {
+          map[a.id] = 0;
+        }
+      }
+      // 若 Phase 1 未暴露 balances，直接從分錄精確重算
+      if (!s.balances || !Object.keys(s.balances).length) {
+        const typeById = {};
+        for (const a of (s.accounts || [])) typeById[a.id] = a.coa_type;
+        for (const l of (s.journalLines || [])) {
+          const t = typeById[l.account_id];
+          const amt = Number(l.amount_minor || 0);
+          if (!(l.account_id in map)) map[l.account_id] = 0;
+          if (t === 'ASSET' || t === 'EXPENSE') map[l.account_id] += (l.side === 'DEBIT' ? amt : -amt);
+          else map[l.account_id] += (l.side === 'CREDIT' ? amt : -amt);
+        }
+      }
+      return map;
+    }
+
+    function calcMortgageRemBal(m) {
+      const totalM = Number(m.years || 30) * 12;
+      const r = (Number(m.annual_rate_pct || 0) / 100) / 12;
+      const grace = Math.min(totalM - 1, Math.max(0, Number(m.grace_months || 0)));
+      const paid = Math.max(0, Number(m.paid_months || 0));
+      let bal = Number(m.principal || 0);
+      let fixedPmt = null;
+      for (let k = 1; k <= Math.min(paid, totalM) && bal > 0.5; k++) {
+        const remM = totalM - k + 1;
+        const intPay = bal * r;
+        let prinPay = 0;
+        if (k <= grace) prinPay = 0;
+        else if (m.method === 'EQUAL_PRIN') prinPay = bal / remM;
+        else {
+          if (fixedPmt === null || k === grace + 1) {
+            fixedPmt = r === 0 ? (bal / remM) : (bal * r * Math.pow(1 + r, remM)) / (Math.pow(1 + r, remM) - 1);
+          }
+          prinPay = Math.min(bal, Math.max(0, fixedPmt - intPay));
+        }
+        bal = Math.max(0, bal - prinPay);
+      }
+      return Math.round(bal);
+    }
+
+    function computeBalanceSheet() {
+      const s = APP.getState();
+      const balMap = getAccountBalancesMinor();
+      const skipIds = new Set(['ast_sec_tw', 'ast_sec_us', 'ast_real_estate', 'liab_mortgage', 'liab_margin']);
+
+      let liquidMinor = 0, perkMinor = 0, ccDebtMinor = 0;
+      for (const a of (s.accounts || [])) {
+        if (skipIds.has(a.id)) continue;
+        const v = balMap[a.id] || 0;
+        if (a.tier === 'LIQUID_CASH') liquidMinor += v;
+        else if (a.tier === 'NON_CASH_PERK') perkMinor += v;
+        else if (a.tier === 'LIABILITY') ccDebtMinor += v;
+      }
+
+      // 投資／不動產／房貸／融資：優先採用 Phase 3 市值覆寫帳面成本，避免重複計算
+      const port = (window.TZPhase3 && typeof window.TZPhase3.computePortfolio === 'function')
+        ? window.TZPhase3.computePortfolio()
+        : null;
+      const hasP3Trades = p4.p3Cache.secTrades.length > 0 && port;
+      const investMinor = hasP3Trades
+        ? toMinor(port.totalMktTwd)
+        : ((balMap.ast_sec_tw || 0) + (balMap.ast_sec_us || 0));
+      const marginDebtMinor = hasP3Trades
+        ? toMinor(port.twMarginDebt)
+        : (balMap.liab_margin || 0);
+      const pendingT2PayMinor = port ? toMinor(port.pendingPayTwd) : 0;
+
+      const hasP3Props = p4.p3Cache.properties.length > 0;
+      const realEstateMinor = hasP3Props
+        ? toMinor(p4.p3Cache.properties.reduce((sum, pr) => sum + Number(pr.est_value || 0), 0))
+        : (balMap.ast_real_estate || 0);
+
+      const hasP3Mort = p4.p3Cache.mortgages.length > 0;
+      const mortgageDebtMinor = hasP3Mort
+        ? toMinor(p4.p3Cache.mortgages.reduce((sum, m) => sum + calcMortgageRemBal(m), 0))
+        : (balMap.liab_mortgage || 0);
+
+      const totalAssetsMinor = liquidMinor + perkMinor + investMinor + realEstateMinor;
+      const totalLiabMinor = ccDebtMinor + marginDebtMinor + mortgageDebtMinor;
+      const netWorthMinor = totalAssetsMinor - totalLiabMinor;
+
+      const radar = buildUpcomingRadar(p4.settings.safe_days || 14);
+      const upcomingExpMinor = radar.filter(r => r.kind === 'RECURRING_EXP' && !r.posted).reduce((sum, r) => sum + (r.amount_minor || 0), 0);
+      const safeToSpendMinor = liquidMinor - pendingT2PayMinor - upcomingExpMinor;
+
+      return {
+        liquidMinor, perkMinor, investMinor, realEstateMinor,
+        ccDebtMinor, marginDebtMinor, mortgageDebtMinor,
+        pendingT2PayMinor, upcomingExpMinor, safeToSpendMinor,
+        totalAssetsMinor, totalLiabMinor, netWorthMinor,
+        notes: {
+          investSource: hasP3Trades ? 'Phase 3 市值' : '帳面成本',
+          propSource: hasP3Props ? 'Phase 3 估值' : '帳面成本',
+          mortSource: hasP3Mort ? 'Phase 3 攤還餘額' : '帳面餘額',
+        },
+      };
+    }
+
+    function computeMonthlyFlow(ym) {
+      const s = APP.getState();
+      const acctById = {};
+      for (const a of (s.accounts || [])) acctById[a.id] = a;
+      const hdrSet = new Set((s.journalHeaders || []).filter(h => (h.tx_date || '').startsWith(ym)).map(h => h.id));
+      let incMinor = 0, expMinor = 0;
+      const expByCat = {};
+      for (const l of (s.journalLines || [])) {
+        if (!hdrSet.has(l.journal_id)) continue;
+        const a = acctById[l.account_id];
+        if (!a) continue;
+        const amt = Number(l.amount_minor || 0);
+        if (a.coa_type === 'INCOME') incMinor += (l.side === 'CREDIT' ? amt : -amt);
+        else if (a.coa_type === 'EXPENSE') {
+          const d = l.side === 'DEBIT' ? amt : -amt;
+          expMinor += d;
+          expByCat[a.id] = (expByCat[a.id] || 0) + d;
+        }
+      }
+      const catRows = Object.entries(expByCat)
+        .filter(([, v]) => v > 0)
+        .map(([id, val]) => ({ id, name: acctById[id]?.name || id, value: val }))
+        .sort((a, b) => b.value - a.value);
+      return { ym, incMinor, expMinor, netMinor: incMinor - expMinor, savingsRate: incMinor > 0 ? (incMinor - expMinor) / incMinor : null, catRows };
+    }
+
+    function recurringDueDateInWindow(rule, today, horizonDays) {
+      if (!rule.active) return null;
+      const td = new Date(today + 'T00:00:00');
+      for (let off = 0; off <= horizonDays; off++) {
+        const d = new Date(td.getTime() + off * 86400000);
+        const y = d.getFullYear(), m = d.getMonth() + 1, day = d.getDate();
+        const lastDay = new Date(y, m, 0).getDate();
+        const targetDay = Math.min(Number(rule.due_day || 1), lastDay);
+        if (day !== targetDay) continue;
+        if (rule.cycle === 'YEARLY' && Number(rule.target_month || 1) !== m) continue;
+        return `${y}-${String(m).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+      }
+      return null;
+    }
+
+    function buildUpcomingRadar(horizonDays = 30) {
+      const today = todayISO();
+      const s = APP.getState();
+      const postedKeys = new Set((s.journalHeaders || []).map(h => h.idempotency_key).filter(Boolean));
+      const items = [];
+
+      // 1) 定期固定收支
+      for (const r of p4.recurring) {
+        const due = recurringDueDateInWindow(r, today, horizonDays);
+        if (!due) continue;
+        const idemKey = `REC|${r.id}|${due.slice(0, 7)}`;
+        const posted = postedKeys.has(idemKey);
+        items.push({
+          date: due,
+          kind: r.kind === 'INCOME' ? 'RECURRING_INC' : 'RECURRING_EXP',
+          badge: r.kind === 'INCOME' ? '入帳' : '待繳',
+          tagCls: posted ? 'teal' : (r.kind === 'INCOME' ? 'blue' : 'amber'),
+          title: r.title,
+          detail: posted ? '本期已過帳' : `${r.cycle === 'YEARLY' ? '年繳' : '月繳'}｜${r.note || '可一鍵過帳'}`,
+          amount_minor: r.amount_minor,
+          ruleId: r.id,
+          idemKey,
+          posted,
+        });
+      }
+
+      // 2) 即將到期點數（Phase 2）
+      for (const l of (p4.p1p2Cache.pointLots || [])) {
+        if ((l.remaining_pts_e2 || 0) <= 0 || !l.expires_at) continue;
+        const diff = daysBetween(today, l.expires_at);
+        if (diff >= 0 && diff <= horizonDays) {
+          items.push({
+            date: l.expires_at, kind: 'POINT_EXP', badge: '點數', tagCls: 'red',
+            title: `點數將到期：${l.source_desc || l.wallet_id}`,
+            detail: `剩 ${(l.remaining_pts_e2 / 100).toLocaleString('zh-TW')} 點（剩 ${diff} 天）`,
+            amount_minor: 0,
+          });
+        }
+      }
+
+      // 3) 即將到期禮券／寄杯（Phase 2）
+      for (const v of (p4.p1p2Cache.voucherLots || [])) {
+        if (!v.expires_at) continue;
+        const hasLeft = v.voucher_type === 'STORED_VALUE' ? (v.remaining_minor || 0) > 0 : (v.remaining_units || 0) > 0;
+        if (!hasLeft) continue;
+        const diff = daysBetween(today, v.expires_at);
+        if (diff >= 0 && diff <= horizonDays) {
+          items.push({
+            date: v.expires_at, kind: 'VOU_EXP', badge: '禮券', tagCls: 'purple',
+            title: `票券將到期：${v.name}`,
+            detail: v.voucher_type === 'STORED_VALUE' ? `剩餘餘額 ${fmtMoney(v.remaining_minor)}` : `剩餘 ${v.remaining_units} 杯/張（剩 ${diff} 天）`,
+            amount_minor: 0,
+          });
+        }
+      }
+
+      // 4) T+2 股票待交割（Phase 3）
+      for (const t of (p4.p3Cache.secTrades || [])) {
+        if (!t.settle_date) continue;
+        const diff = daysBetween(today, t.settle_date);
+        if (diff >= 0 && diff <= horizonDays && t.settle_date > today) {
+          const gross = Number(t.qty || 0) * Number(t.price || 0);
+          const cash = t.side === 'BUY' ? (gross + Number(t.fee || 0) - Number(t.margin_loan || 0)) : (gross - Number(t.fee || 0) - Number(t.tax || 0));
+          items.push({
+            date: t.settle_date, kind: 'T2_SETTLE', badge: 'T+2', tagCls: t.side === 'BUY' ? 'red' : 'teal',
+            title: `證券交割：${t.side === 'BUY' ? '扣款' : '入帳'} ${t.symbol}`,
+            detail: `${t.qty} 股｜預計 ${t.market === 'US' ? 'US$' : '$'}${Math.round(cash).toLocaleString()}`,
+            amount_minor: 0,
+          });
+        }
+      }
+
+      // 5) 台灣常見稅務與發票開獎里程碑（未來 30 天）
+      const milestones = [
+        { m: 4, d: 1, title: '汽機車使用牌照稅開徵月', detail: '繳納期限原則至 4 月底' },
+        { m: 5, d: 1, title: '房屋稅與綜所稅申報季', detail: '可於 Phase 3 核對最新參數後試算申報' },
+        { m: 7, d: 1, title: '汽機車燃料使用費開徵月', detail: '繳納期限原則至 7 月底' },
+        { m: 11, d: 1, title: '地價稅開徵月', detail: '繳納期限原則至 11 月底' },
+        { m: 1, d: 25, title: '統一發票開獎日（11-12月期）', detail: '可於 Phase 2 離線對獎' },
+        { m: 3, d: 25, title: '統一發票開獎日（1-2月期）', detail: '可於 Phase 2 離線對獎' },
+        { m: 5, d: 25, title: '統一發票開獎日（3-4月期）', detail: '可於 Phase 2 離線對獎' },
+        { m: 7, d: 25, title: '統一發票開獎日（5-6月期）', detail: '可於 Phase 2 離線對獎' },
+        { m: 9, d: 25, title: '統一發票開獎日（7-8月期）', detail: '可於 Phase 2 離線對獎' },
+        { m: 11, d: 25, title: '統一發票開獎日（9-10月期）', detail: '可於 Phase 2 離線對獎' },
+      ];
+      const baseYear = Number(today.slice(0, 4));
+      for (const y of [baseYear, baseYear + 1]) {
+        for (const ms of milestones) {
+          const dt = `${y}-${String(ms.m).padStart(2, '0')}-${String(ms.d).padStart(2, '0')}`;
+          const diff = daysBetween(today, dt);
+          if (diff >= 0 && diff <= horizonDays) {
+            items.push({ date: dt, kind: 'TW_MILESTONE', badge: '提醒', tagCls: 'blue', title: ms.title, detail: ms.detail, amount_minor: 0 });
+          }
+        }
+      }
+
+      return items.sort((a, b) => a.date.localeCompare(b.date));
+    }
+
+    async function runFullAudit() {
+      const s = APP.getState();
+      const issues = [];
+      const acctIds = new Set((s.accounts || []).map(a => a.id));
+      const hdrById = {};
+      const idemSeen = {};
+      const dupDateAmt = {};
+
+      for (const h of (s.journalHeaders || [])) {
+        hdrById[h.id] = h;
+        if (h.idempotency_key) {
+          if (idemSeen[h.idempotency_key]) {
+            issues.push({ level: 'RED', area: '重複鍵', msg: `重複冪等鍵 ${h.idempotency_key}：${h.title}` });
+          }
+          idemSeen[h.idempotency_key] = h.id;
+        }
+        const k = `${h.tx_date}|${h.total_minor || 0}|${h.kind}`;
+        if ((h.total_minor || 0) > 0) {
+          dupDateAmt[k] = dupDateAmt[k] || [];
+          dupDateAmt[k].push(h.title);
+        }
+      }
+
+      // 1) 每張傳票借貸平衡 & 孤兒分錄檢查
+      const byJid = {};
+      for (const l of (s.journalLines || [])) {
+        if (!hdrById[l.journal_id]) issues.push({ level: 'RED', area: '孤兒分錄', msg: `分錄 ${l.id} 指向不存在的傳票 ${l.journal_id}` });
+        if (!acctIds.has(l.account_id)) issues.push({ level: 'RED', area: '缺失科目', msg: `分錄 ${l.id} 使用未知科目 ${l.account_id}` });
+        if (!byJid[l.journal_id]) byJid[l.journal_id] = { dr: 0, cr: 0 };
+        if (l.side === 'DEBIT') byJid[l.journal_id].dr += Number(l.amount_minor || 0);
+        else byJid[l.journal_id].cr += Number(l.amount_minor || 0);
+      }
+      for (const [jid, sum] of Object.entries(byJid)) {
+        if (sum.dr !== sum.cr) {
+          issues.push({ level: 'RED', area: '借貸不平', msg: `傳票 ${jid} (${hdrById[jid]?.title || ''}) 借 ${fmtMoney(sum.dr)} ≠ 貸 ${fmtMoney(sum.cr)}` });
+        }
+      }
+
+      // 2) 同日同額疑似重複警告
+      for (const [k, titles] of Object.entries(dupDateAmt)) {
+        if (titles.length >= 2) {
+          const [dt, amt] = k.split('|');
+          issues.push({ level: 'AMBER', area: '疑似重複', msg: `${dt} 出現 ${titles.length} 筆同金額 ${fmtMoney(Number(amt))}：${titles.slice(0, 3).join('、')}` });
+        }
+      }
+
+      // 3) 負現金餘額檢查
+      const balMap = getAccountBalancesMinor();
+      for (const a of (s.accounts || [])) {
+        if (a.tier === 'LIQUID_CASH' && (balMap[a.id] || 0) < 0) {
+          issues.push({ level: 'AMBER', area: '負現金', msg: `流動資產「${a.name}」餘額為負 (${fmtMoney(balMap[a.id])})` });
+        }
+      }
+
+      // 4) 逾期未結轉點數檢查
+      const today = todayISO();
+      const expLots = (p4.p1p2Cache.pointLots || []).filter(l => (l.remaining_pts_e2 || 0) > 0 && l.expires_at && l.expires_at < today);
+      if (expLots.length) {
+        issues.push({ level: 'AMBER', area: '逾期點數', msg: `尚有 ${expLots.length} 批過期點數未結轉失效，建議至 Phase 2「FEFO 點數」一鍵結轉` });
+      }
+
+      // 5) 備份新鮮度提示
+      if (!p4.settings.last_backup_at) {
+        issues.push({ level: 'INFO', area: '備份提醒', msg: '尚未建立過三庫統一完整備份，建議立即匯出備份檔' });
+      } else {
+        const diff = daysBetween(p4.settings.last_backup_at.slice(0, 10), today);
+        if (diff >= 14) issues.push({ level: 'AMBER', area: '備份逾期', msg: `距離上次三庫備份已 ${diff} 天，建議重新匯出保存` });
+      }
+
+      const redCnt = issues.filter(i => i.level === 'RED').length;
+      const log = {
+        id: uid('aud'),
+        ran_at: new Date().toISOString(),
+        issues_count: issues.length,
+        red_count: redCnt,
+        summary: `檢核 ${Object.keys(hdrById).length} 張傳票 / ${(s.journalLines || []).length} 行分錄｜嚴重 ${redCnt}、警示 ${issues.length - redCnt}`,
+        issues,
+      };
+      await p4Put('audit_logs', log);
+      await loadP4();
+      renderHubSummary();
+      return log;
+    }
+
+    /* ===================================================================
+     * 4. 三庫統一加密金庫（AES-256-GCM + SHA-256 校驗）
+     * =================================================================== */
+    async function encryptVault(plainText, password) {
+      if (!hasSubtle()) throw new Error('目前環境不支援 Web Crypto API，請於 https:// 或 localhost 使用密碼加密，或改用純 JSON 匯出。');
+      const salt = crypto.getRandomValues(new Uint8Array(16));
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const baseKey = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveKey']);
+      const aesKey = await crypto.subtle.deriveKey(
+        { name: 'PBKDF2', salt, iterations: 150000, hash: 'SHA-256' },
+        baseKey, { name: 'AES-GCM', length: 256 }, false, ['encrypt']
+      );
+      const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, aesKey, new TextEncoder().encode(plainText)));
+      return {
+        format: 'TaiwanLedgerVault',
+        enc: 'AES-256-GCM',
+        kdf: 'PBKDF2-SHA256',
+        iter: 150000,
+        salt: bytesToB64(salt),
+        iv: bytesToB64(iv),
+        ct: bytesToB64(ct),
+      };
+    }
+
+    async function decryptVault(env, password) {
+      if (!hasSubtle()) throw new Error('目前環境不支援 Web Crypto API 解密，請於 https:// 或 localhost 開啟。');
+      const salt = b64ToBytes(env.salt);
+      const iv = b64ToBytes(env.iv);
+      const ct = b64ToBytes(env.ct);
+      const baseKey = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveKey']);
+      const aesKey = await crypto.subtle.deriveKey(
+        { name: 'PBKDF2', salt, iterations: env.iter || 150000, hash: 'SHA-256' },
+        baseKey, { name: 'AES-GCM', length: 256 }, false, ['decrypt']
+      );
+      try {
+        const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, aesKey, ct);
+        return new TextDecoder().decode(plain);
+      } catch {
+        throw new Error('解密失敗：金庫密碼不正確或檔案已損毀');
+      }
+    }
+
+    async function exportFullBackup(password = '') {
+      const db1 = await openExistingDb('TaiwanLedgerDB');
+      const db3 = await openExistingDb('TaiwanLedgerDB_P3');
+      const dbs = {
+        TaiwanLedgerDB: await dumpDbObject(db1),
+        TaiwanLedgerDB_P3: await dumpDbObject(db3),
+        TaiwanLedgerDB_P4: await dumpDbObject(p4db),
+      };
+      if (db1) db1.close();
+      if (db3) db3.close();
+
+      const dbsStr = JSON.stringify(dbs);
+      const checksum = hasSubtle() ? await sha256Hex(dbsStr) : '';
+      const payload = {
+        app: 'TaiwanLedger_Full',
+        version: '4.0-all-phases',
+        exported_at: new Date().toISOString(),
+        checksum_sha256: checksum,
+        dbs,
+      };
+      const rawJson = JSON.stringify(payload, null, 2);
+      const stamp = todayISO();
+
+      if (password && password.trim()) {
+        const encEnv = await encryptVault(rawJson, password.trim());
+        downloadBlob(`taiwan-ledger-vault-${stamp}.tzvault`, JSON.stringify(encEnv, null, 2), 'application/json');
+      } else {
+        downloadBlob(`taiwan-ledger-full-backup-${stamp}.json`, rawJson, 'application/json');
+      }
+      await saveSetting('last_backup_at', new Date().toISOString());
+      renderHubSummary();
+    }
+
+    /* ===================================================================
+     * 5. 純 SVG 離線圖表產生器
+     * =================================================================== */
+    function buildBarChartSvg(flows) {
+      const maxV = Math.max(100, ...flows.map(f => Math.max(f.incMinor, f.expMinor)));
+      const W = 360, H = 165, padL = 12, padB = 26, padT = 18;
+      const chartH = H - padB - padT;
+      const slotW = (W - padL * 2) / flows.length;
+      const barW = Math.max(8, Math.min(18, slotW * 0.34));
+      const bars = flows.map((f, i) => {
+        const cx = padL + i * slotW + slotW / 2;
+        const ih = Math.max(0, (f.incMinor / maxV) * chartH);
+        const eh = Math.max(0, (f.expMinor / maxV) * chartH);
+        const iy = H - padB - ih;
+        const ey = H - padB - eh;
+        return `
+          <rect x="${(cx - barW - 1.5).toFixed(1)}" y="${iy.toFixed(1)}" width="${barW.toFixed(1)}" height="${ih.toFixed(1)}" rx="3" fill="#10b981"><title>${esc(f.ym)} 收入 ${esc(fmtMoney(f.incMinor))}</title></rect>
+          <rect x="${(cx + 1.5).toFixed(1)}" y="${ey.toFixed(1)}" width="${barW.toFixed(1)}" height="${eh.toFixed(1)}" rx="3" fill="#f43f5e"><title>${esc(f.ym)} 支出 ${esc(fmtMoney(f.expMinor))}</title></rect>
+          <text x="${cx.toFixed(1)}" y="${H - 9}" text-anchor="middle" font-size="10" fill="currentColor" opacity="0.72">${esc(f.ym.slice(5))}月</text>
+        `;
+      }).join('');
+      return `
+        <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;color:var(--ink);">
+          <line x1="${padL}" y1="${H - padB}" x2="${W - padL}" y2="${H - padB}" stroke="var(--line)" stroke-width="1"/>
+          ${bars}
+          <rect x="14" y="3" width="9" height="9" rx="2" fill="#10b981"/><text x="27" y="11" font-size="10" fill="currentColor">收入</text>
+          <rect x="60" y="3" width="9" height="9" rx="2" fill="#f43f5e"/><text x="73" y="11" font-size="10" fill="currentColor">支出</text>
+          <text x="${W - 12}" y="11" text-anchor="end" font-size="9.5" fill="currentColor" opacity="0.6">峰值 ${esc(fmtMoney(maxV))}</text>
+        </svg>
+      `;
+    }
+
+    function buildNetWorthSvg(snaps) {
+      if (snaps.length < 2) return `<div class="muted" style="text-align:center;padding:18px 0;">至少儲存 2 個月份的淨值快照，即可繪製淨值成長曲線。</div>`;
+      const W = 360, H = 140, padX = 20, padT = 18, padB = 26;
+      const vals = snaps.map(s => s.net_worth_minor);
+      const minV = Math.min(...vals), maxV = Math.max(...vals);
+      const span = (maxV - minV) || 1;
+      const pts = snaps.map((s, i) => {
+        const x = padX + (i / (snaps.length - 1)) * (W - padX * 2);
+        const y = padT + (1 - (s.net_worth_minor - minV) / span) * (H - padT - padB);
+        return { x, y, ym: s.ym, v: s.net_worth_minor };
+      });
+      const line = pts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+      const area = `${padX},${H - padB} ${line} ${W - padX},${H - padB}`;
+      return `
+        <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;color:var(--ink);">
+          <polygon points="${area}" fill="#0284c7" opacity="0.16"/>
+          <polyline points="${line}" fill="none" stroke="#0284c7" stroke-width="2.5" stroke-linejoin="round"/>
+          ${pts.map(p => `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.5" fill="#0284c7"><title>${esc(p.ym)} 淨值 ${esc(fmtMoney(p.v))}</title></circle>
+            <text x="${p.x.toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="9.5" fill="currentColor" opacity="0.7">${esc(p.ym.slice(2))}</text>`).join('')}
+        </svg>
+      `;
+    }
+
+    /* ===================================================================
+     * 6. 樣式注入、主畫面 Phase 4 總控台與隱私遮罩懸浮鍵
+     * =================================================================== */
+    const st = document.createElement('style');
+    st.textContent = `
+      .p4-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+      .p4-tile {
+        border: 1px solid var(--line); background: var(--surface-2); border-radius: 12px;
+        padding: 10px; cursor: pointer; text-align: left; color: var(--ink);
+        display: flex; flex-direction: column; gap: 3px; transition: border-color .15s;
+      }
+      .p4-tile:hover, .p4-tile:active { border-color: #0284c7; }
+      .p4-t-top { display: flex; justify-content: space-between; align-items: center; gap: 4px; font-size: 12.8px; font-weight: 800; }
+      .p4-t-sub { font-size: 11px; color: var(--ink-muted); line-height: 1.35; }
+      .p4-tabs { display: flex; gap: 5px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 8px; border-bottom: 1px solid var(--line); }
+      .p4-tab {
+        border: 1px solid var(--line); background: var(--surface-2); color: var(--ink-muted);
+        border-radius: 99px; padding: 5px 11px; font-size: 11.8px; font-weight: 700; cursor: pointer; white-space: nowrap;
+      }
+      .p4-tab.active { background: #0284c7; color: #fff; border-color: #0284c7; }
+      .p4-box {
+        background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px;
+        padding: 10px; margin-bottom: 9px; font-size: 12.4px; line-height: 1.5;
+      }
+      .p4-hi { background: rgba(2,132,199,.10); border-color: #0284c7; }
+      .p4-ok { background: rgba(16,185,129,.10); border-color: #10b981; }
+      .p4-warn { background: rgba(217,119,6,.12); border-color: #d97706; }
+      .p4-bad { background: rgba(220,38,38,.12); border-color: #dc2626; }
+      .p4-bar { height: 8px; background: var(--bg); border-radius: 99px; overflow: hidden; margin-top: 4px; }
+      .p4-bar > div { height: 100%; background: #0284c7; transition: width .25s; }
+      .p4-hero-kpi {
+        display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 9px;
+      }
+      .p4-kpi {
+        background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px;
+      }
+      .p4-kpi .lbl { font-size: 11px; color: var(--ink-muted); }
+      .p4-kpi .v { font-size: 16px; font-weight: 800; margin-top: 2px; }
+      body.p4-masked .num, body.p4-masked .val, body.p4-masked #heroSafeCash, body.p4-masked .p4-amt {
+        filter: blur(7px) !important; user-select: none !important; transition: filter .15s;
+      }
+      #p4MaskFab {
+        position: fixed; right: 14px; bottom: 78px; z-index: 80;
+        width: 42px; height: 42px; border-radius: 99px; border: 1px solid var(--line);
+        background: var(--surface); color: var(--ink); font-size: 18px;
+        box-shadow: 0 4px 14px rgba(0,0,0,0.22); cursor: pointer;
+        display: flex; align-items: center; justify-content: center;
+      }
+      #p4BlurCurtain {
+        position: fixed; inset: 0; z-index: 195; display: none;
+        backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+        background: rgba(15, 23, 42, 0.55); color: #fff;
+        align-items: center; justify-content: center; flex-direction: column; gap: 10px;
+      }
+      #p4BlurCurtain.open { display: flex; }
+      #p4PinOverlay {
+        position: fixed; inset: 0; z-index: 205; display: none;
+        background: var(--bg); color: var(--ink);
+        align-items: center; justify-content: center; padding: 20px;
+      }
+      #p4PinOverlay.open { display: flex; }
+      .p4-pin-card {
+        width: 100%; max-width: 320px; background: var(--surface); border: 1px solid var(--line);
+        border-radius: 16px; padding: 22px 18px; text-align: center;
+        box-shadow: 0 12px 32px rgba(0,0,0,0.25);
+      }
+      .p4-spot-overlay { position: fixed; inset: 0; z-index: 130; display: none; }
+      .p4-spot-overlay.open { display: block; }
+      .p4-spot-ring {
+        position: fixed; border-radius: 14px; border: 3px solid #38bdf8;
+        box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.74), 0 0 22px rgba(56, 189, 248, 0.9);
+        transition: all .25s ease; pointer-events: none;
+      }
+      .p4-spot-tip {
+        position: fixed; left: 12px; right: 12px; max-width: 460px; margin: 0 auto;
+        background: var(--surface); color: var(--ink); border-radius: 16px; padding: 14px 16px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.45); border: 1.5px solid #0284c7; z-index: 132;
+      }
+      .p4-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; }
+    `;
+    document.head.appendChild(st);
+
+    let mount = document.getElementById('phase4Mount');
+    if (!mount) {
+      mount = document.createElement('div');
+      mount.id = 'phase4Mount';
+      const p3Mount = document.getElementById('phase3Mount');
+      if (p3Mount && p3Mount.parentNode) p3Mount.parentNode.insertBefore(mount, p3Mount.nextSibling);
+      else (document.querySelector('main') || document.body).appendChild(mount);
+    }
+
+    mount.innerHTML = `
+      <div class="card" id="p4HubCard">
+        <div class="card-title">
+          <span>💎 Phase 4 淨值報表・預算・金庫與 PWA</span>
+          <div style="display:flex;gap:4px;flex-wrap:wrap;">
+            <button class="btn sm secondary" id="btnP4MaskToggle">👁️ 遮罩</button>
+            <button class="btn sm" style="background:#0284c7;color:#fff;border-color:#0284c7;" id="btnRunP4Tour">教學(13–16)</button>
+          </div>
+        </div>
+        <div class="p4-hero-kpi">
+          <div class="p4-kpi">
+            <div class="lbl">全資產合併淨值（市值覆寫）</div>
+            <div class="v num p4-amt" id="p4HeroNetWorth">$0</div>
+          </div>
+          <div class="p4-kpi">
+            <div class="lbl">真・可動用現金（扣T+2與待繳）</div>
+            <div class="v num p4-amt" id="p4HeroSafeCash">$0</div>
+          </div>
+        </div>
+        <div class="p4-grid">
+          <button class="p4-tile" id="p4TileNetworth" onclick="TZPhase4.open('networth')">
+            <div class="p4-t-top"><span>📊 淨值總表與趨勢圖</span><span class="tag blue" id="p4StatSnap">0期</span></div>
+            <div class="p4-t-sub" id="p4SubNw">月度快照・6月收支・分類占比</div>
+          </button>
+          <button class="p4-tile" id="p4TileBudget" onclick="TZPhase4.open('budget')">
+            <div class="p4-t-top"><span>📅 預算・固定收支雷達</span><span class="tag amber" id="p4StatRadar">0件</span></div>
+            <div class="p4-t-sub" id="p4SubBud">月預算燈號・30天到期與稅務</div>
+          </button>
+          <button class="p4-tile" id="p4TileAudit" onclick="TZPhase4.open('audit')">
+            <div class="p4-t-top"><span>🩺 健康體檢與全站搜尋</span><span class="tag teal" id="p4StatAudit">未檢</span></div>
+            <div class="p4-t-sub" id="p4SubAud">借貸平衡・孤兒分錄・跨庫檢索</div>
+          </button>
+          <button class="p4-tile" id="p4TileVault" onclick="TZPhase4.open('vault')">
+            <div class="p4-t-top"><span>🔐 三庫統一加密金庫</span><span class="tag purple" id="p4StatBackup">未備份</span></div>
+            <div class="p4-t-sub" id="p4SubVault">合併三庫 JSON / AES-256-GCM</div>
+          </button>
+          <button class="p4-tile" id="p4TilePrivacy" onclick="TZPhase4.open('privacy')">
+            <div class="p4-t-top"><span>🛡️ 隱私鎖與 PIN 保護</span><span class="tag blue" id="p4StatPin">未設</span></div>
+            <div class="p4-t-sub">通勤模糊遮罩・失焦防護・閒置鎖</div>
+          </button>
+          <button class="p4-tile" id="p4TilePwa" onclick="TZPhase4.open('pwa')">
+            <div class="p4-t-top"><span>📲 PWA 離線安裝中心</span><span class="tag teal" id="p4StatPwa">檢測中</span></div>
+            <div class="p4-t-sub">下載 manifest 與 Service Worker</div>
+          </button>
+        </div>
+      </div>
+    `;
+
+    // 若 Phase 1 有模組狀態清單，標註 Phase 4 已完成
+    const hm = document.getElementById('homeModules');
+    if (hm && !hm.innerHTML.includes('Phase 4')) {
+      hm.innerHTML += `<div style="margin-top:4px;">✅ <b>Phase 4（收官上線）</b>：淨值圖表、預算雷達、健康體檢、三庫加密金庫、隱私鎖與 PWA</div>`;
+    }
+
+    // 共用彈窗、懸浮遮罩鈕、失焦遮罩、PIN 鎖畫面、教學聚光燈
+    const uiHost = document.createElement('div');
+    uiHost.innerHTML = `
+      <button id="p4MaskFab" title="切換金額隱私遮罩">👁️</button>
+      <div id="p4BlurCurtain">
+        <div style="font-size:34px;">🔒</div>
+        <div style="font-weight:800;font-size:15px;">畫面已保護（防窺遮罩）</div>
+        <button class="btn sm" onclick="document.getElementById('p4BlurCurtain').classList.remove('open')">返回檢視</button>
+      </div>
+      <div id="p4PinOverlay">
+        <div class="p4-pin-card">
+          <div style="font-size:32px;margin-bottom:6px;">🔐</div>
+          <h3 style="margin:0 0 6px;">台灣帳本已鎖定</h3>
+          <div class="muted" style="font-size:12px;margin-bottom:14px;">請輸入設定的 4–6 位隱私 PIN 碼</div>
+          <input type="password" inputmode="numeric" maxlength="6" id="p4PinInput" placeholder="••••" style="width:100%;text-align:center;font-size:22px;letter-spacing:8px;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);" />
+          <div id="p4PinErr" style="color:var(--danger);font-size:12px;min-height:18px;margin:6px 0;"></div>
+          <button class="btn block" id="btnP4PinUnlock">解鎖</button>
+        </div>
+      </div>
+      <div class="backdrop" id="p4Modal">
+        <div class="sheet" style="max-height:94dvh;">
+          <div class="sheet-head">
+            <span id="p4ModalTitle">Phase 4 進階中心</span>
+            <button class="btn sm secondary" onclick="TZApp.closeModal('p4Modal')">關閉</button>
+          </div>
+          <div class="sheet-body" id="p4ModalBody"></div>
+        </div>
+      </div>
+      <div class="p4-spot-overlay" id="p4SpotOverlay">
+        <div style="position:fixed;inset:0;background:transparent;"></div>
+        <div class="p4-spot-ring" id="p4SpotRing"></div>
+        <div class="p4-spot-tip" id="p4SpotTip">
+          <div class="spot-badge" id="p4SpotBadge" style="color:#0284c7;">Phase 4 實機教學</div>
+          <h4 id="p4SpotTitle" style="margin:0 0 6px;font-size:15.5px;">標題</h4>
+          <p id="p4SpotDesc" style="margin:0 0 12px;font-size:12.8px;line-height:1.55;color:var(--ink-muted);">說明</p>
+          <div class="spot-foot">
+            <button class="btn sm secondary" id="p4SpotClose">跳過</button>
+            <span class="num" style="font-size:11.5px;color:var(--ink-muted);" id="p4SpotProg">1 / 4</span>
+            <div style="display:flex;gap:5px;">
+              <button class="btn sm secondary" id="p4SpotPrev">上一步</button>
+              <button class="btn sm" style="background:#0284c7;color:#fff;" id="p4SpotNext">下一步</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(uiHost);
+
+    /* ===================================================================
+     * 7. 摘要更新與隱私遮罩控制
+     * =================================================================== */
+    function applyMaskUI() {
+      const on = !!p4.settings.mask_enabled;
+      document.body.classList.toggle('p4-masked', on);
+      document.getElementById('p4MaskFab').textContent = on ? '🙈' : '👁️';
+      document.getElementById('btnP4MaskToggle').textContent = on ? '🙈 顯示' : '👁️ 遮罩';
+    }
+
+    function renderHubSummary() {
+      const bs = computeBalanceSheet();
+      const nwEl = document.getElementById('p4HeroNetWorth');
+      nwEl.textContent = fmtMoney(bs.netWorthMinor);
+      nwEl.className = `v num p4-amt ${bs.netWorthMinor >= 0 ? 'pos' : 'neg'}`;
+      const scEl = document.getElementById('p4HeroSafeCash');
+      scEl.textContent = fmtMoney(bs.safeToSpendMinor);
+      scEl.className = `v num p4-amt ${bs.safeToSpendMinor >= 0 ? '' : 'neg'}`;
+
+      document.getElementById('p4StatSnap').textContent = `${p4.snapshots.length}期`;
+      const f = computeMonthlyFlow(curYM());
+      const sr = f.savingsRate !== null ? `儲蓄率 ${(f.savingsRate * 100).toFixed(0)}%` : '本月尚無收入';
+      document.getElementById('p4SubNw').textContent = `本月收 ${fmtMoney(f.incMinor)} / 支 ${fmtMoney(f.expMinor)} · ${sr}`;
+
+      const radar = buildUpcomingRadar(30);
+      document.getElementById('p4StatRadar').textContent = `${radar.length}件`;
+      document.getElementById('p4SubBud').textContent = `預算 ${p4.budgets.length} 項｜固定 ${p4.recurring.length} 條`;
+
+      const lastAud = p4.auditLogs[0];
+      if (!lastAud) {
+        document.getElementById('p4StatAudit').textContent = '未檢';
+        document.getElementById('p4StatAudit').className = 'tag blue';
+      } else if (lastAud.red_count > 0) {
+        document.getElementById('p4StatAudit').textContent = `${lastAud.red_count}異常`;
+        document.getElementById('p4StatAudit').className = 'tag red';
+      } else {
+        document.getElementById('p4StatAudit').textContent = lastAud.issues_count ? `${lastAud.issues_count}提醒` : '全數通過';
+        document.getElementById('p4StatAudit').className = lastAud.issues_count ? 'tag amber' : 'tag teal';
+      }
+
+      if (p4.settings.last_backup_at) {
+        const days = daysBetween(p4.settings.last_backup_at.slice(0, 10), todayISO());
+        document.getElementById('p4StatBackup').textContent = days === 0 ? '今日已備' : `${days}天前`;
+        document.getElementById('p4SubVault').textContent = `上次備份：${p4.settings.last_backup_at.slice(0, 10)}`;
+      } else {
+        document.getElementById('p4StatBackup').textContent = '未備份';
+        document.getElementById('p4SubVault').textContent = '合併三庫 JSON / AES-256-GCM';
+      }
+
+      document.getElementById('p4StatPin').textContent = p4.settings.pin_hash ? `已啟用` : '未設';
+      const isHttps = location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+      document.getElementById('p4StatPwa').textContent = isHttps ? (p4.deferredPrompt ? '可安裝' : '就緒') : '本地檔';
+      applyMaskUI();
+    }
+
+    function openModal(title, html) {
+      document.getElementById('p4ModalTitle').textContent = title;
+      document.getElementById('p4ModalBody').innerHTML = html;
+      document.getElementById('p4Modal').classList.add('open');
+    }
+
+    /* ===================================================================
+     * 8. 各模組互動介面
+     * =================================================================== */
+
+    /* --- 8.1 全資產淨值總表與收支趨勢 --- */
+    function openNetworthModal(tab = 'sheet', targetYm = curYM()) {
+      const bs = computeBalanceSheet();
+      const flow = computeMonthlyFlow(targetYm);
+      openModal('📊 全資產淨值總表・月度快照・圖表', `
+        <div class="p4-tabs">
+          <button class="p4-tab ${tab==='sheet'?'active':''}" data-t="sheet">資產負債總表</button>
+          <button class="p4-tab ${tab==='flow'?'active':''}" data-t="flow">6月收支與分類</button>
+          <button class="p4-tab ${tab==='snaps'?'active':''}" data-t="snaps">淨值趨勢快照</button>
+        </div>
+        <div id="p4NwWrap"></div>
+      `);
+      document.querySelectorAll('#p4ModalBody .p4-tab').forEach(b => b.onclick = () => openNetworthModal(b.dataset.t, targetYm));
+      const wrap = document.getElementById('p4NwWrap');
+
+      if (tab === 'sheet') {
+        wrap.innerHTML = `
+          <div class="p4-box p4-hi" style="text-align:center;">
+            <div class="muted" style="font-size:11.5px;">合併淨值（資產 ${fmtMoney(bs.totalAssetsMinor)} － 負債 ${fmtMoney(bs.totalLiabMinor)}）</div>
+            <div class="num p4-amt ${bs.netWorthMinor>=0?'pos':'neg'}" style="font-size:24px;font-weight:900;margin:4px 0;">${fmtMoney(bs.netWorthMinor)}</div>
+            <div class="muted" style="font-size:10.8px;">※ 投資／房產／房貸優先採 Phase 3 市值覆寫帳面，防止重複計算。</div>
+          </div>
+          <div class="p4-box">
+            <b>資產明細</b>
+            <div class="row" style="padding:5px 0;"><span>流動現金（銀行／現金／電支儲值）</span><b class="num p4-amt">${fmtMoney(bs.liquidMinor)}</b></div>
+            <div class="row" style="padding:5px 0;"><span>非現金權益（禮券／寄杯／勞退專戶）</span><b class="num p4-amt">${fmtMoney(bs.perkMinor)}</b></div>
+            <div class="row" style="padding:5px 0;"><span>台美股投資部位 <span class="tag blue">${esc(bs.notes.investSource)}</span></span><b class="num p4-amt">${fmtMoney(bs.investMinor)}</b></div>
+            <div class="row" style="padding:5px 0;"><span>不動產 <span class="tag blue">${esc(bs.notes.propSource)}</span></span><b class="num p4-amt">${fmtMoney(bs.realEstateMinor)}</b></div>
+          </div>
+          <div class="p4-box">
+            <b>負債明細</b>
+            <div class="row" style="padding:5px 0;"><span>信用卡與短期負債</span><b class="num p4-amt neg">${fmtMoney(bs.ccDebtMinor)}</b></div>
+            <div class="row" style="padding:5px 0;"><span>台股融資負債</span><b class="num p4-amt neg">${fmtMoney(bs.marginDebtMinor)}</b></div>
+            <div class="row" style="padding:5px 0;"><span>房貸剩餘本金 <span class="tag amber">${esc(bs.notes.mortSource)}</span></span><b class="num p4-amt neg">${fmtMoney(bs.mortgageDebtMinor)}</b></div>
+          </div>
+          <div class="p4-box">
+            <b>真・可動用現金拆解（未來 ${p4.settings.safe_days} 天）</b>
+            <div class="row" style="padding:4px 0;"><span>流動現金</span><span class="num p4-amt">${fmtMoney(bs.liquidMinor)}</span></div>
+            <div class="row" style="padding:4px 0;"><span>減：T+2 待交割買股鎖定</span><span class="num p4-amt neg">-${fmtMoney(bs.pendingT2PayMinor)}</span></div>
+            <div class="row" style="padding:4px 0;"><span>減：未來 ${p4.settings.safe_days} 天未入帳固定支出</span><span class="num p4-amt neg">-${fmtMoney(bs.upcomingExpMinor)}</span></div>
+            <div class="row" style="padding:5px 0;border-top:1px solid var(--line);"><b>真・可動用現金</b><b class="num p4-amt ${bs.safeToSpendMinor>=0?'pos':'neg'}">${fmtMoney(bs.safeToSpendMinor)}</b></div>
+          </div>
+          <button class="btn block" id="btnTakeSnapNow">📌 記錄本月 (${curYM()}) 淨值快照</button>
+        `;
+        document.getElementById('btnTakeSnapNow').onclick = async () => {
+          const ym = curYM();
+          const fNow = computeMonthlyFlow(ym);
+          await p4Put('monthly_snapshots', {
+            ym, ts: new Date().toISOString(),
+            liquid_minor: bs.liquidMinor, invest_minor: bs.investMinor, perk_minor: bs.perkMinor,
+            real_estate_minor: bs.realEstateMinor, cc_debt_minor: bs.ccDebtMinor,
+            margin_debt_minor: bs.marginDebtMinor, mortgage_debt_minor: bs.mortgageDebtMinor,
+            total_assets_minor: bs.totalAssetsMinor, total_liab_minor: bs.totalLiabMinor,
+            net_worth_minor: bs.netWorthMinor, month_inc_minor: fNow.incMinor, month_exp_minor: fNow.expMinor,
+          });
+          await loadP4(); renderHubSummary(); openNetworthModal('snaps', targetYm);
+        };
+      } else if (tab === 'flow') {
+        const yms = [-5, -4, -3, -2, -1, 0].map(d => addMonthsYM(curYM(), d));
+        const flows6 = yms.map(computeMonthlyFlow);
+        const totCat = flow.catRows.reduce((s, x) => s + x.value, 0) || 1;
+        wrap.innerHTML = `
+          <div class="p4-box">
+            <b>近 6 個月收支趨勢（含本月）</b>
+            ${buildBarChartSvg(flows6)}
+          </div>
+          <div class="p4-box">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+              <b>單月支出分類占比</b>
+              <input type="month" id="nwFlowYm" value="${esc(targetYm)}" style="padding:3px 6px;border-radius:6px;border:1px solid var(--line);background:var(--surface);color:var(--ink);" />
+            </div>
+            <div class="row-sub" style="margin-bottom:8px;">
+              收入 <b class="pos p4-amt">${fmtMoney(flow.incMinor)}</b>｜支出 <b class="neg p4-amt">${fmtMoney(flow.expMinor)}</b>｜結餘 <b class="p4-amt">${fmtMoney(flow.netMinor, true)}</b>
+              ${flow.savingsRate !== null ? `｜儲蓄率 <b>${(flow.savingsRate * 100).toFixed(1)}%</b>` : ''}
+            </div>
+            ${flow.catRows.map(c => {
+              const pct = Math.round((c.value / totCat) * 100);
+              return `<div style="margin-bottom:7px;">
+                <div style="display:flex;justify-content:space-between;font-size:12px;"><span>${esc(c.name)}</span><span class="num p4-amt">${fmtMoney(c.value)} (${pct}%)</span></div>
+                <div class="p4-bar"><div style="width:${pct}%;background:#f43f5e;"></div></div>
+              </div>`;
+            }).join('') || '<div class="muted">此月份尚無支出分類紀錄。</div>'}
+          </div>
+        `;
+        document.getElementById('nwFlowYm').onchange = (e) => openNetworthModal('flow', e.target.value || curYM());
+      } else {
+        const rev = [...p4.snapshots].reverse();
+        wrap.innerHTML = `
+          <div class="p4-box">
+            <b>淨值成長曲線（每月可重複覆寫當月快照）</b>
+            ${buildNetWorthSvg(p4.snapshots)}
+          </div>
+          <div class="p4-box">
+            <b>歷史快照紀錄（${rev.length}）</b>
+            ${rev.map((sn, i) => {
+              const prev = rev[i + 1];
+              const diff = prev ? sn.net_worth_minor - prev.net_worth_minor : null;
+              return `<div class="row" style="padding:6px 0;">
+                <div class="row-main"><div class="row-title" style="font-size:12.5px;"><b>${esc(sn.ym)}</b>｜淨值 <span class="num p4-amt">${fmtMoney(sn.net_worth_minor)}</span> ${diff !== null ? `<span class="tag ${diff>=0?'teal':'red'}">${diff>=0?'+':''}${fmtMoney(diff)}</span>` : ''}</div>
+                <div class="row-sub">資產 ${fmtMoney(sn.total_assets_minor)}｜負債 ${fmtMoney(sn.total_liab_minor)}｜月儲蓄 ${fmtMoney(sn.month_inc_minor - sn.month_exp_minor)}</div></div>
+                <button class="btn sm secondary" onclick="TZPhase4.delSnap('${esc(sn.ym)}')">刪</button>
+              </div>`;
+            }).join('') || '<div class="muted">尚無快照，可至「資產負債總表」點選記錄本月快照。</div>'}
+          </div>
+        `;
+      }
+    }
+
+    /* --- 8.2 預算控制・定期固定收支・未來 30 天財務雷達 --- */
+    function openBudgetModal(tab = 'radar') {
+      const s = APP.getState();
+      const expAccts = (s.accounts || []).filter(a => a.coa_type === 'EXPENSE');
+      const allAccts = (s.accounts || []);
+      const flow = computeMonthlyFlow(curYM());
+      const spentMap = Object.fromEntries(flow.catRows.map(r => [r.id, r.value]));
+
+      openModal('📅 預算燈號・固定收支・30天財務雷達', `
+        <div class="p4-tabs">
+          <button class="p4-tab ${tab==='radar'?'active':''}" data-t="radar">30天雷達與一鍵過帳</button>
+          <button class="p4-tab ${tab==='bud'?'active':''}" data-t="bud">月度預算燈號</button>
+          <button class="p4-tab ${tab==='rec'?'active':''}" data-t="rec">固定收支規則</button>
+        </div>
+        <div id="p4BudWrap"></div>
+      `);
+      document.querySelectorAll('#p4ModalBody .p4-tab').forEach(b => b.onclick = () => openBudgetModal(b.dataset.t));
+      const wrap = document.getElementById('p4BudWrap');
+
+      if (tab === 'radar') {
+        const items = buildUpcomingRadar(30);
+        wrap.innerHTML = `
+          <div class="p4-box">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <b>真・可動用現金預留窗格</b>
+              <select id="p4SafeDays" style="padding:3px 6px;border-radius:6px;border:1px solid var(--line);background:var(--surface);color:var(--ink);">
+                ${[7, 14, 30].map(d => `<option value="${d}" ${p4.settings.safe_days===d?'selected':''}>預留未來 ${d} 天</option>`).join('')}
+              </select>
+            </div>
+            <div class="muted" style="font-size:11.2px;margin-top:4px;">首頁「真・可動用現金」會扣除 T+2 待交割及此窗格內尚未過帳之固定支出。</div>
+          </div>
+          ${items.map(it => `
+            <div class="p4-box ${it.kind==='POINT_EXP'||it.kind==='VOU_EXP'?'p4-warn':''}">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                <span><span class="tag ${it.tagCls}">${esc(it.badge)}</span> <b>${esc(it.title)}</b></span>
+                <span class="muted" style="font-size:11px;white-space:nowrap;">${esc(it.date)}</span>
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;">
+                <span class="row-sub">${esc(it.detail)} ${it.amount_minor > 0 ? `<b class="num p4-amt">${fmtMoney(it.amount_minor)}</b>` : ''}</span>
+                ${it.ruleId && !it.posted ? `<button class="btn sm" onclick="TZPhase4.postRecurring('${esc(it.ruleId)}','${esc(it.idemKey)}','${esc(it.date)}')">一鍵過帳</button>` : ''}
+              </div>
+            </div>`).join('') || '<div class="empty-box">未來 30 天暫無到期提醒或待辦固定收支。</div>'}
+        `;
+        document.getElementById('p4SafeDays').onchange = async (e) => {
+          await saveSetting('safe_days', Number(e.target.value || 14));
+          renderHubSummary();
+          openBudgetModal('radar');
+        };
+      } else if (tab === 'bud') {
+        const expOpts = expAccts.map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join('');
+        wrap.innerHTML = `
+          <div class="p4-box">
+            <b>設定科目月度預算（${curYM()}）</b>
+            <div class="grid-2" style="margin-top:6px;">
+              <div class="field"><label>費用科目</label><select id="bdAcct">${expOpts}</select></div>
+              <div class="field"><label>月預算金額 ($)</label><input type="number" id="bdAmt" value="10000" min="0" /></div>
+            </div>
+            <button class="btn sm block" id="btnSaveBudget">儲存／更新預算上限</button>
+          </div>
+          ${p4.budgets.map(b => {
+            const name = expAccts.find(a => a.id === b.account_id)?.name || b.account_id;
+            const spent = spentMap[b.account_id] || 0;
+            const pct = b.monthly_limit_minor > 0 ? Math.round((spent / b.monthly_limit_minor) * 100) : 0;
+            const col = pct > 100 ? '#dc2626' : pct >= 80 ? '#d97706' : '#10b981';
+            return `<div class="p4-box">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <b>${esc(name)} <span class="tag ${pct>100?'red':pct>=80?'amber':'teal'}">${pct}%</span></b>
+                <button class="btn sm secondary" onclick="TZPhase4.delBudget('${esc(b.account_id)}')">刪</button>
+              </div>
+              <div class="row-sub">已支 <b class="num p4-amt">${fmtMoney(spent)}</b> / 預算 <b class="num p4-amt">${fmtMoney(b.monthly_limit_minor)}</b>（${pct>100?`超支 ${fmtMoney(spent-b.monthly_limit_minor)}`:`剩餘 ${fmtMoney(b.monthly_limit_minor-spent)}`}）</div>
+              <div class="p4-bar"><div style="width:${Math.min(100, pct)}%;background:${col};"></div></div>
+            </div>`;
+          }).join('') || '<div class="empty-box">尚無預算設定，建立後將即時追蹤本月花費燈號。</div>'}
+        `;
+        document.getElementById('btnSaveBudget').onclick = async () => {
+          const aid = document.getElementById('bdAcct').value;
+          const amt = toMinor(document.getElementById('bdAmt').value || 0);
+          if (!aid || amt <= 0) return;
+          await p4Put('budgets', { account_id: aid, monthly_limit_minor: amt });
+          await loadP4(); renderHubSummary(); openBudgetModal('bud');
+        };
+      } else {
+        const acOpts = allAccts.map(a => `<option value="${a.id}">${esc(a.name)} (${a.coa_type})</option>`).join('');
+        wrap.innerHTML = `
+          <details class="box" open>
+            <summary>新增定期固定收支（如房租／薪水／訂閱／年繳稅）</summary>
+            <div class="inner">
+              <div class="grid-2">
+                <div class="field"><label>名稱</label><input type="text" id="rcTitle" placeholder="例：寬頻網路費 / 房租" /></div>
+                <div class="field"><label>金額 ($)</label><input type="number" id="rcAmt" value="999" min="1" /></div>
+              </div>
+              <div class="grid-3">
+                <div class="field"><label>類型</label><select id="rcKind"><option value="EXPENSE">固定支出</option><option value="INCOME">固定收入</option></select></div>
+                <div class="field"><label>週期</label><select id="rcCycle"><option value="MONTHLY">每月</option><option value="YEARLY">每年</option></select></div>
+                <div class="field"><label>到期日 (1–31)</label><input type="number" id="rcDay" value="5" min="1" max="31" /></div>
+              </div>
+              <div class="grid-3">
+                <div class="field"><label>借方科目 (DR)</label><select id="rcDr">${acOpts}</select></div>
+                <div class="field"><label>貸方科目 (CR)</label><select id="rcCr">${acOpts}</select></div>
+                <div class="field"><label>年繳月份(月繳略)</label><input type="number" id="rcMon" value="5" min="1" max="12" /></div>
+              </div>
+              <button class="btn sm block" id="btnAddRec">建立定期規則</button>
+            </div>
+          </details>
+          ${p4.recurring.map(r => `<div class="p4-box">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <b>${esc(r.title)} <span class="tag ${r.kind==='INCOME'?'teal':'amber'}">${r.cycle==='YEARLY'?`每年${r.target_month}月`:'每月'}${r.due_day}日</span></b>
+              <b class="num p4-amt">${fmtMoney(r.amount_minor)}</b>
+            </div>
+            <div class="row-sub">DR: ${esc(allAccts.find(a=>a.id===r.debit_account_id)?.name||r.debit_account_id)} → CR: ${esc(allAccts.find(a=>a.id===r.credit_account_id)?.name||r.credit_account_id)}</div>
+            <button class="btn sm secondary" style="margin-top:5px;" onclick="TZPhase4.delRec('${esc(r.id)}')">刪除規則</button>
+          </div>`).join('') || '<div class="muted" style="text-align:center;">尚無固定收支規則</div>'}
+        `;
+        document.getElementById('btnAddRec').onclick = async () => {
+          const title = document.getElementById('rcTitle').value.trim() || '定期項目';
+          const amt = toMinor(document.getElementById('rcAmt').value || 0);
+          if (amt <= 0) return;
+          await p4Put('recurring_rules', {
+            id: uid('rec'), title, amount_minor: amt,
+            kind: document.getElementById('rcKind').value,
+            cycle: document.getElementById('rcCycle').value,
+            due_day: Math.max(1, Math.min(31, Number(document.getElementById('rcDay').value || 1))),
+            target_month: Math.max(1, Math.min(12, Number(document.getElementById('rcMon').value || 1))),
+            debit_account_id: document.getElementById('rcDr').value,
+            credit_account_id: document.getElementById('rcCr').value,
+            active: true,
+          });
+          await loadP4(); renderHubSummary(); openBudgetModal('rec');
+        };
+      }
+    }
+
+    /* --- 8.3 健康體檢與全站交叉檢索 --- */
+    function openAuditModal(tab = 'audit') {
+      openModal('🩺 帳本健康體檢與全站交叉檢索', `
+        <div class="p4-tabs">
+          <button class="p4-tab ${tab==='audit'?'active':''}" data-t="audit">複式平衡稽核</button>
+          <button class="p4-tab ${tab==='search'?'active':''}" data-t="search">跨三庫全站搜尋</button>
+        </div>
+        <div id="p4AudWrap"></div>
+      `);
+      document.querySelectorAll('#p4ModalBody .p4-tab').forEach(b => b.onclick = () => openAuditModal(b.dataset.t));
+      const wrap = document.getElementById('p4AudWrap');
+
+      if (tab === 'audit') {
+        const last = p4.auditLogs[0];
+        wrap.innerHTML = `
+          <div class="p4-box">
+            <button class="btn block" id="btnRunAuditNow">立即執行全帳本完整性體檢</button>
+            <div class="muted" style="font-size:11px;margin-top:6px;">檢查項目：每張傳票借貸平衡（最小單位整數）、孤兒分錄、缺失科目、重複冪等鍵、同日同額警示、負現金與過期點數。</div>
+          </div>
+          ${last ? `
+            <div class="p4-box ${last.red_count > 0 ? 'p4-bad' : last.issues_count > 0 ? 'p4-warn' : 'p4-ok'}">
+              <b>最新檢核：${esc(last.ran_at.slice(0, 19).replace('T', ' '))}</b><br>${esc(last.summary)}
+            </div>
+            ${(last.issues || []).map(is => `<div class="p4-box" style="padding:8px;">
+              <span class="tag ${is.level==='RED'?'red':is.level==='AMBER'?'amber':'blue'}">${esc(is.area)}</span> ${esc(is.msg)}
+            </div>`).join('') || '<div class="p4-box p4-ok">✅ 恭喜！未偵測到任何帳本異常或警告。</div>'}
+          ` : '<div class="empty-box">尚未執行過健康體檢。</div>'}
+        `;
+        document.getElementById('btnRunAuditNow').onclick = async () => {
+          await runFullAudit();
+          openAuditModal('audit');
+        };
+      } else {
+        wrap.innerHTML = `
+          <div class="p4-box">
+            <div class="field"><label>關鍵字（支援商家、發票號碼、股票代號、車輛、備註）</label>
+              <input type="text" id="p4SearchQ" placeholder="例：0050、7-11、台電、薪資、美式" />
+            </div>
+            <button class="btn sm block" id="btnP4Search">跨 Phase 1–3 全站搜尋</button>
+          </div>
+          <div id="p4SearchOut"></div>
+        `;
+        const doSearch = () => {
+          const q = (document.getElementById('p4SearchQ').value || '').trim().toLowerCase();
+          if (!q) { document.getElementById('p4SearchOut').innerHTML = '<div class="muted" style="text-align:center;">請輸入關鍵字</div>'; return; }
+          const hits = [];
+          for (const h of (APP.getState().journalHeaders || [])) {
+            const txt = `${h.title || ''} ${h.invoice_no || ''} ${h.memo || ''} ${h.tx_date || ''}`.toLowerCase();
+            if (txt.includes(q)) hits.push({ src: '傳票', title: h.title, sub: `${h.tx_date} · ${h.kind}`, amt: fmtMoney(h.total_minor || 0) });
+          }
+          for (const inv of (p4.p1p2Cache.invoices || [])) {
+            const txt = `${inv.invoice_no || ''} ${inv.merchant_name || ''} ${inv.seller_tax_id || ''}`.toLowerCase();
+            if (txt.includes(q)) hits.push({ src: '發票', title: `${inv.invoice_no} ${inv.merchant_name || ''}`, sub: inv.inv_date, amt: fmtMoney(inv.total_minor || 0) });
+          }
+          for (const v of (p4.p1p2Cache.voucherLots || [])) {
+            if ((v.name || '').toLowerCase().includes(q)) hits.push({ src: '禮券寄杯', title: v.name, sub: `效期 ${v.expires_at || '無'}`, amt: `剩 ${v.voucher_type === 'STORED_VALUE' ? fmtMoney(v.remaining_minor) : v.remaining_units + ' 單位'}` });
+          }
+          for (const t of (p4.p3Cache.secTrades || [])) {
+            if (`${t.symbol} ${t.name || ''}`.toLowerCase().includes(q)) hits.push({ src: '台美股', title: `${t.side === 'BUY' ? '買' : '賣'} ${t.symbol} ×${t.qty}`, sub: t.tx_date, amt: `@${t.price}` });
+          }
+          for (const b of (p4.p3Cache.taipowerBills || [])) {
+            if (`台電 ${b.bill_ym}`.toLowerCase().includes(q)) hits.push({ src: '台電帳單', title: `${b.bill_ym} (${b.total_kwh}度)`, sub: `試算 $${b.calc_total}`, amt: `$${b.actual_bill}` });
+          }
+          for (const s of (p4.p3Cache.payslips || [])) {
+            if (`薪資 ${s.pay_date}`.toLowerCase().includes(q)) hits.push({ src: '薪資單', title: `薪資 ${s.pay_date}`, sub: `應稅 $${s.taxable_income}`, amt: `$${s.net_pay}` });
+          }
+          document.getElementById('p4SearchOut').innerHTML = hits.length
+            ? `<div class="muted" style="font-size:11.5px;margin-bottom:6px;">找到 ${hits.length} 筆結果（最多顯示前 40 筆）</div>` + hits.slice(0, 40).map(x => `
+              <div class="p4-box" style="padding:8px;">
+                <div style="display:flex;justify-content:space-between;"><span><span class="tag blue">${esc(x.src)}</span> <b>${esc(x.title)}</b></span><span class="num p4-amt">${esc(x.amt)}</span></div>
+                <div class="row-sub">${esc(x.sub)}</div>
+              </div>`).join('')
+            : '<div class="empty-box">找不到符合關鍵字的資料。</div>';
+        };
+        document.getElementById('btnP4Search').onclick = doSearch;
+        document.getElementById('p4SearchQ').onkeydown = (e) => { if (e.key === 'Enter') doSearch(); };
+      }
+    }
+
+    /* --- 8.4 三庫統一加密金庫 --- */
+    function openVaultModal() {
+      openModal('🔐 三庫統一備份／還原與 AES-256-GCM 加密金庫', `
+        <div class="p4-box p4-hi">
+          <b>整合涵蓋範圍</b>：一次打包 <code>TaiwanLedgerDB</code>（Phase 1＋2）、<code>TaiwanLedgerDB_P3</code>（Phase 3）與 <code>TaiwanLedgerDB_P4</code>（Phase 4）全部資料表，並附帶 SHA-256 完整性校驗碼。<br>
+          上次備份：<b>${p4.settings.last_backup_at ? esc(p4.settings.last_backup_at.slice(0, 19).replace('T', ' ')) : '尚未備份'}</b>
+        </div>
+        <div class="p4-box">
+          <b>一、匯出完整備份</b>
+          <div class="field" style="margin-top:6px;">
+            <label>金庫加密密碼（選填；留空則匯出純 JSON，填寫則匯出 AES-256-GCM .tzvault）</label>
+            <input type="password" id="vlExpPwd" placeholder="建議至少 8 碼（忘記無法復原）" />
+          </div>
+          <button class="btn block" id="btnVlExport">立即匯出三庫完整備份檔</button>
+        </div>
+        <div class="p4-box">
+          <b>二、從備份檔還原（.json / .tzvault）</b>
+          <div class="grid-2" style="margin-top:6px;">
+            <div class="field"><label>還原模式</label>
+              <select id="vlRestoreMode">
+                <option value="MERGE">安全合併（保留現有＋覆寫同鍵）</option>
+                <option value="OVERWRITE">完整清空還原（全庫覆寫）</option>
+              </select>
+            </div>
+            <div class="field"><label>解密密碼（.tzvault 必填）</label><input type="password" id="vlImpPwd" placeholder="純 JSON 免填" /></div>
+          </div>
+          <input type="file" id="vlImpFile" accept=".json,.tzvault" style="width:100%;margin-bottom:8px;" />
+          <button class="btn secondary block" id="btnVlRestore">驗證檔案並執行還原</button>
+        </div>
+        <div class="p4-box p4-warn" style="font-size:11.3px;">
+          ⚠️ 使用「完整清空還原」前建議先匯出目前狀態；還原密碼若忘記，AES-256-GCM 本機加密檔案無法破解找回。
+        </div>
+      `);
+      document.getElementById('btnVlExport').onclick = async () => {
+        try {
+          const pwd = document.getElementById('vlExpPwd').value;
+          await exportFullBackup(pwd);
+          alert(pwd.trim() ? '已成功匯出 AES-256-GCM 加密金庫 (.tzvault)！' : '已成功匯出三庫完整備份 JSON！');
+          openVaultModal();
+        } catch (err) { alert('匯出失敗：' + err.message); }
+      };
+      document.getElementById('btnVlRestore').onclick = async () => {
+        const f = document.getElementById('vlImpFile').files[0];
+        if (!f) { alert('請先選擇 .json 或 .tzvault 備份檔'); return; }
+        try {
+          let txt = await f.text();
+          let obj = JSON.parse(txt);
+          if (obj.format === 'TaiwanLedgerVault' && obj.enc === 'AES-256-GCM') {
+            const pwd = document.getElementById('vlImpPwd').value.trim();
+            if (!pwd) { alert('此為加密金庫檔，請輸入解密密碼！'); return; }
+            txt = await decryptVault(obj, pwd);
+            obj = JSON.parse(txt);
+          }
+          if (!obj.dbs || obj.app !== 'TaiwanLedger_Full') throw new Error('非有效的 Phase 4 三庫統一備份檔');
+          if (obj.checksum_sha256 && hasSubtle()) {
+            const calc = await sha256Hex(JSON.stringify(obj.dbs));
+            if (calc !== obj.checksum_sha256) throw new Error('SHA-256 校驗不符，檔案可能已遭修改或損毀！');
+          }
+          const clearFirst = document.getElementById('vlRestoreMode').value === 'OVERWRITE';
+          if (clearFirst && !confirm('確定執行「完整清空還原」？三庫既有資料將被備份檔完全覆蓋。')) return;
+
+          let total = 0;
+          if (obj.dbs.TaiwanLedgerDB) {
+            const db1 = await openExistingDb('TaiwanLedgerDB');
+            if (db1) { total += await restoreDbObject(db1, obj.dbs.TaiwanLedgerDB, clearFirst); db1.close(); }
+          }
+          if (obj.dbs.TaiwanLedgerDB_P3) {
+            const db3 = await openExistingDb('TaiwanLedgerDB_P3');
+            if (db3) { total += await restoreDbObject(db3, obj.dbs.TaiwanLedgerDB_P3, clearFirst); db3.close(); }
+          }
+          if (obj.dbs.TaiwanLedgerDB_P4) {
+            total += await restoreDbObject(p4db, obj.dbs.TaiwanLedgerDB_P4, clearFirst);
+          }
+          await APP.loadAll();
+          if (window.TZPhase2?.refresh) await window.TZPhase2.refresh();
+          if (window.TZPhase3?.refresh) await window.TZPhase3.refresh();
+          await loadP4();
+          APP.renderAll();
+          renderHubSummary();
+          alert(`三庫還原成功！共寫入 ${total} 筆紀錄。`);
+        } catch (err) { alert('還原失敗：' + err.message); }
+      };
+    }
+
+    /* --- 8.5 隱私鎖與 PIN 保護 --- */
+    function openPrivacyModal() {
+      openModal('🛡️ 隱私防窺遮罩與 PIN 安全鎖', `
+        <div class="p4-box">
+          <label style="display:flex;justify-content:space-between;align-items:center;cursor:pointer;">
+            <span><b>金額模糊遮罩</b>（亦可點右下角 👁️ 隨時切換）</span>
+            <input type="checkbox" id="pvMaskChk" ${p4.settings.mask_enabled?'checked':''} />
+          </label>
+          <label style="display:flex;justify-content:space-between;align-items:center;cursor:pointer;margin-top:10px;">
+            <span><b>切換 App／分頁自動啟動防窺幕</b></span>
+            <input type="checkbox" id="pvBlurChk" ${p4.settings.blur_on_hide?'checked':''} />
+          </label>
+        </div>
+        <div class="p4-box">
+          <b>本機 PIN 碼鎖（4–6 位數字，採加鹽 SHA-256 雜湊保存）</b>
+          ${!hasSubtle() ? '<div class="alert warn" style="margin-top:6px;">目前環境不支援 Web Crypto API，建議於 https:// 或 localhost 啟用 PIN 鎖。</div>' : ''}
+          <div class="grid-2" style="margin-top:8px;">
+            <div class="field"><label>設定／變更 PIN 碼</label><input type="password" inputmode="numeric" maxlength="6" id="pvNewPin" placeholder="4–6位數字" /></div>
+            <div class="field"><label>閒置自動上鎖（分鐘）</label>
+              <select id="pvIdle">
+                ${[0, 1, 3, 5, 15].map(m => `<option value="${m}" ${Number(p4.settings.pin_idle_min)===m?'selected':''}>${m===0?'僅手動鎖定':`${m} 分鐘`}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+          <div class="grid-2">
+            <button class="btn sm" id="btnPvSavePin">儲存 PIN 設定</button>
+            <button class="btn sm secondary" id="btnPvLockNow">立即鎖定測試</button>
+          </div>
+          ${p4.settings.pin_hash ? `<button class="btn sm danger block" id="btnPvClearPin" style="margin-top:8px;">停用並清除 PIN 鎖</button>` : ''}
+        </div>
+        <div class="p4-box muted" style="font-size:11.2px;">
+          提示：PIN 鎖用於防止旁人臨時檢視畫面，並不會加密資料庫本身；若需靜態檔案加密請使用「三庫統一加密金庫」。
+        </div>
+      `);
+      document.getElementById('pvMaskChk').onchange = async (e) => { await saveSetting('mask_enabled', e.target.checked); applyMaskUI(); };
+      document.getElementById('pvBlurChk').onchange = async (e) => { await saveSetting('blur_on_hide', e.target.checked); };
+      document.getElementById('btnPvSavePin').onclick = async () => {
+        const idle = Number(document.getElementById('pvIdle').value || 5);
+        await saveSetting('pin_idle_min', idle);
+        const pin = document.getElementById('pvNewPin').value.trim();
+        if (pin) {
+          if (!/^\d{4,6}$/.test(pin)) { alert('PIN 碼需為 4 至 6 位純數字'); return; }
+          if (!hasSubtle()) { alert('無法在當前環境執行雜湊，請改用 https:// 或 localhost'); return; }
+          const salt = bytesToB64(crypto.getRandomValues(new Uint8Array(12)));
+          const hash = await sha256Hex(`${salt}:${pin}`);
+          await saveSetting('pin_salt', salt);
+          await saveSetting('pin_hash', hash);
+          alert('PIN 鎖已設定並啟用！');
+        } else {
+          alert('閒置上鎖時間已更新。');
+        }
+        renderHubSummary(); openPrivacyModal();
+      };
+      document.getElementById('btnPvLockNow').onclick = () => {
+        if (!p4.settings.pin_hash) { alert('請先設定並儲存 PIN 碼'); return; }
+        APP.closeModal('p4Modal'); lockApp();
+      };
+      const clr = document.getElementById('btnPvClearPin');
+      if (clr) clr.onclick = async () => {
+        await saveSetting('pin_hash', ''); await saveSetting('pin_salt', '');
+        renderHubSummary(); openPrivacyModal();
+      };
+    }
+
+    /* --- 8.6 PWA 離線安裝中心與檔案產生器 --- */
+    function buildManifestJson(entryFile) {
+      const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#0284c7"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-size="250" font-family="sans-serif" fill="#ffffff" font-weight="bold">帳</text></svg>`;
+      const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(iconSvg);
+      return JSON.stringify({
+        name: '台灣複式記帳與資產理財帳本',
+        short_name: '台灣帳本',
+        description: '離線優先、複式記帳、台股／稅務／禮券／發票四階段全整合帳本',
+        start_url: `./${entryFile}`,
+        scope: './',
+        display: 'standalone',
+        orientation: 'portrait',
+        background_color: '#0f172a',
+        theme_color: '#0284c7',
+        icons: [
+          { src: iconUrl, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' },
+          { src: iconUrl, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' },
+        ],
+      }, null, 2);
+    }
+
+    function buildSwJs(entryFile) {
+      return [
+        "const CACHE_NAME = 'taiwan-ledger-v4-shell-1';",
+        `const CORE_ASSETS = ['./', './${entryFile}', './manifest.json'];`,
+        "self.addEventListener('install', (e) => {",
+        "  e.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(CORE_ASSETS)).then(() => self.skipWaiting()));",
+        "});",
+        "self.addEventListener('activate', (e) => {",
+        "  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))).then(() => self.clients.claim()));",
+        "});",
+        "self.addEventListener('fetch', (e) => {",
+        "  const req = e.request;",
+        "  if (req.method !== 'GET' || !req.url.startsWith(self.location.origin)) return;",
+        "  e.respondWith(",
+        "    caches.match(req).then((cached) => {",
+        "      const network = fetch(req).then((res) => {",
+        "        if (res && res.status === 200) {",
+        "          const copy = res.clone();",
+        "          caches.open(CACHE_NAME).then((c) => c.put(req, copy));",
+        "        }",
+        "        return res;",
+        "      }).catch(() => cached);",
+        "      return cached || network;",
+        "    })",
+        "  );",
+        "});",
+      ].join('\n');
+    }
+
+    function openPwaModal() {
+      const entryFile = (location.pathname.split('/').pop() || 'taiwan-ledger-full-p4.html').replace(/[^a-zA-Z0-9._-]/g, '') || 'taiwan-ledger-full-p4.html';
+      const isHttps = location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+      const swSupported = 'serviceWorker' in navigator;
+
+      openModal('📲 PWA 離線安裝中心（App 化部署）', `
+        <div class="p4-box ${isHttps ? 'p4-ok' : 'p4-warn'}">
+          <b>當前執行環境</b>：<code>${esc(location.protocol)}//${esc(location.host || 'local-file')}</code><br>
+          入口檔名：<code>${esc(entryFile)}</code>｜Service Worker：<b>${isHttps && swSupported ? '支援' : '需透過 HTTPS 或 localhost 啟動'}</b>
+        </div>
+        ${p4.deferredPrompt ? `<button class="btn block" id="btnPwaInstall" style="margin-bottom:9px;">📲 立即安裝到主畫面</button>` : ''}
+        <div class="p4-box">
+          <b>一鍵下載 PWA 配套檔（已自動帶入你的檔名）</b>
+          <div class="grid-2" style="margin-top:8px;">
+            <button class="btn sm" id="btnDlManifest">下載 manifest.json</button>
+            <button class="btn sm" id="btnDlSw">下載 sw.js</button>
+          </div>
+          <div class="muted" style="font-size:11.3px;margin-top:8px;">
+            <b>3 步離線 App 化（GitHub Pages 或區域伺服器皆可）：</b><br>
+            1. 將 <code>${esc(entryFile)}</code>、<code>manifest.json</code>、<code>sw.js</code> 放於同資料夾。<br>
+            2. 在 HTML <code>&lt;head&gt;</code> 加入 <code>&lt;link rel="manifest" href="./manifest.json"&gt;</code> 與 <code>&lt;meta name="theme-color" content="#0284c7"&gt;</code>。<br>
+            3. 上線後於手機 Chrome 選「加到主畫面」或 iOS Safari「加入主畫面」，即可無網址列離線記帳！
+          </div>
+        </div>
+        <div class="p4-box">
+          <b>本頁內建自動註冊檢測</b>
+          <button class="btn sm secondary block" id="btnTryRegSw" style="margin-top:6px;">嘗試註冊同目錄 ./sw.js</button>
+          <div id="p4SwMsg" class="muted" style="font-size:11.2px;margin-top:6px;"></div>
+        </div>
+      `);
+      document.getElementById('btnDlManifest').onclick = () => downloadBlob('manifest.json', buildManifestJson(entryFile), 'application/manifest+json');
+      document.getElementById('btnDlSw').onclick = () => downloadBlob('sw.js', buildSwJs(entryFile), 'application/javascript');
+      const bi = document.getElementById('btnPwaInstall');
+      if (bi) bi.onclick = async () => {
+        p4.deferredPrompt.prompt();
+        await p4.deferredPrompt.userChoice;
+        p4.deferredPrompt = null;
+        renderHubSummary(); openPwaModal();
+      };
+      document.getElementById('btnTryRegSw').onclick = async () => {
+        const msg = document.getElementById('p4SwMsg');
+        if (!isHttps || !swSupported) { msg.textContent = '目前為 file:// 或不支援環境，請先放至 HTTPS / GitHub Pages / localhost 後再試。'; return; }
+        try {
+          const reg = await navigator.serviceWorker.register('./sw.js');
+          msg.textContent = `✅ 註冊成功！Scope: ${reg.scope}`;
+        } catch (err) { msg.textContent = `註冊失敗：${err.message}（請確認同目錄已放置 sw.js）`; }
+      };
+    }
+
+    /* ===================================================================
+     * 9. 隱私事件監聽與 PIN 解鎖邏輯
+     * =================================================================== */
+    function lockApp() {
+      if (!p4.settings.pin_hash || p4.isLocked) return;
+      p4.isLocked = true;
+      document.getElementById('p4PinInput').value = '';
+      document.getElementById('p4PinErr').textContent = '';
+      document.getElementById('p4PinOverlay').classList.add('open');
+    }
+
+    document.getElementById('btnP4PinUnlock').onclick = async () => {
+      const val = document.getElementById('p4PinInput').value.trim();
+      const h = await sha256Hex(`${p4.settings.pin_salt}:${val}`);
+      if (h === p4.settings.pin_hash) {
+        p4.isLocked = false;
+        p4.lastActivity = Date.now();
+        document.getElementById('p4PinOverlay').classList.remove('open');
+      } else {
+        document.getElementById('p4PinErr').textContent = 'PIN 碼錯誤，請重新輸入';
+      }
+    };
+    document.getElementById('p4PinInput').onkeydown = (e) => { if (e.key === 'Enter') document.getElementById('btnP4PinUnlock').click(); };
+
+    const toggleMask = async () => { await saveSetting('mask_enabled', !p4.settings.mask_enabled); applyMaskUI(); };
+    document.getElementById('p4MaskFab').onclick = toggleMask;
+    document.getElementById('btnP4MaskToggle').onclick = toggleMask;
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && p4.settings.blur_on_hide && !p4.isLocked) {
+        document.getElementById('p4BlurCurtain').classList.add('open');
+      }
+    });
+    ['click', 'keydown', 'touchstart'].forEach(ev => document.addEventListener(ev, () => { p4.lastActivity = Date.now(); }, { passive: true }));
+    setInterval(() => {
+      const idleMin = Number(p4.settings.pin_idle_min || 0);
+      if (idleMin > 0 && p4.settings.pin_hash && !p4.isLocked) {
+        if (Date.now() - p4.lastActivity > idleMin * 60000) lockApp();
+      }
+    }, 15000);
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      p4.deferredPrompt = e;
+      renderHubSummary();
+    });
+
+    /* ===================================================================
+     * 10. 第 13–16 堂實機聚光燈教學（全四階段收官）
+     * =================================================================== */
+    const P4_SPOTLIGHTS = [
+      { lessonId: 'L13', tab: 'home', sel: '#p4TileNetworth', title: '第 13 堂：全資產淨值總表與市值覆寫', desc: '自動匯整 Phase 1–3 所有資產與負債，股票、不動產與房貸以市值／剩餘本金覆寫帳面避免重複計算，並支援每月快照曲線與 6 個月收支圖。' },
+      { lessonId: 'L14', tab: 'home', sel: '#p4TileBudget', title: '第 14 堂：預算燈號與 30 天財務雷達', desc: '設定月度預算即時追蹤超支紅燈，未來 30 天雷達整合固定收支一鍵過帳、即將到期點數與禮券、T+2 交割款及台灣年度稅務開徵提醒。' },
+      { lessonId: 'L15', tab: 'home', sel: '#p4TileAudit', title: '第 15 堂：複式平衡健康體檢與全站搜尋', desc: '一鍵驗證每張傳票最小單位借貸平衡、偵測孤兒分錄與重複冪等鍵，並支援跨三庫搜尋傳票、發票、寄杯、股票與台電帳單。' },
+      { lessonId: 'L16', tab: 'home', sel: '#p4TileVault', title: '第 16 堂：三庫加密金庫・隱私鎖與 PWA', desc: '一次打包三個 IndexedDB 資料庫並支援 PBKDF2＋AES-256-GCM 密碼加密與 SHA-256 校驗；搭配隱私遮罩、PIN 鎖與 manifest/sw.js 產生器即可 App 化。' },
+    ];
+    APP.registerSpotlightSteps(P4_SPOTLIGHTS);
+
+    function showP4Spot() {
+      const step = P4_SPOTLIGHTS[p4.spotIdx];
+      if (!step) { closeP4Spot(); return; }
+      APP.switchTab(step.tab);
+      setTimeout(() => {
+        const el = document.querySelector(step.sel);
+        if (!el) { closeP4Spot(); return; }
+        el.scrollIntoView({ block: 'center', behavior: 'instant' });
+        setTimeout(() => {
+          const r = el.getBoundingClientRect();
+          const ring = document.getElementById('p4SpotRing');
+          ring.style.top = `${Math.max(4, r.top - 5)}px`;
+          ring.style.left = `${Math.max(4, r.left - 5)}px`;
+          ring.style.width = `${Math.min(window.innerWidth - 8, r.width + 10)}px`;
+          ring.style.height = `${r.height + 10}px`;
+          const tip = document.getElementById('p4SpotTip');
+          const above = r.bottom > window.innerHeight * 0.56;
+          tip.style.top = above ? 'auto' : `${Math.min(window.innerHeight - 190, r.bottom + 14)}px`;
+          tip.style.bottom = above ? `${Math.max(16, window.innerHeight - r.top + 14)}px` : 'auto';
+          document.getElementById('p4SpotBadge').textContent = `Phase 4 收官教學 · ${step.lessonId}`;
+          document.getElementById('p4SpotTitle').textContent = step.title;
+          document.getElementById('p4SpotDesc').textContent = step.desc;
+          document.getElementById('p4SpotProg').textContent = `${p4.spotIdx + 1} / ${P4_SPOTLIGHTS.length}`;
+          document.getElementById('p4SpotPrev').disabled = p4.spotIdx === 0;
+          document.getElementById('p4SpotNext').textContent = p4.spotIdx === P4_SPOTLIGHTS.length - 1 ? '完成全部 16 堂' : '下一步';
+        }, 50);
+      }, 50);
+    }
+    async function closeP4Spot() {
+      document.getElementById('p4SpotOverlay').classList.remove('open');
+      await APP.idbPutBatch(P4_SPOTLIGHTS.map(s => ({ store: 'tutorial_progress', value: { module_id: s.lessonId, completed_at: new Date().toISOString() } })));
+      await APP.loadAll(); APP.renderAll();
+    }
+    document.getElementById('btnRunP4Tour').onclick = () => { p4.spotIdx = 0; document.getElementById('p4SpotOverlay').classList.add('open'); showP4Spot(); };
+    document.getElementById('p4SpotPrev').onclick = () => { if (p4.spotIdx > 0) { p4.spotIdx--; showP4Spot(); } };
+    document.getElementById('p4SpotNext').onclick = () => { if (p4.spotIdx < P4_SPOTLIGHTS.length - 1) { p4.spotIdx++; showP4Spot(); } else closeP4Spot(); };
+    document.getElementById('p4SpotClose').onclick = closeP4Spot;
+
+    /* ===================================================================
+     * 11. 暴露全域 TZPhase4 API 與自動同步監聽
+     * =================================================================== */
+    window.TZPhase4 = {
+      version: '4.0-phase4',
+      open(mod) {
+        if (mod === 'networth') openNetworthModal('sheet');
+        else if (mod === 'budget') openBudgetModal('radar');
+        else if (mod === 'audit') openAuditModal('audit');
+        else if (mod === 'vault') openVaultModal();
+        else if (mod === 'privacy') openPrivacyModal();
+        else if (mod === 'pwa') openPwaModal();
+      },
+      toggleMask,
+      computeBalanceSheet,
+      runAudit: runFullAudit,
+      exportFullBackup,
+      async delSnap(ym) { await p4Del('monthly_snapshots', ym); await loadP4(); renderHubSummary(); openNetworthModal('snaps'); },
+      async delBudget(aid) { await p4Del('budgets', aid); await loadP4(); renderHubSummary(); openBudgetModal('bud'); },
+      async delRec(id) { await p4Del('recurring_rules', id); await loadP4(); renderHubSummary(); openBudgetModal('rec'); },
+      async postRecurring(ruleId, idemKey, dueDate) {
+        const r = p4.recurring.find(x => x.id === ruleId);
+        if (!r) return;
+        try {
+          await APP.postJournal({
+            tx_date: dueDate || todayISO(),
+            kind: r.kind === 'INCOME' ? 'INCOME' : 'EXPENSE',
+            title: `[定期] ${r.title}`,
+            idempotency_key: idemKey,
+            lines: [
+              { account_id: r.debit_account_id, side: 'DEBIT', amount_minor: r.amount_minor },
+              { account_id: r.credit_account_id, side: 'CREDIT', amount_minor: r.amount_minor },
+            ],
+          });
+          await APP.loadAll(); await loadP4(); APP.renderAll(); renderHubSummary(); openBudgetModal('radar');
+        } catch (err) { alert('過帳失敗或本期已入帳：' + err.message); }
+      },
+      refresh: async () => { await loadP4(); renderHubSummary(); },
+    };
+
+    /* ===================================================================
+     * 12. 啟動初始化＋自動跟隨 Phase 1–3 變動刷新
+     * =================================================================== */
+    await loadP4();
+    renderHubSummary();
+
+    // 若已設定 HTTPS/localhost 且存在 manifest，可自動補充 theme-color
+    if (!document.querySelector('meta[name="theme-color"]')) {
+      const m = document.createElement('meta');
+      m.name = 'theme-color';
+      m.content = '#0284c7';
+      document.head.appendChild(m);
+    }
+
+    let syncTimer = null;
+    const obsTarget = document.getElementById('heroSafeCash');
+    if (obsTarget) {
+      new MutationObserver(() => {
+        clearTimeout(syncTimer);
+        syncTimer = setTimeout(() => { loadP4().then(renderHubSummary); }, 180);
+      }).observe(obsTarget, { childList: true, characterData: true, subtree: true });
+    }
+  });
+})();
+</script>
 
 </body>
 </html>
