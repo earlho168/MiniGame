@@ -4242,6 +4242,1852 @@
   });
 })();
 </script>
+<!-- === Phase 3 完整掛載模組：請貼於 </body> 正上方（Phase 2 之後） === -->
+<script>
+(() => {
+  'use strict';
+
+  function waitForTZApp(cb, tries = 0) {
+    if (window.TZApp && typeof window.TZApp.dbOpen === 'function' && window.TZApp.dbOpen()) {
+      cb(window.TZApp);
+      return;
+    }
+    if (tries > 240) {
+      console.error('Phase 3 掛載逾時：找不到已初始化的 window.TZApp');
+      return;
+    }
+    setTimeout(() => waitForTZApp(cb, tries + 1), 50);
+  }
+
+  waitForTZApp(async (APP) => {
+    if (window.TZPhase3) return;
+
+    /* ===================================================================
+     * 0. 基礎工具函式
+     * =================================================================== */
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+    const toMinor = (v) => APP.toMinor(v);
+    const fmtMoney = (m, sign = false) => APP.fmtMoney(m, sign);
+    const fmtNum = (n, d = 2) => Number(n || 0).toLocaleString('zh-TW', { minimumFractionDigits: d, maximumFractionDigits: d });
+    const fmtPct = (r, d = 2) => Number.isFinite(r) ? `${(r * 100).toFixed(d)}%` : '—';
+    const uid = (p) => APP.uid(p);
+    const todayISO = () => APP.todayISO();
+    const daysBetween = (a, b) => Math.round((new Date(b + 'T00:00:00') - new Date(a + 'T00:00:00')) / 86400000);
+    const addDaysISO = (iso, n) => {
+      const d = new Date(iso + 'T00:00:00');
+      d.setDate(d.getDate() + n);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    };
+    const addBizDaysISO = (iso, bizDays, holidaySet = new Set()) => {
+      let cur = iso, left = bizDays;
+      while (left > 0) {
+        cur = addDaysISO(cur, 1);
+        const dow = new Date(cur + 'T00:00:00').getDay();
+        if (dow !== 0 && dow !== 6 && !holidaySet.has(cur)) left--;
+      }
+      return cur;
+    };
+
+    /* ===================================================================
+     * 1. Phase 3 獨立 IndexedDB 持久層（零侵入 Phase 1 / Phase 2）
+     * =================================================================== */
+    const P3_DB_NAME = 'TaiwanLedgerDB_P3';
+    const P3_DB_VER = 1;
+    const P3_STORES = [
+      { name: 'tax_params', keyPath: 'id' },
+      { name: 'payslips', keyPath: 'id' },
+      { name: 'nhi_events', keyPath: 'id' },
+      { name: 'sec_trades', keyPath: 'id' },
+      { name: 'sec_actions', keyPath: 'id' },
+      { name: 'sec_quotes', keyPath: 'symbol' },
+      { name: 'mortgages', keyPath: 'id' },
+      { name: 'policies', keyPath: 'id' },
+      { name: 'medical_claims', keyPath: 'id' },
+      { name: 'properties', keyPath: 'id' },
+      { name: 'vehicles', keyPath: 'id' },
+      { name: 'fuel_logs', keyPath: 'id' },
+      { name: 'maint_logs', keyPath: 'id' },
+      { name: 'taipower_bills', keyPath: 'id' },
+      { name: 'p3_meta', keyPath: 'key' },
+    ];
+
+    const p3db = await new Promise((resolve, reject) => {
+      const req = indexedDB.open(P3_DB_NAME, P3_DB_VER);
+      req.onupgradeneeded = (e) => {
+        const db = e.target.result;
+        for (const s of P3_STORES) {
+          if (!db.objectStoreNames.contains(s.name)) {
+            db.createObjectStore(s.name, { keyPath: s.keyPath });
+          }
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+
+    const p3GetAll = (store) => new Promise((resolve, reject) => {
+      const tx = p3db.transaction(store, 'readonly');
+      const req = tx.objectStore(store).getAll();
+      req.onsuccess = () => resolve(req.result || []);
+      req.onerror = () => reject(req.error);
+    });
+
+    const p3Put = (store, value) => new Promise((resolve, reject) => {
+      const tx = p3db.transaction(store, 'readwrite');
+      tx.objectStore(store).put(value);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+
+    const p3Del = (store, key) => new Promise((resolve, reject) => {
+      const tx = p3db.transaction(store, 'readwrite');
+      tx.objectStore(store).delete(key);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+
+    const p3PutBatch = (ops) => new Promise((resolve, reject) => {
+      const storeNames = [...new Set(ops.map(o => o.store))];
+      const tx = p3db.transaction(storeNames, 'readwrite');
+      for (const op of ops) {
+        const st = tx.objectStore(op.store);
+        if (op.type === 'delete') st.delete(op.key);
+        else st.put(op.value);
+      }
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+
+    /* ===================================================================
+     * 2. 自動補齊 Phase 3 複式記帳專用科目（僅補缺，不覆寫既有）
+     * =================================================================== */
+    async function ensurePhase3Accounts() {
+      const needed = [
+        { id: 'inc_salary', name: '薪資收入', coa_type: 'INCOME', subtype: 'SALARY', tier: 'NONE', badge: '薪', color: '#059669', note: '含應稅薪資與雇主提繳6%' },
+        { id: 'inc_dividend', name: '股利收入', coa_type: 'INCOME', subtype: 'DIVIDEND', tier: 'NONE', badge: '息', color: '#0d9488', note: '台美股現金股利' },
+        { id: 'inc_invest_gain', name: '已實現投資損益', coa_type: 'INCOME', subtype: 'CAP_GAIN', tier: 'NONE', badge: '賺', color: '#0284c7', note: '證券賣出淨價差' },
+        { id: 'inc_claim', name: '保險理賠收入', coa_type: 'INCOME', subtype: 'INS_CLAIM', tier: 'NONE', badge: '理', color: '#10b981', note: '醫療/意外險理賠金' },
+        { id: 'exp_tax', name: '稅捐與規費', coa_type: 'EXPENSE', subtype: 'TAX', tier: 'NONE', badge: '稅', color: '#b45309', note: '所得稅/牌照稅/燃料費/房屋地價稅' },
+        { id: 'exp_social_ins', name: '勞健保自付額', coa_type: 'EXPENSE', subtype: 'SOCIAL_INS', tier: 'NONE', badge: '保', color: '#475569', note: '薪資勞健保自付與二代健保' },
+        { id: 'exp_health', name: '醫療及生育費', coa_type: 'EXPENSE', subtype: 'MEDICAL', tier: 'NONE', badge: '醫', color: '#dc2626', note: '可列舉扣除需先減理賠' },
+        { id: 'exp_insurance', name: '商業保險費', coa_type: 'EXPENSE', subtype: 'INSURANCE', tier: 'NONE', badge: '險', color: '#7c3aed', note: '壽險/醫療/產險保費' },
+        { id: 'exp_mortgage_int', name: '房貸利息支出', coa_type: 'EXPENSE', subtype: 'INTEREST', tier: 'NONE', badge: '利', color: '#be123c', note: '自用住宅購屋借款利息' },
+        { id: 'exp_vehicle', name: '愛車油資與保養', coa_type: 'EXPENSE', subtype: 'VEHICLE', tier: 'NONE', badge: '車', color: '#0369a1', note: '油資/換機油/維修' },
+        { id: 'exp_invest_fee', name: '投資手續費與證交稅', coa_type: 'EXPENSE', subtype: 'INVEST_FEE', tier: 'NONE', badge: '費', color: '#64748b', note: '券商手續費/證交稅/預扣稅' },
+        { id: 'exp_utility', name: '水電瓦斯費', coa_type: 'EXPENSE', subtype: 'UTILITY', tier: 'NONE', badge: '電', color: '#d97706', note: '台電/水費/瓦斯' },
+        { id: 'exp_other', name: '其他支出', coa_type: 'EXPENSE', subtype: 'OTHER', tier: 'NONE', badge: '他', color: '#64748b', note: '雜項支出' },
+        { id: 'ast_labor_pension', name: '勞退個人專戶', coa_type: 'ASSET', subtype: 'PENSION', tier: 'NON_CASH_PERK', badge: '退', color: '#0f766e', note: '雇主6%＋勞退自提0~6%' },
+        { id: 'ast_sec_tw', name: '台股投資部位', coa_type: 'ASSET', subtype: 'STOCK_TW', tier: 'INVESTMENT', badge: '台', color: '#dc2626', note: '台股與ETF成本/交割部位' },
+        { id: 'ast_sec_us', name: '美股投資部位', coa_type: 'ASSET', subtype: 'STOCK_US', tier: 'INVESTMENT', badge: '美', color: '#2563eb', note: '美股與ETF折合台幣部位' },
+        { id: 'ast_real_estate', name: '不動產資產', coa_type: 'ASSET', subtype: 'REAL_ESTATE', tier: 'FIXED_ASSET', badge: '房', color: '#92400e', note: '房屋土地取得與估值' },
+        { id: 'liab_mortgage', name: '房貸本金餘額', coa_type: 'LIABILITY', subtype: 'MORTGAGE', tier: 'LONG_TERM_LIABILITY', badge: '貸', color: '#991b1b', note: '長期房貸負債' },
+        { id: 'liab_margin', name: '股票融資負債', coa_type: 'LIABILITY', subtype: 'MARGIN_LOAN', tier: 'LONG_TERM_LIABILITY', badge: '融', color: '#9f1239', note: '台股融資借款餘額' },
+      ];
+      const existing = new Set((APP.getState().accounts || []).map(a => a.id));
+      const missing = needed.filter(a => !existing.has(a.id));
+      if (missing.length) {
+        await APP.idbPutBatch(missing.map(a => ({ store: 'accounts', value: a })));
+        await APP.loadAll();
+      }
+    }
+
+    /* ===================================================================
+     * 3. 預設版本化法規參數模板（可於編輯器自由複製與修正）
+     * =================================================================== */
+    const DEFAULT_TAX_PARAM_TEMPLATE = {
+      id: 'VER_REF_2025_BASE',
+      label: '參考基準模板 (2025/114年基準・請依最新公告核對編輯)',
+      effective_year: 2026,
+      nhi2: {
+        rate: 0.0211,
+        threshold: 20000,
+        single_cap: 10000000,
+        bonus_mult: 4,
+      },
+      income_tax: {
+        exemption_per_person: 97000,
+        std_ded_single: 131000,
+        std_ded_married: 262000,
+        salary_special_ded_cap: 218000,
+        savings_special_ded_cap: 270000,
+        rent_special_ded_cap: 180000,
+        mortgage_interest_cap: 300000,
+        life_insurance_cap_per_person: 24000,
+        disability_ded: 218000,
+        ltc_ded: 120000,
+        basic_living_expense_per_person: 210000,
+        div_credit_rate: 0.085,
+        div_credit_cap: 80000,
+        div_flat_rate: 0.28,
+        brackets: [
+          { upTo: 590000, rate: 0.05, diff: 0 },
+          { upTo: 1330000, rate: 0.12, diff: 41300 },
+          { upTo: 2660000, rate: 0.20, diff: 147700 },
+          { upTo: 4980000, rate: 0.30, diff: 413700 },
+          { upTo: 9999999999, rate: 0.40, diff: 911700 },
+        ],
+      },
+      stocks: {
+        tw_fee_rate: 0.001425,
+        tw_fee_discount: 0.6,
+        tw_min_fee: 20,
+        tw_odd_min_fee: 1,
+        tw_tax_stock: 0.003,
+        tw_tax_etf: 0.001,
+        tw_tax_daytrade: 0.0015,
+        us_fee_pct: 0,
+        us_min_fee_usd: 0,
+        us_div_withhold_rate: 0.30,
+        default_usd_twd: 32.0,
+        tw_extra_holidays: '',
+      },
+      taipower: {
+        summer_months: [6, 7, 8, 9],
+        summer_tiers: [
+          { upTo: 120, rate: 1.68 },
+          { upTo: 330, rate: 2.45 },
+          { upTo: 500, rate: 3.70 },
+          { upTo: 700, rate: 5.04 },
+          { upTo: 1000, rate: 6.24 },
+          { upTo: 999999, rate: 8.46 },
+        ],
+        winter_tiers: [
+          { upTo: 120, rate: 1.68 },
+          { upTo: 330, rate: 2.16 },
+          { upTo: 500, rate: 3.03 },
+          { upTo: 700, rate: 4.14 },
+          { upTo: 1000, rate: 5.07 },
+          { upTo: 999999, rate: 6.63 },
+        ],
+      },
+    };
+
+    const p3 = {
+      taxParams: [],
+      activeParamId: 'VER_REF_2025_BASE',
+      payslips: [],
+      nhiEvents: [],
+      secTrades: [],
+      secActions: [],
+      secQuotes: [],
+      mortgages: [],
+      policies: [],
+      medicalClaims: [],
+      properties: [],
+      vehicles: [],
+      fuelLogs: [],
+      maintLogs: [],
+      taipowerBills: [],
+      spotIdx: 0,
+    };
+
+    function getParam() {
+      return p3.taxParams.find(x => x.id === p3.activeParamId) || p3.taxParams[0] || DEFAULT_TAX_PARAM_TEMPLATE;
+    }
+
+    async function seedP3IfEmpty() {
+      const tp = await p3GetAll('tax_params');
+      if (!tp.length) {
+        await p3Put('tax_params', DEFAULT_TAX_PARAM_TEMPLATE);
+        await p3Put('p3_meta', { key: 'activeParamId', value: DEFAULT_TAX_PARAM_TEMPLATE.id });
+      }
+    }
+
+    async function loadP3() {
+      const [
+        taxParams, meta, payslips, nhiEvents, secTrades, secActions, secQuotes,
+        mortgages, policies, medicalClaims, properties, vehicles, fuelLogs, maintLogs, taipowerBills
+      ] = await Promise.all([
+        p3GetAll('tax_params'), p3GetAll('p3_meta'), p3GetAll('payslips'), p3GetAll('nhi_events'),
+        p3GetAll('sec_trades'), p3GetAll('sec_actions'), p3GetAll('sec_quotes'),
+        p3GetAll('mortgages'), p3GetAll('policies'), p3GetAll('medical_claims'),
+        p3GetAll('properties'), p3GetAll('vehicles'), p3GetAll('fuel_logs'),
+        p3GetAll('maint_logs'), p3GetAll('taipower_bills'),
+      ]);
+      p3.taxParams = taxParams.sort((a, b) => (b.effective_year || 0) - (a.effective_year || 0));
+      p3.activeParamId = meta.find(m => m.key === 'activeParamId')?.value || (p3.taxParams[0]?.id || DEFAULT_TAX_PARAM_TEMPLATE.id);
+      p3.payslips = payslips.sort((a, b) => (b.pay_date || '').localeCompare(a.pay_date || ''));
+      p3.nhiEvents = nhiEvents.sort((a, b) => (b.tx_date || '').localeCompare(a.tx_date || ''));
+      p3.secTrades = secTrades.sort((a, b) => (a.tx_date + (a.created_at || '')).localeCompare(b.tx_date + (b.created_at || '')));
+      p3.secActions = secActions.sort((a, b) => (a.ex_date + (a.created_at || '')).localeCompare(b.ex_date + (b.created_at || '')));
+      p3.secQuotes = secQuotes;
+      p3.mortgages = mortgages;
+      p3.policies = policies;
+      p3.medicalClaims = medicalClaims.sort((a, b) => (b.visit_date || '').localeCompare(a.visit_date || ''));
+      p3.properties = properties;
+      p3.vehicles = vehicles;
+      p3.fuelLogs = fuelLogs.sort((a, b) => a.odo - b.odo);
+      p3.maintLogs = maintLogs.sort((a, b) => (b.maint_date || '').localeCompare(a.maint_date || ''));
+      p3.taipowerBills = taipowerBills.sort((a, b) => (b.bill_ym || '').localeCompare(a.bill_ym || ''));
+    }
+
+    /* ===================================================================
+     * 4. 樣式注入與主畫面 Phase 3 總控台掛載
+     * =================================================================== */
+    const st = document.createElement('style');
+    st.textContent = `
+      .p3-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+      .p3-tile {
+        border: 1px solid var(--line); background: var(--surface-2); border-radius: 12px;
+        padding: 10px; cursor: pointer; text-align: left; color: var(--ink);
+        display: flex; flex-direction: column; gap: 3px; transition: border-color .15s;
+      }
+      .p3-tile:hover, .p3-tile:active { border-color: #059669; }
+      .p3-t-top { display: flex; justify-content: space-between; align-items: center; gap: 4px; font-size: 12.8px; font-weight: 800; }
+      .p3-t-sub { font-size: 11px; color: var(--ink-muted); line-height: 1.35; }
+      .p3-tabs { display: flex; gap: 5px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 8px; border-bottom: 1px solid var(--line); }
+      .p3-tab {
+        border: 1px solid var(--line); background: var(--surface-2); color: var(--ink-muted);
+        border-radius: 99px; padding: 5px 11px; font-size: 11.8px; font-weight: 700; cursor: pointer; white-space: nowrap;
+      }
+      .p3-tab.active { background: #059669; color: #fff; border-color: #059669; }
+      .p3-box {
+        background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px;
+        padding: 10px; margin-bottom: 9px; font-size: 12.4px; line-height: 1.5;
+      }
+      .p3-hi { background: rgba(5,150,105,.10); border-color: #059669; }
+      .p3-warn { background: rgba(217,119,6,.12); border-color: #d97706; }
+      .p3-bad { background: rgba(220,38,38,.12); border-color: #dc2626; }
+      .p3-bar { height: 7px; background: var(--bg); border-radius: 99px; overflow: hidden; margin-top: 4px; }
+      .p3-bar > div { height: 100%; background: #059669; transition: width .25s; }
+      .p3-tbl-wrap { overflow-x: auto; margin-top: 6px; }
+      .p3-tbl { width: 100%; border-collapse: collapse; font-size: 11.6px; min-width: 440px; }
+      .p3-tbl th, .p3-tbl td { padding: 5px 5px; border-bottom: 1px solid var(--line); text-align: left; }
+      .p3-tbl th { color: var(--ink-muted); font-weight: 700; white-space: nowrap; }
+      .p3-tbl td.r, .p3-tbl th.r { text-align: right; }
+      .p3-spot-overlay { position: fixed; inset: 0; z-index: 125; display: none; }
+      .p3-spot-overlay.open { display: block; }
+      .p3-spot-ring {
+        position: fixed; border-radius: 14px; border: 3px solid #10b981;
+        box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.74), 0 0 22px rgba(16, 185, 129, 0.9);
+        transition: all .25s ease; pointer-events: none;
+      }
+      .p3-spot-tip {
+        position: fixed; left: 12px; right: 12px; max-width: 460px; margin: 0 auto;
+        background: var(--surface); color: var(--ink); border-radius: 16px; padding: 14px 16px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.45); border: 1.5px solid #059669; z-index: 127;
+      }
+      .p3-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11.5px; }
+    `;
+    document.head.appendChild(st);
+
+    let mount = document.getElementById('phase3Mount');
+    if (!mount) {
+      mount = document.createElement('div');
+      mount.id = 'phase3Mount';
+      const p2Mount = document.getElementById('phase2Mount');
+      if (p2Mount && p2Mount.parentNode) p2Mount.parentNode.insertBefore(mount, p2Mount.nextSibling);
+      else (document.querySelector('main') || document.body).appendChild(mount);
+    }
+
+    mount.innerHTML = `
+      <div class="card" id="p3HubCard">
+        <div class="card-title">
+          <span>🏛️ Phase 3 稅務・投資・資產全模組</span>
+          <div style="display:flex;gap:4px;flex-wrap:wrap;">
+            <button class="btn sm secondary" id="btnP3Export">備份P3</button>
+            <button class="btn sm secondary" id="btnP3Import">還原P3</button>
+            <input type="file" id="p3ImportFile" accept=".json" style="display:none;" />
+            <button class="btn sm" style="background:#059669;color:#fff;border-color:#059669;" id="btnRunP3Tour">教學(9–12)</button>
+          </div>
+        </div>
+        <div style="font-size:11px;color:var(--ink-muted);margin-bottom:8px;">
+          作用中法規參數：<b id="p3ActiveParamLbl"></b>
+        </div>
+        <div class="p3-grid">
+          <button class="p3-tile" id="p3TileParams" onclick="TZPhase3.open('params')">
+            <div class="p3-t-top"><span>⚖️ 法規參數版本器</span><span class="tag teal" id="p3StatParams">1版</span></div>
+            <div class="p3-t-sub">綜所稅/二代健保/手續費/台電級距</div>
+          </button>
+          <button class="p3-tile" id="p3TileIncome" onclick="TZPhase3.open('income')">
+            <div class="p3-t-top"><span>💼 薪資勞退・二代健保</span><span class="tag blue" id="p3StatIncome">0張</span></div>
+            <div class="p3-t-sub" id="p3SubIncome">自提6%免稅・補充保費4倍檢核</div>
+          </button>
+          <button class="p3-tile" id="p3TileTax" onclick="TZPhase3.open('tax')">
+            <div class="p3-t-top"><span>🧾 綜所稅雙軌試算</span><span class="tag purple" id="p3StatTax">試算</span></div>
+            <div class="p3-t-sub" id="p3SubTax">股利合併8.5% vs 分開28%＋醫療淨額</div>
+          </button>
+          <button class="p3-tile" id="p3TileStocks" onclick="TZPhase3.open('stocks')">
+            <div class="p3-t-top"><span>📈 台美股 T+2・XIRR</span><span class="tag red" id="p3StatStocks">0檔</span></div>
+            <div class="p3-t-sub" id="p3SubStocks">除權息減資・融資維持率・交割鎖定</div>
+          </button>
+          <button class="p3-tile" id="p3TileMortgage" onclick="TZPhase3.open('mortgage')">
+            <div class="p3-t-top"><span>🏠 房貸寬限・提前還本</span><span class="tag amber" id="p3StatMort">0筆</span></div>
+            <div class="p3-t-sub" id="p3SubMort">縮短年期 vs 降低月付利息比較</div>
+          </button>
+          <button class="p3-tile" id="p3TileIns" onclick="TZPhase3.open('insurance')">
+            <div class="p3-t-top"><span>🛡️ 保單・理賠扣稅聯動</span><span class="tag teal" id="p3StatIns">0張</span></div>
+            <div class="p3-t-sub" id="p3SubIns">醫療總額減理賠→自動入綜所稅</div>
+          </button>
+          <button class="p3-tile" id="p3TileProp" onclick="TZPhase3.open('property')">
+            <div class="p3-t-top"><span>🏢 不動產與淨值</span><span class="tag blue" id="p3StatProp">0筆</span></div>
+            <div class="p3-t-sub" id="p3SubProp">估值減房貸權益・稅費管理費</div>
+          </button>
+          <button class="p3-tile" id="p3TileVeh" onclick="TZPhase3.open('vehicle')">
+            <div class="p3-t-top"><span>🛵 愛車油耗・雙條件保養</span><span class="tag amber" id="p3StatVeh">0輛</span></div>
+            <div class="p3-t-sub" id="p3SubVeh">Full-to-Full・里程天數先到提醒</div>
+          </button>
+          <button class="p3-tile" id="p3TileTp" onclick="TZPhase3.open('taipower')" style="grid-column:1 / -1;">
+            <div class="p3-t-top"><span>⚡ 台電夏月／非夏月電費帳單拆算</span><span class="tag teal" id="p3StatTp">0期</span></div>
+            <div class="p3-t-sub" id="p3SubTp">支援雙月/單月累進級距與跨夏非夏按日比例拆算・誤差檢核一鍵過帳</div>
+          </button>
+        </div>
+      </div>
+    `;
+
+    const hm = document.getElementById('homeModules');
+    if (hm) {
+      hm.innerHTML = hm.innerHTML.replace(/⏳ <b>Phase 3[^<]*<\/b>/, '✅ <b>Phase 3（運行中）</b>');
+    }
+
+    const modalHost = document.createElement('div');
+    modalHost.innerHTML = `
+      <div class="backdrop" id="p3Modal">
+        <div class="sheet" style="max-height:94dvh;">
+          <div class="sheet-head">
+            <span id="p3ModalTitle">Phase 3 進階模組</span>
+            <button class="btn sm secondary" onclick="TZApp.closeModal('p3Modal')">關閉</button>
+          </div>
+          <div class="sheet-body" id="p3ModalBody"></div>
+        </div>
+      </div>
+      <div class="p3-spot-overlay" id="p3SpotOverlay">
+        <div style="position:fixed;inset:0;background:transparent;"></div>
+        <div class="p3-spot-ring" id="p3SpotRing"></div>
+        <div class="p3-spot-tip" id="p3SpotTip">
+          <div class="spot-badge" id="p3SpotBadge" style="color:#059669;">Phase 3 實機教學</div>
+          <h4 id="p3SpotTitle" style="margin:0 0 6px;font-size:15.5px;">標題</h4>
+          <p id="p3SpotDesc" style="margin:0 0 12px;font-size:12.8px;line-height:1.55;color:var(--ink-muted);">說明</p>
+          <div class="spot-foot">
+            <button class="btn sm secondary" id="p3SpotClose">跳過</button>
+            <span class="num" style="font-size:11.5px;color:var(--ink-muted);" id="p3SpotProg">1 / 4</span>
+            <div style="display:flex;gap:5px;">
+              <button class="btn sm secondary" id="p3SpotPrev">上一步</button>
+              <button class="btn sm" style="background:#059669;color:#fff;" id="p3SpotNext">下一步</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(modalHost);
+
+    /* ===================================================================
+     * 5. 核心演算法引擎（證券部位/減資/維持率/XIRR、房貸、油耗、台電）
+     * =================================================================== */
+    function computePortfolio() {
+      const prm = getParam().stocks;
+      const holidaySet = new Set((prm.tw_extra_holidays || '').split(',').map(x => x.trim()).filter(Boolean));
+      const today = todayISO();
+      const map = new Map(); // key = market:symbol
+      const getPos = (market, sym, name = '') => {
+        const key = `${market}:${sym}`;
+        if (!map.has(key)) {
+          map.set(key, {
+            key, market, symbol: sym, name: name || sym,
+            shares: 0, costBase: 0, // TWD (or USD if US, converted via quote fx)
+            marginDebt: 0, marginShares: 0,
+            realizedPnL: 0, cashDivNet: 0,
+            cashflows: [], // { date, amount } in market currency
+          });
+        }
+        const p = map.get(key);
+        if (name && !p.name) p.name = name;
+        return p;
+      };
+
+      const events = [
+        ...p3.secTrades.map(t => ({ kind: 'TRADE', dt: t.tx_date, ts: t.created_at || '', data: t })),
+        ...p3.secActions.map(a => ({ kind: 'ACTION', dt: a.ex_date, ts: a.created_at || '', data: a })),
+      ].sort((a, b) => (a.dt + a.ts).localeCompare(b.dt + b.ts));
+
+      let pendingPayTwd = 0;
+      let pendingRecvTwd = 0;
+
+      for (const ev of events) {
+        if (ev.kind === 'TRADE') {
+          const t = ev.data;
+          const p = getPos(t.market, t.symbol, t.name);
+          const settleDate = t.settle_date || addBizDaysISO(t.tx_date, 2, holidaySet);
+          const gross = t.qty * t.price;
+          const fee = Number(t.fee || 0);
+          const tax = Number(t.tax || 0);
+          const fx = t.market === 'US' ? (Number(t.fx_rate) || prm.default_usd_twd) : 1;
+
+          if (t.side === 'BUY') {
+            const totalOut = gross + fee;
+            const loan = t.is_margin ? Number(t.margin_loan || 0) : 0;
+            p.shares += t.qty;
+            p.costBase += totalOut;
+            if (t.is_margin) { p.marginShares += t.qty; p.marginDebt += loan; }
+            p.cashflows.push({ date: t.tx_date, amount: -(totalOut - loan) });
+            if (settleDate > today) pendingPayTwd += (totalOut - loan) * fx;
+          } else {
+            const netIn = gross - fee - tax;
+            const avg = p.shares > 0 ? p.costBase / p.shares : 0;
+            const relCost = avg * Math.min(t.qty, p.shares);
+            const debtRepay = t.is_margin ? Math.min(p.marginDebt, Number(t.margin_loan || p.marginDebt)) : 0;
+            p.shares = Math.max(0, p.shares - t.qty);
+            p.costBase = Math.max(0, p.costBase - relCost);
+            if (t.is_margin) { p.marginShares = Math.max(0, p.marginShares - t.qty); p.marginDebt = Math.max(0, p.marginDebt - debtRepay); }
+            p.realizedPnL += (netIn - relCost);
+            p.cashflows.push({ date: t.tx_date, amount: netIn - debtRepay });
+            if (settleDate > today) pendingRecvTwd += (netIn - debtRepay) * fx;
+          }
+        } else {
+          const a = ev.data;
+          const p = getPos(a.market, a.symbol, a.name);
+          if (a.action_type === 'DIV_CASH') {
+            const net = Math.max(0, Number(a.cash_amount || 0) - Number(a.withhold_fee || 0));
+            p.cashDivNet += net;
+            p.cashflows.push({ date: a.ex_date, amount: net });
+          } else if (a.action_type === 'DIV_STOCK') {
+            // 配股股數增加，總成本不變 → 每股均價自然攤低
+            p.shares += Number(a.stock_qty || 0);
+          } else if (a.action_type === 'CAP_REDUCE_CASH') {
+            // 現金減資：保留 ratio (如 0.8 = 減資20%)，退還現金減少成本並列入現金流
+            const keepRatio = Math.max(0.01, Math.min(1, Number(a.keep_ratio || 1)));
+            const refund = Number(a.cash_amount || 0);
+            p.shares = Math.round(p.shares * keepRatio * 10000) / 10000;
+            p.costBase = Math.max(0, p.costBase - refund);
+            if (refund > 0) p.cashflows.push({ date: a.ex_date, amount: refund });
+          } else if (a.action_type === 'CAP_REDUCE_LOSS') {
+            // 彌補虧損減資：股數等比縮小，總成本不變 → 均價自動上升
+            const keepRatio = Math.max(0.01, Math.min(1, Number(a.keep_ratio || 1)));
+            p.shares = Math.round(p.shares * keepRatio * 10000) / 10000;
+          }
+        }
+      }
+
+      const positions = [];
+      let twMarginMkt = 0, twMarginDebt = 0, totalMktTwd = 0;
+      for (const p of map.values()) {
+        const q = p3.secQuotes.find(x => x.symbol === p.symbol && x.market === p.market) || p3.secQuotes.find(x => x.symbol === p.symbol);
+        const lastTradePrice = [...p3.secTrades].reverse().find(t => t.symbol === p.symbol && t.market === p.market)?.price || 0;
+        const mktPrice = q ? Number(q.price) : lastTradePrice;
+        const fx = p.market === 'US' ? (q?.fx_rate || prm.default_usd_twd) : 1;
+        const mktVal = p.shares * mktPrice;
+        const unreal = mktVal - p.costBase;
+        const cfs = [...p.cashflows];
+        if (p.shares > 0 && mktVal > 0) cfs.push({ date: today, amount: mktVal });
+        const xirrVal = computeXIRR(cfs);
+
+        if (p.market === 'TW' && p.marginDebt > 0) {
+          twMarginDebt += p.marginDebt;
+          twMarginMkt += p.marginShares * mktPrice;
+        }
+        totalMktTwd += mktVal * fx;
+        positions.push({ ...p, mktPrice, fx, mktVal, mktValTwd: mktVal * fx, avgCost: p.shares > 0 ? p.costBase / p.shares : 0, unreal, xirrVal });
+      }
+      const maintRatio = twMarginDebt > 0 ? (twMarginMkt / twMarginDebt) : null;
+      const topupTo166 = twMarginDebt > 0 ? Math.max(0, twMarginDebt - twMarginMkt / 1.66) : 0;
+      return { positions, pendingPayTwd, pendingRecvTwd, twMarginMkt, twMarginDebt, maintRatio, topupTo166, totalMktTwd };
+    }
+
+    function computeXIRR(cfs) {
+      if (!cfs || cfs.length < 2) return null;
+      const hasNeg = cfs.some(c => c.amount < 0);
+      const hasPos = cfs.some(c => c.amount > 0);
+      if (!hasNeg || !hasPos) return null;
+      const sorted = [...cfs].sort((a, b) => a.date.localeCompare(b.date));
+      const t0 = new Date(sorted[0].date + 'T00:00:00').getTime();
+      const yrs = sorted.map(c => ({ a: c.amount, t: (new Date(c.date + 'T00:00:00').getTime() - t0) / (365 * 86400000) }));
+      const npv = (r) => yrs.reduce((s, c) => s + c.a / Math.pow(1 + r, c.t), 0);
+      const dnpv = (r) => yrs.reduce((s, c) => s - (c.t * c.a) / Math.pow(1 + r, c.t + 1), 0);
+
+      let r = 0.10;
+      for (let i = 0; i < 60; i++) {
+        if (r <= -0.99 || r > 50) break;
+        const f = npv(r), df = dnpv(r);
+        if (!Number.isFinite(f) || !Number.isFinite(df) || Math.abs(df) < 1e-12) break;
+        const next = r - f / df;
+        if (Math.abs(next - r) < 1e-7) return Number.isFinite(next) ? next : null;
+        r = next;
+      }
+      // 二分法保底
+      let lo = -0.95, hi = 10.0, fLo = npv(lo);
+      if (!Number.isFinite(fLo) || fLo * npv(hi) > 0) return null;
+      for (let i = 0; i < 80; i++) {
+        const mid = (lo + hi) / 2;
+        const fm = npv(mid);
+        if (Math.abs(fm) < 1e-5) return mid;
+        if (fLo * fm <= 0) hi = mid;
+        else { lo = mid; fLo = fm; }
+      }
+      return (lo + hi) / 2;
+    }
+
+    function computeMortgageSchedule(m, prepayAtMonth = 0, prepayAmount = 0, prepayMode = 'SHORTEN') {
+      const totalM = m.years * 12;
+      const r = (m.annual_rate_pct / 100) / 12;
+      const grace = Math.min(totalM - 1, Math.max(0, Number(m.grace_months || 0)));
+      let bal = Number(m.principal || 0);
+      let totalInt = 0;
+      const rows = [];
+      let fixedPmt = null;
+
+      for (let k = 1; k <= totalM && bal > 0.5; k++) {
+        if (prepayAmount > 0 && k === prepayAtMonth) {
+          bal = Math.max(0, bal - prepayAmount);
+          if (bal < 0.5) break;
+          if (prepayMode === 'LOWER_PMT') fixedPmt = null; // 依剩餘期數重算較低月付
+        }
+        const remM = totalM - k + 1;
+        let intPay = bal * r;
+        let prinPay = 0;
+        if (k <= grace) {
+          prinPay = 0;
+        } else if (m.method === 'EQUAL_PRIN') {
+          prinPay = bal / remM;
+        } else {
+          if (fixedPmt === null || (prepayMode === 'SHORTEN' && k === grace + 1)) {
+            fixedPmt = r === 0 ? (bal / remM) : (bal * r * Math.pow(1 + r, remM)) / (Math.pow(1 + r, remM) - 1);
+          }
+          prinPay = Math.min(bal, Math.max(0, fixedPmt - intPay));
+        }
+        bal = Math.max(0, bal - prinPay);
+        totalInt += intPay;
+        rows.push({ no: k, prin: Math.round(prinPay), interest: Math.round(intPay), payment: Math.round(prinPay + intPay), balance: Math.round(bal) });
+      }
+      return { months: rows.length, totalInterest: Math.round(totalInt), rows };
+    }
+
+    function computeFullToFull(vehId) {
+      const logs = p3.fuelLogs.filter(l => l.vehicle_id === vehId).sort((a, b) => a.odo - b.odo);
+      const segments = [];
+      let anchor = null;
+      let accLiters = 0, accCost = 0, partialCnt = 0;
+      for (const l of logs) {
+        if (!anchor) {
+          if (l.is_full) { anchor = l; accLiters = 0; accCost = 0; partialCnt = 0; }
+          continue;
+        }
+        accLiters += Number(l.liters || 0);
+        accCost += Number(l.amount || 0);
+        if (!l.is_full) { partialCnt++; continue; }
+        const dist = l.odo - anchor.odo;
+        if (dist > 0 && accLiters > 0) {
+          segments.push({
+            date: l.fuel_date, fromOdo: anchor.odo, toOdo: l.odo,
+            dist, liters: accLiters, cost: accCost, partialCnt,
+            kmPerL: dist / accLiters, costPerKm: accCost / dist,
+          });
+        }
+        anchor = l; accLiters = 0; accCost = 0; partialCnt = 0;
+      }
+      const totalDist = segments.reduce((s, x) => s + x.dist, 0);
+      const totalL = segments.reduce((s, x) => s + x.liters, 0);
+      const totalC = segments.reduce((s, x) => s + x.cost, 0);
+      return {
+        segments: segments.reverse(),
+        avgKmL: totalL > 0 ? totalDist / totalL : null,
+        avgCostKm: totalDist > 0 ? totalC / totalDist : null,
+        pendingPartials: partialCnt,
+      };
+    }
+
+    function calcTieredElec(kwh, tiers, mult = 1) {
+      let rem = kwh, prevTop = 0, total = 0;
+      const lines = [];
+      for (const t of tiers) {
+        if (rem <= 0) break;
+        const scaledTop = t.upTo >= 999999 ? Infinity : t.upTo * mult;
+        const cap = scaledTop - prevTop;
+        const used = Math.min(rem, cap);
+        const sub = used * t.rate;
+        lines.push({ range: scaledTop === Infinity ? `${Math.round(prevTop)}+` : `${Math.round(prevTop + 1)}–${Math.round(scaledTop)}`, kwh: used, rate: t.rate, sub });
+        total += sub;
+        rem -= used;
+        prevTop = scaledTop;
+      }
+      return { total, lines };
+    }
+
+    function calcTaipowerBill({ totalKwh, isBimonthly, summerDays, winterDays }) {
+      const tp = getParam().taipower;
+      const baseMult = isBimonthly ? 2 : 1;
+      const totDays = Math.max(1, summerDays + winterDays);
+      if (summerDays > 0 && winterDays > 0) {
+        const sRatio = summerDays / totDays;
+        const wRatio = winterDays / totDays;
+        const sRes = calcTieredElec(totalKwh * sRatio, tp.summer_tiers, baseMult * sRatio);
+        const wRes = calcTieredElec(totalKwh * wRatio, tp.winter_tiers, baseMult * wRatio);
+        return { mode: 'SPLIT', sDays: summerDays, wDays: winterDays, sRes, wRes, total: Math.round(sRes.total + wRes.total) };
+      } else if (summerDays > 0) {
+        const sRes = calcTieredElec(totalKwh, tp.summer_tiers, baseMult);
+        return { mode: 'SUMMER', sRes, total: Math.round(sRes.total) };
+      }
+      const wRes = calcTieredElec(totalKwh, tp.winter_tiers, baseMult);
+      return { mode: 'WINTER', wRes, total: Math.round(wRes.total) };
+    }
+
+    /* ===================================================================
+     * 6. 主畫面統計摘要刷新
+     * =================================================================== */
+    function renderHubSummary() {
+      const prm = getParam();
+      document.getElementById('p3ActiveParamLbl').textContent = `${prm.label}（${prm.id}）`;
+      document.getElementById('p3StatParams').textContent = `${p3.taxParams.length}版`;
+
+      const curY = todayISO().slice(0, 4);
+      const yrSlips = p3.payslips.filter(s => (s.pay_date || '').startsWith(curY));
+      const yrSelfPen = yrSlips.reduce((s, x) => s + Number(x.self_pension || 0), 0);
+      document.getElementById('p3StatIncome').textContent = `${yrSlips.length}張`;
+      document.getElementById('p3SubIncome').textContent = yrSelfPen > 0 ? `今年勞退自提 ${fmtMoney(toMinor(yrSelfPen))} 免稅` : '自提6%免稅・補充保費4倍檢核';
+
+      const medTot = p3.medicalClaims.filter(c => (c.visit_date || '').startsWith(curY)).reduce((s, c) => s + Math.max(0, Number(c.medical_cost || 0) - Number(c.claim_amt || 0)), 0);
+      document.getElementById('p3SubTax').textContent = `今年醫療淨額 ${fmtMoney(toMinor(medTot))}｜雙軌比較`;
+
+      const port = computePortfolio();
+      document.getElementById('p3StatStocks').textContent = `${port.positions.filter(p => p.shares > 0).length}檔`;
+      if (port.pendingPayTwd > 0) {
+        document.getElementById('p3SubStocks').textContent = `🔒 T+2 交割應付 ${fmtMoney(toMinor(port.pendingPayTwd))}`;
+      } else if (port.maintRatio !== null) {
+        document.getElementById('p3SubStocks').textContent = `整戶維持率 ${fmtPct(port.maintRatio, 1)}｜市值 ${fmtMoney(toMinor(port.totalMktTwd))}`;
+      } else {
+        document.getElementById('p3SubStocks').textContent = `總市值 ${fmtMoney(toMinor(port.totalMktTwd))}｜XIRR / 減資`;
+      }
+
+      document.getElementById('p3StatMort').textContent = `${p3.mortgages.length}筆`;
+      const totMort = p3.mortgages.reduce((s, m) => s + Number(m.principal || 0), 0);
+      document.getElementById('p3SubMort').textContent = totMort > 0 ? `列管房貸本金 ${fmtMoney(toMinor(totMort))}` : '縮短年期 vs 降低月付利息比較';
+
+      document.getElementById('p3StatIns').textContent = `${p3.policies.length}張`;
+      document.getElementById('p3SubIns').textContent = `理賠 ${p3.medicalClaims.length} 筆｜自動抵減醫療報稅`;
+
+      document.getElementById('p3StatProp').textContent = `${p3.properties.length}筆`;
+      const propVal = p3.properties.reduce((s, x) => s + Number(x.est_value || 0), 0);
+      document.getElementById('p3SubProp').textContent = propVal > 0 ? `總估價 ${fmtMoney(toMinor(propVal))}` : '估值減房貸權益・稅費管理費';
+
+      document.getElementById('p3StatVeh').textContent = `${p3.vehicles.length}輛`;
+      let vehDue = 0;
+      const today = todayISO();
+      for (const v of p3.vehicles) {
+        for (const r of (v.maint_rules || [])) {
+          const last = p3.maintLogs.find(l => l.vehicle_id === v.id && l.rule_name === r.name);
+          const remKm = last ? (last.odo + r.interval_km - v.current_odo) : (r.interval_km - v.current_odo);
+          const remD = last ? daysBetween(today, addDaysISO(last.maint_date, r.interval_days)) : 999;
+          if (remKm <= 0 || remD <= 0) vehDue++;
+        }
+      }
+      document.getElementById('p3SubVeh').textContent = vehDue > 0 ? `⚠️ 有 ${vehDue} 項保養到期！` : 'Full-to-Full・里程天數先到提醒';
+
+      document.getElementById('p3StatTp').textContent = `${p3.taipowerBills.length}期`;
+      const lastTp = p3.taipowerBills[0];
+      document.getElementById('p3SubTp').textContent = lastTp ? `最近期 ${lastTp.bill_ym}｜${lastTp.total_kwh} 度・實繳 ${fmtMoney(toMinor(lastTp.actual_bill))}` : '支援雙月/單月累進級距與跨夏非夏按日比例拆算';
+    }
+
+    /* ===================================================================
+     * 7. 各模組互動介面
+     * =================================================================== */
+    function openModal(title, html) {
+      document.getElementById('p3ModalTitle').textContent = title;
+      document.getElementById('p3ModalBody').innerHTML = html;
+      document.getElementById('p3Modal').classList.add('open');
+    }
+
+    /* --- 7.1 版本化法規參數編輯器 --- */
+    function openParamsModal() {
+      const cur = getParam();
+      openModal('⚖️ 版本化法規參數編輯器', `
+        <div class="p3-box p3-warn">
+          <b>重要提示</b>：內建數值為<b>參考基準模板</b>（非即時線上同步法規），年度申報或對帳前請依財政部、衛福部與台電最新公告核對並另存新版本。
+        </div>
+        <div class="p3-box">
+          <div class="field"><label>切換作用中參數版本</label>
+            <select id="pmSelect">${p3.taxParams.map(x => `<option value="${esc(x.id)}" ${x.id===cur.id?'selected':''}>${esc(x.label)} (${esc(x.id)})</option>`).join('')}</select>
+          </div>
+          <div class="grid-3">
+            <button class="btn sm secondary" id="btnPmUse">設為作用中</button>
+            <button class="btn sm secondary" id="btnPmClone">複製新版本</button>
+            <button class="btn sm danger" id="btnPmDel">刪除此版</button>
+          </div>
+        </div>
+        <div class="p3-box">
+          <b>快速參數檢視／編輯 JSON（儲存即對全模組即時生效）</b>
+          <textarea id="pmJson" class="p3-mono" rows="18" style="width:100%;margin-top:6px;border-radius:8px;border:1px solid var(--line);padding:8px;background:var(--surface);color:var(--ink);">${esc(JSON.stringify(cur, null, 2))}</textarea>
+          <button class="btn block" id="btnPmSave" style="margin-top:8px;">驗證並儲存當前版本 JSON</button>
+        </div>
+      `);
+      document.getElementById('btnPmUse').onclick = async () => {
+        const id = document.getElementById('pmSelect').value;
+        await p3Put('p3_meta', { key: 'activeParamId', value: id });
+        await loadP3(); renderHubSummary(); openParamsModal();
+      };
+      document.getElementById('btnPmClone').onclick = async () => {
+        const newId = prompt('新版本代碼（英文數字底線）：', `VER_${todayISO().slice(0,4)}_CUSTOM`);
+        if (!newId) return;
+        const newLbl = prompt('版本說明標籤：', `${Number(todayISO().slice(0,4))-1911}年度自訂公告版`) || newId;
+        const clone = { ...JSON.parse(JSON.stringify(cur)), id: newId.trim(), label: newLbl.trim(), effective_year: Number(todayISO().slice(0,4)) };
+        await p3Put('tax_params', clone);
+        await p3Put('p3_meta', { key: 'activeParamId', value: clone.id });
+        await loadP3(); renderHubSummary(); openParamsModal();
+      };
+      document.getElementById('btnPmDel').onclick = async () => {
+        if (p3.taxParams.length <= 1) { alert('至少需保留一組參數版本！'); return; }
+        const id = document.getElementById('pmSelect').value;
+        await p3Del('tax_params', id);
+        await loadP3();
+        await p3Put('p3_meta', { key: 'activeParamId', value: p3.taxParams[0].id });
+        await loadP3(); renderHubSummary(); openParamsModal();
+      };
+      document.getElementById('btnPmSave').onclick = async () => {
+        try {
+          const obj = JSON.parse(document.getElementById('pmJson').value);
+          if (!obj.id || !obj.nhi2 || !obj.income_tax || !obj.taipower || !obj.stocks) throw new Error('缺少必要欄位 (id / nhi2 / income_tax / taipower / stocks)');
+          await p3Put('tax_params', obj);
+          await p3Put('p3_meta', { key: 'activeParamId', value: obj.id });
+          await loadP3(); renderHubSummary(); alert('參數版本已儲存並套用！');
+        } catch (err) { alert('JSON 驗證失敗：' + err.message); }
+      };
+    }
+
+    /* --- 7.2 薪資拆解與勞退自提 6% + 二代健保補充保費 --- */
+    function openIncomeModal(tab = 'slip') {
+      const prm = getParam().nhi2;
+      const bankOpts = APP.getState().accounts.filter(a => a.tier === 'LIQUID_CASH').map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join('');
+      const curY = todayISO().slice(0, 4);
+      const yrSlips = p3.payslips.filter(s => (s.pay_date || '').startsWith(curY));
+      const yrBonus = yrSlips.reduce((s, x) => s + Number(x.bonus || 0), 0);
+      const lastInsured = p3.payslips[0]?.nhi_insured || 45800;
+      const bonusCap = lastInsured * prm.bonus_mult;
+
+      openModal('💼 薪資拆解・勞退自提 6%・二代健保', `
+        <div class="p3-tabs">
+          <button class="p3-tab ${tab==='slip'?'active':''}" data-t="slip">薪資單拆解與過帳</button>
+          <button class="p3-tab ${tab==='nhi'?'active':''}" data-t="nhi">二代健保補充保費檢核</button>
+        </div>
+        <div id="p3IncWrap"></div>
+      `);
+      document.querySelectorAll('#p3ModalBody .p3-tab').forEach(b => b.onclick = () => openIncomeModal(b.dataset.t));
+      const wrap = document.getElementById('p3IncWrap');
+
+      if (tab === 'slip') {
+        wrap.innerHTML = `
+          <details class="box" open>
+            <summary>登錄本期薪資單（自動轉勞退專戶資產＋扣減綜所稅應稅所得）</summary>
+            <div class="inner">
+              <div class="grid-2">
+                <div class="field"><label>入帳日期</label><input type="date" id="psDate" value="${todayISO()}" /></div>
+                <div class="field"><label>入帳銀行帳戶</label><select id="psBank">${bankOpts}</select></div>
+              </div>
+              <div class="grid-3">
+                <div class="field"><label>應稅本薪 ($)</label><input type="number" id="psBase" value="65000" /></div>
+                <div class="field"><label>免稅伙食費 ($)</label><input type="number" id="psMeal" value="3000" /></div>
+                <div class="field"><label>應稅獎金/津貼 ($)</label><input type="number" id="psBonus" value="0" /></div>
+              </div>
+              <div class="grid-3">
+                <div class="field"><label>勞保自付 ($)</label><input type="number" id="psLabor" value="1100" /></div>
+                <div class="field"><label>健保自付 ($)</label><input type="number" id="psNhi" value="850" /></div>
+                <div class="field"><label>代扣所得稅 ($)</label><input type="number" id="psTax" value="0" /></div>
+              </div>
+              <div class="grid-3">
+                <div class="field"><label>勞退提繳工資 ($)</label><input type="number" id="psPenBase" value="69800" /></div>
+                <div class="field"><label>勞退自提比例 (%)</label><input type="number" id="psPenRate" value="6" min="0" max="6" step="1" /></div>
+                <div class="field"><label>健保投保額(檢核獎金)</label><input type="number" id="psNhiIns" value="${lastInsured}" /></div>
+              </div>
+              <div class="field"><label>其他扣除（福利金/團保等，$）</label><input type="number" id="psOther" value="0" /></div>
+              <div class="p3-box" id="psPreview"></div>
+              <button class="btn block" id="btnPostSlip">確認拆解並寫入複式帳本</button>
+            </div>
+          </details>
+          <div class="p3-box">
+            <b>已登錄薪資單（${p3.payslips.length}）</b>
+            ${p3.payslips.map(s => `<div class="row" style="padding:6px 0;">
+              <div class="row-main"><div class="row-title" style="font-size:12px;">${esc(s.pay_date)}｜實領 ${fmtMoney(toMinor(s.net_pay))}</div>
+              <div class="row-sub">應稅 ${fmtMoney(toMinor(s.taxable_income))}（已扣自提 ${fmtMoney(toMinor(s.self_pension))}）｜雇主6% ${fmtMoney(toMinor(s.emp_pension))}</div></div>
+              <button class="btn sm secondary" onclick="TZPhase3.delRec('payslips','${s.id}','income')">刪</button>
+            </div>`).join('') || '<div class="muted">尚無薪資紀錄</div>'}
+          </div>
+        `;
+        const calcSlip = () => {
+          const base = Number(document.getElementById('psBase').value || 0);
+          const meal = Number(document.getElementById('psMeal').value || 0);
+          const bonus = Number(document.getElementById('psBonus').value || 0);
+          const labor = Number(document.getElementById('psLabor').value || 0);
+          const nhi = Number(document.getElementById('psNhi').value || 0);
+          const tax = Number(document.getElementById('psTax').value || 0);
+          const other = Number(document.getElementById('psOther').value || 0);
+          const penBase = Number(document.getElementById('psPenBase').value || 0);
+          const penRate = Math.min(6, Math.max(0, Number(document.getElementById('psPenRate').value || 0)));
+          const selfPen = Math.round(penBase * (penRate / 100));
+          const empPen = Math.round(penBase * 0.06);
+          const gross = base + meal + bonus;
+          const ded = labor + nhi + tax + selfPen + other;
+          const net = gross - ded;
+          const taxable = Math.max(0, base + bonus - selfPen);
+          document.getElementById('psPreview').innerHTML = `應發 <b>$${gross.toLocaleString()}</b> － 扣除 <b>$${ded.toLocaleString()}</b> ＝ <b>實領入帳 $${net.toLocaleString()}</b><br>
+            勞退專戶入帳：雇主 $${empPen.toLocaleString()} ＋ 自提 $${selfPen.toLocaleString()} ＝ <b>$${(empPen + selfPen).toLocaleString()}</b><br>
+            計入綜所稅應稅所得：<b class="pos">$${taxable.toLocaleString()}</b>（免稅伙食費 $${meal.toLocaleString()}＋自提已減除）`;
+          return { base, meal, bonus, labor, nhi, tax, other, penBase, penRate, selfPen, empPen, gross, net, taxable };
+        };
+        ['psBase','psMeal','psBonus','psLabor','psNhi','psTax','psOther','psPenBase','psPenRate'].forEach(id => document.getElementById(id).oninput = calcSlip);
+        calcSlip();
+        document.getElementById('btnPostSlip').onclick = async () => {
+          const c = calcSlip();
+          const dt = document.getElementById('psDate').value || todayISO();
+          const bank = document.getElementById('psBank').value;
+          const nhiIns = Number(document.getElementById('psNhiIns').value || 45800);
+          await ensurePhase3Accounts();
+          const lines = [];
+          if (c.net > 0) lines.push({ account_id: bank, side: 'DEBIT', amount_minor: toMinor(c.net), line_memo: '薪資實領' });
+          if (c.selfPen + c.empPen > 0) lines.push({ account_id: 'ast_labor_pension', side: 'DEBIT', amount_minor: toMinor(c.selfPen + c.empPen), line_memo: `勞退雇主6%+自提${c.penRate}%` });
+          if (c.labor + c.nhi > 0) lines.push({ account_id: 'exp_social_ins', side: 'DEBIT', amount_minor: toMinor(c.labor + c.nhi), line_memo: '勞健保自付' });
+          if (c.tax > 0) lines.push({ account_id: 'exp_tax', side: 'DEBIT', amount_minor: toMinor(c.tax), line_memo: '薪資預扣所得稅' });
+          if (c.other > 0) lines.push({ account_id: 'exp_other', side: 'DEBIT', amount_minor: toMinor(c.other), line_memo: '其他薪資扣除' });
+          lines.push({ account_id: 'inc_salary', side: 'CREDIT', amount_minor: toMinor(c.gross + c.empPen), line_memo: '薪資＋雇主勞退6%' });
+          const jid = await APP.postJournal({ tx_date: dt, kind: 'INCOME', title: `薪資入帳｜${dt.slice(0,7)}`, lines });
+          await p3Put('payslips', {
+            id: uid('ps'), pay_date: dt, base: c.base, meal: c.meal, bonus: c.bonus,
+            labor: c.labor, nhi: c.nhi, tax_withheld: c.tax, other: c.other,
+            self_pension: c.selfPen, emp_pension: c.empPen, nhi_insured: nhiIns,
+            net_pay: c.net, taxable_income: c.taxable, journal_id: jid,
+          });
+          await APP.loadAll(); await loadP3(); APP.renderAll(); renderHubSummary(); openIncomeModal('slip');
+        };
+      } else {
+        const pct = bonusCap > 0 ? Math.min(100, Math.round((yrBonus / bonusCap) * 100)) : 0;
+        const overBonus = Math.max(0, yrBonus - bonusCap);
+        wrap.innerHTML = `
+          <div class="p3-box ${overBonus > 0 ? 'p3-warn' : ''}">
+            <b>${curY} 年度累計獎金 4 倍投保額檢核</b>（費率 ${(prm.rate*100).toFixed(2)}%，單筆上限 ${(prm.single_cap/10000).toLocaleString()} 萬）
+            <div style="margin-top:4px;">累計獎金：<b>$${yrBonus.toLocaleString()}</b> / 4倍免扣額度 <b>$${bonusCap.toLocaleString()}</b>（投保額 $${lastInsured.toLocaleString()} × ${prm.bonus_mult}）</div>
+            <div class="p3-bar"><div style="width:${pct}%;background:${overBonus>0?'#d97706':'#059669'};"></div></div>
+            ${overBonus > 0 ? `<div style="font-size:11.5px;margin-top:4px;color:#b45309;">⚠️ 已超過 4 倍門檻 $${overBonus.toLocaleString()}，參考應扣補充保費約 <b>$${Math.round(Math.min(overBonus, prm.single_cap) * prm.rate).toLocaleString()}</b></div>` : '<div class="muted" style="margin-top:4px;">尚未超過獎金 4 倍免扣上限</div>'}
+          </div>
+          <div class="p3-box">
+            <b>單筆補充保費快速檢核與登記</b>（門檻 $${prm.threshold.toLocaleString()}）
+            <div class="grid-2" style="margin-top:6px;">
+              <div class="field"><label>給付類別</label>
+                <select id="nhiType">
+                  <option value="DIVIDEND">股利所得（單筆達門檻）</option>
+                  <option value="INTEREST">利息所得</option>
+                  <option value="RENT">租金收入</option>
+                  <option value="PARTTIME">兼職薪資（非投保單位）</option>
+                  <option value="PROF">執行業務收入</option>
+                  <option value="BONUS">單筆獎金（另核4倍超額）</option>
+                </select>
+              </div>
+              <div class="field"><label>單筆金額 ($)</label><input type="number" id="nhiAmt" value="25000" /></div>
+            </div>
+            <div class="field"><label>摘要說明</label><input type="text" id="nhiNote" placeholder="例：0050現金股利 / 講座鐘點" /></div>
+            <div id="nhiCalcOut" style="font-size:12px;margin-bottom:6px;"></div>
+            <button class="btn sm block" id="btnAddNhi">登記檢核紀錄</button>
+          </div>
+          <div class="p3-box">
+            <b>補充保費紀錄（${p3.nhiEvents.length}）</b>
+            ${p3.nhiEvents.map(e => `<div class="row" style="padding:5px 0;">
+              <span><b>${esc(e.tx_date)}</b> · ${esc(e.note)}（$${Number(e.amount).toLocaleString()}）</span>
+              <span class="num ${e.fee>0?'neg':'muted'}">$${Number(e.fee).toLocaleString()}</span>
+            </div>`).join('') || '<div class="muted">尚無登記</div>'}
+          </div>
+        `;
+        const calcN = () => {
+          const t = document.getElementById('nhiType').value;
+          const a = Number(document.getElementById('nhiAmt').value || 0);
+          let base = 0;
+          if (t === 'BONUS') base = Math.max(0, Math.min(a, Math.max(0, (yrBonus + a) - bonusCap)));
+          else base = a >= prm.threshold ? a : 0;
+          base = Math.min(base, prm.single_cap);
+          const fee = Math.round(base * prm.rate);
+          document.getElementById('nhiCalcOut').innerHTML = fee > 0 ? `⚠️ 達扣費條件：計費基礎 $${base.toLocaleString()} → 補充保費 <b>$${fee.toLocaleString()}</b>` : `✅ 未達扣費門檻，補充保費 $0`;
+          return { t, a, fee };
+        };
+        document.getElementById('nhiType').onchange = calcN;
+        document.getElementById('nhiAmt').oninput = calcN;
+        calcN();
+        document.getElementById('btnAddNhi').onclick = async () => {
+          const r = calcN();
+          await p3Put('nhi_events', { id: uid('nhi'), tx_date: todayISO(), kind: r.t, amount: r.a, fee: r.fee, note: document.getElementById('nhiNote').value.trim() || r.t });
+          await loadP3(); openIncomeModal('nhi');
+        };
+      }
+    }
+
+    /* --- 7.3 綜所稅雙軌試算 --- */
+    function openTaxModal() {
+      const it = getParam().income_tax;
+      const curY = todayISO().slice(0, 4);
+      const yrSlips = p3.payslips.filter(s => (s.pay_date || '').startsWith(curY));
+      const autoSal = yrSlips.reduce((s, x) => s + Number(x.taxable_income || 0), 0);
+      const autoWithheld = yrSlips.reduce((s, x) => s + Number(x.tax_withheld || 0), 0);
+      const autoDiv = p3.secActions.filter(a => a.market === 'TW' && (a.ex_date || '').startsWith(curY) && (a.action_type === 'DIV_CASH' || a.action_type === 'DIV_STOCK'))
+        .reduce((s, a) => s + Number(a.gross_taxable || a.cash_amount || 0), 0);
+      const autoMedNet = p3.medicalClaims.filter(c => (c.visit_date || '').startsWith(curY) && c.tax_eligible !== false)
+        .reduce((s, c) => s + Math.max(0, Number(c.medical_cost || 0) - Number(c.claim_amt || 0)), 0);
+      const autoIns = p3.policies.filter(p => p.is_life).reduce((s, p) => s + Math.min(it.life_insurance_cap_per_person, Number(p.annual_premium || 0)), 0);
+
+      openModal('🧾 綜所稅雙軌試算（自動連動薪資／股利／醫療淨額）', `
+        <div class="p3-box p3-warn" style="font-size:11.5px;">目前套用：<b>${esc(getParam().label)}</b>｜已自動帶入 ${curY} 年已登錄資料，下方欄位皆可手動微調模擬。</div>
+        <div class="p3-box">
+          <div class="grid-2">
+            <div class="field"><label>申報身分</label><select id="txMarried"><option value="0">單身</option><option value="1" selected>夫妻合併申報</option></select></div>
+            <div class="field"><label>申報總人數（含本人配偶扶養）</label><input type="number" id="txPersons" value="3" min="1" /></div>
+          </div>
+          <div class="grid-2">
+            <div class="field"><label>年度應稅薪資 (已扣自提6%)</label><input type="number" id="txSal" value="${autoSal}" /></div>
+            <div class="field"><label>國內股利總額 ($)</label><input type="number" id="txDiv" value="${autoDiv}" /></div>
+          </div>
+          <div class="grid-2">
+            <div class="field"><label>利息／其他所得 ($)</label><input type="number" id="txInt" value="0" /></div>
+            <div class="field"><label>薪資已預扣稅額 ($)</label><input type="number" id="txPrepaid" value="${autoWithheld}" /></div>
+          </div>
+          <div class="grid-2">
+            <div class="field"><label>可列舉醫療淨額 (已減理賠)</label><input type="number" id="txMed" value="${autoMedNet}" /></div>
+            <div class="field"><label>人身保險列舉 (上限$24,000/人)</label><input type="number" id="txIns" value="${autoIns}" /></div>
+          </div>
+          <div class="grid-2">
+            <div class="field"><label>自用房貸利息列舉 ($)</label><input type="number" id="txMortInt" value="0" /></div>
+            <div class="field"><label>租金特別扣除 / 其他捐贈</label><input type="number" id="txRent" value="0" /></div>
+          </div>
+          <button class="btn block" id="btnCalcTax">立即雙軌比較試算</button>
+        </div>
+        <div id="txOut"></div>
+      `);
+      const progTax = (net) => {
+        if (net <= 0) return { tax: 0, rate: 0 };
+        const b = it.brackets.find(x => net <= x.upTo) || it.brackets[it.brackets.length - 1];
+        return { tax: Math.max(0, Math.round(net * b.rate - b.diff)), rate: b.rate };
+      };
+      const runTax = () => {
+        const married = document.getElementById('txMarried').value === '1';
+        const persons = Math.max(1, Number(document.getElementById('txPersons').value || 1));
+        const sal = Number(document.getElementById('txSal').value || 0);
+        const div = Number(document.getElementById('txDiv').value || 0);
+        const intr = Number(document.getElementById('txInt').value || 0);
+        const prepaid = Number(document.getElementById('txPrepaid').value || 0);
+        const med = Number(document.getElementById('txMed').value || 0);
+        const ins = Number(document.getElementById('txIns').value || 0);
+        const mortInt = Math.min(it.mortgage_interest_cap, Number(document.getElementById('txMortInt').value || 0));
+        const rent = Math.min(it.rent_special_ded_cap, Number(document.getElementById('txRent').value || 0));
+
+        const exemption = persons * it.exemption_per_person;
+        const stdDed = married ? it.std_ded_married : it.std_ded_single;
+        const netMortDed = Math.max(0, mortInt - Math.min(it.savings_special_ded_cap, intr));
+        const itemDed = med + ins + netMortDed;
+        const useItem = itemDed > stdDed;
+        const genDed = useItem ? itemDed : stdDed;
+        const salDed = Math.min(it.salary_special_ded_cap, sal);
+        const savDed = Math.min(it.savings_special_ded_cap, intr);
+        const basicTotal = persons * it.basic_living_expense_per_person;
+        const compareItems = exemption + genDed + savDed + rent;
+        const basicDiff = Math.max(0, basicTotal - compareItems);
+
+        const netA = Math.max(0, (sal + div + intr) - exemption - genDed - salDed - savDed - rent - basicDiff);
+        const pA = progTax(netA);
+        const divCredit = Math.min(it.div_credit_cap, Math.round(div * it.div_credit_rate));
+        const finalA = pA.tax - divCredit - prepaid;
+
+        const netB = Math.max(0, (sal + intr) - exemption - genDed - salDed - savDed - rent - basicDiff);
+        const pB = progTax(netB);
+        const divTax28 = Math.round(div * it.div_flat_rate);
+        const finalB = (pB.tax + divTax28) - prepaid;
+
+        const bestIsA = finalA <= finalB;
+        document.getElementById('txOut').innerHTML = `
+          <div class="p3-box">
+            免稅額 $${exemption.toLocaleString()}｜一般扣除採<b>${useItem?'列舉':'標準'}</b> $${genDed.toLocaleString()}（標準 $${stdDed.toLocaleString()} vs 列舉 $${itemDed.toLocaleString()}）<br>
+            薪資特扣 $${salDed.toLocaleString()}｜基本生活費差額 $${basicDiff.toLocaleString()}
+          </div>
+          <div class="grid-2">
+            <div class="p3-box ${bestIsA?'p3-hi':''}">
+              <b>${bestIsA?'🏆 建議｜':''}軌道 A：股利合併</b><br>
+              淨額 $${netA.toLocaleString()} (${(pA.rate*100).toFixed(0)}%)<br>
+              應納 $${pA.tax.toLocaleString()}<br>
+              減抵減 $${divCredit.toLocaleString()} (8.5%)<br>
+              減預扣 $${prepaid.toLocaleString()}<br>
+              <b class="${finalA<0?'pos':'neg'}">${finalA<0?`退稅 $${(-finalA).toLocaleString()}`:`應補 $${finalA.toLocaleString()}`}</b>
+            </div>
+            <div class="p3-box ${!bestIsA?'p3-hi':''}">
+              <b>${!bestIsA?'🏆 建議｜':''}軌道 B：分開 28%</b><br>
+              其他淨額 $${netB.toLocaleString()} (${(pB.rate*100).toFixed(0)}%)<br>
+              其他稅額 $${pB.tax.toLocaleString()}<br>
+              加股利稅 $${divTax28.toLocaleString()} (28%)<br>
+              減預扣 $${prepaid.toLocaleString()}<br>
+              <b class="${finalB<0?'pos':'neg'}">${finalB<0?`退稅 $${(-finalB).toLocaleString()}`:`應補 $${finalB.toLocaleString()}`}</b>
+            </div>
+          </div>
+          <div class="p3-box" style="text-align:center;">
+            採用建議軌道可較另一軌省稅：<b class="pos">$${Math.abs(finalA - finalB).toLocaleString()}</b>
+          </div>
+        `;
+      };
+      document.getElementById('btnCalcTax').onclick = runTax;
+      runTax();
+    }
+
+    /* --- 7.4 台美股交易／T+2 鎖定／除權息減資／融資維持率與 XIRR --- */
+    function openStocksModal(tab = 'port') {
+      const prm = getParam().stocks;
+      const port = computePortfolio();
+      openModal('📈 台美股・T+2 鎖定・除權息減資・融資・XIRR', `
+        <div class="p3-tabs">
+          <button class="p3-tab ${tab==='port'?'active':''}" data-t="port">部位與 XIRR</button>
+          <button class="p3-tab ${tab==='trade'?'active':''}" data-t="trade">下單與 T+2</button>
+          <button class="p3-tab ${tab==='act'?'active':''}" data-t="act">除權息／減資</button>
+          <button class="p3-tab ${tab==='margin'?'active':''}" data-t="margin">融資維持率</button>
+          <button class="p3-tab ${tab==='quote'?'active':''}" data-t="quote">市價與匯率</button>
+        </div>
+        <div id="p3StkWrap"></div>
+      `);
+      document.querySelectorAll('#p3ModalBody .p3-tab').forEach(b => b.onclick = () => openStocksModal(b.dataset.t));
+      const wrap = document.getElementById('p3StkWrap');
+
+      if (tab === 'port') {
+        const cashSum = APP.getState().accounts.filter(a => a.tier === 'LIQUID_CASH').reduce((s, a) => s + (APP.getState().balances?.[a.id] || 0), 0);
+        const realSafeCash = cashSum - toMinor(port.pendingPayTwd);
+        wrap.innerHTML = `
+          <div class="grid-2">
+            <div class="p3-box">
+              <div class="muted">投資總市值（折合台幣）</div>
+              <div class="num" style="font-size:17px;font-weight:800;">${fmtMoney(toMinor(port.totalMktTwd))}</div>
+            </div>
+            <div class="p3-box ${port.pendingPayTwd>0?'p3-warn':''}">
+              <div class="muted">T+2 待交割應付／應收</div>
+              <div class="num" style="font-size:12.5px;">付 <b>${fmtMoney(toMinor(port.pendingPayTwd))}</b>｜收 <b>${fmtMoney(toMinor(port.pendingRecvTwd))}</b></div>
+              <div class="muted" style="font-size:10.5px;">扣交割真現金：${fmtMoney(realSafeCash)}</div>
+            </div>
+          </div>
+          ${port.positions.map(p => `
+            <div class="p3-box">
+              <div style="display:flex;justify-content:space-between;">
+                <b><span class="tag ${p.market==='US'?'blue':'red'}">${p.market}</span> ${esc(p.symbol)} ${esc(p.name)}</b>
+                <span class="num ${p.unreal>=0?'pos':'neg'}">${p.market==='US'?'US$':'$'}${fmtNum(p.unreal, p.market==='US'?2:0)}</span>
+              </div>
+              <div class="row-sub">
+                持股 <b>${p.shares.toLocaleString()}</b> 股｜均價 ${fmtNum(p.avgCost, 2)}｜市價 ${fmtNum(p.mktPrice, 2)}｜市值 ${p.market==='US'?'US$':'$'}${fmtNum(p.mktVal, 0)}<br>
+                累計配息淨額：${p.market==='US'?'US$':'$'}${fmtNum(p.cashDivNet, 0)}｜已實現：${fmtNum(p.realizedPnL, 0)}｜<b>XIRR：${p.xirrVal!==null?fmtPct(p.xirrVal,2):'需買入與估值'}</b>
+              </div>
+            </div>`).join('') || '<div class="empty-box">尚無持股紀錄，請切至「下單與 T+2」建立交易。</div>'}
+        `;
+      } else if (tab === 'trade') {
+        const payOpts = APP.getState().accounts.filter(a => a.tier === 'LIQUID_CASH').map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join('');
+        wrap.innerHTML = `
+          <div class="p3-box">
+            <b>新增台／美股成交紀錄（自動算手續費、證交稅與 T+2 營業日）</b>
+            <div class="grid-3" style="margin-top:6px;">
+              <div class="field"><label>市場</label><select id="trMkt"><option value="TW">台股 TW</option><option value="US">美股 US</option></select></div>
+              <div class="field"><label>方向</label><select id="trSide"><option value="BUY">買進</option><option value="SELL">賣出</option></select></div>
+              <div class="field"><label>類型</label><select id="trKind"><option value="STOCK">一般股票</option><option value="ETF">ETF (0.1%)</option><option value="DT">當沖 (0.15%)</option></select></div>
+            </div>
+            <div class="grid-3">
+              <div class="field"><label>代號</label><input type="text" id="trSym" placeholder="0050 / 2330 / VOO" /></div>
+              <div class="field"><label>名稱</label><input type="text" id="trName" placeholder="選填" /></div>
+              <div class="field"><label>成交日</label><input type="date" id="trDate" value="${todayISO()}" /></div>
+            </div>
+            <div class="grid-3">
+              <div class="field"><label>股數</label><input type="number" id="trQty" value="1000" step="0.0001" /></div>
+              <div class="field"><label>成交單價</label><input type="number" id="trPrice" value="180" step="0.01" /></div>
+              <div class="field"><label>美股匯率(台股填1)</label><input type="number" id="trFx" value="${prm.default_usd_twd}" step="0.01" /></div>
+            </div>
+            <div class="grid-2">
+              <div class="field"><label>券商折數 (例 0.6 / 0.28)</label><input type="number" id="trDisc" value="${prm.tw_fee_discount}" step="0.01" /></div>
+              <div class="field"><label>融資金額 ($，現股填0)</label><input type="number" id="trLoan" value="0" /></div>
+            </div>
+            <div class="field"><label>交割扣款／入帳銀行（可選同步寫傳票）</label><select id="trBank">${payOpts}</select></div>
+            <div id="trPreview" class="p3-box" style="margin-top:4px;"></div>
+            <button class="btn block" id="btnAddTrade">寫入交易並鎖定 T+2 交割</button>
+          </div>
+          <div class="p3-box">
+            <b>成交明細（${p3.secTrades.length}）</b>
+            ${[...p3.secTrades].reverse().slice(0, 15).map(t => `<div class="row" style="padding:5px 0;">
+              <div class="row-main"><div class="row-title" style="font-size:12px;">${esc(t.tx_date)}｜${t.side==='BUY'?'買':'賣'} ${esc(t.symbol)} ×${t.qty} @${t.price} ${t.is_margin?'<span class="tag red">融資</span>':''}</div>
+              <div class="row-sub">交割日：${esc(t.settle_date)}｜費$${t.fee} 稅$${t.tax}</div></div>
+              <button class="btn sm secondary" onclick="TZPhase3.delRec('sec_trades','${t.id}','stocks')">刪</button>
+            </div>`).join('') || '<div class="muted">尚無成交</div>'}
+          </div>
+        `;
+        const calcTr = () => {
+          const mkt = document.getElementById('trMkt').value;
+          const side = document.getElementById('trSide').value;
+          const kind = document.getElementById('trKind').value;
+          const qty = Number(document.getElementById('trQty').value || 0);
+          const price = Number(document.getElementById('trPrice').value || 0);
+          const disc = Number(document.getElementById('trDisc').value || 0.6);
+          const dt = document.getElementById('trDate').value || todayISO();
+          const loan = Number(document.getElementById('trLoan').value || 0);
+          const gross = qty * price;
+          let fee = 0, tax = 0;
+          if (mkt === 'TW') {
+            const minF = qty < 1000 ? prm.tw_odd_min_fee : prm.tw_min_fee;
+            fee = gross > 0 ? Math.max(minF, Math.floor(gross * prm.tw_fee_rate * disc)) : 0;
+            const tr = kind === 'ETF' ? prm.tw_tax_etf : kind === 'DT' ? prm.tw_tax_daytrade : prm.tw_tax_stock;
+            tax = side === 'SELL' ? Math.floor(gross * tr) : 0;
+          } else {
+            fee = gross > 0 ? Math.max(prm.us_min_fee_usd, Math.round(gross * prm.us_fee_pct * 100) / 100) : 0;
+          }
+          const holidaySet = new Set((prm.tw_extra_holidays || '').split(',').map(x => x.trim()).filter(Boolean));
+          const settle = addBizDaysISO(dt, 2, holidaySet);
+          const netCash = side === 'BUY' ? (gross + fee - loan) : (gross - fee - tax - loan);
+          document.getElementById('trPreview').innerHTML = `價金 ${fmtNum(gross, mkt==='US'?2:0)}｜手續費 ${fee}｜證交稅 ${tax}｜<b>預計交割日 ${settle}</b>｜淨交割額 <b>${fmtNum(netCash, mkt==='US'?2:0)}</b>`;
+          return { mkt, side, kind, qty, price, fee, tax, settle, gross, loan, netCash };
+        };
+        ['trMkt','trSide','trKind','trQty','trPrice','trDisc','trDate','trLoan'].forEach(id => document.getElementById(id).oninput = calcTr);
+        calcTr();
+        document.getElementById('btnAddTrade').onclick = async () => {
+          const sym = document.getElementById('trSym').value.trim().toUpperCase();
+          if (!sym) { alert('請填寫股票代號'); return; }
+          const c = calcTr();
+          const fx = c.mkt === 'US' ? Number(document.getElementById('trFx').value || prm.default_usd_twd) : 1;
+          const dt = document.getElementById('trDate').value || todayISO();
+          await ensurePhase3Accounts();
+          const bank = document.getElementById('trBank').value;
+          const astAcct = c.mkt === 'US' ? 'ast_sec_us' : 'ast_sec_tw';
+          const netTwd = toMinor(Math.max(0, c.netCash * fx));
+          const loanTwd = toMinor(Math.max(0, c.loan * fx));
+          const feeTwd = toMinor(Math.max(0, (c.fee + c.tax) * fx));
+          if (c.side === 'BUY' && netTwd > 0) {
+            const lines = [{ account_id: astAcct, side: 'DEBIT', amount_minor: netTwd + loanTwd, line_memo: `買進 ${sym}` }];
+            lines.push({ account_id: bank, side: 'CREDIT', amount_minor: netTwd });
+            if (loanTwd > 0) lines.push({ account_id: 'liab_margin', side: 'CREDIT', amount_minor: loanTwd });
+            await APP.postJournal({ tx_date: dt, kind: 'TRANSFER', title: `[買股] ${sym} ×${c.qty}`, lines });
+          } else if (c.side === 'SELL' && netTwd > 0) {
+            const lines = [{ account_id: bank, side: 'DEBIT', amount_minor: netTwd }];
+            if (feeTwd > 0) lines.push({ account_id: 'exp_invest_fee', side: 'DEBIT', amount_minor: feeTwd });
+            lines.push({ account_id: astAcct, side: 'CREDIT', amount_minor: netTwd + feeTwd, line_memo: `賣出 ${sym}` });
+            await APP.postJournal({ tx_date: dt, kind: 'TRANSFER', title: `[賣股] ${sym} ×${c.qty}`, lines });
+          }
+          await p3Put('sec_trades', {
+            id: uid('tr'), market: c.mkt, side: c.side, kind: c.kind, symbol: sym,
+            name: document.getElementById('trName').value.trim(), tx_date: dt, settle_date: c.settle,
+            qty: c.qty, price: c.price, fee: c.fee, tax: c.tax, fx_rate: fx,
+            is_margin: c.loan > 0, margin_loan: c.loan, created_at: new Date().toISOString(),
+          });
+          await APP.loadAll(); await loadP3(); APP.renderAll(); renderHubSummary(); openStocksModal('port');
+        };
+      } else if (tab === 'act') {
+        wrap.innerHTML = `
+          <div class="p3-box">
+            <b>新增除權息／減資事件</b>
+            <div class="grid-3" style="margin-top:6px;">
+              <div class="field"><label>市場</label><select id="acMkt"><option value="TW">台股</option><option value="US">美股</option></select></div>
+              <div class="field"><label>事件類型</label>
+                <select id="acType">
+                  <option value="DIV_CASH">現金股利</option>
+                  <option value="DIV_STOCK">股票股利（配股）</option>
+                  <option value="CAP_REDUCE_CASH">現金減資（退股款）</option>
+                  <option value="CAP_REDUCE_LOSS">虧損減資（股數縮小）</option>
+                </select>
+              </div>
+              <div class="field"><label>代號</label><input type="text" id="acSym" placeholder="2330 / 0050" /></div>
+            </div>
+            <div class="grid-2">
+              <div class="field"><label>除權息／減資基準日</label><input type="date" id="acDate" value="${todayISO()}" /></div>
+              <div class="field"><label>現金總額/退還額 (含稅原幣)</label><input type="number" id="acCash" value="0" /></div>
+            </div>
+            <div class="grid-3">
+              <div class="field"><label>預扣稅／二代健保</label><input type="number" id="acFee" value="0" /></div>
+              <div class="field"><label>新增配股股數</label><input type="number" id="acStk" value="0" /></div>
+              <div class="field"><label>減資保留比率 (0~1)</label><input type="number" id="acRatio" value="1" step="0.01" /></div>
+            </div>
+            <button class="btn block" id="btnAddAct">寫入事件並重算持股成本／XIRR</button>
+          </div>
+          <div class="p3-box">
+            <b>歷史股利與減資事件（${p3.secActions.length}）</b>
+            ${[...p3.secActions].reverse().map(a => `<div class="row" style="padding:5px 0;">
+              <div class="row-main"><div class="row-title" style="font-size:12px;">${esc(a.ex_date)}｜${esc(a.symbol)} · ${esc(a.action_type)}</div>
+              <div class="row-sub">現金 ${a.cash_amount||0}（扣 ${a.withhold_fee||0}）｜配股 ${a.stock_qty||0}｜保留比 ${a.keep_ratio||1}</div></div>
+              <button class="btn sm secondary" onclick="TZPhase3.delRec('sec_actions','${a.id}','stocks')">刪</button>
+            </div>`).join('') || '<div class="muted">尚無事件</div>'}
+          </div>
+        `;
+        document.getElementById('btnAddAct').onclick = async () => {
+          const sym = document.getElementById('acSym').value.trim().toUpperCase();
+          if (!sym) return;
+          const mkt = document.getElementById('acMkt').value;
+          const type = document.getElementById('acType').value;
+          const cash = Number(document.getElementById('acCash').value || 0);
+          let fee = Number(document.getElementById('acFee').value || 0);
+          if (type === 'DIV_CASH' && fee === 0 && mkt === 'US') fee = Math.round(cash * prm.us_div_withhold_rate * 100) / 100;
+          await p3Put('sec_actions', {
+            id: uid('act'), market: mkt, action_type: type, symbol: sym,
+            ex_date: document.getElementById('acDate').value || todayISO(),
+            cash_amount: cash, gross_taxable: cash, withhold_fee: fee,
+            stock_qty: Number(document.getElementById('acStk').value || 0),
+            keep_ratio: Number(document.getElementById('acRatio').value || 1),
+            created_at: new Date().toISOString(),
+          });
+          await loadP3(); renderHubSummary(); openStocksModal('port');
+        };
+      } else if (tab === 'margin') {
+        const mr = port.maintRatio;
+        const cls = mr === null ? '' : mr < 1.3 ? 'p3-bad' : mr < 1.4 ? 'p3-warn' : 'p3-hi';
+        wrap.innerHTML = `
+          <div class="p3-box ${cls}">
+            <b>台股整戶融資維持率監控</b>
+            <div style="font-size:22px;font-weight:800;margin:6px 0;" class="num">${mr !== null ? fmtPct(mr, 2) : '目前無融資部位'}</div>
+            ${mr !== null ? `<div>融資持股市值：$${Math.round(port.twMarginMkt).toLocaleString()}｜融資負債：$${Math.round(port.twMarginDebt).toLocaleString()}</div>
+              <div>${mr < 1.3 ? `🚨 <b>已跌破 130% 追繳線！</b>拉回 166% 需補繳約 <b>$${Math.round(port.topupTo166).toLocaleString()}</b>` : mr < 1.4 ? `⚠️ 逼近 130% 警示線，安全緩衝 ${( (mr-1.3)*100 ).toFixed(1)}%` : '✅ 維持率安全'}</div>` : '<div class="muted">若於「下單與 T+2」填寫融資金額大於 0，此處會自動監控整戶維持率與追繳缺口。</div>'}
+          </div>
+          <div class="p3-box">
+            <b>獨立融資維持率壓力測試器</b>
+            <div class="grid-3" style="margin-top:6px;">
+              <div class="field"><label>買進市值 ($)</label><input type="number" id="mgBuy" value="1000000" /></div>
+              <div class="field"><label>融資金額 ($)</label><input type="number" id="mgDebt" value="600000" /></div>
+              <div class="field"><label>模擬跌幅 (%)</label><input type="number" id="mgDrop" value="22" /></div>
+            </div>
+            <div id="mgOut"></div>
+          </div>
+        `;
+        const runMg = () => {
+          const buy = Number(document.getElementById('mgBuy').value || 0);
+          const debt = Number(document.getElementById('mgDebt').value || 1);
+          const drop = Number(document.getElementById('mgDrop').value || 0) / 100;
+          const mkt = buy * (1 - drop);
+          const r = mkt / debt;
+          const topup = Math.max(0, debt - mkt / 1.66);
+          const callPriceDrop = 1 - (1.3 * debt) / Math.max(1, buy);
+          document.getElementById('mgOut').innerHTML = `跌幅 ${(drop*100).toFixed(0)}% 後市值 $${Math.round(mkt).toLocaleString()} → 維持率 <b class="${r<1.3?'neg':r<1.4?'':'pos'}">${(r*100).toFixed(1)}%</b><br>
+            觸及 130% 追繳線之跌幅門檻：<b>-${(callPriceDrop*100).toFixed(1)}%</b>${topup>0?`｜拉回 166% 需補繳 <b>$${Math.round(topup).toLocaleString()}</b>`:''}`;
+        };
+        ['mgBuy','mgDebt','mgDrop'].forEach(id => document.getElementById(id).oninput = runMg);
+        runMg();
+      } else {
+        const syms = [...new Set(p3.secTrades.map(t => `${t.market}|${t.symbol}`))];
+        wrap.innerHTML = `
+          <div class="p3-box">
+            <b>手動更新最新收盤價與美股匯率（離線即時重算市值／維持率／XIRR）</b>
+            ${syms.map(k => {
+              const [mkt, sym] = k.split('|');
+              const q = p3.secQuotes.find(x => x.symbol === sym && x.market === mkt);
+              return `<div class="grid-3" style="margin-top:8px;align-items:end;">
+                <div><b>[${mkt}] ${esc(sym)}</b></div>
+                <div class="field"><label>最新市價</label><input type="number" step="0.01" class="qt-p" data-m="${mkt}" data-s="${esc(sym)}" value="${q?.price||''}" /></div>
+                <div class="field"><label>匯率(US用)</label><input type="number" step="0.01" class="qt-fx" data-m="${mkt}" data-s="${esc(sym)}" value="${q?.fx_rate||prm.default_usd_twd}" ${mkt==='TW'?'disabled':''} /></div>
+              </div>`;
+            }).join('') || '<div class="muted" style="margin-top:6px;">尚無持股</div>'}
+            ${syms.length ? `<button class="btn block" id="btnSaveQuotes" style="margin-top:8px;">儲存報價並重算</button>` : ''}
+          </div>
+        `;
+        const bsq = document.getElementById('btnSaveQuotes');
+        if (bsq) bsq.onclick = async () => {
+          const ops = [];
+          document.querySelectorAll('.qt-p').forEach(inp => {
+            const sym = inp.dataset.s, mkt = inp.dataset.m;
+            const p = Number(inp.value || 0);
+            const fxInp = document.querySelector(`.qt-fx[data-s="${sym}"][data-m="${mkt}"]`);
+            if (p > 0) ops.push({ store: 'sec_quotes', value: { symbol: sym, market: mkt, price: p, fx_rate: Number(fxInp?.value || prm.default_usd_twd), updated_at: todayISO() } });
+          });
+          if (ops.length) await p3PutBatch(ops);
+          await loadP3(); renderHubSummary(); openStocksModal('port');
+        };
+      }
+    }
+
+    /* --- 7.5 房貸寬限期與提前還本 --- */
+    function openMortgageModal() {
+      const bankOpts = APP.getState().accounts.filter(a => a.tier === 'LIQUID_CASH').map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join('');
+      openModal('🏠 房貸寬限期與提前還本試算', `
+        <details class="box" ${p3.mortgages.length?'':'open'}>
+          <summary>新增房貸方案</summary>
+          <div class="inner">
+            <div class="grid-2">
+              <div class="field"><label>房貸名稱</label><input type="text" id="mtName" value="自住首購房貸" /></div>
+              <div class="field"><label>貸款本金 ($)</label><input type="number" id="mtPrin" value="10000000" /></div>
+            </div>
+            <div class="grid-3">
+              <div class="field"><label>年期</label><input type="number" id="mtYrs" value="30" /></div>
+              <div class="field"><label>年利率 (%)</label><input type="number" id="mtRate" value="2.185" step="0.005" /></div>
+              <div class="field"><label>寬限期 (月)</label><input type="number" id="mtGrace" value="36" min="0" /></div>
+            </div>
+            <div class="grid-2">
+              <div class="field"><label>攤還方式</label><select id="mtMethod"><option value="EQUAL_PMT">本息平均攤還</option><option value="EQUAL_PRIN">本金平均攤還</option></select></div>
+              <div class="field"><label>扣款銀行</label><select id="mtBank">${bankOpts}</select></div>
+            </div>
+            <button class="btn block" id="btnAddMort">建立房貸排程</button>
+          </div>
+        </details>
+        ${p3.mortgages.map(m => {
+          const base = computeMortgageSchedule(m);
+          const curIdx = Math.min(base.rows.length - 1, Math.max(0, Number(m.paid_months || 0)));
+          const nextRow = base.rows[curIdx];
+          return `<div class="p3-box">
+            <div style="display:flex;justify-content:space-between;"><b>${esc(m.name)}</b><span class="tag amber">利率 ${m.annual_rate_pct}%</span></div>
+            <div class="row-sub">本金 $${Number(m.principal).toLocaleString()}｜${m.years}年（寬限 ${m.grace_months} 月）｜總息 $${base.totalInterest.toLocaleString()}｜已繳 ${m.paid_months||0}/${base.months} 期</div>
+            ${nextRow ? `<div class="muted" style="margin:4px 0;">第 ${nextRow.no} 期：本金 $${nextRow.prin.toLocaleString()} ＋ 利息 $${nextRow.interest.toLocaleString()} ＝ <b>$${nextRow.payment.toLocaleString()}</b></div>` : '<span class="tag teal">已繳清</span>'}
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
+              ${nextRow ? `<button class="btn sm" onclick="TZPhase3.postMortPeriod('${m.id}')">過帳本期房貸</button>` : ''}
+              <button class="btn sm secondary" onclick="TZPhase3.simPrepay('${m.id}')">提前還本雙方案比較</button>
+              <button class="btn sm secondary" onclick="TZPhase3.delRec('mortgages','${m.id}','mortgage')">刪</button>
+            </div>
+            <div id="prepayOut_${m.id}" style="margin-top:6px;"></div>
+          </div>`;
+        }).join('') || '<div class="empty-box">尚無房貸紀錄</div>'}
+      `);
+      document.getElementById('btnAddMort').onclick = async () => {
+        await p3Put('mortgages', {
+          id: uid('mt'), name: document.getElementById('mtName').value.trim() || '房貸',
+          principal: Number(document.getElementById('mtPrin').value || 0),
+          years: Number(document.getElementById('mtYrs').value || 30),
+          annual_rate_pct: Number(document.getElementById('mtRate').value || 2.185),
+          grace_months: Number(document.getElementById('mtGrace').value || 0),
+          method: document.getElementById('mtMethod').value,
+          bank_id: document.getElementById('mtBank').value,
+          paid_months: 0,
+        });
+        await loadP3(); renderHubSummary(); openMortgageModal();
+      };
+    }
+
+    /* --- 7.6 保單管理＋理賠聯動醫療報稅 --- */
+    function openInsuranceModal() {
+      const bankOpts = APP.getState().accounts.filter(a => a.tier === 'LIQUID_CASH').map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join('');
+      const curY = todayISO().slice(0, 4);
+      const yrMedGross = p3.medicalClaims.filter(c => (c.visit_date||'').startsWith(curY)).reduce((s, c) => s + Number(c.medical_cost || 0), 0);
+      const yrMedClaim = p3.medicalClaims.filter(c => (c.visit_date||'').startsWith(curY)).reduce((s, c) => s + Number(c.claim_amt || 0), 0);
+      const yrMedNet = Math.max(0, yrMedGross - yrMedClaim);
+
+      openModal('🛡️ 保單與醫療理賠（聯動綜所稅淨額）', `
+        <div class="p3-box p3-hi">
+          <b>${curY} 年度醫療扣除聯動綜所稅</b><br>
+          總醫療支出 $${yrMedGross.toLocaleString()} － 保險理賠 $${yrMedClaim.toLocaleString()} ＝ <b>可列舉醫藥淨額 $${yrMedNet.toLocaleString()}</b>
+        </div>
+        <details class="box" open>
+          <summary>新增醫療支出與保險理賠</summary>
+          <div class="inner">
+            <div class="grid-2">
+              <div class="field"><label>就醫日期</label><input type="date" id="mcDate" value="${todayISO()}" /></div>
+              <div class="field"><label>醫院/項目</label><input type="text" id="mcTitle" placeholder="例：台大醫院門診/住院" /></div>
+            </div>
+            <div class="grid-2">
+              <div class="field"><label>醫療收據總支出 ($)</label><input type="number" id="mcCost" value="15000" /></div>
+              <div class="field"><label>保險理賠給付 ($)</label><input type="number" id="mcClaim" value="10000" /></div>
+            </div>
+            <div class="field"><label>收付款帳戶（一鍵記帳）</label><select id="mcBank">${bankOpts}</select></div>
+            <button class="btn block" id="btnAddClaim">登記理賠並同步醫療扣除淨額</button>
+          </div>
+        </details>
+        <details class="box">
+          <summary>新增保單資料</summary>
+          <div class="inner">
+            <div class="grid-2">
+              <div class="field"><label>保單名稱</label><input type="text" id="poName" placeholder="例：實支實付醫療險" /></div>
+              <div class="field"><label>年繳保費 ($)</label><input type="number" id="poPrem" value="24000" /></div>
+            </div>
+            <div class="grid-2">
+              <div class="field"><label>險種屬性</label><select id="poLife"><option value="1">人身保險（可列舉上限$24,000/人）</option><option value="0">產險/車險（不可列舉）</option></select></div>
+              <div class="field"><label>繳費月份</label><input type="number" id="poMon" min="1" max="12" value="1" /></div>
+            </div>
+            <button class="btn sm block" id="btnAddPolicy">儲存保單</button>
+          </div>
+        </details>
+        <div class="p3-box">
+          <b>醫療理賠紀錄（${p3.medicalClaims.length}）</b>
+          ${p3.medicalClaims.map(c => `<div class="row" style="padding:5px 0;">
+            <div class="row-main"><div class="row-title" style="font-size:12px;">${esc(c.visit_date)}｜${esc(c.title)}</div>
+            <div class="row-sub">支出 $${Number(c.medical_cost).toLocaleString()} － 理賠 $${Number(c.claim_amt).toLocaleString()} ＝ 淨可列舉 <b>$${Math.max(0, c.medical_cost-c.claim_amt).toLocaleString()}</b></div></div>
+            <button class="btn sm secondary" onclick="TZPhase3.delRec('medical_claims','${c.id}','insurance')">刪</button>
+          </div>`).join('') || '<div class="muted">尚無紀錄</div>'}
+        </div>
+        <div class="p3-box">
+          <b>保單清單（${p3.policies.length}）</b>
+          ${p3.policies.map(p => `<div class="row" style="padding:5px 0;">
+            <span><b>${esc(p.name)}</b>｜${p.pay_month}月繳｜年費 $${Number(p.annual_premium).toLocaleString()}</span>
+            <button class="btn sm secondary" onclick="TZPhase3.delRec('policies','${p.id}','insurance')">刪</button>
+          </div>`).join('') || '<div class="muted">尚無保單</div>'}
+        </div>
+      `);
+      document.getElementById('btnAddClaim').onclick = async () => {
+        const dt = document.getElementById('mcDate').value || todayISO();
+        const title = document.getElementById('mcTitle').value.trim() || '醫療支出';
+        const cost = Number(document.getElementById('mcCost').value || 0);
+        const claim = Number(document.getElementById('mcClaim').value || 0);
+        const bank = document.getElementById('mcBank').value;
+        await ensurePhase3Accounts();
+        if (cost > 0) await APP.postJournal({ tx_date: dt, kind: 'EXPENSE', title: `[醫療] ${title}`, lines: [{ account_id: 'exp_health', side: 'DEBIT', amount_minor: toMinor(cost) }, { account_id: bank, side: 'CREDIT', amount_minor: toMinor(cost) }] });
+        if (claim > 0) await APP.postJournal({ tx_date: dt, kind: 'INCOME', title: `[保險理賠] ${title}`, lines: [{ account_id: bank, side: 'DEBIT', amount_minor: toMinor(claim) }, { account_id: 'inc_claim', side: 'CREDIT', amount_minor: toMinor(claim) }] });
+        await p3Put('medical_claims', { id: uid('mc'), visit_date: dt, title, medical_cost: cost, claim_amt: claim, tax_eligible: true });
+        await APP.loadAll(); await loadP3(); APP.renderAll(); renderHubSummary(); openInsuranceModal();
+      };
+      document.getElementById('btnAddPolicy').onclick = async () => {
+        await p3Put('policies', { id: uid('po'), name: document.getElementById('poName').value.trim() || '保單', annual_premium: Number(document.getElementById('poPrem').value || 0), is_life: document.getElementById('poLife').value === '1', pay_month: Number(document.getElementById('poMon').value || 1) });
+        await loadP3(); renderHubSummary(); openInsuranceModal();
+      };
+    }
+
+    /* --- 7.7 不動產資產與淨值 --- */
+    function openPropertyModal() {
+      const mortOpts = `<option value="">（無連結房貸）</option>` + p3.mortgages.map(m => `<option value="${m.id}">${esc(m.name)}</option>`).join('');
+      openModal('🏢 不動產資產・淨權益・持有成本', `
+        <details class="box" ${p3.properties.length?'':'open'}>
+          <summary>新增不動產標的</summary>
+          <div class="inner">
+            <div class="grid-2">
+              <div class="field"><label>標的名稱</label><input type="text" id="prName" placeholder="例：北投自住公寓" /></div>
+              <div class="field"><label>連結房貸</label><select id="prMort">${mortOpts}</select></div>
+            </div>
+            <div class="grid-2">
+              <div class="field"><label>取得總價 ($)</label><input type="number" id="prCost" value="15000000" /></div>
+              <div class="field"><label>目前估值 ($)</label><input type="number" id="prVal" value="18000000" /></div>
+            </div>
+            <div class="grid-3">
+              <div class="field"><label>房屋稅/年</label><input type="number" id="prHTax" value="12000" /></div>
+              <div class="field"><label>地價稅/年</label><input type="number" id="prLTax" value="3000" /></div>
+              <div class="field"><label>管理費/月</label><input type="number" id="prHoa" value="3000" /></div>
+            </div>
+            <button class="btn block" id="btnAddProp">儲存不動產</button>
+          </div>
+        </details>
+        ${p3.properties.map(pr => {
+          const m = p3.mortgages.find(x => x.id === pr.mortgage_id);
+          const mortBal = m ? (computeMortgageSchedule(m).rows[Math.max(0, (m.paid_months||0) - 1)]?.balance ?? m.principal) : 0;
+          const equity = pr.est_value - mortBal;
+          const gain = pr.est_value - pr.purchase_cost;
+          const yrCost = Number(pr.house_tax||0) + Number(pr.land_tax||0) + Number(pr.hoa_monthly||0) * 12;
+          return `<div class="p3-box">
+            <div style="display:flex;justify-content:space-between;"><b>${esc(pr.name)}</b><span class="num pos">淨值 $${Math.round(equity).toLocaleString()}</span></div>
+            <div class="row-sub">估值 $${Number(pr.est_value).toLocaleString()} － 連結房貸 $${Math.round(mortBal).toLocaleString()}<br>未實現增值 ${gain>=0?'+':''}$${Math.round(gain).toLocaleString()}｜年化稅費管理費 $${yrCost.toLocaleString()}</div>
+            <div style="margin-top:6px;display:flex;gap:6px;">
+              <button class="btn sm secondary" onclick="TZPhase3.revalueProp('${pr.id}')">更新估值</button>
+              <button class="btn sm secondary" onclick="TZPhase3.delRec('properties','${pr.id}','property')">刪</button>
+            </div>
+          </div>`;
+        }).join('') || '<div class="empty-box">尚無不動產</div>'}
+      `);
+      document.getElementById('btnAddProp').onclick = async () => {
+        await p3Put('properties', {
+          id: uid('pr'), name: document.getElementById('prName').value.trim() || '不動產',
+          mortgage_id: document.getElementById('prMort').value,
+          purchase_cost: Number(document.getElementById('prCost').value || 0),
+          est_value: Number(document.getElementById('prVal').value || 0),
+          house_tax: Number(document.getElementById('prHTax').value || 0),
+          land_tax: Number(document.getElementById('prLTax').value || 0),
+          hoa_monthly: Number(document.getElementById('prHoa').value || 0),
+        });
+        await loadP3(); renderHubSummary(); openPropertyModal();
+      };
+    }
+
+    /* --- 7.8 愛車規費與 Full-to-Full 油耗雙條件保養 --- */
+    function openVehicleModal() {
+      const bankOpts = APP.getState().accounts.filter(a => a.tier === 'LIQUID_CASH' || a.tier === 'LIABILITY').map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join('');
+      const today = todayISO();
+      openModal('🛵 愛車規費・Full-to-Full 油耗・雙條件保養', `
+        <details class="box" ${p3.vehicles.length?'':'open'}>
+          <summary>新增車輛（機車／汽車）</summary>
+          <div class="inner">
+            <div class="grid-3">
+              <div class="field"><label>車輛名稱</label><input type="text" id="vhName" placeholder="例：通勤機車" /></div>
+              <div class="field"><label>車種</label><select id="vhType"><option value="SCOOTER">機車（預設1000/2000km保養）</option><option value="CAR">汽車（預設5000/10000km保養）</option></select></div>
+              <div class="field"><label>目前總里程(km)</label><input type="number" id="vhOdo" value="12000" /></div>
+            </div>
+            <div class="grid-2">
+              <div class="field"><label>年燃料費 ($，7月)</label><input type="number" id="vhFuelTax" value="450" /></div>
+              <div class="field"><label>年牌照稅 ($，4月)</label><input type="number" id="vhLicTax" value="0" /></div>
+            </div>
+            <button class="btn block" id="btnAddVeh">新增車輛與雙條件保養規則</button>
+          </div>
+        </details>
+        ${p3.vehicles.map(v => {
+          const ff = computeFullToFull(v.id);
+          return `<div class="p3-box">
+            <div style="display:flex;justify-content:space-between;"><b>${v.vtype==='CAR'?'🚗':'🛵'} ${esc(v.name)}</b><span class="tag blue">里程 ${v.current_odo.toLocaleString()} km</span></div>
+            <div class="row-sub">Full-to-Full 平均油耗：<b>${ff.avgKmL?ff.avgKmL.toFixed(2)+' km/L':'尚需2筆加滿紀錄'}</b>｜每公里油資：<b>${ff.avgCostKm?'$'+ff.avgCostKm.toFixed(2)+'/km':'—'}</b>${ff.pendingPartials?`｜待攤未加滿 ${ff.pendingPartials} 筆`:''}</div>
+            <div class="row-sub">規費：牌照稅(4月) $${v.license_tax||0}｜燃料費(7月) $${v.fuel_tax||0}</div>
+            <div style="margin-top:6px;">
+              ${(v.maint_rules||[]).map(r => {
+                const last = p3.maintLogs.find(l => l.vehicle_id === v.id && l.rule_name === r.name);
+                const lastOdo = last ? last.odo : 0;
+                const lastDt = last ? last.maint_date : v.created_at?.slice(0,10) || today;
+                const remKm = (lastOdo + r.interval_km) - v.current_odo;
+                const remD = daysBetween(today, addDaysISO(lastDt, r.interval_days));
+                const urgent = remKm <= 0 || remD <= 0;
+                const soon = !urgent && (remKm <= r.interval_km * 0.15 || remD <= 20);
+                return `<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-top:1px dashed var(--line);font-size:11.6px;">
+                  <span>${urgent?'🚨':soon?'⚠️':'✅'} <b>${esc(r.name)}</b>（每${r.interval_km}km / ${r.interval_days}天）</span>
+                  <span class="${urgent?'neg':''}">剩 <b>${remKm}km</b> / <b>${remD}天</b></span>
+                </div>`;
+              }).join('')}
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">
+              <button class="btn sm" onclick="TZPhase3.addFuel('${v.id}')">+ 加油紀錄</button>
+              <button class="btn sm secondary" onclick="TZPhase3.addMaint('${v.id}')">+ 登記保養</button>
+              <button class="btn sm secondary" onclick="TZPhase3.delRec('vehicles','${v.id}','vehicle')">刪</button>
+            </div>
+            ${ff.segments.length ? `<div class="muted" style="margin-top:5px;font-size:11px;">最近一次 Full-to-Full：${ff.segments[0].fromOdo}→${ff.segments[0].toOdo} (${ff.segments[0].dist}km / ${ff.segments[0].liters.toFixed(2)}L${ff.segments[0].partialCnt?`・含合併${ff.segments[0].partialCnt}次未加滿`:''}) ＝ <b>${ff.segments[0].kmPerL.toFixed(2)} km/L</b></div>` : ''}
+          </div>`;
+        }).join('') || '<div class="empty-box">尚無車輛，建立後即可記錄 Full-to-Full 油耗與雙條件保養提醒。</div>'}
+      `);
+      document.getElementById('btnAddVeh').onclick = async () => {
+        const vt = document.getElementById('vhType').value;
+        const rules = vt === 'CAR'
+          ? [{ name: '機油保養', interval_km: 5000, interval_days: 180 }, { name: '輪胎對調', interval_km: 10000, interval_days: 365 }]
+          : [{ name: '機油更換', interval_km: 1000, interval_days: 180 }, { name: '齒輪油', interval_km: 2000, interval_days: 365 }, { name: '空濾檢查', interval_km: 5000, interval_days: 365 }];
+        await p3Put('vehicles', {
+          id: uid('vh'), name: document.getElementById('vhName').value.trim() || '愛車',
+          vtype: vt, current_odo: Number(document.getElementById('vhOdo').value || 0),
+          fuel_tax: Number(document.getElementById('vhFuelTax').value || 0),
+          license_tax: Number(document.getElementById('vhLicTax').value || 0),
+          maint_rules: rules, created_at: today,
+        });
+        await loadP3(); renderHubSummary(); openVehicleModal();
+      };
+      // 順帶保存 bankOpts 供 quick fuel/maint
+      p3._lastBankOpts = bankOpts;
+    }
+
+    /* --- 7.9 台電夏月／非夏月帳單拆算 --- */
+    function openTaipowerModal() {
+      const bankOpts = APP.getState().accounts.filter(a => a.tier === 'LIQUID_CASH' || a.tier === 'LIABILITY').map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join('');
+      openModal('⚡ 台電夏月／非夏月累計電費拆算', `
+        <div class="p3-box p3-warn" style="font-size:11.3px;">級距單價讀取自「法規參數版本器」（預設為參考基準，請依台電最新表燈非時間電價公告核對調整）。</div>
+        <div class="p3-box">
+          <div class="grid-2">
+            <div class="field"><label>帳單月份期別</label><input type="month" id="tpYm" value="${todayISO().slice(0,7)}" /></div>
+            <div class="field"><label>抄表週期</label><select id="tpBi"><option value="1" selected>雙月抄表（級距×2）</option><option value="0">單月抄表</option></select></div>
+          </div>
+          <div class="grid-3">
+            <div class="field"><label>總用電度數 (kWh)</label><input type="number" id="tpKwh" value="680" /></div>
+            <div class="field"><label>夏月天數 (6–9月)</label><input type="number" id="tpSDays" value="0" min="0" /></div>
+            <div class="field"><label>非夏月天數</label><input type="number" id="tpWDays" value="60" min="0" /></div>
+          </div>
+          <div class="grid-3">
+            <div class="field"><label>公共電費/其他 ($)</label><input type="number" id="tpPub" value="0" /></div>
+            <div class="field"><label>節電獎勵折抵 ($)</label><input type="number" id="tpDisc" value="0" /></div>
+            <div class="field"><label>實繳帳單總額 ($)</label><input type="number" id="tpAct" value="0" /></div>
+          </div>
+          <div class="field"><label>扣款帳戶（一鍵過帳）</label><select id="tpBank">${bankOpts}</select></div>
+          <div id="tpBreakdown" class="p3-box" style="margin-top:6px;"></div>
+          <button class="btn block" id="btnSaveTp">儲存帳單並過帳至水電瓦斯費</button>
+        </div>
+        <div class="p3-box">
+          <b>歷史台電帳單（${p3.taipowerBills.length}）</b>
+          ${p3.taipowerBills.map(b => `<div class="row" style="padding:5px 0;">
+            <div class="row-main"><div class="row-title" style="font-size:12px;">${esc(b.bill_ym)}｜${b.total_kwh} 度（夏${b.summer_days}/非夏${b.winter_days}天）</div>
+            <div class="row-sub">試算 $${b.calc_total}｜實繳 $${b.actual_bill}｜誤差 $${b.actual_bill - b.calc_total}</div></div>
+            <button class="btn sm secondary" onclick="TZPhase3.delRec('taipower_bills','${b.id}','taipower')">刪</button>
+          </div>`).join('') || '<div class="muted">尚無帳單紀錄</div>'}
+        </div>
+      `);
+      const renderTp = () => {
+        const kwh = Number(document.getElementById('tpKwh').value || 0);
+        const bi = document.getElementById('tpBi').value === '1';
+        const sd = Number(document.getElementById('tpSDays').value || 0);
+        const wd = Number(document.getElementById('tpWDays').value || 0);
+        const pub = Number(document.getElementById('tpPub').value || 0);
+        const disc = Number(document.getElementById('tpDisc').value || 0);
+        const act = Number(document.getElementById('tpAct').value || 0);
+        const res = calcTaipowerBill({ totalKwh: kwh, isBimonthly: bi, summerDays: sd, winterDays: wd });
+        const estTotal = Math.max(0, res.total + pub - disc);
+        const diff = act > 0 ? act - estTotal : 0;
+        const tblRows = (label, r) => r.lines.map(l => `<tr><td>${label} ${l.range}度</td><td class="r">${l.kwh.toFixed(1)}</td><td class="r">${l.rate}</td><td class="r">$${l.sub.toFixed(1)}</td></tr>`).join('');
+        document.getElementById('tpBreakdown').innerHTML = `
+          <div class="p3-tbl-wrap"><table class="p3-tbl">
+            <thead><tr><th>級距</th><th class="r">度數</th><th class="r">單價</th><th class="r">小計</th></tr></thead>
+            <tbody>
+              ${res.sRes ? tblRows('夏', res.sRes) : ''}
+              ${res.wRes ? tblRows('非夏', res.wRes) : ''}
+            </tbody>
+          </table></div>
+          <div style="margin-top:6px;">流動電費試算 <b>$${res.total.toLocaleString()}</b> ＋ 公共 $${pub} － 獎勵 $${disc} ＝ <b>應繳預估 $${estTotal.toLocaleString()}</b>${act>0?`｜實繳誤差：<b class="${Math.abs(diff)<=5?'pos':'neg'}">${diff>=0?'+':''}$${diff}</b>`:''}</div>
+        `;
+        return { kwh, bi, sd, wd, pub, disc, act, estTotal };
+      };
+      ['tpKwh','tpBi','tpSDays','tpWDays','tpPub','tpDisc','tpAct'].forEach(id => document.getElementById(id).oninput = renderTp);
+      renderTp();
+      document.getElementById('btnSaveTp').onclick = async () => {
+        const c = renderTp();
+        const ym = document.getElementById('tpYm').value || todayISO().slice(0, 7);
+        const postAmt = c.act > 0 ? c.act : c.estTotal;
+        await ensurePhase3Accounts();
+        await APP.postJournal({
+          tx_date: todayISO(), kind: 'EXPENSE', title: `台電電費｜${ym} (${c.kwh}度)`,
+          lines: [
+            { account_id: 'exp_utility', side: 'DEBIT', amount_minor: toMinor(postAmt) },
+            { account_id: document.getElementById('tpBank').value, side: 'CREDIT', amount_minor: toMinor(postAmt) },
+          ]
+        });
+        await p3Put('taipower_bills', { id: uid('tpb'), bill_ym: ym, total_kwh: c.kwh, summer_days: c.sd, winter_days: c.wd, calc_total: c.estTotal, actual_bill: postAmt });
+        await APP.loadAll(); await loadP3(); APP.renderAll(); renderHubSummary(); openTaipowerModal();
+      };
+    }
+
+    /* ===================================================================
+     * 8. Phase 3 獨立 JSON 備份／還原
+     * =================================================================== */
+    document.getElementById('btnP3Export').onclick = async () => {
+      const dump = { app: 'TaiwanLedger_Phase3', version: '3.0', exported_at: new Date().toISOString(), stores: {} };
+      for (const s of P3_STORES) dump.stores[s.name] = await p3GetAll(s.name);
+      const blob = new Blob([JSON.stringify(dump, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `taiwan-ledger-p3-backup-${todayISO()}.json`;
+      a.click();
+    };
+    document.getElementById('btnP3Import').onclick = () => document.getElementById('p3ImportFile').click();
+    document.getElementById('p3ImportFile').onchange = async (e) => {
+      const f = e.target.files[0]; if (!f) return;
+      try {
+        const dump = JSON.parse(await f.text());
+        if (!dump.stores) throw new Error('檔案格式不正確');
+        const ops = [];
+        for (const s of P3_STORES) {
+          for (const rec of (dump.stores[s.name] || [])) ops.push({ store: s.name, value: rec });
+        }
+        if (ops.length) await p3PutBatch(ops);
+        await loadP3(); renderHubSummary();
+        alert(`已成功還原 Phase 3 共 ${ops.length} 筆資料！`);
+      } catch (err) { alert('還原失敗：' + err.message); }
+      e.target.value = '';
+    };
+
+    /* ===================================================================
+     * 9. 第 9–12 堂實機聚光燈教學
+     * =================================================================== */
+    const P3_SPOTLIGHTS = [
+      { lessonId: 'L09', tab: 'home', sel: '#p3TileIncome', title: '第 9 堂：薪資自提 6% 與二代健保', desc: '先於「法規參數版本器」核對當年費率，薪資過帳時勞退雇主＋自提自動轉為資產專戶、免稅所得同步送入綜所稅，並自動檢核獎金 4 倍補充保費。' },
+      { lessonId: 'L10', tab: 'home', sel: '#p3TileStocks', title: '第 10 堂：台美股 T+2、減資、維持率與 XIRR', desc: '下單自動計算營業日 T+2 待交割鎖定款，支援配股/現金減資重算均價、台股整戶融資維持率 140%/130% 追繳警示與全期間年化 XIRR。' },
+      { lessonId: 'L11', tab: 'home', sel: '#p3TileTax', title: '第 11 堂：綜所稅雙軌與保單理賠聯動', desc: '先在保單模組記錄「醫療總額與保險理賠」，系統自動將淨可列舉額帶入綜所稅，並排比較股利合併 8.5% 抵減與分開計稅 28%。' },
+      { lessonId: 'L12', tab: 'home', sel: '#p3TileVeh', title: '第 12 堂：Full-to-Full 油耗與雙條件保養', desc: '加油有未加滿時自動累計至下次加滿再合併算出真實 km/L 與每公里油資；保養同時比較里程與天數，先到先亮燈。' },
+    ];
+    APP.registerSpotlightSteps([
+      ...P3_SPOTLIGHTS,
+      { lessonId: 'L12', tab: 'home', sel: '#p3TileTp', title: '加碼：台電跨月夏非夏按日拆算', desc: '遇到 5/6 月或 9/10 月跨越夏月與非夏月的帳單，輸入兩區間天數即可按比例拆分累進度數，精準核對實繳金額。' },
+    ]);
+
+    function showP3Spot() {
+      const step = P3_SPOTLIGHTS[p3.spotIdx];
+      if (!step) { closeP3Spot(); return; }
+      APP.switchTab(step.tab);
+      setTimeout(() => {
+        const el = document.querySelector(step.sel);
+        if (!el) { closeP3Spot(); return; }
+        el.scrollIntoView({ block: 'center', behavior: 'instant' });
+        setTimeout(() => {
+          const r = el.getBoundingClientRect();
+          const ring = document.getElementById('p3SpotRing');
+          ring.style.top = `${Math.max(4, r.top - 5)}px`;
+          ring.style.left = `${Math.max(4, r.left - 5)}px`;
+          ring.style.width = `${Math.min(window.innerWidth - 8, r.width + 10)}px`;
+          ring.style.height = `${r.height + 10}px`;
+          const tip = document.getElementById('p3SpotTip');
+          const above = r.bottom > window.innerHeight * 0.56;
+          tip.style.top = above ? 'auto' : `${Math.min(window.innerHeight - 190, r.bottom + 14)}px`;
+          tip.style.bottom = above ? `${Math.max(16, window.innerHeight - r.top + 14)}px` : 'auto';
+          document.getElementById('p3SpotBadge').textContent = `Phase 3 教學 · ${step.lessonId}`;
+          document.getElementById('p3SpotTitle').textContent = step.title;
+          document.getElementById('p3SpotDesc').textContent = step.desc;
+          document.getElementById('p3SpotProg').textContent = `${p3.spotIdx + 1} / ${P3_SPOTLIGHTS.length}`;
+          document.getElementById('p3SpotPrev').disabled = p3.spotIdx === 0;
+          document.getElementById('p3SpotNext').textContent = p3.spotIdx === P3_SPOTLIGHTS.length - 1 ? '完成第 9–12 堂' : '下一步';
+        }, 50);
+      }, 50);
+    }
+    async function closeP3Spot() {
+      document.getElementById('p3SpotOverlay').classList.remove('open');
+      await APP.idbPutBatch(P3_SPOTLIGHTS.map(s => ({ store: 'tutorial_progress', value: { module_id: s.lessonId, completed_at: new Date().toISOString() } })));
+      await APP.loadAll(); APP.renderAll();
+    }
+    document.getElementById('btnRunP3Tour').onclick = () => { p3.spotIdx = 0; document.getElementById('p3SpotOverlay').classList.add('open'); showP3Spot(); };
+    document.getElementById('p3SpotPrev').onclick = () => { if (p3.spotIdx > 0) { p3.spotIdx--; showP3Spot(); } };
+    document.getElementById('p3SpotNext').onclick = () => { if (p3.spotIdx < P3_SPOTLIGHTS.length - 1) { p3.spotIdx++; showP3Spot(); } else closeP3Spot(); };
+    document.getElementById('p3SpotClose').onclick = closeP3Spot;
+
+    /* ===================================================================
+     * 10. 暴露全域 TZPhase3 API
+     * =================================================================== */
+    window.TZPhase3 = {
+      version: '3.0-phase3',
+      open(mod) {
+        if (mod === 'params') openParamsModal();
+        else if (mod === 'income') openIncomeModal('slip');
+        else if (mod === 'tax') openTaxModal();
+        else if (mod === 'stocks') openStocksModal('port');
+        else if (mod === 'mortgage') openMortgageModal();
+        else if (mod === 'insurance') openInsuranceModal();
+        else if (mod === 'property') openPropertyModal();
+        else if (mod === 'vehicle') openVehicleModal();
+        else if (mod === 'taipower') openTaipowerModal();
+      },
+      async delRec(store, id, reopenMod) {
+        await p3Del(store, id);
+        await loadP3(); renderHubSummary();
+        this.open(reopenMod);
+      },
+      async postMortPeriod(id) {
+        const m = p3.mortgages.find(x => x.id === id); if (!m) return;
+        const sch = computeMortgageSchedule(m);
+        const row = sch.rows[m.paid_months || 0]; if (!row) return;
+        await ensurePhase3Accounts();
+        const bank = m.bank_id || APP.getState().accounts.find(a => a.tier === 'LIQUID_CASH')?.id || 'cash';
+        const lines = [];
+        if (row.prin > 0) lines.push({ account_id: 'liab_mortgage', side: 'DEBIT', amount_minor: toMinor(row.prin), line_memo: '償還房貸本金' });
+        if (row.interest > 0) lines.push({ account_id: 'exp_mortgage_int', side: 'DEBIT', amount_minor: toMinor(row.interest), line_memo: '房貸利息' });
+        lines.push({ account_id: bank, side: 'CREDIT', amount_minor: toMinor(row.payment) });
+        await APP.postJournal({ tx_date: todayISO(), kind: 'EXPENSE', title: `${m.name} 第${row.no}期`, lines });
+        await p3Put('mortgages', { ...m, paid_months: (m.paid_months || 0) + 1 });
+        await APP.loadAll(); await loadP3(); APP.renderAll(); renderHubSummary(); openMortgageModal();
+      },
+      simPrepay(id) {
+        const m = p3.mortgages.find(x => x.id === id); if (!m) return;
+        const amt = Number(prompt('提前還本金額 ($)：', '500000') || 0); if (amt <= 0) return;
+        const atM = Math.max(1, (m.paid_months || 0) + 1);
+        const base = computeMortgageSchedule(m);
+        const sA = computeMortgageSchedule(m, atM, amt, 'SHORTEN');
+        const sB = computeMortgageSchedule(m, atM, amt, 'LOWER_PMT');
+        const el = document.getElementById(`prepayOut_${id}`);
+        const newPmtB = sB.rows[atM - 1]?.payment || 0;
+        el.innerHTML = `<div class="p3-box p3-hi" style="font-size:11.6px;">
+          <b>第 ${atM} 期提前還本 $${amt.toLocaleString()} 雙方案比較：</b><br>
+          • <b>縮短年期</b>：總期數 ${base.months}→<b>${sA.months} 期</b>（少 ${base.months - sA.months} 期）｜省息 <b class="pos">$${(base.totalInterest - sA.totalInterest).toLocaleString()}</b><br>
+          • <b>降低月付</b>：月付降至 <b>$${newPmtB.toLocaleString()}</b>（維持 ${sB.months} 期）｜省息 <b class="pos">$${(base.totalInterest - sB.totalInterest).toLocaleString()}</b>
+        </div>`;
+      },
+      async revalueProp(id) {
+        const pr = p3.properties.find(x => x.id === id); if (!pr) return;
+        const nv = Number(prompt(`更新「${pr.name}」最新估值 ($)：`, String(pr.est_value)) || 0);
+        if (nv > 0) {
+          await p3Put('properties', { ...pr, est_value: nv });
+          await loadP3(); renderHubSummary(); openPropertyModal();
+        }
+      },
+      async addFuel(vid) {
+        const v = p3.vehicles.find(x => x.id === vid); if (!v) return;
+        const odo = Number(prompt(`目前總里程數 (km，上次記錄 ${v.current_odo})：`, String(v.current_odo + 220)) || 0);
+        if (odo <= 0) return;
+        const liters = Number(prompt('本次加油公升數 (L)：', '5.5') || 0);
+        const amount = Number(prompt('本次加油金額 ($)：', '165') || 0);
+        if (liters <= 0) return;
+        const isFull = confirm('本次是否「加滿至跳停」？\n（確定＝加滿 Full，取消＝部分加油，系統將於下次加滿合併攤算）');
+        await p3Put('fuel_logs', { id: uid('fl'), vehicle_id: vid, fuel_date: todayISO(), odo, liters, amount, is_full: isFull });
+        if (odo > v.current_odo) await p3Put('vehicles', { ...v, current_odo: odo });
+        if (amount > 0) {
+          await ensurePhase3Accounts();
+          const bank = APP.getState().accounts.find(a => a.tier === 'LIQUID_CASH')?.id || 'cash';
+          await APP.postJournal({ tx_date: todayISO(), kind: 'EXPENSE', title: `加油｜${v.name} (${liters}L)`, lines: [{ account_id: 'exp_vehicle', side: 'DEBIT', amount_minor: toMinor(amount) }, { account_id: bank, side: 'CREDIT', amount_minor: toMinor(amount) }] });
+        }
+        await APP.loadAll(); await loadP3(); APP.renderAll(); renderHubSummary(); openVehicleModal();
+      },
+      async addMaint(vid) {
+        const v = p3.vehicles.find(x => x.id === vid); if (!v) return;
+        const opts = (v.maint_rules || []).map((r, i) => `${i + 1}:${r.name}`).join(' / ');
+        const pick = Number(prompt(`輸入保養項目編號（${opts}）：`, '1') || 1) - 1;
+        const rule = v.maint_rules?.[pick] || { name: '一般保養' };
+        const odo = Number(prompt(`保養當下里程 (km)：`, String(v.current_odo)) || v.current_odo);
+        const cost = Number(prompt(`本次「${rule.name}」費用 ($)：`, '350') || 0);
+        await p3Put('maint_logs', { id: uid('ml'), vehicle_id: vid, rule_name: rule.name, maint_date: todayISO(), odo, cost });
+        if (odo > v.current_odo) await p3Put('vehicles', { ...v, current_odo: odo });
+        if (cost > 0) {
+          await ensurePhase3Accounts();
+          const bank = APP.getState().accounts.find(a => a.tier === 'LIQUID_CASH')?.id || 'cash';
+          await APP.postJournal({ tx_date: todayISO(), kind: 'EXPENSE', title: `保養｜${v.name} ${rule.name}`, lines: [{ account_id: 'exp_vehicle', side: 'DEBIT', amount_minor: toMinor(cost) }, { account_id: bank, side: 'CREDIT', amount_minor: toMinor(cost) }] });
+        }
+        await APP.loadAll(); await loadP3(); APP.renderAll(); renderHubSummary(); openVehicleModal();
+      },
+      computePortfolio,
+      computeXIRR,
+      refresh: async () => { await loadP3(); renderHubSummary(); },
+    };
+
+    /* ===================================================================
+     * 11. 啟動初始化
+     * =================================================================== */
+    await seedP3IfEmpty();
+    await loadP3();
+    renderHubSummary();
+  });
+})();
+</script>
+
 
 </body>
 </html>
