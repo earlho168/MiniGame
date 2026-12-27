@@ -388,6 +388,15 @@
     background: #eff6ff; border: 1.5px solid #bfdbfe; border-radius: 10px;
     padding: 10px; margin-top: 10px; font-size: 12px; color: #1e3a8a; line-height: 1.6;
   }
+
+  /* Wave 1 Reports */
+  .rank-row { padding: 8px 0; border-bottom: 1px solid var(--border); }
+  .rank-row:last-child { border-bottom: none; }
+  .rank-meta { font-size: 11px; color: var(--muted); }
+  .cycle-pill {
+    font-size: 10px; background: #f1f5f9; color: var(--muted);
+    padding: 2px 6px; border-radius: 6px; font-weight: 600;
+  }
 </style>
 </head>
 <body>
@@ -543,6 +552,7 @@
             <div class="balance-num" id="monthNet">$0</div>
           </div>
           <div style="text-align:right; font-size:12px; color:var(--muted);">
+            <div style="margin-bottom:4px;"><span class="badge blue" id="savingRateBadge">儲蓄率 --%</span></div>
             <div>今日可花：<b id="dailyBudget" style="color:var(--primary);">$0</b></div>
             <div>月預算：<span id="budgetText">$30,000</span></div>
           </div>
@@ -562,6 +572,30 @@
           </div>
         </div>
         <div id="pieChartArea"></div>
+      </div>
+
+      <div class="card">
+        <div class="row" style="margin-bottom:8px;">
+          <span style="font-weight:700; font-size:14px;">🏪 常用商店排行（Top 5）</span>
+          <span style="font-size:11px; color:var(--muted);" id="topMerchantCount"></span>
+        </div>
+        <div id="topMerchantArea"></div>
+      </div>
+
+      <div class="card">
+        <div class="row" style="margin-bottom:8px;">
+          <span style="font-weight:700; font-size:14px;">💳 付款方式分析（含電支扣款來源）</span>
+          <span style="font-size:11px; color:var(--muted);">點選可看歷程</span>
+        </div>
+        <div id="paymentMethodArea"></div>
+      </div>
+
+      <div class="card">
+        <div class="row" style="margin-bottom:8px;">
+          <span style="font-weight:700; font-size:14px;">🧾 信用卡本期未出帳預估</span>
+          <span style="font-size:11px; color:var(--muted);">依結帳日推算</span>
+        </div>
+        <div id="cardBillingArea"></div>
       </div>
 
       <div class="card" id="catBudgetProgressCard">
@@ -1033,17 +1067,9 @@ function openDB() {
         });
       };
       req.onsuccess = () => { db = req.result; res(db); };
-      req.onerror = () => {
-        console.error('openDB error:', req.error);
-        rej(req.error);
-      };
-      req.onblocked = () => {
-        showToast('⚠️ 資料庫被其他分頁鎖定，請關閉重複分頁後重整');
-      };
-    } catch (err) {
-      console.error('openDB exception:', err);
-      rej(err);
-    }
+      req.onerror = () => { console.error('openDB error:', req.error); rej(req.error); };
+      req.onblocked = () => showToast('⚠️ 資料庫被其他分頁鎖定，請關閉重複分頁後重整');
+    } catch (err) { console.error('openDB exception:', err); rej(err); }
   });
 }
 
@@ -1062,14 +1088,8 @@ const dbPut = (s, o) => new Promise((res, rej) => {
     const tx = db.transaction(s, 'readwrite');
     tx.objectStore(s).put(o);
     tx.oncomplete = () => res();
-    tx.onerror = () => {
-      showToast('❌ 寫入失敗：' + (tx.error?.message || s));
-      rej(tx.error);
-    };
-  } catch (err) {
-    showToast('❌ 寫入例外：' + err.message);
-    rej(err);
-  }
+    tx.onerror = () => { showToast('❌ 寫入失敗：' + (tx.error?.message || s)); rej(tx.error); };
+  } catch (err) { showToast('❌ 寫入例外：' + err.message); rej(err); }
 });
 
 const dbDelete = (s, id) => new Promise((res, rej) => {
@@ -1347,7 +1367,7 @@ function updateCalcSheet() {
   document.getElementById('sheetVal').textContent = hasOp ? evalExpr(cur) : cur;
 }
 
-// === 6. 初始化（先綁事件再開 DB，避免死當） ===
+// === 6. 初始化 ===
 async function init() {
   document.getElementById('txDateInput').value = todayStr();
   const nowD = new Date();
@@ -2144,6 +2164,131 @@ function renderBarChart(period, txs) {
     </div>`;
 }
 
+// === Wave 1 Reports Helpers ===
+function renderTopMerchants(expTxs, totalExp) {
+  const area = document.getElementById('topMerchantArea');
+  const countEl = document.getElementById('topMerchantCount');
+  const map = {};
+  expTxs.forEach(t => {
+    const name = (t.merchant || '').trim();
+    if (!name) return;
+    if (!map[name]) map[name] = { sum: 0, count: 0 };
+    map[name].sum += t.amount;
+    map[name].count += 1;
+  });
+  const list = Object.entries(map).sort((a,b) => b[1].sum - a[1].sum).slice(0, 5);
+  countEl.textContent = list.length ? `共 ${Object.keys(map).length} 家` : '';
+  if (!list.length) {
+    area.innerHTML = '<div style="font-size:13px;color:var(--muted);padding:6px 0;">此區間尚無標註商店的支出紀錄</div>';
+    return;
+  }
+  const maxSum = list[0][1].sum || 1;
+  area.innerHTML = list.map(([name, info], idx) => {
+    const avg = Math.round(info.sum / info.count);
+    const pct = totalExp > 0 ? Math.round(info.sum / totalExp * 100) : 0;
+    const widthPct = Math.max(4, Math.round(info.sum / maxSum * 100));
+    return `<div class="rank-row">
+      <div class="row">
+        <span style="font-size:13px;font-weight:700;">#${idx+1} 🏪 ${name}</span>
+        <span style="font-size:13px;font-weight:800;color:var(--expense);">${fmt(info.sum)}</span>
+      </div>
+      <div class="row rank-meta" style="margin-top:2px;">
+        <span>${info.count} 筆 · 均單 ${fmt(avg)}</span>
+        <span>佔支出 ${pct}%</span>
+      </div>
+      <div class="bar-bg"><div class="bar-fill" style="width:${widthPct}%;background:var(--expense);"></div></div>
+    </div>`;
+  }).join('');
+}
+
+function renderPaymentMethods(expTxs, totalExp) {
+  const area = document.getElementById('paymentMethodArea');
+  const map = {};
+  expTxs.forEach(t => {
+    const ptCash = t.pointCashAmt !== undefined ? t.pointCashAmt : (t.pointAmt || 0);
+    const mainAmt = Math.max(0, t.amount - ptCash);
+    const deductId = t.sourceId || t.walletId || 'cash';
+    if (mainAmt > 0) {
+      if (!map[deductId]) map[deductId] = { sum: 0, count: 0 };
+      map[deductId].sum += mainAmt;
+      map[deductId].count += 1;
+    }
+    if (t.pointWalletId && ptCash > 0) {
+      const pid = t.pointWalletId;
+      if (!map[pid]) map[pid] = { sum: 0, count: 0 };
+      map[pid].sum += ptCash;
+      map[pid].count += 1;
+    }
+  });
+  const entries = Object.entries(map).sort((a,b) => b[1].sum - a[1].sum);
+  if (!entries.length) {
+    area.innerHTML = '<div style="font-size:13px;color:var(--muted);padding:6px 0;">此區間尚無付款紀錄</div>';
+    return;
+  }
+  const denom = Math.max(1, totalExp);
+  area.innerHTML = entries.map(([wid, info], idx) => {
+    const w = state.wallets.find(x => x.id === wid);
+    const label = w ? `${w.ico} ${w.name}` : '其他帳戶';
+    const pct = Math.round(info.sum / denom * 100);
+    const color = PIE_COLORS[idx % PIE_COLORS.length];
+    return `<div class="rank-row" style="cursor:pointer;" onclick="viewWalletHistory('${wid}')">
+      <div class="row">
+        <span style="font-size:13px;font-weight:700;">${label}</span>
+        <span style="font-size:13px;font-weight:800;">${fmt(info.sum)} <span class="badge blue" style="font-size:10px;">${pct}%</span></span>
+      </div>
+      <div class="rank-meta" style="margin-top:2px;">${info.count} 筆扣款 · 點擊查看歷程</div>
+      <div class="bar-bg"><div class="bar-fill" style="width:${Math.min(100, pct)}%;background:${color};"></div></div>
+    </div>`;
+  }).join('');
+}
+
+function getCurrentBillingCycle(billDay) {
+  const day = Math.min(28, Math.max(1, Number(billDay) || 15));
+  const now = new Date();
+  const y = now.getFullYear(), m = now.getMonth(), d = now.getDate();
+  let start, end;
+  if (d <= day) {
+    start = new Date(y, m - 1, day + 1, 0, 0, 0, 0);
+    end = new Date(y, m, day, 23, 59, 59, 999);
+  } else {
+    start = new Date(y, m, day + 1, 0, 0, 0, 0);
+    end = new Date(y, m + 1, day, 23, 59, 59, 999);
+  }
+  return { start: start.getTime(), end: end.getTime(), label: `${start.getMonth()+1}/${start.getDate()}~${end.getMonth()+1}/${end.getDate()}` };
+}
+
+function renderCardBilling() {
+  const area = document.getElementById('cardBillingArea');
+  const cards = state.wallets.filter(w => w.type === 'credit');
+  if (!cards.length) {
+    area.innerHTML = '<div style="font-size:13px;color:var(--muted);padding:6px 0;">尚未建立信用卡，可至「管理 → 信用卡」新增</div>';
+    return;
+  }
+  area.innerHTML = cards.map(c => {
+    const cycle = getCurrentBillingCycle(c.billDay || 15);
+    let cycleSpend = 0, cycleCount = 0;
+    state.txs.forEach(t => {
+      if (t.type !== 'expense' || t.ts < cycle.start || t.ts > cycle.end) return;
+      const deductId = t.sourceId || t.walletId;
+      if (deductId === c.id) {
+        const ptCash = t.pointCashAmt !== undefined ? t.pointCashAmt : (t.pointAmt || 0);
+        cycleSpend += Math.max(0, t.amount - ptCash);
+        cycleCount += 1;
+      }
+    });
+    return `<div class="rank-row" style="cursor:pointer;" onclick="viewWalletHistory('${c.id}')">
+      <div class="row">
+        <span style="font-size:13px;font-weight:700;">${c.ico} ${c.name} <span class="cycle-pill">結帳 ${c.billDay||15}號</span></span>
+        <span style="font-size:13px;font-weight:800;color:var(--expense);">${fmt(cycleSpend)}</span>
+      </div>
+      <div class="row rank-meta" style="margin-top:2px;">
+        <span>週期 ${cycle.label} · ${cycleCount} 筆</span>
+        <span>帳面應繳 ${fmt(Math.abs(c.balance))}</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
 function renderHistory() {
   const period = state.reportPeriod;
   const pLabel = PERIOD_LABELS[period];
@@ -2151,16 +2296,26 @@ function renderHistory() {
   const periodTxs = state.txs.filter(t => t.ts >= start && t.ts <= end);
 
   let inc = 0, exp = 0;
-  const expCatMap = {}, incCatMap = {};
+  const expCatMap = {}, incCatMap = {}, expTxs = [];
   periodTxs.forEach(t => {
     if (t.type === 'income') { inc += t.amount; incCatMap[t.mainCat] = (incCatMap[t.mainCat]||0) + t.amount; }
-    else if (t.type === 'expense') { exp += t.amount; expCatMap[t.mainCat] = (expCatMap[t.mainCat]||0) + t.amount; }
+    else if (t.type === 'expense') { exp += t.amount; expCatMap[t.mainCat] = (expCatMap[t.mainCat]||0) + t.amount; expTxs.push(t); }
   });
 
   document.getElementById('periodNetLabel').textContent = `${pLabel}淨收支`;
   document.getElementById('monthInc').textContent = '收入 ' + fmt(inc);
   document.getElementById('monthExp').textContent = '支出 ' + fmt(exp);
   document.getElementById('monthNet').textContent = fmt(inc - exp);
+
+  const srBadge = document.getElementById('savingRateBadge');
+  if (inc > 0) {
+    const rate = Math.round((inc - exp) / inc * 100);
+    srBadge.textContent = rate >= 0 ? `儲蓄率 ${rate}%` : `超支 ${Math.abs(rate)}%`;
+    srBadge.className = 'badge ' + (rate >= 20 ? 'inc' : (rate >= 0 ? 'blue' : 'exp'));
+  } else {
+    srBadge.textContent = exp > 0 ? '無收入' : '儲蓄率 --%';
+    srBadge.className = 'badge amber';
+  }
 
   const now = new Date(), y = now.getFullYear(), m = now.getMonth();
   const thisMonthExp = state.txs.filter(t => {
@@ -2197,6 +2352,9 @@ function renderHistory() {
   if (state.pieMode === 'income') renderPieChart(incCatMap, inc, 'income');
   else renderPieChart(expCatMap, exp, 'expense');
 
+  renderTopMerchants(expTxs, exp);
+  renderPaymentMethods(expTxs, exp);
+  renderCardBilling();
   renderBarChart(period, periodTxs);
 }
 
@@ -2575,7 +2733,7 @@ async function saveTx() {
       pointWalletId: ptWallet ? ptWallet.id : '',
       pointAmt: ptAmt,
       pointCashAmt: ptCashAmt,
-      pointRateSnap: ptRateSnap,   // ← 加上 : ptRateSnap
+      pointRateSnap: ptRateSnap,
       splitLabel,
       merchant: state.type === 'expense' ? state.merchant : '', note
     });
