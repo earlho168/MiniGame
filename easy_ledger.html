@@ -3,7 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>極簡無痛記帳 v27（資料庫自動等待）</title>
+<meta name="theme-color" content="#2563eb">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>極簡無痛記帳 v35（選單名稱對齊功能）</title>
 <style>
   :root {
     --primary: #2563eb;
@@ -551,7 +555,8 @@
   .lock-overlay { position:fixed; inset:0; background:var(--bg); z-index:999; display:none; align-items:center; justify-content:center; padding:24px; }
   .lock-overlay.open { display:flex; }
   .lock-box { width:100%; max-width:320px; text-align:center; }
-  .lock-box input { text-align:center; font-size:24px; letter-spacing:8px; padding:14px; }
+  .lock-box input { width:100%; box-sizing:border-box; text-align:center; font-size:24px; letter-spacing:8px; padding:14px; border:1.5px solid var(--border); border-radius:12px; background:#fff; }
+  .lock-box .btn { width:100%; }
   .archived-head { font-size:12px; color:var(--muted); font-weight:700; margin:14px 2px 6px; }
   .mgmt-item.archived { opacity:0.55; }
   .tx-thumb { width:44px; height:44px; object-fit:cover; border-radius:8px; cursor:pointer; flex-shrink:0; }
@@ -564,7 +569,7 @@
 <body>
 <div class="app">
   <header>
-    <h1>⚡ 極簡無痛記帳 v27</h1>
+    <h1>⚡ 極簡無痛記帳 v35</h1>
     <div style="display:flex; gap:6px;">
       <button class="icon-btn" id="btnPrivacy" title="隱藏/顯示金額">👁️</button>
       <button class="icon-btn" id="btnExport" title="匯出 CSV">⬇️</button>
@@ -933,7 +938,10 @@
             <div style="font-size:24px;font-weight:800;" id="totalAssets">$0</div>
             <div style="font-size:11px;color:var(--muted);" id="netWorthBreakdown"></div>
           </div>
-          <button class="btn btn-primary btn-sm" id="btnAddBank">＋ 新增銀行</button>
+          <div style="display:flex;flex-direction:column;gap:6px;">
+            <button class="btn btn-primary btn-sm" id="btnAddBank">＋ 新增銀行</button>
+            <button class="btn btn-ghost btn-sm" id="btnAddEpay">＋ 新增電支/交通卡</button>
+          </div>
         </div>
         <div id="bankListArea"></div>
         <div id="archivedArea"></div>
@@ -1114,7 +1122,7 @@
     <p id="confirmMsg">確定要刪除嗎？</p>
     <div class="app-modal-actions">
       <button class="btn btn-ghost" id="confirmCancel">取消</button>
-      <button class="btn btn-danger" id="confirmOk">確定刪除</button>
+      <button class="btn btn-danger" id="confirmOk">確定</button>
     </div>
   </div>
 </div>
@@ -1271,6 +1279,7 @@
     <div style="display:grid;gap:8px;">
       <button class="btn btn-ghost" id="qwBank">🏦 新增銀行帳戶</button>
       <button class="btn btn-ghost" id="qwCard">💳 新增信用卡</button>
+      <button class="btn btn-ghost" id="qwEpay">🚇 新增電支 / 悠遊卡 / 一卡通</button>
       <button class="btn btn-ghost" id="qwPoint">🎟️ 新增電票 / 點數帳戶</button>
       <button class="btn btn-ghost" onclick="closeModal('quickWalletTypeModal')" style="margin-top:4px;color:var(--muted);">取消</button>
     </div>
@@ -1416,6 +1425,12 @@
 </div>
 
 <div class="toast" id="toast">已儲存</div>
+<div id="dbErrorBanner" style="display:none;background:#fef2f2;border:1.5px solid #fca5a5;color:#991b1b;border-radius:12px;padding:12px 14px;margin:10px 12px;font-size:13px;line-height:1.7;">
+  <div style="font-weight:700;">⚠️ 本機資料庫開不起來</div>
+  <div id="dbErrorDetail"></div>
+  <div style="margin-top:6px;">常見原因：舊分頁/舊版頁面還開著鎖住資料庫、手機儲存空間不足、既有資料庫損壞。先關閉其他開著記帳的分頁與舊版，再按重試。</div>
+  <button class="btn btn-ghost btn-sm" id="btnDbRetry" style="margin-top:8px;">🔄 重試開啟資料庫</button>
+</div>
 
 <script>
 // === 1. 類別資料 ===
@@ -1580,8 +1595,22 @@ function openDB() {
           if (!d.objectStoreNames.contains(s)) d.createObjectStore(s, { keyPath: s === 'meta' ? 'key' : 'id' });
         });
       };
-      req.onsuccess = () => { db = req.result; dbOpenError = null; res(db); };
+      const openTimer = setTimeout(() => {
+        dbOpenError = new Error('開啟逾時，資料庫可能被其他分頁或舊版頁面鎖住');
+        dbReadyPromise = null;
+        rej(dbOpenError);
+      }, 6000);
+      req.onsuccess = () => {
+        clearTimeout(openTimer);
+        db = req.result;
+        dbOpenError = null;
+        db.onversionchange = () => { db.close(); db = null; dbReadyPromise = null; };
+        const banner = document.getElementById('dbErrorBanner');
+        if (banner) banner.style.display = 'none';
+        res(db);
+      };
       req.onerror = () => {
+        clearTimeout(openTimer);
         console.error('openDB error:', req.error);
         dbOpenError = req.error || new Error('資料庫開啟失敗');
         dbReadyPromise = null;
@@ -1604,7 +1633,13 @@ async function ensureDB() {
     return await openDB();
   } catch (err) {
     const detail = `${err?.name ? err.name + '：' : ''}${err?.message || err}`;
-    throw new Error(`本機資料庫開不起來（${detail}）。若用 HTML 檢視器或無痕模式開啟，請改用 Chrome 一般模式開啟此檔案。`);
+    const banner = document.getElementById('dbErrorBanner');
+    const detailEl = document.getElementById('dbErrorDetail');
+    if (banner && detailEl) {
+      detailEl.textContent = `錯誤：${detail}（開啟方式：${location.protocol}）`;
+      banner.style.display = 'block';
+    }
+    throw new Error(`本機資料庫開不起來（${detail}）`);
   }
 }
 
@@ -2051,6 +2086,8 @@ async function loadData() {
   if (bMeta) state.budget = bMeta.value;
   if (eMeta) state.epayLastSources = eMeta.value || {};
   const cMeta = meta.find(m => m.key === 'categories');
+  const snoozeMeta = meta.find(m => m.key === 'topupSnooze');
+  state.topupSnooze = snoozeMeta?.value || {};
   if (cMeta && cMeta.value) state.categories = cMeta.value;
   const cbMeta = meta.find(m => m.key === 'catBudgets');
   if (cbMeta && cbMeta.value) state.catBudgets = cbMeta.value;
@@ -2078,6 +2115,9 @@ async function loadData() {
   await recordInvSnapshot();
   renderAll();
   maybeLock();
+  if (!state.settings.pinHash || pinUnlocked) {
+    setTimeout(() => checkAutoTopups(), 900);
+  }
 }
 async function compressPhoto(file) {
   const dataUrl = await new Promise((res, rej) => {
@@ -3448,7 +3488,7 @@ function renderLedger() {
       }
       return `<div class="tx-item">
         <div style="min-width:0;">
-          <div class="tx-title">🔄 ${t.cardPay ? '繳卡費' : '轉帳'}：${escHtml(f)} → ${escHtml(to)}</div>
+          <div class="tx-title">🔄 ${t.cardPay ? '繳卡費' : t.autoTopup ? '自動加值' : '轉帳'}：${escHtml(f)} → ${escHtml(to)}</div>
           <div class="tx-sub">${ds}${t.fee ? ` · 手續費 ${fmt(t.fee)}` : ''}${t.note ? ' · ' + escHtml(t.note) : ''}</div>
         </div>
         <div class="tx-right">
@@ -4201,12 +4241,20 @@ window.walletMenu = wid => {
   if (!w) return;
   const items = [
     { icon: '🧾', label: '查看歷程', onClick: () => viewWalletHistory(wid) },
-    { icon: '✎', label: w.type === 'bank' ? '編輯銀行/帳戶名稱' : '編輯名稱', onClick: () => editWallet(wid) },
+    { icon: '✎', label: w.type === 'bank' ? '編輯銀行/帳戶名稱'
+        : w.type === 'epay' ? '編輯名稱/額度/自動儲值設定'
+        : w.type === 'transit' ? '編輯名稱/額度/自動加值設定'
+        : '編輯名稱', onClick: () => editWallet(wid) },
     { icon: '⚖️', label: '校對餘額', onClick: () => adjustWallet(wid) },
     { icon: '📌', label: w.pinned ? '取消釘選' : '釘選到最前', onClick: () => togglePinWallet(wid) },
     { icon: '⬆️', label: '上移', onClick: () => moveWallet(wid, -1) },
     { icon: '⬇️', label: '下移', onClick: () => moveWallet(wid, 1) }
   ];
+  if (w.type === 'epay' || w.type === 'transit') {
+    items.splice(2, 0, { icon: '🔄',
+      label: w.type === 'epay' ? '自動儲值設定（銀行 → 錢包）' : '自動加值設定（來源 → 卡片）',
+      onClick: () => editWallet(wid, true) });
+  }
   if (w.id !== 'cash') {
     items.push({ icon: '📦', label: '封存帳戶（保留紀錄）', onClick: () => archiveWallet(wid) });
     items.push({ icon: '🗑️', label: '刪除帳戶', danger: true, onClick: () => deleteWallet(wid) });
@@ -4312,7 +4360,12 @@ function renderWallets() {
     return `<div class="mgmt-item">
       <div class="mgmt-item-main" onclick="viewWalletHistory('${w.id}')">
         <div class="mgmt-item-name">${w.ico} ${displayName}</div>
-        ${bindObj ? `<div class="mgmt-item-sub">扣款：${bindObj}</div>` : ''}
+        ${(() => { const parts = [];
+          if (bindObj) parts.push(`扣款：${bindObj}`);
+          if (w.limit) parts.push(`額度上限 ${fmt(w.limit)}`);
+          if (w.autoTopup?.enabled) parts.push(`${w.type === 'epay' ? '自動儲值' : '自動加值'}：低於 ${fmt(w.autoTopup.threshold)} 補 ${fmt(w.autoTopup.amount)}`);
+          return parts.length ? `<div class="mgmt-item-sub">${parts.join(' · ')}</div>` : '';
+        })()}
       </div>
       <div class="mgmt-amt">${fmt(w.balance)}</div>
       <button class="more-btn" aria-label="更多操作" onclick="walletMenu('${w.id}')">⋯</button>
@@ -4407,7 +4460,7 @@ window.editPointRate = wid => {
   });
 };
 
-window.editWallet = wid => {
+window.editWallet = (wid, focusAutoTopup) => {
   const w = state.wallets.find(x => x.id === wid);
   if (!w) return;
   normalizeBankWallet(w);
@@ -4459,18 +4512,40 @@ window.editWallet = wid => {
     });
   } else {
     const typeLabel = { cash:'現金', epay:'電子支付', transit:'交通卡', point:'電票 / 點數' }[w.type] || '帳戶';
-    showFormModal(`編輯${typeLabel}名稱`, [
-      { id:'name', label:'名稱', value: w.name, placeholder:'例如：現金錢包' }
-    ], async vals => {
+    const fields = [
+      { id:'name', label:'名稱', value: w.name, placeholder:'例如：悠遊卡 · 通勤' }
+    ];
+    if (w.type === 'epay' || w.type === 'transit') {
+      const at = w.autoTopup || {};
+      fields.push(
+        { id:'limit', label:'額度上限（選填，0 表示不設）', type:'number', value: w.limit || 0, min:0,
+          hint:'每張卡各自獨立；餘額在列表點 ⋯ 用「校對餘額」調整。' },
+        ...autoTopupFields(w.type, at, w.id)
+      );
+    }
+    showFormModal(`編輯${typeLabel}`, fields, async vals => {
       const name = (vals.name || '').trim();
       if (!name) { showToast('請輸入名稱'); return false; }
       if (state.wallets.find(x => x.id !== w.id && x.name === name)) {
         showToast(`已有「${name}」，請換一個名稱分辨`); return false;
       }
       w.name = name;
+      if (w.type === 'epay' || w.type === 'transit') {
+        w.limit = Math.max(0, Number(vals.limit) || 0);
+        w.autoTopup = parseAutoTopup(vals, w.type);
+        if (w.autoTopup.enabled && !w.autoTopup.sourceId) {
+          showToast('請先新增來源帳戶（銀行/聯名信用卡/電支錢包）'); return false;
+        }
+      }
       await dbPut('wallets', w);
       await loadData(); showToast(`✅ 已更新：${name}`);
     });
+    if (focusAutoTopup) {
+      setTimeout(() => {
+        const el = document.getElementById('fm_atEnabled');
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 80);
+    }
   }
 };
 
@@ -4661,6 +4736,190 @@ function dueInDays(dueDay) {
   }
   return Math.round((due - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000);
 }
+// === 自動加值（v31）===
+let topupChecking = false;
+// 自動儲值/加值設定欄位：新增與編輯共用
+function autoTopupFields(type, at = {}, excludeId = '') {
+  const isEpay = type === 'epay';
+  const srcTypes = isEpay ? ['bank'] : ['credit', 'bank', 'epay'];
+  const srcOptions = sortedWallets(activeWallets().filter(x =>
+    srcTypes.includes(x.type) && x.id !== excludeId))
+    .map(x => ({ value: x.id, label: `${x.ico} ${x.name}${x.type === 'credit' ? '（聯名信用卡）' : x.type === 'epay' ? '（電支錢包連結加值）' : isEpay ? '（本人銀行帳戶）' : '（簽帳金融卡帳戶）'}` }));
+  return [
+    { id:'atEnabled', label: isEpay ? '自動儲值（銀行 → 錢包）' : '自動加值（聯名卡 / 錢包連結）', type:'select', value: at.enabled ? 'on' : 'off',
+      options: [{ value:'off', label:'關閉' }, { value:'on', label:'開啟' }],
+      hint: isEpay
+        ? '扣款當下錢包餘額低於門檻時，從綁定的本人銀行帳戶補錢，直到高於門檻；受每月儲值額度與銀行轉帳限額限制。'
+        : '聯名卡：首次須至加值機/超商開啟，公車/客運/停車場離線不觸發。錢包連結（如悠遊付）：須先在 App 連結並至 AVM/FamiPort 靠卡啟用，不適用聯名卡/Debit 卡，每人最多連結 20 張；僅連線設備（超商等）觸發，捷運閘門/纜車/台鐵/停車場/高鐵不觸發。' },
+    { id:'atTrigger', label:'觸發時機', type:'select', value: at.trigger || (isEpay ? 'threshold' : 'insufficient'),
+      options: isEpay ? [{ value:'threshold', label:'扣款後錢包餘額低於門檻時' }] : [
+        { value:'insufficient', label:'餘額不足支付當次消費時（一般通路）' },
+        { value:'threshold', label:'餘額低於門檻時（部分閘門/錢包連結低於 100）' },
+        { value:'both', label:'兩者皆觸發（錢包連結建議）' }
+      ] },
+    { id:'atThreshold', label:'門檻金額', type:'number', value: at.threshold ?? 100, min:0 },
+    { id:'atAmount', label: isEpay ? '每次儲值金額（補到高於門檻）' : '每次加值單位（500 的倍數）', type:'number', value: at.amount ?? 500, min:1 },
+    { id:'atSingleCap', label:'單次最高', type:'number', value: at.singleCap ?? (isEpay ? 10000 : 1000), min:1,
+      hint: isEpay ? '自動儲值無單次上限規定，此欄可填每日上限以上即可。' : '聯名卡一般 1,000；錢包連結（如悠遊付）每次最高 3,000，請依來源調整。' },
+    { id:'atDailyCap', label:'每日最高', type:'number', value: at.dailyCap ?? 3000, min:1 },
+    { id:'atSource', label:'補錢來源（從哪扣）', type:'select', value: at.sourceId || (srcOptions[0]?.value || ''),
+      options: srcOptions.length ? srcOptions : [{ value:'', label:'（尚無來源帳戶可選）' }],
+      hint:'補錢是轉帳不是支出。聯名信用卡來源會增加應繳；簽帳金融卡/銀行來源餘額須足夠；錢包連結來源扣錢包餘額，錢包若有開自動儲值會接著從銀行補。' },
+    { id:'atMode', label:'觸發時', type:'select', value: at.mode || 'confirm',
+      options: [{ value:'confirm', label:'跳確認視窗，我按了才入帳（建議）' }, { value:'auto', label:'自動入帳，只跳通知' }] }
+  ];
+}
+function parseAutoTopup(vals, type) {
+  return {
+    enabled: vals.atEnabled === 'on',
+    trigger: ['insufficient', 'threshold', 'both'].includes(vals.atTrigger)
+      ? vals.atTrigger : (type === 'epay' ? 'threshold' : 'insufficient'),
+    threshold: Math.max(0, Number(vals.atThreshold) || 0),
+    amount: type === 'epay'
+      ? Math.max(1, Math.round(Number(vals.atAmount) || 500))
+      : Math.max(500, Math.round((Number(vals.atAmount) || 500) / 500) * 500),
+    singleCap: Math.max(1, Number(vals.atSingleCap) || (type === 'epay' ? 10000 : 1000)),
+    dailyCap: Math.max(1, Number(vals.atDailyCap) || 3000),
+    sourceId: vals.atSource || '',
+    mode: vals.atMode === 'auto' ? 'auto' : 'confirm'
+  };
+}
+function topupDailyUsed(cardId) {
+  const today = todayStr();
+  return state.txs.filter(t => t.autoTopup && t.toId === cardId &&
+    new Date(t.ts).toLocaleDateString('sv-SE') === today)
+    .reduce((sum, t) => sum + t.amount, 0);
+}
+function topupCardCap(card) {
+  // 電子票證儲值法定上限 10000；使用者自訂 limit 較小時以 limit 為準
+  const legal = card.type === 'transit' ? 10000 : Infinity;
+  return Math.min(legal, card.limit > 0 ? card.limit : Infinity);
+}
+// 依規則算建議加值：500 倍數、補足缺口、不超過單次/每日/卡片上限
+function suggestedTopup(card, spendAmount) {
+  const at = card.autoTopup;
+  const unit = at.amount || 500;
+  let need;
+  if (card.type === 'epay') {
+    // 自動儲值：重複補自訂金額，直到錢包餘額高於門檻
+    const repeats = Math.floor(((at.threshold || 0) - card.balance) / unit) + 1;
+    need = Math.max(unit, repeats * unit);
+  } else {
+    // 支出已扣：缺口 = -balance（餘額 200 消費 1200 -> balance -1000 -> 需加 1000）
+    need = Math.max(unit, Math.ceil(Math.max(0, -card.balance) / unit) * unit);
+  }
+  const caps = [at.singleCap || (card.type === 'epay' ? Infinity : 1000),
+    (at.dailyCap || 3000) - topupDailyUsed(card.id),
+    topupCardCap(card) - card.balance];
+  const cap = Math.min(...caps);
+  const minUnit = card.type === 'epay' ? 1 : unit;
+  if (cap < minUnit) return { amount: 0, cap, blocked: true };
+  let amt = Math.min(need, card.type === 'epay' ? cap : Math.floor(cap / unit) * unit);
+  return { amount: amt, cap, blocked: false, capped: amt < need };
+}
+function topupCandidates(onlyId, spendAmount) {
+  return activeWallets().filter(w => {
+    if (!((w.type === 'epay' || w.type === 'transit') && w.autoTopup?.enabled && w.autoTopup.sourceId)) return false;
+    if (onlyId && w.id !== onlyId) return false;
+    if (state.topupSnooze?.[w.id] === todayStr()) return false;
+    const trigger = w.autoTopup.trigger || (w.type === 'epay' ? 'threshold' : 'insufficient');
+    const byThreshold = (trigger === 'threshold' || trigger === 'both') &&
+      w.balance < (w.autoTopup.threshold || 0);
+    const byInsufficient = (trigger === 'insufficient' || trigger === 'both') &&
+      (w.balance < 0 || (spendAmount && w.balance < 0));
+    return byThreshold || byInsufficient;
+  });
+}
+async function executeTopup(card, source, amount) {
+  source.balance -= amount;
+  card.balance += amount;
+  await dbPut('wallets', source);
+  await dbPut('wallets', card);
+  await dbPut('txs', {
+    id: Date.now() + '', ts: Date.now(), type: 'transfer',
+    amount, fee: 0, fromId: source.id, toId: card.id,
+    note: `自動加值：${card.name}`, autoTopup: true
+  });
+}
+async function checkAutoTopups(onlyId, depth = 0, spendAmount = 0) {
+  if (topupChecking && depth === 0) return;
+  const cands = topupCandidates(onlyId, spendAmount);
+  if (!cands.length) return;
+  topupChecking = true;
+  try {
+    const card = cands[0];
+    const at = card.autoTopup;
+    const source = state.wallets.find(x => x.id === at.sourceId && !x.archived);
+    if (!source) { topupChecking = false; return; }
+    const sug = suggestedTopup(card, spendAmount);
+    const dailyUsed = topupDailyUsed(card.id);
+    if (sug.blocked) {
+      showToast(`⚠️ ${card.name} 今日已加值 ${fmt(dailyUsed)}（每日上限 ${fmt(at.dailyCap || 3000)}）或已達卡片上限，無法再自動加值`);
+      state.topupSnooze = state.topupSnooze || {};
+      state.topupSnooze[card.id] = todayStr();
+      await dbPut('meta', { key: 'topupSnooze', value: state.topupSnooze });
+      topupChecking = false;
+      return;
+    }
+    if (at.mode === 'auto') {
+      if (depth >= 5) { showToast(`⚠️ ${card.name} 已連續加值 5 次，請檢查設定`); topupChecking = false; return; }
+      await executeTopup(card, source, sug.amount);
+      await loadData();
+      showToast(`🔄 ${card.name} 已自動補錢 ${fmt(sug.amount)}（${source.name} → 餘額 ${fmt(card.balance)}）`);
+      topupChecking = false;
+      if (source.type === 'epay') return checkAutoTopups(source.id, depth + 1, 0);
+      return checkAutoTopups(onlyId, depth + 1, 0);
+    }
+    const srcTypes = card.type === 'epay' ? ['bank'] : ['credit', 'bank', 'epay'];
+    const srcOptions = sortedWallets(activeWallets().filter(x =>
+      srcTypes.includes(x.type) && x.id !== card.id))
+      .map(x => ({ value: x.id, label: `${x.ico} ${x.name}${x.type === 'credit' ? '（聯名信用卡，應繳 ' + fmt(Math.abs(Math.min(0, x.balance))) + '）' : x.type === 'epay' ? '（電支錢包，' + fmt(x.balance) + '）' : '（銀行帳戶，' + fmt(x.balance) + '）'}` }));
+    const reason = card.balance < 0
+      ? `餘額不足支付當次消費（目前 ${fmt(card.balance)}）`
+      : `餘額 ${fmt(card.balance)} 低於門檻 ${fmt(at.threshold)}`;
+    const isEpayCard = card.type === 'epay';
+    showFormModal(`🔄 ${card.name} ${isEpayCard ? '自動儲值' : '自動加值'}？`, [
+      { id:'amount', label:`${isEpayCard ? '儲值金額（補到高於門檻）' : '加值金額（500 的倍數）'} — ${reason}`,
+        type:'number', value: sug.amount, min:1,
+        hint:`今日已補 ${fmt(dailyUsed)} / 每日上限 ${fmt(at.dailyCap || 3000)}${isEpayCard ? '' : `；單次上限 ${fmt(at.singleCap || 1000)}；卡片上限 ${fmt(topupCardCap(card))}`}。補錢是轉帳不是支出。${isEpayCard ? '' : '離線設備（公車/捷運閘門等，依來源而定）不觸發，若這筆屬離線通路請按取消。'}取消＝今天不再提醒。` },
+      { id:'sourceId', label:'加值來源（聯名卡）', type:'select', value: at.sourceId, options: srcOptions }
+    ], async vals => {
+      const amount = Math.round(Number(vals.amount) || 0);
+      if (amount <= 0 || (!isEpayCard && amount % 500 !== 0)) { showToast('加值金額須為 500 的倍數'); return false; }
+      if (!isEpayCard && amount > (at.singleCap || 1000)) { showToast(`超過單次上限 ${fmt(at.singleCap || 1000)}`); return false; }
+      if (dailyUsed + amount > (at.dailyCap || 3000)) { showToast(`超過每日上限 ${fmt(at.dailyCap || 3000)}（今日已加 ${fmt(dailyUsed)}）`); return false; }
+      if (card.balance + amount > topupCardCap(card)) { showToast(`加值後超過卡片上限 ${fmt(topupCardCap(card))}`); return false; }
+      const src = state.wallets.find(x => x.id === vals.sourceId);
+      if (!src) { showToast('請選加值來源'); return false; }
+      if ((src.type === 'bank' || src.type === 'epay') && src.balance < amount) {
+        showToast(`⚠️ 來源 ${src.name} 餘額 ${fmt(src.balance)} 不足，實際自動補錢會失敗，仍照常入帳請自行核對`);
+      }
+      await executeTopup(card, src, amount);
+      await loadData();
+      showToast(`✅ ${card.name} 已補錢 ${fmt(amount)}，餘額 ${fmt(card.balance)}`);
+      topupChecking = false;
+      // 連鎖：來源錢包被扣到低於其門檻時，接著檢查自動儲值（銀行 -> 錢包）
+      if (src.type === 'epay') setTimeout(() => checkAutoTopups(src.id, depth + 1, 0), 300);
+      else setTimeout(() => checkAutoTopups(onlyId, depth + 1, 0), 300);
+    });
+    const cancelBtn = document.querySelector('#formModal .app-modal-actions .btn-ghost');
+    if (cancelBtn) {
+      const orig = cancelBtn.onclick;
+      cancelBtn.onclick = async () => {
+        state.topupSnooze = state.topupSnooze || {};
+        state.topupSnooze[card.id] = todayStr();
+        await dbPut('meta', { key: 'topupSnooze', value: state.topupSnooze });
+        topupChecking = false;
+        if (orig) orig();
+        else closeModal('formModal');
+        showToast(`今天不再提醒 ${card.name} 自動加值`);
+      };
+    }
+  } finally {
+    if (topupCandidates(onlyId).length === 0) topupChecking = false;
+  }
+}
+
 window.payCardBill = cardId => {
   const card = state.wallets.find(w => w.id === cardId);
   if (!card) return;
@@ -4974,6 +5233,9 @@ async function saveTx() {
     await loadData();
     switchTab('ledger');
     showToast(isEditing ? `✅ 已更新紀錄 ${fmt(amount)}` : (splitLabel ? `✅ 已記帳：${splitLabel}` : '✅ 已記帳 ' + fmt(amount)));
+    if (state.type === 'expense' && (wallet.type === 'epay' || wallet.type === 'transit')) {
+      setTimeout(() => checkAutoTopups(wallet.id, 0, amount), 400);
+    }
   } catch (err) {
     console.error('saveTx failed:', err);
     showToast('❌ 儲存失敗：' + (err?.message || err));
@@ -4984,9 +5246,14 @@ window.openModal = id => document.getElementById(id).classList.add('open');
 window.closeModal = id => document.getElementById(id).classList.remove('open');
 
 let confirmCallback = null;
-function showConfirm(title, msg, onOk) {
+function showConfirm(title, msg, onOk, okLabel) {
   document.getElementById('confirmTitle').textContent = title;
   document.getElementById('confirmMsg').textContent = msg;
+  document.getElementById('confirmOk').textContent = okLabel ||
+    (title.includes('刪除') ? '確定刪除' :
+     title.includes('還原') ? '確定還原' :
+     title.includes('封存') ? '改為封存' :
+     title.includes('重置') ? '清空重設' : '確定');
   confirmCallback = onOk;
   openModal('confirmModal');
 }
@@ -5019,7 +5286,7 @@ function showToast(msg) {
 let ppMode = 'bank';
 function openPresetPicker(mode) {
   ppMode = mode;
-  const titles = { bank: '🏦 新增銀行帳戶（初始清單）', card: '💳 新增信用卡（初始清單）', point: '🎟️ 新增電票 / 點數（初始清單）' };
+  const titles = { bank: '🏦 新增銀行帳戶', card: '💳 新增信用卡', point: '🎟️ 新增電票 / 點數', epay: '🚇 新增電支 / 交通卡（可多張）' };
   document.getElementById('ppTitle').textContent = titles[mode] || '選擇項目';
   document.getElementById('ppSearch').value = '';
   renderPresetPickerList('');
@@ -5028,7 +5295,7 @@ function openPresetPicker(mode) {
 
 function renderPresetPickerList(query) {
   const q = (query || '').trim().toLowerCase();
-  const list = ppMode === 'bank' ? PRESET_BANKS : (ppMode === 'card' ? PRESET_CARDS : PRESET_POINTS);
+  const list = ppMode === 'bank' ? PRESET_BANKS : ppMode === 'card' ? PRESET_CARDS : ppMode === 'epay' ? [...PRESET_TRANSIT, ...PRESET_EPAY] : PRESET_POINTS;
   const ownedIds = new Set(state.wallets.map(w => w.id));
   const filtered = list.filter(item => item.name.toLowerCase().includes(q));
   document.getElementById('ppList').innerHTML = filtered.map(item => {
@@ -5039,6 +5306,14 @@ function renderPresetPickerList(query) {
       return `<div class="preset-item" onclick="pickPresetItem('${item.id}')">
         <span>${item.ico} <b>${item.name}</b></span>
         <span style="font-size:11px;color:var(--primary);font-weight:700;">${count ? `已有 ${count} 個帳戶 · ＋ 再加一個` : '＋ 加入'}</span>
+      </div>`;
+    }
+    if (ppMode === 'epay') {
+      // 同一種電支/交通卡可以有多張，各自餘額與額度獨立
+      const count = state.wallets.filter(w => w.presetId === item.id || w.id === item.id).length;
+      return `<div class="preset-item" onclick="pickPresetItem('${item.id}')">
+        <span>${item.ico} <b>${item.name}</b> <span style="font-size:11px;color:var(--muted);">${item.type === 'transit' ? '交通卡' : '電子支付'}</span></span>
+        <span style="font-size:11px;color:var(--primary);font-weight:700;">${count ? `已有 ${count} 張 · ＋ 再加一張` : '＋ 加入'}</span>
       </div>`;
     }
     const owned = ownedIds.has(item.id);
@@ -5071,6 +5346,36 @@ window.pickPresetItem = id => {
       await dbPut('wallets', {
         id: wid, bankId: b.id, bankName, accountName, name: display,
         ico: b.ico, type: 'bank', balance: Number(vals.balance) || 0
+      });
+      await loadData(); showToast(`✅ 已加入 ${display}`);
+    });
+  } else if (ppMode === 'epay') {
+    const e = [...PRESET_TRANSIT, ...PRESET_EPAY].find(x => x.id === id);
+    if (!e) return;
+    const existing = state.wallets.filter(w => w.presetId === e.id || w.id === e.id);
+    showFormModal(existing.length ? `加入第 ${existing.length + 1} 張「${e.name}」` : `加入「${e.name}」`, [
+      { id:'cardLabel', label: existing.length ? '這張的名稱 / 用途（必填，方便分辨）' : '這張的名稱 / 用途（可空白）',
+        placeholder:'例如：通勤、備用、家人、末四碼 1234' },
+      { id:'balance', label:'目前餘額（可填 0）', type:'number', value:'0' },
+      { id:'limit', label:'額度上限（選填，0 表示不設）', type:'number', value:'0', min:0 },
+      ...autoTopupFields(e.type)
+    ], async vals => {
+      const label = (vals.cardLabel || '').trim();
+      if (existing.length && !label) { showToast(`已有 ${existing.length} 張${e.name}，請填名稱分辨`); return false; }
+      const display = label ? `${e.name} · ${label}` : e.name;
+      if (state.wallets.find(w => w.name === display)) {
+        showToast(`已有「${display}」，請換名稱分辨`); return false;
+      }
+      const autoTopup = parseAutoTopup(vals, e.type);
+      if (autoTopup.enabled && !autoTopup.sourceId) {
+        showToast('請先新增來源帳戶（銀行/聯名信用卡/電支錢包），或先關閉自動補錢'); return false;
+      }
+      const wid = (!existing.length && !state.wallets.find(w => w.id === e.id)) ? e.id : `${e.id}_${Date.now()}`;
+      await dbPut('wallets', {
+        id: wid, presetId: e.id, name: display, ico: e.ico, type: e.type,
+        balance: Number(vals.balance) || 0,
+        limit: Math.max(0, Number(vals.limit) || 0),
+        autoTopup
       });
       await loadData(); showToast(`✅ 已加入 ${display}`);
     });
@@ -5137,6 +5442,37 @@ function openCustomWalletForm(mode) {
       await dbPut('wallets', { id:'c_'+Date.now(), name:vals.name.trim(), ico:'💳', type:'credit', balance:0, billDay });
       await loadData(); showToast('✅ 已新增信用卡');
     });
+  } else if (mode === 'epay') {
+    showFormModal('自訂電支 / 交通卡', [
+      { id:'name', label:'名稱', placeholder:'例如：悠遊卡 · 通勤、街口支付 · 備用' },
+      { id:'wtype', label:'類型', type:'select', value:'transit',
+        options: [{ value:'transit', label:'交通卡（悠遊卡/一卡通/icash）' }, { value:'epay', label:'電子支付（LINE Pay/街口等）' }] },
+      { id:'balance', label:'目前餘額（可填 0）', type:'number', value:'0' },
+      { id:'limit', label:'額度上限（選填，0 表示不設）', type:'number', value:'0', min:0 },
+      ...autoTopupFields('transit')
+    ], async vals => {
+      const name = (vals.name || '').trim();
+      if (!name) { showToast('請輸入名稱'); return false; }
+      if (state.wallets.find(w => w.name === name)) {
+        showToast(`已有「${name}」，請換名稱分辨`); return false;
+      }
+      const autoTopup = parseAutoTopup(vals, vals.wtype);
+      if (autoTopup.enabled && !autoTopup.sourceId) {
+        showToast('請先新增來源帳戶（銀行/聯名信用卡/電支錢包），或先關閉自動補錢'); return false;
+      }
+      if (autoTopup.enabled && vals.wtype === 'epay') {
+        const src = state.wallets.find(x => x.id === autoTopup.sourceId);
+        if (!src || src.type !== 'bank') { showToast('電支錢包自動儲值來源只能選銀行帳戶'); return false; }
+        autoTopup.trigger = 'threshold';
+      }
+      await dbPut('wallets', {
+        id: 'e_' + Date.now(), name, ico: vals.wtype === 'transit' ? '🚇' : '📱',
+        type: vals.wtype, balance: Number(vals.balance) || 0,
+        limit: Math.max(0, Number(vals.limit) || 0),
+        autoTopup
+      });
+      await loadData(); showToast(`✅ 已新增 ${name}`);
+    });
   } else if (mode === 'point') {
     showFormModal('自訂電票 / 點數帳戶', [
       { id:'name', label:'帳戶名稱', placeholder:'例如：OPENPOINT、7-11商品卡' },
@@ -5170,10 +5506,19 @@ function getEligibleCreditTxs() {
 
 // === 備份與還原（v24）===
 const BACKUP_STORES = ['meta', 'wallets', 'txs', 'plans', 'inv_holdings', 'inv_txs', 'inv_dca'];
+const BACKUP_STORE_LABELS = { meta: '設定', wallets: '帳戶', txs: '交易', plans: '計畫', inv_holdings: '持股', inv_txs: '投資紀錄', inv_dca: '定期定額' };
+function backupCountsText(obj) {
+  return BACKUP_STORES.map(st => `${BACKUP_STORE_LABELS[st] || st} ${obj.data[st].length} 筆`).join('、');
+}
+function fmtBackupTime(iso) {
+  if (!iso) return '未知';
+  const d = new Date(iso);
+  return isNaN(d) ? iso : d.toLocaleString('zh-TW', { hour12: false });
+}
 async function buildBackupObject() {
   const data = {};
   for (const store of BACKUP_STORES) data[store] = await dbGetAll(store);
-  return { app: 'easy-ledger', version: 27, exportedAt: new Date().toISOString(), data };
+  return { app: 'easy-ledger', version: 35, exportedAt: new Date().toISOString(), data };
 }
 function downloadTextFile(text, filename, mime = 'application/json') {
   const a = document.createElement('a');
@@ -5217,7 +5562,7 @@ async function openBackupModal() {
   const obj = await buildBackupObject();
   backupTextCache = JSON.stringify(obj);
   const kb = Math.max(1, Math.round(backupTextCache.length / 1024));
-  const counts = BACKUP_STORES.map(st => `${st} ${obj.data[st].length} 筆`).join('、');
+  const counts = backupCountsText(obj);
   document.getElementById('backupTextArea').value = backupTextCache;
   setBackupStatus(`備份已產生（${kb} KB，${counts}）。選一種方式保存：分享檔案、下載檔案，或複製下方文字。`);
 }
@@ -5249,9 +5594,9 @@ async function handleRestoreText(text, sourceLabel) {
   catch (err) { return showToast('❌ 備份內容不是有效的 JSON，請確認選對檔案'); }
   const err = validateBackup(obj);
   if (err) return showToast('❌ ' + err);
-  const counts = BACKUP_STORES.map(st => `${st} ${obj.data[st].length} 筆`).join('、');
+  const counts = backupCountsText(obj);
   showConfirm('確認還原備份',
-    `來源：${sourceLabel}；備份時間：${obj.exportedAt || '未知'}（${counts}）。還原會取代目前全部資料，確定還原嗎？（建議先匯出目前備份）`,
+    `來源：${sourceLabel}；備份時間：${fmtBackupTime(obj.exportedAt)}（${counts}）。還原會取代目前全部資料，確定還原嗎？（建議先匯出目前備份）`,
     async () => {
       await restoreBackupObject(obj);
       showToast('✅ 還原完成');
@@ -5380,6 +5725,26 @@ function bindEvents() {
     area.select();
     setBackupStatus('已全選，請長按選「複製」，再貼到記事本保存。');
   };
+  const retryBtn = document.getElementById('btnDbRetry');
+  if (retryBtn) retryBtn.onclick = async () => {
+    try {
+      await ensureDB();
+      await loadData();
+      showToast('✅ 資料庫已開啟');
+    } catch (err) {
+      showToast('❌ 還是開不起來：' + (err?.message || err));
+    }
+  };
+  if (navigator.storage && navigator.storage.estimate) {
+    navigator.storage.estimate().then(est => {
+      const hint = document.getElementById('backupHint');
+      if (hint && est && est.quota) {
+        const usedMb = ((est.usage || 0) / 1048576).toFixed(1);
+        const quotaMb = Math.round(est.quota / 1048576);
+        hint.textContent += `（本機儲存已用約 ${usedMb} MB / 配額約 ${quotaMb} MB）`;
+      }
+    }).catch(() => {});
+  }
   if (location.protocol === 'file:') {
     const hint = document.getElementById('backupEnvHint');
     if (hint) hint.textContent = '⚠️ 你正用 HTML 檢視器開啟，選檔/下載/分享可能被擋。建議改用 Chrome 開啟此檔案；資料存在目前這個 App 裡，換瀏覽器前先用「複製備份文字」把資料搬過去還原。';
@@ -5415,6 +5780,7 @@ function bindEvents() {
     if (await hashPin(pin) === state.settings.pinHash) {
       pinUnlocked = true;
       document.getElementById('lockOverlay').classList.remove('open');
+      setTimeout(() => checkAutoTopups(), 600);
       document.getElementById('lockPinInput').value = '';
       document.getElementById('lockMsg').textContent = '';
     } else {
@@ -5502,7 +5868,7 @@ function bindEvents() {
       }
     });
     const csv = '\uFEFF' + rows.map(r => r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
-    const filename = `ledger_v27_${new Date().toISOString().slice(0,10)}.csv`;
+    const filename = `ledger_v35_${new Date().toISOString().slice(0,10)}.csv`;
     shareOrDownloadFile(csv, filename, 'text/csv').then(how => {
       if (how === 'download') showToast(`✅ CSV 已下載：${filename}，在「下載」資料夾`);
       else if (how === 'share') showToast('✅ CSV 已交給你選的位置');
@@ -5936,6 +6302,7 @@ function bindEvents() {
   });
 
   document.getElementById('btnAddBank').onclick = () => openPresetPicker('bank');
+  document.getElementById('btnAddEpay').onclick = () => openPresetPicker('epay');
   const ptInp = document.getElementById('pointDeductInput');
   if (ptInp) ptInp.oninput = updateSplitPreview;
   document.getElementById('btnAddPoint').onclick = () => openPresetPicker('point');
@@ -6021,6 +6388,7 @@ function bindEvents() {
   };
   document.getElementById('qlAddWallet').onclick = () => openModal('quickWalletTypeModal');
   document.getElementById('qwBank').onclick = () => { closeModal('quickWalletTypeModal'); openPresetPicker('bank'); };
+  document.getElementById('qwEpay').onclick = () => { closeModal('quickWalletTypeModal'); openPresetPicker('epay'); };
   document.getElementById('qwCard').onclick = () => { closeModal('quickWalletTypeModal'); openPresetPicker('card'); };
   document.getElementById('qwPoint').onclick = () => { closeModal('quickWalletTypeModal'); openPresetPicker('point'); };
   document.getElementById('qlAddPoint').onclick = () => openPresetPicker('point');
