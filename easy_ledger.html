@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>極簡無痛記帳 v26（備份視窗・版面修復）</title>
+<title>極簡無痛記帳 v27（資料庫自動等待）</title>
 <style>
   :root {
     --primary: #2563eb;
@@ -564,7 +564,7 @@
 <body>
 <div class="app">
   <header>
-    <h1>⚡ 極簡無痛記帳 v26</h1>
+    <h1>⚡ 極簡無痛記帳 v27</h1>
     <div style="display:flex; gap:6px;">
       <button class="icon-btn" id="btnPrivacy" title="隱藏/顯示金額">👁️</button>
       <button class="icon-btn" id="btnExport" title="匯出 CSV">⬇️</button>
@@ -1560,9 +1560,18 @@ const PRESET_POINTS = [
 const DB_NAME = 'EasyLedgerV14DB';
 const DB_VERSION = 2;
 let db = null;
+let dbReadyPromise = null;
+let dbOpenError = null;
 
 function openDB() {
-  return new Promise((res, rej) => {
+  if (db) return Promise.resolve(db);
+  if (dbReadyPromise) return dbReadyPromise;
+  dbReadyPromise = new Promise((res, rej) => {
+    if (typeof indexedDB === 'undefined' || !indexedDB) {
+      dbOpenError = new Error('這個瀏覽器/檢視器不支援 IndexedDB');
+      dbReadyPromise = null;
+      return rej(dbOpenError);
+    }
     try {
       const req = indexedDB.open(DB_NAME, DB_VERSION);
       req.onupgradeneeded = e => {
@@ -1571,51 +1580,80 @@ function openDB() {
           if (!d.objectStoreNames.contains(s)) d.createObjectStore(s, { keyPath: s === 'meta' ? 'key' : 'id' });
         });
       };
-      req.onsuccess = () => { db = req.result; res(db); };
-      req.onerror = () => { console.error('openDB error:', req.error); rej(req.error); };
+      req.onsuccess = () => { db = req.result; dbOpenError = null; res(db); };
+      req.onerror = () => {
+        console.error('openDB error:', req.error);
+        dbOpenError = req.error || new Error('資料庫開啟失敗');
+        dbReadyPromise = null;
+        rej(dbOpenError);
+      };
       req.onblocked = () => showToast('⚠️ 資料庫被其他分頁鎖定，請關閉重複分頁後重整');
-    } catch (err) { console.error('openDB exception:', err); rej(err); }
+    } catch (err) {
+      console.error('openDB exception:', err);
+      dbOpenError = err;
+      dbReadyPromise = null;
+      rej(err);
+    }
   });
+  return dbReadyPromise;
+}
+// 所有讀寫先等資料庫開好；開啟失敗就把真正原因丟出來，不再只說 DB not ready
+async function ensureDB() {
+  if (db) return db;
+  try {
+    return await openDB();
+  } catch (err) {
+    const detail = `${err?.name ? err.name + '：' : ''}${err?.message || err}`;
+    throw new Error(`本機資料庫開不起來（${detail}）。若用 HTML 檢視器或無痕模式開啟，請改用 Chrome 一般模式開啟此檔案。`);
+  }
 }
 
-const dbGetAll = s => new Promise((res, rej) => {
-  if (!db) return res([]);
-  try {
-    const req = db.transaction(s, 'readonly').objectStore(s).getAll();
-    req.onsuccess = e => res(e.target.result || []);
-    req.onerror = () => { console.error('dbGetAll error:', s, req.error); rej(req.error); };
-  } catch (err) { rej(err); }
-});
+const dbGetAll = async s => {
+  const d = await ensureDB();
+  return new Promise((res, rej) => {
+    try {
+      const req = d.transaction(s, 'readonly').objectStore(s).getAll();
+      req.onsuccess = e => res(e.target.result || []);
+      req.onerror = () => { console.error('dbGetAll error:', s, req.error); rej(req.error); };
+    } catch (err) { rej(err); }
+  });
+};
 
-const dbPut = (s, o) => new Promise((res, rej) => {
-  if (!db) { showToast('❌ 資料庫未就緒'); return rej(new Error('DB not ready')); }
-  try {
-    const tx = db.transaction(s, 'readwrite');
-    tx.objectStore(s).put(o);
-    tx.oncomplete = () => res();
-    tx.onerror = () => { showToast('❌ 寫入失敗：' + (tx.error?.message || s)); rej(tx.error); };
-  } catch (err) { showToast('❌ 寫入例外：' + err.message); rej(err); }
-});
+const dbPut = async (s, o) => {
+  const d = await ensureDB();
+  return new Promise((res, rej) => {
+    try {
+      const tx = d.transaction(s, 'readwrite');
+      tx.objectStore(s).put(o);
+      tx.oncomplete = () => res();
+      tx.onerror = () => { showToast('❌ 寫入失敗：' + (tx.error?.message || s)); rej(tx.error); };
+    } catch (err) { showToast('❌ 寫入例外：' + err.message); rej(err); }
+  });
+};
 
-const dbDelete = (s, id) => new Promise((res, rej) => {
-  if (!db) return rej(new Error('DB not ready'));
-  try {
-    const tx = db.transaction(s, 'readwrite');
-    tx.objectStore(s).delete(id);
-    tx.oncomplete = () => res();
-    tx.onerror = () => rej(tx.error);
-  } catch (err) { rej(err); }
-});
+const dbDelete = async (s, id) => {
+  const d = await ensureDB();
+  return new Promise((res, rej) => {
+    try {
+      const tx = d.transaction(s, 'readwrite');
+      tx.objectStore(s).delete(id);
+      tx.oncomplete = () => res();
+      tx.onerror = () => rej(tx.error);
+    } catch (err) { rej(err); }
+  });
+};
 
-const dbClear = s => new Promise((res, rej) => {
-  if (!db) return rej(new Error('DB not ready'));
-  try {
-    const tx = db.transaction(s, 'readwrite');
-    tx.objectStore(s).clear();
-    tx.oncomplete = () => res();
-    tx.onerror = () => rej(tx.error);
-  } catch (err) { rej(err); }
-});
+const dbClear = async s => {
+  const d = await ensureDB();
+  return new Promise((res, rej) => {
+    try {
+      const tx = d.transaction(s, 'readwrite');
+      tx.objectStore(s).clear();
+      tx.oncomplete = () => res();
+      tx.onerror = () => rej(tx.error);
+    } catch (err) { rej(err); }
+  });
+};
 
 window.addEventListener('error', e => showToast('⚠️ 程式錯誤：' + e.message));
 window.addEventListener('unhandledrejection', e => showToast('⚠️ 錯誤：' + (e.reason?.message || e.reason)));
@@ -2002,7 +2040,7 @@ async function init() {
     if (!meta.find(m => m.key === 'initialized')) openOnboarding();
     else await loadData();
   } catch (err) {
-    showToast('❌ 無法開啟本機資料庫：' + (err?.message || '請改用 Chrome / Edge 或透過 localhost 開啟'));
+    showToast('❌ ' + (err?.message || '無法開啟本機資料庫，請改用 Chrome 一般模式開啟'));
   }
 }
 
@@ -5135,7 +5173,7 @@ const BACKUP_STORES = ['meta', 'wallets', 'txs', 'plans', 'inv_holdings', 'inv_t
 async function buildBackupObject() {
   const data = {};
   for (const store of BACKUP_STORES) data[store] = await dbGetAll(store);
-  return { app: 'easy-ledger', version: 26, exportedAt: new Date().toISOString(), data };
+  return { app: 'easy-ledger', version: 27, exportedAt: new Date().toISOString(), data };
 }
 function downloadTextFile(text, filename, mime = 'application/json') {
   const a = document.createElement('a');
@@ -5464,7 +5502,7 @@ function bindEvents() {
       }
     });
     const csv = '\uFEFF' + rows.map(r => r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
-    const filename = `ledger_v26_${new Date().toISOString().slice(0,10)}.csv`;
+    const filename = `ledger_v27_${new Date().toISOString().slice(0,10)}.csv`;
     shareOrDownloadFile(csv, filename, 'text/csv').then(how => {
       if (how === 'download') showToast(`✅ CSV 已下載：${filename}，在「下載」資料夾`);
       else if (how === 'share') showToast('✅ CSV 已交給你選的位置');
