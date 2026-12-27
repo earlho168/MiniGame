@@ -307,7 +307,7 @@
   }
   .period-switch-v9 {
     display: grid; grid-template-columns: repeat(6, 1fr); gap: 3px;
-    background: #e2e8f0; padding: 3px; border-radius: 10px; margin-bottom: 10px;
+    background: #e2e8f0; padding: 3px; border-radius: 10px; margin-bottom: 8px;
   }
   .period-switch-v9 button {
     border: none; background: transparent; padding: 6px 2px; border-radius: 8px;
@@ -316,6 +316,26 @@
   .period-switch-v9 button.active {
     background: #fff; color: var(--primary); box-shadow: 0 1px 3px rgba(0,0,0,0.1);
   }
+
+  /* Period Stepper (Prev / Current Range / Next / Today) */
+  .period-nav {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    background: #f8fafc; border: 1px solid var(--border); border-radius: 10px;
+    padding: 5px 8px; margin-bottom: 10px;
+  }
+  .period-nav button {
+    border: 1px solid var(--border); background: #fff; color: var(--text);
+    border-radius: 8px; padding: 4px 9px; font-size: 12px; font-weight: 700; cursor: pointer;
+  }
+  .period-nav button:active { background: #eff6ff; border-color: var(--primary); color: var(--primary); }
+  .period-nav .range-label {
+    flex: 1; text-align: center; font-size: 12px; font-weight: 700; color: var(--text);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .period-nav .btn-today {
+    background: #dbeafe; color: var(--primary-dark); border-color: #bfdbfe; font-size: 11px; padding: 4px 8px;
+  }
+
   .bar-fill.warn { background: #f59e0b; }
   .bar-fill.over { background: var(--expense); }
   .plan-actions { display: flex; gap: 5px; align-items: center; margin-top: 6px; justify-content: flex-end; }
@@ -389,7 +409,7 @@
     padding: 10px; margin-top: 10px; font-size: 12px; color: #1e3a8a; line-height: 1.6;
   }
 
-  /* Wave 1 Reports */
+  /* Wave 1 & Wave 2 Reports */
   .rank-row { padding: 8px 0; border-bottom: 1px solid var(--border); }
   .rank-row:last-child { border-bottom: none; }
   .rank-meta { font-size: 11px; color: var(--muted); }
@@ -397,6 +417,27 @@
     font-size: 10px; background: #f1f5f9; color: var(--muted);
     padding: 2px 6px; border-radius: 6px; font-weight: 600;
   }
+  .kpi-strip {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px;
+  }
+  .kpi-box {
+    background: #f8fafc; border: 1px solid var(--border); border-radius: 10px;
+    padding: 8px; text-align: center;
+  }
+  .kpi-box .k-lbl { font-size: 10px; color: var(--muted); }
+  .kpi-box .k-val { font-size: 14px; font-weight: 800; margin-top: 2px; }
+  .stack-chart {
+    display: flex; align-items: flex-end; justify-content: space-between; gap: 6px;
+    height: 132px; padding: 12px 4px 2px; border-bottom: 1px solid var(--border);
+  }
+  .stack-col {
+    flex: 1; display: flex; flex-direction: column; align-items: center; height: 100%; justify-content: flex-end;
+    min-width: 0;
+  }
+  .stack-track { width: 100%; max-width: 34px; flex: 1; display: flex; flex-direction: column; justify-content: flex-end; }
+  .stack-seg.rec { background: var(--primary); border-radius: 4px 4px 0 0; }
+  .stack-seg.ins { background: #f59e0b; }
+  .stack-top { font-size: 9px; font-weight: 700; color: var(--text); margin-bottom: 2px; white-space: nowrap; }
 </style>
 </head>
 <body>
@@ -503,6 +544,12 @@
           <button data-p="year">年</button>
           <button data-p="custom">自訂</button>
         </div>
+        <div class="period-nav" id="ledgerPeriodNav">
+          <button type="button" id="ledgerPrevBtn">◀ 上一期</button>
+          <span class="range-label" id="ledgerRangeLabel">本月</span>
+          <button type="button" class="btn-today" id="ledgerTodayBtn" style="display:none;">回本期</button>
+          <button type="button" id="ledgerNextBtn">下一期 ▶</button>
+        </div>
         <div class="custom-range-box" id="ledgerCustomRangeBox">
           <input type="date" id="ledgerRangeStart">
           <span style="font-size:12px;color:var(--muted);">～</span>
@@ -540,6 +587,12 @@
           <button data-p="halfyear">半年</button>
           <button data-p="year">年</button>
           <button data-p="custom">自訂</button>
+        </div>
+        <div class="period-nav" id="reportPeriodNav">
+          <button type="button" id="reportPrevBtn">◀ 上一期</button>
+          <span class="range-label" id="reportRangeLabel">本月</span>
+          <button type="button" class="btn-today" id="reportTodayBtn" style="display:none;">回本期</button>
+          <button type="button" id="reportNextBtn">下一期 ▶</button>
         </div>
         <div class="custom-range-box" id="customRangeBox">
           <input type="date" id="rangeStart">
@@ -596,6 +649,24 @@
           <span style="font-size:11px; color:var(--muted);">依結帳日推算</span>
         </div>
         <div id="cardBillingArea"></div>
+      </div>
+
+      <!-- Wave 2: Points & Vouchers Benefit -->
+      <div class="card">
+        <div class="row" style="margin-bottom:8px;">
+          <span style="font-weight:700; font-size:14px;">🎟️ 點數 / 禮券折抵效益</span>
+          <span style="font-size:11px; color:var(--muted);" id="pointsBenefitCount"></span>
+        </div>
+        <div id="pointsBenefitArea"></div>
+      </div>
+
+      <!-- Wave 2: Future 6-Month Fixed & Installment Cashflow -->
+      <div class="card">
+        <div class="row" style="margin-bottom:8px;">
+          <span style="font-weight:700; font-size:14px;">📅 未來 6 個月剛性支出預估</span>
+          <span style="font-size:11px; color:var(--muted);">固定週期 + 未繳清分期</span>
+        </div>
+        <div id="futureCashflowArea"></div>
       </div>
 
       <div class="card" id="catBudgetProgressCard">
@@ -1052,7 +1123,7 @@ const PRESET_POINTS = [
   { id:'p_edenred', name:'即享券 / 宜睿電子券', ico:'🎫', type:'point', unit:'元', ratePts:1, rateTwd:1 }
 ];
 
-// === 3. IndexedDB（含完整錯誤處理） ===
+// === 3. IndexedDB ===
 const DB_NAME = 'EasyLedgerV14DB';
 let db = null;
 
@@ -1133,7 +1204,9 @@ let state = {
   trfToId: '',
   hideMoney: false,
   reportPeriod: 'month',
+  reportOffset: 0,
   ledgerPeriod: 'month',
+  ledgerOffset: 0,
   ledgerWalletFilter: '',
   ledgerCustomStart: '',
   ledgerCustomEnd: '',
@@ -1766,31 +1839,65 @@ function getWalletImpact(t, wid) {
 const PIE_COLORS = ['#ef4444','#f97316','#f59e0b','#10b981','#06b6d4','#3b82f6','#6366f1','#8b5cf6','#ec4899','#14b8a6','#84cc16','#64748b'];
 const PERIOD_LABELS = { day:'今日', week:'本週', month:'本月', halfyear:'近半年', year:'今年', custom:'自訂區間' };
 
-function getPeriodRange(period, customStartStr, customEndStr) {
+function fmtShortDate(d) {
+  return `${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}`;
+}
+
+function getPeriodRange(period, customStartStr, customEndStr, offset = 0) {
   const now = new Date();
   const y = now.getFullYear(), m = now.getMonth(), d = now.getDate();
-  const end = new Date(y, m, d, 23, 59, 59, 999).getTime();
-  let start;
-  if (period === 'day') {
-    start = new Date(y, m, d, 0, 0, 0, 0).getTime();
-  } else if (period === 'week') {
-    const dayOfWeek = (now.getDay() + 6) % 7;
-    start = new Date(y, m, d - dayOfWeek, 0, 0, 0, 0).getTime();
-  } else if (period === 'month') {
-    start = new Date(y, m, 1, 0, 0, 0, 0).getTime();
-  } else if (period === 'halfyear') {
-    start = new Date(y, m - 5, 1, 0, 0, 0, 0).getTime();
-  } else if (period === 'custom') {
+
+  if (period === 'custom') {
     const sStr = customStartStr || state.customStart;
     const eStr = customEndStr || state.customEnd;
+    const endDefault = new Date(y, m, d, 23, 59, 59, 999).getTime();
     const s = sStr ? dateStrToTs(sStr, false) : new Date(y, m, 1).getTime();
     const sDt = new Date(s);
-    const e = eStr ? dateStrToTs(eStr, true) : end;
-    return { start: new Date(sDt.getFullYear(), sDt.getMonth(), sDt.getDate(), 0, 0, 0, 0).getTime(), end: Math.max(s, e) };
-  } else {
-    start = new Date(y, 0, 1, 0, 0, 0, 0).getTime();
+    const startTs = new Date(sDt.getFullYear(), sDt.getMonth(), sDt.getDate(), 0, 0, 0, 0).getTime();
+    const endTs = eStr ? dateStrToTs(eStr, true) : endDefault;
+    const finalEnd = Math.max(startTs, endTs);
+    const eDt = new Date(finalEnd);
+    return { start: startTs, end: finalEnd, label: `${fmtShortDate(sDt)} ～ ${fmtShortDate(eDt)}` };
   }
-  return { start, end };
+
+  let sDt, eDt, label;
+  if (period === 'day') {
+    sDt = new Date(y, m, d + offset, 0, 0, 0, 0);
+    eDt = new Date(y, m, d + offset, 23, 59, 59, 999);
+    label = offset === 0 ? `今日 (${fmtShortDate(sDt)})` : (offset === -1 ? `昨日 (${fmtShortDate(sDt)})` : fmtShortDate(sDt));
+  } else if (period === 'week') {
+    const dow = (now.getDay() + 6) % 7;
+    sDt = new Date(y, m, d - dow + offset * 7, 0, 0, 0, 0);
+    eDt = new Date(sDt.getFullYear(), sDt.getMonth(), sDt.getDate() + 6, 23, 59, 59, 999);
+    label = offset === 0 ? `本週 (${sDt.getMonth()+1}/${sDt.getDate()}~${eDt.getMonth()+1}/${eDt.getDate()})` : `${sDt.getMonth()+1}/${sDt.getDate()}~${eDt.getMonth()+1}/${eDt.getDate()}`;
+  } else if (period === 'month') {
+    sDt = new Date(y, m + offset, 1, 0, 0, 0, 0);
+    eDt = new Date(y, m + offset + 1, 0, 23, 59, 59, 999);
+    label = offset === 0 ? `本月 (${sDt.getFullYear()}/${sDt.getMonth()+1})` : `${sDt.getFullYear()}/${sDt.getMonth()+1}`;
+  } else if (period === 'halfyear') {
+    sDt = new Date(y, m - 5 + offset * 6, 1, 0, 0, 0, 0);
+    eDt = new Date(y, m + offset * 6 + 1, 0, 23, 59, 59, 999);
+    label = offset === 0 ? `近半年 (${sDt.getFullYear()}/${sDt.getMonth()+1}~${eDt.getMonth()+1})` : `${sDt.getFullYear()}/${sDt.getMonth()+1}~${eDt.getFullYear()}/${eDt.getMonth()+1}`;
+  } else {
+    sDt = new Date(y + offset, 0, 1, 0, 0, 0, 0);
+    eDt = new Date(y + offset, 11, 31, 23, 59, 59, 999);
+    label = offset === 0 ? `今年 (${sDt.getFullYear()})` : `${sDt.getFullYear()} 年`;
+  }
+  return { start: sDt.getTime(), end: eDt.getTime(), label };
+}
+
+function syncPeriodNavUI(prefix, period, offset) {
+  const nav = document.getElementById(prefix + 'PeriodNav');
+  if (!nav) return;
+  if (period === 'custom') {
+    nav.style.display = 'none';
+    return;
+  }
+  nav.style.display = 'flex';
+  const range = getPeriodRange(period, '', '', offset);
+  document.getElementById(prefix + 'RangeLabel').textContent = range.label;
+  const todayBtn = document.getElementById(prefix + 'TodayBtn');
+  if (todayBtn) todayBtn.style.display = offset !== 0 ? 'inline-block' : 'none';
 }
 
 function renderLedger() {
@@ -1800,6 +1907,8 @@ function renderLedger() {
   const activeWallet = wid ? state.wallets.find(w => w.id === wid) : null;
   const isPointWallet = activeWallet && activeWallet.type === 'point';
   const unit = isPointWallet ? (activeWallet.unit || '點') : '';
+
+  syncPeriodNavUI('ledger', period, state.ledgerOffset);
 
   const filterRow = document.getElementById('ledgerWalletFilterRow');
   filterRow.innerHTML =
@@ -1832,7 +1941,7 @@ function renderLedger() {
     });
   }
 
-  const { start, end } = getPeriodRange(period, state.ledgerCustomStart, state.ledgerCustomEnd);
+  const { start, end, label: rangeLabel } = getPeriodRange(period, state.ledgerCustomStart, state.ledgerCustomEnd, state.ledgerOffset);
   const periodTxs = state.txs.filter(t => t.ts >= start && t.ts <= end && isTxRelatedToWallet(t, wid));
 
   let inc = 0, exp = 0;
@@ -1858,8 +1967,8 @@ function renderLedger() {
   }
 
   document.getElementById('ledgerListTitle').textContent = activeWallet
-    ? `${activeWallet.ico} ${activeWallet.name} 歷程（${pLabel}）`
-    : `帳本清單（${pLabel}）`;
+    ? `${activeWallet.ico} ${activeWallet.name} 歷程（${rangeLabel}）`
+    : `帳本清單（${rangeLabel}）`;
   document.getElementById('txCount').textContent = periodTxs.length + ' 筆';
 
   document.getElementById('txList').innerHTML = periodTxs.map(t => {
@@ -2067,48 +2176,47 @@ function renderPieChart(catMap, total, mode) {
   </div>`;
 }
 
-function renderBarChart(period, txs) {
+function renderBarChart(period, offset, txs) {
   const area = document.getElementById('barChartArea');
   const labelEl = document.getElementById('barRangeLabel');
-  const now = new Date();
-  const y = now.getFullYear(), m = now.getMonth(), d = now.getDate();
+  const { start, end, label } = getPeriodRange(period, state.customStart, state.customEnd, offset);
+  const sDt = new Date(start);
+  const y = sDt.getFullYear(), m = sDt.getMonth(), d = sDt.getDate();
   let buckets = [];
 
   if (period === 'day') {
-    labelEl.textContent = '今日（依時段）';
+    labelEl.textContent = `${label}（依時段）`;
     const slots = [['0-6時',0,5],['6-12時',6,11],['12-18時',12,17],['18-24時',18,23]];
-    buckets = slots.map(([label, h1, h2]) => ({
-      label, s: new Date(y, m, d, h1, 0, 0).getTime(), e: new Date(y, m, d, h2, 59, 59, 999).getTime(), inc:0, exp:0
+    buckets = slots.map(([lbl, h1, h2]) => ({
+      label: lbl, s: new Date(y, m, d, h1, 0, 0).getTime(), e: new Date(y, m, d, h2, 59, 59, 999).getTime(), inc:0, exp:0
     }));
   } else if (period === 'week') {
-    labelEl.textContent = '本週（週一至週日）';
-    const dow = (now.getDay() + 6) % 7;
+    labelEl.textContent = `${label}（週一至週日）`;
     const names = ['一','二','三','四','五','六','日'];
     for (let i = 0; i < 7; i++) {
       buckets.push({
-        label: '週'+names[i], s: new Date(y, m, d - dow + i, 0, 0, 0).getTime(), e: new Date(y, m, d - dow + i, 23, 59, 59, 999).getTime(), inc:0, exp:0
+        label: '週'+names[i], s: new Date(y, m, d + i, 0, 0, 0).getTime(), e: new Date(y, m, d + i, 23, 59, 59, 999).getTime(), inc:0, exp:0
       });
     }
   } else if (period === 'month') {
-    labelEl.textContent = '本月（依週次）';
+    labelEl.textContent = `${label}（依週次）`;
     const lastDay = new Date(y, m + 1, 0).getDate();
     const ranges = [[1,7],[8,14],[15,21],[22,28],[29,lastDay]].filter(([a,b])=>a<=b);
     buckets = ranges.map(([a,b],i) => ({
       label: `W${i+1}`, s: new Date(y, m, a, 0, 0, 0).getTime(), e: new Date(y, m, b, 23, 59, 59, 999).getTime(), inc:0, exp:0
     }));
   } else if (period === 'halfyear') {
-    labelEl.textContent = '近半年（依月份）';
-    for (let i = 5; i >= 0; i--) {
-      const dt = new Date(y, m - i, 1);
+    labelEl.textContent = `${label}（依月份）`;
+    for (let i = 0; i < 6; i++) {
+      const dt = new Date(y, m + i, 1);
       const sy = dt.getFullYear(), sm = dt.getMonth();
       buckets.push({
         label: `${sm+1}月`, s: new Date(sy, sm, 1, 0, 0, 0).getTime(), e: new Date(sy, sm + 1, 0, 23, 59, 59, 999).getTime(), inc:0, exp:0
       });
     }
   } else if (period === 'custom') {
-    const { start, end } = getPeriodRange('custom');
     const diffDays = Math.max(1, Math.round((end - start) / 86400000));
-    labelEl.textContent = `${state.customStart || ''} ～ ${state.customEnd || ''}`;
+    labelEl.textContent = label;
     if (diffDays <= 14) {
       for (let i = 0; i < diffDays; i++) {
         const dt = new Date(start + i * 86400000);
@@ -2128,7 +2236,7 @@ function renderBarChart(period, txs) {
       }
     }
   } else {
-    labelEl.textContent = '今年（依月份）';
+    labelEl.textContent = `${label}（依月份）`;
     for (let i = 0; i < 12; i++) {
       buckets.push({
         label: `${i+1}`, s: new Date(y, i, 1, 0, 0, 0).getTime(), e: new Date(y, i + 1, 0, 23, 59, 59, 999).getTime(), inc:0, exp:0
@@ -2289,10 +2397,137 @@ function renderCardBilling() {
   }).join('');
 }
 
+// === Wave 2 Reports Helpers ===
+function renderPointsBenefit(expTxs, totalExp) {
+  const area = document.getElementById('pointsBenefitArea');
+  const countEl = document.getElementById('pointsBenefitCount');
+  let totalCashSaved = 0, totalPtsUsed = 0, txCount = 0;
+  const byWallet = {};
+
+  expTxs.forEach(t => {
+    const ptAmt = t.pointAmt || 0;
+    const ptCash = t.pointCashAmt !== undefined ? t.pointCashAmt : ptAmt;
+    if (!t.pointWalletId || ptCash <= 0) return;
+    totalCashSaved += ptCash;
+    totalPtsUsed += ptAmt;
+    txCount += 1;
+    if (!byWallet[t.pointWalletId]) byWallet[t.pointWalletId] = { cash: 0, pts: 0, count: 0 };
+    byWallet[t.pointWalletId].cash += ptCash;
+    byWallet[t.pointWalletId].pts += ptAmt;
+    byWallet[t.pointWalletId].count += 1;
+  });
+
+  countEl.textContent = txCount ? `${txCount} 筆折抵` : '';
+  if (totalCashSaved <= 0) {
+    area.innerHTML = '<div style="font-size:13px;color:var(--muted);padding:6px 0;">此區間尚無點數 / 禮券折抵紀錄</div>';
+    return;
+  }
+
+  const actualPaid = Math.max(0, totalExp - totalCashSaved);
+  const savePct = totalExp > 0 ? Math.round(totalCashSaved / totalExp * 100) : 0;
+
+  const detailHtml = Object.entries(byWallet).sort((a,b) => b[1].cash - a[1].cash).map(([pid, info]) => {
+    const w = state.wallets.find(x => x.id === pid);
+    const unit = w?.unit || '點';
+    return `<div class="rank-row" style="cursor:pointer;" onclick="viewWalletHistory('${pid}')">
+      <div class="row">
+        <span style="font-size:13px;font-weight:700;">${w ? `${w.ico} ${w.name}` : '點數帳戶'}</span>
+        <span style="font-size:13px;font-weight:800;color:#d97706;">折 ${fmt(info.cash)}</span>
+      </div>
+      <div class="rank-meta">消耗 ${info.pts.toLocaleString()} ${unit} · ${info.count} 筆</div>
+    </div>`;
+  }).join('');
+
+  area.innerHTML = `<div class="kpi-strip">
+    <div class="kpi-box"><div class="k-lbl">帳面消費</div><div class="k-val">${fmt(totalExp)}</div></div>
+    <div class="kpi-box"><div class="k-lbl">折抵省下</div><div class="k-val" style="color:#d97706;">${fmt(totalCashSaved)} (${savePct}%)</div></div>
+    <div class="kpi-box"><div class="k-lbl">實際扣款</div><div class="k-val" style="color:var(--primary);">${fmt(actualPaid)}</div></div>
+  </div>${detailHtml}`;
+}
+
+function getRecurringMonthlyEquivalent(p) {
+  const freq = p.freq || 'month';
+  if (freq === 'month') return p.amount;
+  if (freq === 'quarter') return Math.round(p.amount / 3);
+  if (freq === 'halfyear') return Math.round(p.amount / 6);
+  if (freq === 'year') return Math.round(p.amount / 12);
+  if (freq === 'week') return Math.round(p.amount * 4.33);
+  const days = Math.max(1, Number(p.customDays) || 30);
+  return Math.round(p.amount * (30 / days));
+}
+
+function renderFutureCashflow() {
+  const area = document.getElementById('futureCashflowArea');
+  const recExp = state.plans.filter(p => p.kind === 'recurring' && p.txType !== 'income');
+  const insPlans = state.plans.filter(p => p.kind === 'install');
+
+  if (!recExp.length && !insPlans.length) {
+    area.innerHTML = '<div style="font-size:13px;color:var(--muted);padding:6px 0;">尚無固定支出或分期計畫，可至「週期/分期」新增</div>';
+    return;
+  }
+
+  const now = new Date();
+  const months = [];
+  for (let i = 0; i < 6; i++) {
+    const dt = new Date(now.getFullYear(), now.getMonth() + i, 1);
+    const label = `${dt.getMonth() + 1}月`;
+    let recAmt = 0;
+    recExp.forEach(p => {
+      const freq = p.freq || 'month';
+      if (freq === 'month' || freq === 'week' || freq === 'custom') {
+        recAmt += getRecurringMonthlyEquivalent(p);
+      } else {
+        const nextD = p.nextDate ? new Date(p.nextDate + 'T00:00:00') : now;
+        const stepM = freq === 'quarter' ? 3 : (freq === 'halfyear' ? 6 : 12);
+        const diffM = (dt.getFullYear() - nextD.getFullYear()) * 12 + (dt.getMonth() - nextD.getMonth());
+        if (diffM >= 0 && diffM % stepM === 0) recAmt += p.amount;
+      }
+    });
+
+    let insAmt = 0;
+    insPlans.forEach(p => {
+      const paid = p.paidCount || 0;
+      const remain = Math.max(0, p.months - paid);
+      if (i < remain) {
+        const calc = calcInstallmentPMT(p.total, p.apr || 0, p.months);
+        insAmt += calc.perPayment;
+      }
+    });
+
+    months.push({ label, recAmt, insAmt, total: recAmt + insAmt });
+  }
+
+  const maxTotal = Math.max(1, ...months.map(m => m.total));
+  const cols = months.map(m => {
+    const recH = m.recAmt > 0 ? Math.max(3, Math.round(m.recAmt / maxTotal * 92)) : 0;
+    const insH = m.insAmt > 0 ? Math.max(3, Math.round(m.insAmt / maxTotal * 92)) : 0;
+    return `<div class="stack-col">
+      <div class="stack-top">${state.hideMoney ? '**' : Math.round(m.total/1000)+'k'}</div>
+      <div class="stack-track">
+        <div class="stack-seg rec" style="height:${recH}%;" title="固定 ${fmt(m.recAmt)}"></div>
+        <div class="stack-seg ins" style="height:${insH}%;" title="分期 ${fmt(m.insAmt)}"></div>
+      </div>
+      <div class="bar-label">${m.label}</div>
+    </div>`;
+  }).join('');
+
+  const nextMonth = months[0];
+  area.innerHTML = `<div style="font-size:12px;color:var(--muted);margin-bottom:6px;">
+    本月預估剛性支出：<b style="color:var(--text);font-size:14px;">${fmt(nextMonth.total)}</b>（固定 ${fmt(nextMonth.recAmt)} + 分期 ${fmt(nextMonth.insAmt)}）
+  </div>
+  <div class="stack-chart">${cols}</div>
+  <div class="bar-legend">
+    <span><span class="legend-dot" style="background:var(--primary);margin-right:4px;"></span>固定週期</span>
+    <span><span class="legend-dot" style="background:#f59e0b;margin-right:4px;"></span>未繳清分期</span>
+  </div>`;
+}
+
 function renderHistory() {
   const period = state.reportPeriod;
   const pLabel = PERIOD_LABELS[period];
-  const { start, end } = getPeriodRange(period);
+  syncPeriodNavUI('report', period, state.reportOffset);
+
+  const { start, end, label: rangeLabel } = getPeriodRange(period, state.customStart, state.customEnd, state.reportOffset);
   const periodTxs = state.txs.filter(t => t.ts >= start && t.ts <= end);
 
   let inc = 0, exp = 0;
@@ -2302,7 +2537,7 @@ function renderHistory() {
     else if (t.type === 'expense') { exp += t.amount; expCatMap[t.mainCat] = (expCatMap[t.mainCat]||0) + t.amount; expTxs.push(t); }
   });
 
-  document.getElementById('periodNetLabel').textContent = `${pLabel}淨收支`;
+  document.getElementById('periodNetLabel').textContent = `${rangeLabel}淨收支`;
   document.getElementById('monthInc').textContent = '收入 ' + fmt(inc);
   document.getElementById('monthExp').textContent = '支出 ' + fmt(exp);
   document.getElementById('monthNet').textContent = fmt(inc - exp);
@@ -2355,7 +2590,9 @@ function renderHistory() {
   renderTopMerchants(expTxs, exp);
   renderPaymentMethods(expTxs, exp);
   renderCardBilling();
-  renderBarChart(period, periodTxs);
+  renderPointsBenefit(expTxs, exp);
+  renderFutureCashflow();
+  renderBarChart(period, state.reportOffset, state.txs);
 }
 
 function renderPlans() {
@@ -2960,27 +3197,37 @@ function bindEvents() {
     btn.onclick = () => switchTab(btn.dataset.tab);
   });
 
+  // Ledger Period & Navigation
   document.querySelectorAll('#ledgerPeriodSwitch button').forEach(btn => {
     btn.onclick = () => {
       document.querySelectorAll('#ledgerPeriodSwitch button').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
       state.ledgerPeriod = btn.dataset.p;
+      state.ledgerOffset = 0;
       document.getElementById('ledgerCustomRangeBox').classList.toggle('open', state.ledgerPeriod === 'custom');
       renderLedger();
     };
   });
+  document.getElementById('ledgerPrevBtn').onclick = () => { state.ledgerOffset -= 1; renderLedger(); };
+  document.getElementById('ledgerNextBtn').onclick = () => { state.ledgerOffset += 1; renderLedger(); };
+  document.getElementById('ledgerTodayBtn').onclick = () => { state.ledgerOffset = 0; renderLedger(); };
   document.getElementById('ledgerRangeStart').onchange = e => { state.ledgerCustomStart = e.target.value; renderLedger(); };
   document.getElementById('ledgerRangeEnd').onchange = e => { state.ledgerCustomEnd = e.target.value; renderLedger(); };
 
+  // Report Period & Navigation
   document.querySelectorAll('#periodSwitch button').forEach(btn => {
     btn.onclick = () => {
       document.querySelectorAll('#periodSwitch button').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
       state.reportPeriod = btn.dataset.p;
+      state.reportOffset = 0;
       document.getElementById('customRangeBox').classList.toggle('open', state.reportPeriod === 'custom');
       renderHistory();
     };
   });
+  document.getElementById('reportPrevBtn').onclick = () => { state.reportOffset -= 1; renderHistory(); };
+  document.getElementById('reportNextBtn').onclick = () => { state.reportOffset += 1; renderHistory(); };
+  document.getElementById('reportTodayBtn').onclick = () => { state.reportOffset = 0; renderHistory(); };
   document.getElementById('rangeStart').onchange = e => { state.customStart = e.target.value; renderHistory(); };
   document.getElementById('rangeEnd').onchange = e => { state.customEnd = e.target.value; renderHistory(); };
 
