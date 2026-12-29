@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>台灣 銀行/錢包/商店 Favicon 預覽與打包工具</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --success: #22c55e;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
+    }
+    .container { max-width: 1200px; margin: 0 auto; }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+    h1 { margin: 0; font-size: 1.35rem; }
+    .subtitle { color: var(--muted); font-size: 0.85rem; margin-top: 4px; }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    button, .tab {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.88rem;
+      transition: all 0.15s;
+    }
+    button:hover, .tab:hover { border-color: var(--accent); }
+    .tab.active {
+      background: var(--accent);
+      color: #0f172a;
+      font-weight: 700;
+      border-color: var(--accent);
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: #0f172a;
+      font-weight: 700;
+      border: none;
+    }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-success {
+      background: var(--success);
+      color: #052e16;
+      font-weight: 700;
+      border: none;
+    }
+    input[type="text"] {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      flex: 1;
+      min-width: 180px;
+    }
+    .stats {
+      margin-left: auto;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+      gap: 10px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 8px 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 6px;
+      position: relative;
+    }
+    .card img {
+      width: 48px;
+      height: 48px;
+      object-fit: contain;
+      background: #ffffff;
+      border-radius: 10px;
+      padding: 4px;
+    }
+    .badge {
+      position: absolute;
+      top: 6px;
+      left: 6px;
+      font-size: 0.62rem;
+      padding: 2px 5px;
+      border-radius: 4px;
+      background: #0f172a;
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+    .name { font-size: 0.88rem; font-weight: 600; line-height: 1.2; margin-top: 2px; }
+    .domain { font-size: 0.7rem; color: var(--muted); word-break: break-all; }
+    .card-actions {
+      display: flex;
+      gap: 6px;
+      margin-top: 4px;
+    }
+    .card-actions button {
+      padding: 4px 8px;
+      font-size: 0.72rem;
+      border-radius: 6px;
+    }
+    #toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #0284c7;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      display: none;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+      z-index: 99;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>台灣 Favicon 預覽與打包工具</h1>
+        <div class="subtitle">銀行 (39)、錢包/支付 (14)、常用商店 (24) — 內建 DuckDuckGo + 官方 www. + Google S2 三層備援</div>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn-primary" onclick="exportJSON()">匯出 JSON 清單</button>
+        <button class="btn-success" onclick="exportPythonScript()">匯出批次下載腳本 (.py)</button>
+      </div>
+    </header>
+
+    <div class="controls">
+      <button class="tab active" onclick="setTab('all', this)">全部</button>
+      <button class="tab" onclick="setTab('bank', this)">銀行</button>
+      <button class="tab" onclick="setTab('wallet', this)">錢包/支付</button>
+      <button class="tab" onclick="setTab('store', this)">常用商店</button>
+      <input type="text" id="search" placeholder="搜尋名稱、代碼或網域..." oninput="render()" />
+      <span class="stats" id="stats"></span>
+    </div>
+
+    <div class="grid" id="grid"></div>
+  </div>
+
+  <div id="toast"></div>
+
+  <script>
+    const DATA = [
+      // === 銀行 ===
+      { cat: "bank", code: "004", name: "臺灣銀行", domain: "bot.com.tw" },
+      { cat: "bank", code: "005", name: "臺灣土地銀行", domain: "landbank.com.tw" },
+      { cat: "bank", code: "006", name: "合作金庫", domain: "tcb-bank.com.tw" },
+      { cat: "bank", code: "007", name: "第一銀行", domain: "firstbank.com.tw" },
+      { cat: "bank", code: "008", name: "華南銀行", domain: "hncb.com.tw" },
+      { cat: "bank", code: "009", name: "彰化銀行", domain: "bankchb.com" },
+      { cat: "bank", code: "011", name: "上海商銀", domain: "scsb.com.tw" },
+      { cat: "bank", code: "012", name: "台北富邦", domain: "fubon.com" },
+      { cat: "bank", code: "013", name: "國泰世華", domain: "cathaybk.com.tw" },
+      { cat: "bank", code: "016", name: "高雄銀行", domain: "bok.com.tw" },
+      { cat: "bank", code: "017", name: "兆豐銀行", domain: "megabank.com.tw" },
+      { cat: "bank", code: "018", name: "全國農業金庫", domain: "agribank.com.tw" },
+      { cat: "bank", code: "021", name: "花旗(台灣)", domain: "citibank.com.tw" },
+      { cat: "bank", code: "048", name: "王道銀行", domain: "o-bank.com" },
+      { cat: "bank", code: "050", name: "臺灣企銀", domain: "tbb.com.tw" },
+      { cat: "bank", code: "052", name: "渣打銀行", domain: "sc.com" },
+      { cat: "bank", code: "053", name: "台中銀行", domain: "tcbbank.com.tw" },
+      { cat: "bank", code: "054", name: "京城銀行", domain: "ktb.com.tw" },
+      { cat: "bank", code: "081", name: "滙豐(台灣)", domain: "hsbc.com.tw" },
+      { cat: "bank", code: "101", name: "瑞興銀行", domain: "taipeistarbank.com.tw" },
+      { cat: "bank", code: "102", name: "華泰銀行", domain: "hwataibank.com.tw" },
+      { cat: "bank", code: "103", name: "新光銀行", domain: "skbank.com.tw" },
+      { cat: "bank", code: "108", name: "陽信銀行", domain: "sunnybank.com.tw" },
+      { cat: "bank", code: "118", name: "板信銀行", domain: "bop.com.tw" },
+      { cat: "bank", code: "147", name: "三信商銀", domain: "cotabank.com.tw" },
+      { cat: "bank", code: "700", name: "中華郵政", domain: "post.gov.tw" },
+      { cat: "bank", code: "803", name: "聯邦銀行", domain: "ubot.com.tw" },
+      { cat: "bank", code: "805", name: "遠東商銀", domain: "feib.com.tw" },
+      { cat: "bank", code: "806", name: "元大銀行", domain: "yuantabank.com.tw" },
+      { cat: "bank", code: "807", name: "永豐銀行", domain: "sinopac.com" },
+      { cat: "bank", code: "808", name: "玉山銀行", domain: "esunbank.com" },
+      { cat: "bank", code: "809", name: "凱基銀行", domain: "kgibank.com.tw" },
+      { cat: "bank", code: "810", name: "星展(台灣)", domain: "dbs.com.tw" },
+      { cat: "bank", code: "812", name: "台新銀行", domain: "taishinbank.com.tw" },
+      { cat: "bank", code: "816", name: "安泰銀行", domain: "entiebank.com.tw" },
+      { cat: "bank", code: "822", name: "中國信託", domain: "ctbcbank.com" },
+      { cat: "bank", code: "823", name: "將來銀行", domain: "nextbank.com.tw" },
+      { cat: "bank", code: "824", name: "LINE Bank", domain: "linebank.com.tw" },
+      { cat: "bank", code: "826", name: "樂天國際銀行", domain: "rakuten-bank.com.tw" },
+
+      // === 錢包 / 行動支付 ===
+      { cat: "wallet", code: "PAY", name: "LINE Pay", domain: "pay.line.me" },
+      { cat: "wallet", code: "PAY", name: "街口支付", domain: "jkopay.com" },
+      { cat: "wallet", code: "PAY", name: "悠遊付", domain: "easycard.com.tw" },
+      { cat: "wallet", code: "PAY", name: "全支付", domain: "pxpayplus.com" },
+      { cat: "wallet", code: "PAY", name: "全盈+PAY", domain: "pluspay.com.tw" },
+      { cat: "wallet", code: "PAY", name: "icash Pay", domain: "icashpay.com.tw" },
+      { cat: "wallet", code: "PAY", name: "台灣 Pay", domain: "taiwanpay.com.tw" },
+      { cat: "wallet", code: "PAY", name: "一卡通 iPASS", domain: "i-pass.com.tw" },
+      { cat: "wallet", code: "PAY", name: "Pi 拍錢包", domain: "piapp.com.tw" },
+      { cat: "wallet", code: "PAY", name: "橘子支付", domain: "gamapay.com.tw" },
+      { cat: "wallet", code: "PAY", name: "Apple Pay", domain: "apple.com" },
+      { cat: "wallet", code: "PAY", name: "Google Pay", domain: "pay.google.com" },
+      { cat: "wallet", code: "PAY", name: "Samsung Pay", domain: "samsung.com" },
+      { cat: "wallet", code: "PAY", name: "OPEN 錢包", domain: "openpoint.com.tw" },
+
+      // === 常用商店 ===
+      { cat: "store", code: "CVS", name: "7-ELEVEN", domain: "7-11.com.tw" },
+      { cat: "store", code: "CVS", name: "全家便利商店", domain: "family.com.tw" },
+      { cat: "store", code: "CVS", name: "萊爾富", domain: "hilife.com.tw" },
+      { cat: "store", code: "CVS", name: "OK超商", domain: "okmart.com.tw" },
+      { cat: "store", code: "MART", name: "全聯福利中心", domain: "pxmart.com.tw" },
+      { cat: "store", code: "MART", name: "家樂福", domain: "carrefour.com.tw" },
+      { cat: "store", code: "MART", name: "好市多 Costco", domain: "costco.com.tw" },
+      { cat: "store", code: "MART", name: "美廉社", domain: "simplemart.com.tw" },
+      { cat: "store", code: "MART", name: "大潤發", domain: "rt-mart.com.tw" },
+      { cat: "store", code: "MART", name: "愛買", domain: "fe-amart.com.tw" },
+      { cat: "store", code: "EC", name: "蝦皮購物", domain: "shopee.tw" },
+      { cat: "store", code: "EC", name: "momo購物網", domain: "momoshop.com.tw" },
+      { cat: "store", code: "EC", name: "PChome 24h", domain: "24h.pchome.com.tw" },
+      { cat: "store", code: "EC", name: "酷澎 Coupang", domain: "tw.coupang.com" },
+      { cat: "store", code: "EC", name: "Yahoo奇摩購物", domain: "tw.buy.yahoo.com" },
+      { cat: "store", code: "DRUG", name: "屈臣氏", domain: "watsons.com.tw" },
+      { cat: "store", code: "DRUG", name: "康是美", domain: "cosmed.com.tw" },
+      { cat: "store", code: "DRUG", name: "寶雅 POYA", domain: "poya.com.tw" },
+      { cat: "store", code: "FOOD", name: "麥當勞", domain: "mcdonalds.com" },
+      { cat: "store", code: "FOOD", name: "星巴克", domain: "starbucks.com.tw" },
+      { cat: "store", code: "FOOD", name: "Uber Eats", domain: "ubereats.com" },
+      { cat: "store", code: "FOOD", name: "foodpanda", domain: "foodpanda.com.tw" },
+      { cat: "store", code: "SHOP", name: "UNIQLO", domain: "uniqlo.com" },
+      { cat: "store", code: "SHOP", name: "無印良品", domain: "muji.tw" }
+    ];
+
+    let currentTab = "all";
+
+    function getSources(domain) {
+      const wwwDomain = domain.startsWith("www.") ? domain : "www." + domain;
+      return [
+        `https://icons.duckduckgo.com/ip3/${wwwDomain}.ico`,
+        `https://${wwwDomain}/favicon.ico`,
+        `https://www.google.com/s2/favicons?domain=${wwwDomain}&sz=64`,
+        `https://www.google.com/s2/favicons?domain=${domain}&sz=64`
+      ];
+    }
+
+    function handleImgError(img) {
+      const sources = JSON.parse(img.dataset.sources);
+      let idx = parseInt(img.dataset.idx, 10) + 1;
+      if (idx < sources.length) {
+        img.dataset.idx = idx;
+        img.src = sources[idx];
+      } else {
+        img.style.opacity = "0.3";
+      }
+    }
+
+    function setTab(tab, el) {
+      currentTab = tab;
+      document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
+      el.classList.add("active");
+      render();
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.style.display = "block";
+      setTimeout(() => { t.style.display = "none"; }, 2200);
+    }
+
+    function copyText(text) {
+      navigator.clipboard.writeText(text).then(() => showToast("已複製：" + text));
+    }
+
+    function render() {
+      const q = document.getElementById("search").value.trim().toLowerCase();
+      const filtered = DATA.filter(item => {
+        const matchTab = currentTab === "all" || item.cat === currentTab;
+        const matchQ = !q || item.name.toLowerCase().includes(q) || item.domain.toLowerCase().includes(q) || item.code.toLowerCase().includes(q);
+        return matchTab && matchQ;
+      });
+
+      document.getElementById("stats").textContent = `顯示 ${filtered.length} / ${DATA.length} 筆`;
+      const grid = document.getElementById("grid");
+      grid.innerHTML = filtered.map(item => {
+        const sources = getSources(item.domain);
+        return `
+          <div class="card">
+            <span class="badge">${item.code}</span>
+            <img
+              src="${sources[0]}"
+              data-sources='${JSON.stringify(sources)}'
+              data-idx="0"
+              referrerpolicy="no-referrer"
+              onerror="handleImgError(this)"
+              alt="${item.name}"
+              loading="lazy"
+            />
+            <div class="name">${item.name}</div>
+            <div class="domain">${item.domain}</div>
+            <div class="card-actions">
+              <button onclick="copyText(this.closest('.card').querySelector('img').src)">複製網址</button>
+              <button onclick="window.open(this.closest('.card').querySelector('img').src, '_blank')">開原圖</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function downloadFile(filename, content, type) {
+      const blob = new Blob([content], { type });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+
+    function exportJSON() {
+      const out = DATA.map(d => {
+        const sources = getSources(d.domain);
+        return {
+          category: d.cat,
+          code: d.code,
+          name: d.name,
+          domain: d.domain,
+          favicon: sources[0],
+          fallbacks: sources.slice(1)
+        };
+      });
+      downloadFile("taiwan_favicons.json", JSON.stringify(out, null, 2), "application/json");
+      showToast("已匯出 taiwan_favicons.json");
+    }
+
+    function exportPythonScript() {
+      const py = `# 一鍵下載所有 Favicon 並打包成 favicons_base64.json (離線可用)
+import json, base64, urllib.request, os, ssl
+
+ctx = ssl.create_default_context()
+ctx.check_hostname = False
+ctx.verify_mode = ssl.CERT_NONE
+
+items = ${JSON.stringify(DATA, null, 2)}
+os.makedirs("icons", exist_ok=True)
+result = []
+
+for item in items:
+    domain = item["domain"]
+    www_domain = domain if domain.startswith("www.") else "www." + domain
+    urls = [
+        f"https://icons.duckduckgo.com/ip3/{www_domain}.ico",
+        f"https://{www_domain}/favicon.ico",
+        f"https://www.google.com/s2/favicons?domain={www_domain}&sz=64",
+        f"https://www.google.com/s2/favicons?domain={domain}&sz=64"
+    ]
+    safe_name = f"{item['cat']}_{item['code']}_{domain}.ico".replace("/", "_")
+    path = os.path.join("icons", safe_name)
+    b64 = ""
+    hit_url = ""
+    for url in urls:
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+            with urllib.request.urlopen(req, timeout=8, context=ctx) as resp:
+                data = resp.read()
+                if len(data) > 100:
+                    with open(path, "wb") as f:
+                        f.write(data)
+                    mime = "image/png" if data.startswith(b"\\x89PNG") else "image/x-icon"
+                    b64 = f"data:{mime};base64," + base64.b64encode(data).decode("ascii")
+                    hit_url = url
+                    print(f"OK: {item['name']} ({url})")
+                    break
+        except Exception:
+            continue
+    if not hit_url:
+        print(f"FAIL: {item['name']}")
+    item["favicon_url"] = hit_url
+    item["base64"] = b64
+    result.append(item)
+
+with open("favicons_base64.json", "w", encoding="utf-8") as f:
+    json.dump(result, f, ensure_ascii=False, indent=2)
+print("完成！圖片已存於 ./icons/ ，離線 Base64 已存於 favicons_base64.json")
+`;
+      downloadFile("download_favicons.py", py, "text/x-python");
+      showToast("已匯出 download_favicons.py");
+    }
+
+    render();
+  </script>
+</body>
+</html>
